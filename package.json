@@ -1,0 +1,19 @@
+{
+  "name": "ai-demand-match-platform",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs --production",
+    "preview": "node scripts/serve.mjs dist",
+    "reset-demo": "node scripts/reset-demo.mjs",
+    "archive-legacy-messages": "node scripts/archive-legacy-messages.mjs",
+    "test:image-chat": "node scripts/test-image-chat.mjs",
+    "test:file-chat": "node scripts/test-file-chat.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

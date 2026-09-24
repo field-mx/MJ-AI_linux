@@ -1,0 +1,1512 @@
+import { createServer } from "node:http";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, resolve } from "node:path";
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { networkInterfaces } from "node:os";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+const root = resolve(import.meta.dirname);
+const production = process.argv.includes("--production");
+const publicRoot = join(root, production ? "dist" : "src");
+const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(root, "data", "store.json");
+const dataDir = dirname(storePath);
+const uploadsDir = join(dataDir, "uploads");
+const port = Number(process.env.PORT || 4173);
+const secureCookies = process.env.COOKIE_SECURE === "1";
+const imageRetentionDays = Math.max(0, Number(process.env.IMAGE_RETENTION_DAYS ?? 7));
+const imageRetentionMs = imageRetentionDays * 24 * 60 * 60 * 1000;
+const maxFileBytes = Math.max(1, Number(process.env.FILE_MAX_BYTES ?? 200 * 1024 * 1024));
+const largeFileThresholdBytes = Math.max(0, Number(process.env.FILE_LARGE_THRESHOLD_BYTES ?? 50 * 1024 * 1024));
+const smallFileRetentionDays = Math.max(0, Number(process.env.FILE_SMALL_RETENTION_DAYS ?? 7));
+const largeFileRetentionDays = Math.max(0, Number(process.env.FILE_LARGE_RETENTION_DAYS ?? 3));
+const maxResumeBytes = 10 * 1024 * 1024;
+const sessions = new Map();
+const devices = new Map();
+const deviceConnections = new Map();
+let shutdownRequested = false;
+
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml"
+};
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function readStore() {
+  return JSON.parse(readFileSync(storePath, "utf8"));
+}
+
+function writeStore(store) {
+  const temporary = `${storePath}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(store, null, 2)}\n`, "utf8");
+  renameSync(temporary, storePath);
+}
+
+function storedFilePath(fileName) {
+  if (!/^[a-f0-9-]+\.(?:full|archive|file|upload)$/i.test(fileName || "")) {
+    throw new HttpError(400, "文件存储标识无效");
+  }
+  return join(uploadsDir, fileName);
+}
+
+const imageFilePath = storedFilePath;
+
+function decodeBase64Payload(value, maxBytes, encrypted = false) {
+  if (typeof value !== "string" || !value || value.length > Math.ceil(maxBytes * 4 / 3) + 8) {
+    throw new HttpError(400, "图片数据无效或超过大小限制");
+  }
+  const buffer = Buffer.from(value, "base64");
+  if (!buffer.length || buffer.length > maxBytes) throw new HttpError(400, "图片数据无效或超过大小限制");
+  if (!encrypted && !(buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)) {
+    throw new HttpError(400, "图片必须转换为 JPEG 格式");
+  }
+  return buffer;
+}
+
+function validIv(value) {
+  if (typeof value !== "string") return false;
+  return Buffer.from(value, "base64").length === 12;
+}
+
+function deleteStoredAttachment(message) {
+  const fileNames = message?.kind === "image" && message.image
+    ? [message.image.originalFile, message.image.archiveFile]
+    : message?.kind === "file" && message.file ? [message.file.storageFile] : [];
+  for (const fileName of fileNames) {
+    if (!fileName) continue;
+    const file = storedFilePath(fileName);
+    if (existsSync(file)) unlinkSync(file);
+  }
+}
+
+function cleanupExpiredAttachments() {
+  const store = readStore();
+  const now = Date.now();
+  let changed = false;
+  for (const message of store.messages || []) {
+    if (message.kind === "image" && message.image?.originalFile
+      && new Date(message.image.originalExpiresAt).getTime() <= now) {
+      const original = imageFilePath(message.image.originalFile);
+      if (existsSync(original)) unlinkSync(original);
+      message.image.originalFile = null;
+      message.image.archivedAt = new Date().toISOString();
+      changed = true;
+    }
+    if (message.kind === "file" && message.file?.storageFile
+      && new Date(message.file.expiresAt).getTime() <= now) {
+      const file = storedFilePath(message.file.storageFile);
+      if (existsSync(file)) unlinkSync(file);
+      message.file.storageFile = null;
+      message.file.expiredAt = new Date().toISOString();
+      changed = true;
+    }
+  }
+  if (changed) writeStore(store);
+}
+
+function publicMessage(message) {
+  if (message.kind === "image" && message.image) {
+    const originalAvailable = Boolean(message.image.originalFile)
+      && existsSync(imageFilePath(message.image.originalFile))
+      && new Date(message.image.originalExpiresAt).getTime() > Date.now();
+    return {
+      ...message,
+      image: {
+        contentType: message.image.contentType,
+        width: message.image.width,
+        height: message.image.height,
+        originalBytes: message.image.originalBytes,
+        archiveBytes: message.image.archiveBytes,
+        originalIv: message.image.originalIv || null,
+        archiveIv: message.image.archiveIv || null,
+        originalExpiresAt: message.image.originalExpiresAt,
+        archivedAt: message.image.archivedAt || null,
+        originalAvailable
+      }
+    };
+  }
+  if (message.kind === "file" && message.file) {
+    const available = Boolean(message.file.storageFile)
+      && existsSync(storedFilePath(message.file.storageFile))
+      && new Date(message.file.expiresAt).getTime() > Date.now();
+    return {
+      ...message,
+      file: {
+        name: message.file.name,
+        contentType: message.file.contentType,
+        size: message.file.size,
+        storedBytes: message.file.storedBytes,
+        iv: message.file.iv || null,
+        retentionDays: message.file.retentionDays,
+        expiresAt: message.file.expiresAt,
+        expiredAt: message.file.expiredAt || null,
+        available
+      }
+    };
+  }
+  return message;
+}
+
+function parseFileMetadata(req) {
+  const encoded = req.headers["x-mijie-file-metadata"];
+  if (typeof encoded !== "string" || !encoded || encoded.length > 12_000) {
+    throw new HttpError(400, "文件信息无效");
+  }
+  try {
+    return JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  } catch {
+    throw new HttpError(400, "文件信息无效");
+  }
+}
+
+function normalizeFileName(value) {
+  const name = String(value || "").trim().replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 180);
+  if (!name || name === "." || name === "..") throw new HttpError(400, "文件名无效");
+  return name;
+}
+
+function normalizeContentType(value) {
+  const contentType = String(value || "").trim().slice(0, 120);
+  return /^[\w!#$&^_.+-]+\/[\w!#$&^_.+-]+$/.test(contentType) ? contentType : "application/octet-stream";
+}
+
+async function receiveFileUpload(req, temporaryFile, maxStoredBytes, limitMessage = "文件超过 200 MB 限制") {
+  let receivedBytes = 0;
+  const limiter = new Transform({
+    transform(chunk, encoding, callback) {
+      receivedBytes += chunk.length;
+      if (receivedBytes > maxStoredBytes) callback(new HttpError(413, limitMessage));
+      else callback(null, chunk);
+    }
+  });
+  try {
+    await pipeline(req, limiter, createWriteStream(temporaryFile, { flags: "wx" }));
+    return receivedBytes;
+  } catch (error) {
+    if (existsSync(temporaryFile)) unlinkSync(temporaryFile);
+    throw error;
+  }
+}
+
+function downloadDisposition(fileName) {
+  const encoded = encodeURIComponent(fileName).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="download"; filename*=UTF-8''${encoded}`;
+}
+
+function normalizeChatMode(value) {
+  return value === "standard" ? "standard" : "e2ee";
+}
+
+function ensureStoreSchema() {
+  const store = readStore();
+  let changed = false;
+
+  if (!Array.isArray(store.portfolios)) {
+    store.portfolios = [];
+    changed = true;
+  }
+
+  for (const room of store.rooms || []) {
+    if (!room.chatMode) {
+      room.chatMode = "e2ee";
+      changed = true;
+    }
+  }
+
+  for (const message of store.messages || []) {
+    if (!message.mode) {
+      message.mode = typeof message.text === "string" ? "standard" : "e2ee";
+      changed = true;
+    }
+    if (!message.kind) {
+      message.kind = "text";
+      changed = true;
+    }
+  }
+
+  if (changed) writeStore(store);
+}
+
+function sendJson(res, status, data, headers = {}) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    ...headers
+  });
+  res.end(JSON.stringify(data));
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer"
+  });
+  res.end(html);
+}
+
+function appendSetCookie(res, cookie) {
+  const current = res.getHeader("set-cookie");
+  if (!current) res.setHeader("set-cookie", cookie);
+  else if (Array.isArray(current)) res.setHeader("set-cookie", [...current, cookie]);
+  else res.setHeader("set-cookie", [current, cookie]);
+}
+
+function isLoopbackRequest(req) {
+  const address = req.socket.remoteAddress || "";
+  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+}
+
+function requireLocalControl(req) {
+  if (!isLoopbackRequest(req)) throw new HttpError(403, "服务器控制功能只能在服务器本机使用");
+}
+
+function normalizeRemoteAddress(value = "") {
+  return value.startsWith("::ffff:") ? value.slice(7) : value || "未知";
+}
+
+function describeUserAgent(userAgent = "") {
+  let browser = "未知浏览器";
+  if (/MicroMessenger/i.test(userAgent)) browser = "微信内置浏览器";
+  else if (/Edg\/([\d.]+)/i.test(userAgent)) browser = "Microsoft Edge";
+  else if (/Chrome\/([\d.]+)/i.test(userAgent)) browser = "Chrome";
+  else if (/Firefox\/([\d.]+)/i.test(userAgent)) browser = "Firefox";
+  else if (/Safari\/([\d.]+)/i.test(userAgent) && /Version\/([\d.]+)/i.test(userAgent)) browser = "Safari";
+
+  let operatingSystem = "未知系统";
+  if (/Windows NT/i.test(userAgent)) operatingSystem = "Windows";
+  else if (/Android\s+([\d.]+)/i.test(userAgent)) operatingSystem = `Android ${RegExp.$1}`;
+  else if (/iPhone OS ([\d_]+)/i.test(userAgent)) operatingSystem = `iOS ${RegExp.$1.replaceAll("_", ".")}`;
+  else if (/iPad.*OS ([\d_]+)/i.test(userAgent)) operatingSystem = `iPadOS ${RegExp.$1.replaceAll("_", ".")}`;
+  else if (/Mac OS X ([\d_]+)/i.test(userAgent)) operatingSystem = `macOS ${RegExp.$1.replaceAll("_", ".")}`;
+  else if (/Linux/i.test(userAgent)) operatingSystem = "Linux";
+
+  const deviceType = /iPad|Tablet/i.test(userAgent)
+    ? "平板"
+    : /Mobile|Android|iPhone/i.test(userAgent) ? "手机" : "电脑";
+  return { browser, operatingSystem, deviceType };
+}
+
+function trackableRequest(path) {
+  if (path === "/server-control" || path === "/api/health" || path.startsWith("/api/server/")) return false;
+  return path.startsWith("/api/") || path === "/" || !extname(path);
+}
+
+function trackDevice(req, res, path) {
+  if (!trackableRequest(path)) return null;
+  const cookies = parseCookies(req);
+  let deviceId = cookies.mijie_device;
+  if (!/^[a-f0-9-]{36}$/i.test(deviceId || "")) {
+    deviceId = randomUUID();
+    const secure = secureCookies ? "; Secure" : "";
+    appendSetCookie(res, `mijie_device=${deviceId}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${secure}`);
+  }
+
+  const now = Date.now();
+  const userId = cookies.mijie_session ? sessions.get(cookies.mijie_session) || null : null;
+  const description = describeUserAgent(req.headers["user-agent"] || "");
+  const existing = devices.get(deviceId);
+  devices.set(deviceId, {
+    id: deviceId,
+    ipAddress: normalizeRemoteAddress(req.socket.remoteAddress),
+    ...description,
+    userId,
+    connectedAt: existing?.connectedAt || now,
+    lastSeen: now
+  });
+  req.mijieDeviceId = deviceId;
+  return deviceId;
+}
+
+function openDeviceConnection(req, res) {
+  const deviceId = req.mijieDeviceId || trackDevice(req, res, "/api/device/events");
+  const connectionId = randomUUID();
+  let connections = deviceConnections.get(deviceId);
+  const isNewConnectionSession = !connections?.size;
+  if (!connections) {
+    connections = new Map();
+    deviceConnections.set(deviceId, connections);
+  }
+  connections.set(connectionId, res);
+  const device = devices.get(deviceId);
+  if (device && isNewConnectionSession) device.connectedAt = Date.now();
+
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache, no-store",
+    "connection": "keep-alive",
+    "x-accel-buffering": "no"
+  });
+  res.write(`event: connected\ndata: {"ok":true}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    const device = devices.get(deviceId);
+    if (device) device.lastSeen = Date.now();
+    res.write(`: heartbeat ${Date.now()}\n\n`);
+  }, 20_000);
+  heartbeat.unref();
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    const active = deviceConnections.get(deviceId);
+    active?.delete(connectionId);
+    if (!active?.size) deviceConnections.delete(deviceId);
+    const device = devices.get(deviceId);
+    if (device) device.lastSeen = Date.now();
+  });
+}
+
+function currentDevices(store) {
+  const now = Date.now();
+  for (const [deviceId, device] of devices) {
+    if (!deviceConnections.has(deviceId) && now - device.lastSeen > 24 * 60 * 60 * 1000) devices.delete(deviceId);
+  }
+  return [...deviceConnections.entries()].map(([deviceId, connections]) => {
+    const device = devices.get(deviceId);
+    const user = device?.userId ? store.users.find((item) => item.id === device.userId) : null;
+    return {
+      id: deviceId.slice(0, 8),
+      ipAddress: device?.ipAddress || "未知",
+      deviceType: device?.deviceType || "未知设备",
+      browser: device?.browser || "未知浏览器",
+      operatingSystem: device?.operatingSystem || "未知系统",
+      connectedAt: new Date(device?.connectedAt || now).toISOString(),
+      lastSeen: new Date(device?.lastSeen || now).toISOString(),
+      connectionCount: connections.size,
+      user: user ? {
+        name: user.name,
+        email: user.email || null,
+        company: user.company || null
+      } : null
+    };
+  }).sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+}
+
+function serverStatus() {
+  const store = readStore();
+  const file = statSync(storePath);
+  const memory = process.memoryUsage();
+  const uptimeSeconds = Math.floor(process.uptime());
+  const connectedDevices = currentDevices(store);
+  return {
+    ok: true,
+    mode: production ? "production" : "development",
+    pid: process.pid,
+    port,
+    bindAddress: "0.0.0.0",
+    uptimeSeconds,
+    startedAt: new Date(Date.now() - uptimeSeconds * 1000).toISOString(),
+    memory: {
+      rssBytes: memory.rss,
+      heapUsedBytes: memory.heapUsed
+    },
+    data: {
+      sizeBytes: file.size,
+      updatedAt: file.mtime.toISOString(),
+      users: store.users.length,
+      demands: store.demands.length,
+      rooms: store.rooms.length,
+      messages: store.messages.length,
+      orders: store.orders.length
+    },
+    startup: {
+      taskName: "MijieAI-Demo-4173",
+      enabled: true
+    },
+    devices: {
+      count: connectedDevices.length,
+      items: connectedDevices
+    }
+  };
+}
+
+function controlPanelHtml() {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>觅解 AI · 服务器监控</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Microsoft YaHei", sans-serif; background: #08111f; color: #e8f0ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #17345d 0, #08111f 44%); }
+    main { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+    h1 { margin: 8px 0; font-size: clamp(28px, 5vw, 46px); }
+    p { color: #9fb1cc; line-height: 1.7; }
+    .eyebrow { margin: 0; color: #67e8f9; font-size: 12px; font-weight: 800; letter-spacing: .18em; }
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid #28547a; border-radius: 999px; background: #0d2035; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 14px #34d399; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { padding: 20px; border: 1px solid #203a58; border-radius: 18px; background: rgba(10, 26, 45, .86); box-shadow: 0 18px 55px rgba(0,0,0,.2); }
+    .card span { display: block; color: #8498b5; font-size: 13px; }
+    .card strong { display: block; margin-top: 10px; font-size: 25px; }
+    .wide { grid-column: span 2; }
+    .details { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
+    dt { color: #8498b5; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .actions { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    button, a { border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 750; }
+    a { color: #07111e; background: #67e8f9; text-decoration: none; }
+    button { border: 1px solid #ef4444; color: #fecaca; background: #3b1118; cursor: pointer; }
+    button:hover { background: #58151e; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #message { min-height: 24px; margin: 0; color: #fcd34d; }
+    .devices { margin-top: 14px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 20px; }
+    .section-heading p { margin: 0; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    th, td { padding: 13px 12px; border-bottom: 1px solid #203a58; text-align: left; vertical-align: top; }
+    th { color: #8498b5; font-size: 12px; font-weight: 700; }
+    td { font-size: 14px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .device-name, .account-name { display: block; color: #e8f0ff; font-weight: 750; }
+    .device-meta { display: block; margin-top: 4px; color: #8498b5; font-size: 12px; }
+    .online-badge { display: inline-flex; align-items: center; gap: 7px; color: #6ee7b7; font-weight: 750; }
+    .online-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+    .empty-devices { padding: 24px 12px; color: #8498b5; text-align: center; }
+    @media (max-width: 720px) { .grid, .details { grid-template-columns: 1fr 1fr; } .wide { grid-column: span 2; } header, .actions { align-items: stretch; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">LOCAL SERVER CONTROL</p><h1>觅解 AI 服务器监控</h1><p>本页面和关闭接口仅允许在服务器本机通过 localhost 使用。</p></div>
+      <div class="status"><span class="dot"></span><b id="health">运行中</b></div>
+    </header>
+    <section class="grid">
+      <article class="card"><span>运行时间</span><strong id="uptime">--</strong></article>
+      <article class="card"><span>进程 PID</span><strong id="pid">--</strong></article>
+      <article class="card"><span>内存占用</span><strong id="memory">--</strong></article>
+      <article class="card"><span>数据文件</span><strong id="data-size">--</strong></article>
+      <article class="card"><span>用户</span><strong id="users">--</strong></article>
+      <article class="card"><span>需求</span><strong id="demands">--</strong></article>
+      <article class="card"><span>会话 / 消息</span><strong id="chats">--</strong></article>
+      <article class="card"><span>订单</span><strong id="orders">--</strong></article>
+      <article class="card"><span>当前连接设备</span><strong id="device-count">--</strong></article>
+    </section>
+    <section class="details">
+      <article class="card wide">
+        <dl>
+          <dt>运行模式</dt><dd id="mode">--</dd>
+          <dt>监听地址</dt><dd id="listen">--</dd>
+          <dt>启动时间</dt><dd id="started">--</dd>
+          <dt>开机任务</dt><dd id="task">--</dd>
+          <dt>数据更新时间</dt><dd id="updated">--</dd>
+        </dl>
+      </article>
+      <article class="card wide">
+        <p>关闭后，当前网站会立即停止，但开机自启配置保持不变；下次启动 Windows 时会再次运行。</p>
+        <div class="actions">
+          <a href="/" target="_blank" rel="noreferrer">打开网站</a>
+          <button id="shutdown" type="button">关闭网站服务</button>
+        </div>
+        <p id="message"></p>
+      </article>
+    </section>
+    <section class="card devices">
+      <div class="section-heading">
+        <h2>当前连接设备</h2>
+        <p>同一浏览器的多个标签页合并为一台设备</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>状态 / 设备</th><th>网络地址</th><th>浏览器 / 系统</th><th>登录账号</th><th>连接时间</th><th>最近活动</th></tr></thead>
+          <tbody id="device-list"><tr><td colspan="6" class="empty-devices">正在读取设备信息……</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const escapeHtml = (value = "") => String(value).replace(/[&<>'"]/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+    })[character]);
+    const formatBytes = (value) => {
+      if (value < 1024) return value + " B";
+      if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KB";
+      return (value / 1024 / 1024).toFixed(1) + " MB";
+    };
+    const formatUptime = (seconds) => {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      return (days ? days + "天 " : "") + hours + "小时 " + minutes + "分";
+    };
+    const formatTime = (value) => new Date(value).toLocaleString("zh-CN", { hour12: false });
+    function renderDevices(devices) {
+      byId("device-count").textContent = devices.count;
+      byId("device-list").innerHTML = devices.items.length ? devices.items.map((device) => {
+        const account = device.user
+          ? '<span class="account-name">' + escapeHtml(device.user.name) + '</span><span class="device-meta">'
+            + escapeHtml([device.user.email, device.user.company].filter(Boolean).join(" · ")) + '</span>'
+          : '<span class="device-meta">未登录</span>';
+        return '<tr>'
+          + '<td><span class="online-badge">在线</span><span class="device-name">' + escapeHtml(device.deviceType)
+          + '</span><span class="device-meta">设备 ' + escapeHtml(device.id)
+          + (device.connectionCount > 1 ? ' · ' + device.connectionCount + ' 个页面' : '') + '</span></td>'
+          + '<td>' + escapeHtml(device.ipAddress) + '</td>'
+          + '<td><span class="device-name">' + escapeHtml(device.browser) + '</span><span class="device-meta">'
+          + escapeHtml(device.operatingSystem) + '</span></td>'
+          + '<td>' + account + '</td>'
+          + '<td>' + escapeHtml(formatTime(device.connectedAt)) + '</td>'
+          + '<td>' + escapeHtml(formatTime(device.lastSeen)) + '</td>'
+          + '</tr>';
+      }).join("") : '<tr><td colspan="6" class="empty-devices">当前没有其他设备连接网站</td></tr>';
+    }
+    async function refresh() {
+      try {
+        const response = await fetch("/api/server/status", { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const status = await response.json();
+        byId("health").textContent = "运行中";
+        byId("uptime").textContent = formatUptime(status.uptimeSeconds);
+        byId("pid").textContent = status.pid;
+        byId("memory").textContent = formatBytes(status.memory.rssBytes);
+        byId("data-size").textContent = formatBytes(status.data.sizeBytes);
+        byId("users").textContent = status.data.users;
+        byId("demands").textContent = status.data.demands;
+        byId("chats").textContent = status.data.rooms + " / " + status.data.messages;
+        byId("orders").textContent = status.data.orders;
+        renderDevices(status.devices);
+        byId("mode").textContent = status.mode;
+        byId("listen").textContent = status.bindAddress + ":" + status.port;
+        byId("started").textContent = new Date(status.startedAt).toLocaleString("zh-CN");
+        byId("task").textContent = status.startup.taskName + "（下次开机仍会启动）";
+        byId("updated").textContent = new Date(status.data.updatedAt).toLocaleString("zh-CN");
+      } catch {
+        byId("health").textContent = "连接中断";
+      }
+    }
+    byId("shutdown").addEventListener("click", async () => {
+      if (!confirm("确定关闭觅解 AI 网站服务吗？下次开机仍会自动启动。")) return;
+      const button = byId("shutdown");
+      button.disabled = true;
+      byId("message").textContent = "正在关闭服务……";
+      try {
+        const response = await fetch("/api/server/shutdown", {
+          method: "POST",
+          headers: { "x-mijie-local-control": "server-panel" }
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "关闭失败");
+        byId("message").textContent = "关闭指令已接受，网站服务正在停止。";
+        byId("health").textContent = "正在关闭";
+      } catch (error) {
+        byId("message").textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>`;
+}
+
+async function readBody(req, maxLength = 1_000_000) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > maxLength) throw new HttpError(413, "请求内容过大");
+  }
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new HttpError(400, "请求内容不是有效 JSON");
+  }
+}
+
+function requireFields(body, fields) {
+  for (const field of fields) {
+    if (body[field] === undefined || body[field] === null || body[field] === "") {
+      throw new HttpError(400, `缺少字段：${field}`);
+    }
+  }
+}
+
+function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function hashPassword(password, salt = randomBytes(16).toString("hex")) {
+  return { salt, passwordHash: scryptSync(password, salt, 64).toString("hex") };
+}
+
+function verifyPassword(password, user) {
+  if (!user.passwordHash || !user.passwordSalt) return false;
+  const expected = Buffer.from(user.passwordHash, "hex");
+  const actual = scryptSync(password, user.passwordSalt, 64);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    email: user.email || null,
+    name: user.name,
+    company: user.company,
+    memberType: user.memberType || "member",
+    isAdmin: Boolean(user.isAdmin),
+    isDemo: Boolean(user.isDemo),
+    hasPublicKey: Boolean(user.publicKey)
+  };
+}
+
+function validPublicKey(value) {
+  return value && typeof value === "object" && value.kty === "EC" && value.crv === "P-256"
+    && typeof value.x === "string" && typeof value.y === "string" && !value.d;
+}
+
+function parseCookies(req) {
+  return Object.fromEntries((req.headers.cookie || "").split(";").map((part) => part.trim()).filter(Boolean).map((part) => {
+    const index = part.indexOf("=");
+    return [decodeURIComponent(part.slice(0, index)), decodeURIComponent(part.slice(index + 1))];
+  }));
+}
+
+function sessionUser(req, store) {
+  const token = parseCookies(req).mijie_session;
+  const userId = token ? sessions.get(token) : null;
+  return store.users.find((item) => item.id === userId) || null;
+}
+
+function requireAuth(req, store) {
+  const user = sessionUser(req, store);
+  if (!user) throw new HttpError(401, "请先登录");
+  return user;
+}
+
+function createSession(res, userId) {
+  const token = randomBytes(32).toString("hex");
+  sessions.set(token, userId);
+  const secure = secureCookies ? "; Secure" : "";
+  appendSetCookie(res, `mijie_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`);
+}
+
+function clearSession(req, res) {
+  const token = parseCookies(req).mijie_session;
+  if (token) sessions.delete(token);
+  appendSetCookie(res, "mijie_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+}
+
+function ensureSellerProfile(store, user) {
+  let seller = store.sellers.find((item) => item.id === user.id);
+  if (!seller) {
+    seller = {
+      id: user.id,
+      name: user.name,
+      company: user.company,
+      title: "AI 服务成员 / 待完善能力档案",
+      skills: ["AI 工具", "远程协助"],
+      projects: [],
+      basePrice: 200,
+      responseHours: 8,
+      rating: 5,
+      verified: false,
+      completed: 0,
+      lanes: ["quick", "expert"]
+    };
+    store.sellers.push(seller);
+  }
+  return seller;
+}
+
+function normalizeExternalUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const candidate = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(candidate);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function normalizePortfolioBody(body) {
+  const projects = Array.isArray(body.projects) ? body.projects.slice(0, 6).map((project) => ({
+    id: String(project.id || randomUUID()).slice(0, 80),
+    title: String(project.title || "").trim().slice(0, 70),
+    role: String(project.role || "").trim().slice(0, 50),
+    period: String(project.period || "").trim().slice(0, 40),
+    description: String(project.description || "").trim().slice(0, 240),
+    url: normalizeExternalUrl(project.url)
+  })).filter((project) => project.title) : [];
+  const links = Array.isArray(body.links) ? body.links.slice(0, 6).map((link) => ({
+    id: String(link.id || randomUUID()).slice(0, 80),
+    label: String(link.label || "").trim().slice(0, 40),
+    url: normalizeExternalUrl(link.url)
+  })).filter((link) => link.url) : [];
+  return {
+    headline: String(body.headline || "").trim().slice(0, 60),
+    summary: String(body.summary || "").trim().slice(0, 300),
+    projects,
+    links
+  };
+}
+
+function portfolioForUser(store, userId) {
+  return store.portfolios?.find((item) => item.userId === userId) || null;
+}
+
+function publicPortfolio(store, userId) {
+  const portfolio = portfolioForUser(store, userId);
+  if (!portfolio) {
+    return { headline: "", summary: "", projects: [], links: [], resume: null, updatedAt: null };
+  }
+  const resumeAvailable = Boolean(portfolio.resume?.storageFile)
+    && existsSync(storedFilePath(portfolio.resume.storageFile));
+  return {
+    headline: portfolio.headline || "",
+    summary: portfolio.summary || "",
+    projects: portfolio.projects || [],
+    links: portfolio.links || [],
+    resume: portfolio.resume ? {
+      name: portfolio.resume.name,
+      contentType: portfolio.resume.contentType,
+      size: portfolio.resume.size,
+      updatedAt: portfolio.resume.updatedAt,
+      available: resumeAvailable
+    } : null,
+    updatedAt: portfolio.updatedAt || null
+  };
+}
+
+function ensureDemoAccounts() {
+  const store = readStore();
+  const accounts = [
+    { id: "buyer-1", email: "publisher@mijie.demo", name: "林予安", company: "澄明制造", memberType: "publisher" },
+    { id: "seller-1", email: "provider@mijie.demo", name: "梁工", company: "工业智能实验室", memberType: "provider" }
+  ];
+  let changed = false;
+  for (const account of accounts) {
+    let user = store.users.find((item) => item.id === account.id);
+    if (!user) {
+      user = { id: account.id, publicKey: null };
+      store.users.push(user);
+    }
+    Object.assign(user, account, { role: "member", isDemo: true, isAdmin: true });
+    if (!user.passwordHash || !user.passwordSalt) {
+      const hashed = hashPassword("Demo123456");
+      user.passwordSalt = hashed.salt;
+      user.passwordHash = hashed.passwordHash;
+    }
+    ensureSellerProfile(store, user);
+    changed = true;
+  }
+  if (changed) writeStore(store);
+}
+
+function scoreSeller(seller, demand) {
+  const overlap = seller.skills.filter((skill) => demand.tags.includes(skill)).length;
+  const skill = Math.min(40, overlap * 10);
+  const priceGap = Math.abs(seller.basePrice - demand.budget);
+  const budget = Math.max(0, 20 - Math.round((priceGap / Math.max(demand.budget, 100)) * 20));
+  const experience = Math.min(18, seller.projects.length * 4 + (seller.verified ? 4 : 0));
+  const response = Math.max(4, 12 - seller.responseHours * 2);
+  const trust = Math.round(seller.rating * 2);
+  const lane = seller.lanes.includes(demand.lane) ? 0 : -18;
+  return Math.max(28, Math.min(99, skill + budget + experience + response + trust + lane));
+}
+
+function roomActivity(store, room) {
+  const latest = store.messages
+    .filter((message) => message.roomId === room.id)
+    .reduce((current, message) => !current || new Date(message.createdAt) > new Date(current.createdAt) ? message : current, null);
+  if (!latest) return { latestMessageAt: null, latestMessageSenderId: null, latestMessagePreview: "还没有消息" };
+  let preview = "新消息";
+  if (latest.kind === "image") preview = "图片";
+  else if (latest.kind === "file") preview = `文件 · ${latest.file?.name || "附件"}`;
+  else if (latest.mode !== "standard") preview = "私密消息";
+  else if (latest.text) preview = String(latest.text).replace(/\s+/g, " ").trim().slice(0, 64);
+  return {
+    latestMessageAt: latest.createdAt,
+    latestMessageSenderId: latest.senderId,
+    latestMessagePreview: preview
+  };
+}
+
+function bootstrap(store, user) {
+  const rooms = store.rooms
+    .filter((room) => room.buyerId === user.id || room.sellerId === user.id)
+    .map((room) => ({ ...room, ...roomActivity(store, room) }))
+    .sort((a, b) => new Date(b.latestMessageAt || b.createdAt || 0) - new Date(a.latestMessageAt || a.createdAt || 0));
+  const roomIds = new Set(rooms.map((room) => room.id));
+  return {
+    user: publicUser(user),
+    users: store.users.filter((item) => item.email).map(publicUser),
+    demands: store.demands,
+    sellers: store.sellers,
+    rooms,
+    orders: store.orders.filter((order) => order.buyerId === user.id || order.sellerId === user.id),
+    portfolio: publicPortfolio(store, user.id),
+    stats: {
+      openDemands: store.demands.filter((item) => item.status === "matching").length,
+      activeRooms: rooms.length,
+      totalMessages: store.messages.filter((message) => roomIds.has(message.roomId)).length,
+      protectedMessages: store.messages.filter((message) => roomIds.has(message.roomId) && message.mode !== "standard").length
+    }
+  };
+}
+
+function roomForUser(store, roomId, userId) {
+  const room = store.rooms.find((item) => item.id === roomId);
+  if (!room || ![room.buyerId, room.sellerId].includes(userId)) throw new HttpError(403, "无权访问该会话");
+  return room;
+}
+
+async function handleAuth(req, res, path) {
+  const store = readStore();
+  if (req.method === "GET" && path === "/api/auth/me") {
+    const user = sessionUser(req, store);
+    if (!user) throw new HttpError(401, "未登录");
+    return sendJson(res, 200, { user: publicUser(user) });
+  }
+  if (req.method === "PATCH" && path === "/api/auth/me") {
+    const user = requireAuth(req, store);
+    const body = await readBody(req);
+    const name = String(body.name || "").trim().slice(0, 30);
+    const company = String(body.company || "").trim().slice(0, 50);
+    if (!name) throw new HttpError(400, "姓名不能为空");
+    user.name = name;
+    user.company = company || "个人用户";
+    const seller = store.sellers.find((item) => item.id === user.id);
+    if (seller) {
+      seller.name = user.name;
+      seller.company = user.company;
+    }
+    writeStore(store);
+    return sendJson(res, 200, { user: publicUser(user) });
+  }
+  if (req.method === "POST" && path === "/api/auth/register") {
+    const body = await readBody(req);
+    requireFields(body, ["email", "password", "name"]);
+    const email = normalizeEmail(body.email);
+    if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
+    if (String(body.password).length < 8) throw new HttpError(400, "密码至少需要 8 位");
+    if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册");
+    const hashed = hashPassword(String(body.password));
+    const user = {
+      id: randomUUID(), email, name: String(body.name).trim().slice(0, 30),
+      company: String(body.company || "个人用户").trim().slice(0, 50),
+      role: "member", memberType: body.memberType === "provider" ? "provider" : "publisher",
+      passwordSalt: hashed.salt, passwordHash: hashed.passwordHash,
+      publicKey: null, isAdmin: false, createdAt: new Date().toISOString()
+    };
+    store.users.push(user);
+    ensureSellerProfile(store, user);
+    writeStore(store);
+    createSession(res, user.id);
+    return sendJson(res, 201, { user: publicUser(user) });
+  }
+  if (req.method === "POST" && path === "/api/auth/login") {
+    const body = await readBody(req);
+    requireFields(body, ["email", "password"]);
+    const email = normalizeEmail(body.email);
+    const user = store.users.find((item) => normalizeEmail(item.email) === email);
+    if (!user || !verifyPassword(String(body.password), user)) throw new HttpError(401, "邮箱或密码错误");
+    createSession(res, user.id);
+    return sendJson(res, 200, { user: publicUser(user) });
+  }
+  if (req.method === "POST" && path === "/api/auth/logout") {
+    clearSession(req, res);
+    return sendJson(res, 200, { ok: true });
+  }
+  throw new HttpError(404, "接口不存在");
+}
+
+async function handleApi(req, res, url) {
+  const path = url.pathname;
+  if (req.method === "GET" && path === "/api/device/events") {
+    openDeviceConnection(req, res);
+    return;
+  }
+  if (req.method === "GET" && path === "/api/health") {
+    return sendJson(res, 200, { ok: true, mode: production ? "production" : "development" });
+  }
+  if (req.method === "GET" && path === "/api/server/status") {
+    requireLocalControl(req);
+    return sendJson(res, 200, serverStatus());
+  }
+  if (req.method === "POST" && path === "/api/server/shutdown") {
+    requireLocalControl(req);
+    if (req.headers["x-mijie-local-control"] !== "server-panel") {
+      throw new HttpError(403, "无效的本机控制请求");
+    }
+    if (shutdownRequested) return sendJson(res, 202, { ok: true, shuttingDown: true });
+    shutdownRequested = true;
+    sendJson(res, 202, { ok: true, shuttingDown: true });
+    console.log("已从本机监控面板请求关闭网站服务。");
+    setTimeout(() => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 5000).unref();
+    }, 250);
+    return;
+  }
+  if (path.startsWith("/api/auth/")) return handleAuth(req, res, path);
+
+  const store = readStore();
+  const user = requireAuth(req, store);
+
+  if (req.method === "GET" && path === "/api/bootstrap") {
+    return sendJson(res, 200, bootstrap(store, user));
+  }
+
+  if (req.method === "PUT" && path === "/api/profile/portfolio") {
+    const body = await readBody(req);
+    const normalized = normalizePortfolioBody(body);
+    let portfolio = portfolioForUser(store, user.id);
+    if (!portfolio) {
+      portfolio = { userId: user.id, resume: null };
+      store.portfolios.push(portfolio);
+    }
+    Object.assign(portfolio, normalized, { updatedAt: new Date().toISOString() });
+    const seller = ensureSellerProfile(store, user);
+    if (portfolio.headline) seller.title = portfolio.headline;
+    seller.projects = portfolio.projects.map((project) => project.title);
+    writeStore(store);
+    return sendJson(res, 200, { portfolio: publicPortfolio(store, user.id) });
+  }
+
+  if (req.method === "POST" && path === "/api/profile/resume") {
+    const metadata = parseFileMetadata(req);
+    const name = normalizeFileName(metadata.name);
+    const contentType = normalizeContentType(metadata.contentType);
+    const size = Number(metadata.size);
+    const extension = extname(name).toLowerCase();
+    if (![".pdf", ".doc", ".docx"].includes(extension)) {
+      throw new HttpError(400, "简历仅支持 PDF、DOC 或 DOCX");
+    }
+    if (!Number.isSafeInteger(size) || size < 1) throw new HttpError(400, "简历文件大小无效");
+    if (size > maxResumeBytes) throw new HttpError(413, "简历文件不能超过 10 MB");
+
+    const id = randomUUID();
+    const temporaryName = `${id}.upload`;
+    const storageFile = `${id}.file`;
+    const temporaryFile = storedFilePath(temporaryName);
+    const receivedBytes = await receiveFileUpload(req, temporaryFile, size, "简历文件不能超过 10 MB");
+    if (receivedBytes !== size) {
+      if (existsSync(temporaryFile)) unlinkSync(temporaryFile);
+      throw new HttpError(400, "简历内容长度与文件信息不一致");
+    }
+    renameSync(temporaryFile, storedFilePath(storageFile));
+
+    try {
+      const freshStore = readStore();
+      let portfolio = portfolioForUser(freshStore, user.id);
+      if (!portfolio) {
+        portfolio = {
+          userId: user.id,
+          headline: "",
+          summary: "",
+          projects: [],
+          links: [],
+          resume: null
+        };
+        freshStore.portfolios.push(portfolio);
+      }
+      const previousStorageFile = portfolio.resume?.storageFile || null;
+      portfolio.resume = {
+        name,
+        contentType,
+        size,
+        storageFile,
+        updatedAt: new Date().toISOString()
+      };
+      portfolio.updatedAt = portfolio.resume.updatedAt;
+      writeStore(freshStore);
+      if (previousStorageFile) {
+        const previousFile = storedFilePath(previousStorageFile);
+        if (existsSync(previousFile)) unlinkSync(previousFile);
+      }
+      return sendJson(res, 201, { resume: publicPortfolio(freshStore, user.id).resume });
+    } catch (error) {
+      const file = storedFilePath(storageFile);
+      if (existsSync(file)) unlinkSync(file);
+      throw error;
+    }
+  }
+
+  if (req.method === "GET" && path === "/api/profile/resume") {
+    const resume = portfolioForUser(store, user.id)?.resume;
+    if (!resume?.storageFile) throw new HttpError(404, "还没有上传简历");
+    const file = storedFilePath(resume.storageFile);
+    if (!existsSync(file)) throw new HttpError(410, "简历文件不存在，请重新上传");
+    res.writeHead(200, {
+      "content-type": resume.contentType || "application/octet-stream",
+      "content-length": statSync(file).size,
+      "content-disposition": downloadDisposition(resume.name),
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff"
+    });
+    const stream = createReadStream(file);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+    return;
+  }
+
+  if (req.method === "DELETE" && path === "/api/profile/resume") {
+    const portfolio = portfolioForUser(store, user.id);
+    if (portfolio?.resume?.storageFile) {
+      const file = storedFilePath(portfolio.resume.storageFile);
+      if (existsSync(file)) unlinkSync(file);
+      portfolio.resume = null;
+      portfolio.updatedAt = new Date().toISOString();
+      writeStore(store);
+    }
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (req.method === "POST" && path === "/api/demands") {
+    const body = await readBody(req);
+    requireFields(body, ["title", "description", "budget", "deadline", "lane"]);
+    const demand = {
+      id: randomUUID(), buyerId: user.id,
+      title: String(body.title).trim().slice(0, 80),
+      description: String(body.description).trim().slice(0, 2000),
+      budget: Math.max(1, Number(body.budget)), deadline: String(body.deadline).slice(0, 40),
+      lane: body.lane === "quick" ? "quick" : "expert",
+      tags: Array.isArray(body.tags) ? body.tags.slice(0, 8).map(String) : [],
+      status: "matching", createdAt: new Date().toISOString()
+    };
+    store.demands.unshift(demand);
+    writeStore(store);
+    return sendJson(res, 201, demand);
+  }
+
+  const demandRoute = path.match(/^\/api\/demands\/([^/]+)$/);
+  if (req.method === "DELETE" && demandRoute) {
+    const demand = store.demands.find((item) => item.id === demandRoute[1]);
+    if (!demand) throw new HttpError(404, "需求不存在");
+    if (demand.buyerId !== user.id) throw new HttpError(403, "只能删除自己发布的需求");
+    const roomIds = store.rooms.filter((room) => room.demandId === demand.id).map((room) => room.id);
+    const removedMessages = store.messages.filter((message) => roomIds.includes(message.roomId));
+    for (const message of removedMessages) deleteStoredAttachment(message);
+    store.demands = store.demands.filter((item) => item.id !== demand.id);
+    store.rooms = store.rooms.filter((room) => room.demandId !== demand.id);
+    store.messages = store.messages.filter((message) => !roomIds.includes(message.roomId));
+    store.orders = store.orders.filter((order) => !roomIds.includes(order.roomId));
+    writeStore(store);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  const matchRoute = path.match(/^\/api\/demands\/([^/]+)\/matches$/);
+  if (req.method === "GET" && matchRoute) {
+    const demand = store.demands.find((item) => item.id === matchRoute[1]);
+    if (!demand) throw new HttpError(404, "需求不存在");
+    const matches = store.sellers.filter((seller) => seller.id !== demand.buyerId && store.users.some((item) => item.id === seller.id && item.email))
+      .map((seller) => ({ ...seller, score: scoreSeller(seller, demand) }))
+      .sort((a, b) => b.score - a.score);
+    return sendJson(res, 200, matches);
+  }
+
+  const acceptRoute = path.match(/^\/api\/demands\/([^/]+)\/accept$/);
+  if (req.method === "POST" && acceptRoute) {
+    const body = await readBody(req);
+    const chatMode = normalizeChatMode(body.chatMode);
+    const demand = store.demands.find((item) => item.id === acceptRoute[1]);
+    if (!demand) throw new HttpError(404, "需求不存在");
+    if (demand.buyerId === user.id) throw new HttpError(400, "不能接取自己发布的需求");
+    ensureSellerProfile(store, user);
+    let room = store.rooms.find((item) => item.demandId === demand.id && item.sellerId === user.id && item.chatMode === chatMode);
+    if (!room) {
+      room = {
+        id: randomUUID(), type: "task", chatMode, demandId: demand.id,
+        buyerId: demand.buyerId, sellerId: user.id, status: "negotiating",
+        createdAt: new Date().toISOString()
+      };
+      store.rooms.unshift(room);
+    }
+    writeStore(store);
+    return sendJson(res, 201, room);
+  }
+
+  if (req.method === "POST" && path === "/api/rooms") {
+    const body = await readBody(req);
+    requireFields(body, ["demandId", "sellerId"]);
+    const chatMode = normalizeChatMode(body.chatMode);
+    const demand = store.demands.find((item) => item.id === body.demandId);
+    if (!demand) throw new HttpError(404, "需求不存在");
+    if (demand.buyerId !== user.id) throw new HttpError(403, "只有发布者可以邀请服务商");
+    if (body.sellerId === user.id) throw new HttpError(400, "不能邀请自己");
+    if (!store.users.some((item) => item.id === body.sellerId)) throw new HttpError(404, "服务商不存在");
+    let room = store.rooms.find((item) => item.demandId === demand.id && item.sellerId === body.sellerId && item.chatMode === chatMode);
+    if (!room) {
+      room = {
+        id: randomUUID(), type: "task", chatMode, demandId: demand.id,
+        buyerId: user.id, sellerId: body.sellerId, status: "negotiating",
+        createdAt: new Date().toISOString()
+      };
+      store.rooms.unshift(room);
+      writeStore(store);
+    }
+    return sendJson(res, 201, room);
+  }
+
+  if (req.method === "POST" && path === "/api/direct-rooms") {
+    const body = await readBody(req);
+    requireFields(body, ["peerId"]);
+    const chatMode = normalizeChatMode(body.chatMode);
+    if (body.peerId === user.id) throw new HttpError(400, "不能和自己私聊");
+    const peer = store.users.find((item) => item.id === body.peerId && item.email);
+    if (!peer) throw new HttpError(404, "用户不存在");
+    let room = store.rooms.find((item) => item.type === "direct" && item.chatMode === chatMode
+      && [item.buyerId, item.sellerId].includes(user.id) && [item.buyerId, item.sellerId].includes(peer.id));
+    if (!room) {
+      room = {
+        id: randomUUID(), type: "direct", chatMode, demandId: null,
+        buyerId: user.id, sellerId: peer.id, status: "chatting",
+        createdAt: new Date().toISOString()
+      };
+      store.rooms.unshift(room);
+      writeStore(store);
+    }
+    return sendJson(res, 201, room);
+  }
+
+  const keyRoute = path.match(/^\/api\/users\/([^/]+)\/public-key$/);
+  if (req.method === "PUT" && keyRoute) {
+    if (keyRoute[1] !== user.id) throw new HttpError(403, "只能更新自己的公钥");
+    const body = await readBody(req);
+    requireFields(body, ["publicKey"]);
+    if (!validPublicKey(body.publicKey)) throw new HttpError(400, "公钥格式无效");
+    user.publicKey = body.publicKey;
+    writeStore(store);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  const peerKeyRoute = path.match(/^\/api\/rooms\/([^/]+)\/peer-key$/);
+  if (req.method === "GET" && peerKeyRoute) {
+    const room = roomForUser(store, peerKeyRoute[1], user.id);
+    if (room.chatMode !== "e2ee") throw new HttpError(400, "普通对话不使用端到端密钥");
+    const peerId = room.buyerId === user.id ? room.sellerId : room.buyerId;
+    const peer = store.users.find((item) => item.id === peerId);
+    return sendJson(res, 200, { peerId, publicKey: peer?.publicKey || null });
+  }
+
+  const imageRoute = path.match(/^\/api\/rooms\/([^/]+)\/images\/([^/]+)$/);
+  if (req.method === "GET" && imageRoute) {
+    const room = roomForUser(store, imageRoute[1], user.id);
+    cleanupExpiredAttachments();
+    const freshStore = readStore();
+    const message = freshStore.messages.find((item) => item.id === imageRoute[2] && item.roomId === room.id && item.kind === "image");
+    if (!message?.image) throw new HttpError(404, "图片消息不存在");
+    const useOriginal = Boolean(message.image.originalFile) && existsSync(imageFilePath(message.image.originalFile));
+    const variant = useOriginal ? "original" : "archive";
+    const fileName = useOriginal ? message.image.originalFile : message.image.archiveFile;
+    const file = imageFilePath(fileName);
+    if (!existsSync(file)) throw new HttpError(404, "图片文件不存在");
+    const content = readFileSync(file);
+    res.writeHead(200, {
+      "content-type": room.chatMode === "standard" ? "image/jpeg" : "application/octet-stream",
+      "content-length": content.length,
+      "cache-control": "private, max-age=60",
+      "x-content-type-options": "nosniff",
+      "x-mijie-image-variant": variant
+    });
+    res.end(content);
+    return;
+  }
+
+  const fileDownloadRoute = path.match(/^\/api\/rooms\/([^/]+)\/files\/([^/]+)$/);
+  if (req.method === "GET" && fileDownloadRoute) {
+    cleanupExpiredAttachments();
+    const freshStore = readStore();
+    const freshRoom = roomForUser(freshStore, fileDownloadRoute[1], user.id);
+    const message = freshStore.messages.find((item) => (
+      item.id === fileDownloadRoute[2] && item.roomId === freshRoom.id && item.kind === "file"
+    ));
+    if (!message?.file) throw new HttpError(404, "文件消息不存在");
+    if (!message.file.storageFile || new Date(message.file.expiresAt).getTime() <= Date.now()) {
+      throw new HttpError(410, "文件已过期");
+    }
+    const file = storedFilePath(message.file.storageFile);
+    if (!existsSync(file)) throw new HttpError(410, "文件已过期或已被清理");
+    const storedSize = statSync(file).size;
+    res.writeHead(200, {
+      "content-type": freshRoom.chatMode === "standard" ? message.file.contentType : "application/octet-stream",
+      "content-length": storedSize,
+      "content-disposition": downloadDisposition(message.file.name),
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff"
+    });
+    const stream = createReadStream(file);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+    return;
+  }
+
+  const fileUploadRoute = path.match(/^\/api\/rooms\/([^/]+)\/files$/);
+  if (req.method === "POST" && fileUploadRoute) {
+    const room = roomForUser(store, fileUploadRoute[1], user.id);
+    const metadata = parseFileMetadata(req);
+    const name = normalizeFileName(metadata.name);
+    const contentType = normalizeContentType(metadata.contentType);
+    const size = Number(metadata.size);
+    if (!Number.isSafeInteger(size) || size < 1) throw new HttpError(400, "文件大小无效");
+    if (size > maxFileBytes) throw new HttpError(413, "文件不能超过 200 MB");
+
+    const encrypted = room.chatMode === "e2ee";
+    if (encrypted) {
+      if (!validPublicKey(metadata.senderPublicKey) || !validPublicKey(metadata.recipientPublicKey)) {
+        throw new HttpError(400, "文件密钥格式无效");
+      }
+      if (!validIv(metadata.iv)) throw new HttpError(400, "文件加密随机向量无效");
+    }
+
+    const id = randomUUID();
+    const temporaryName = `${id}.upload`;
+    const storageFile = `${id}.file`;
+    const temporaryFile = storedFilePath(temporaryName);
+    const expectedStoredBytes = size + (encrypted ? 16 : 0);
+    const receivedBytes = await receiveFileUpload(req, temporaryFile, expectedStoredBytes);
+    if (receivedBytes !== expectedStoredBytes) {
+      if (existsSync(temporaryFile)) unlinkSync(temporaryFile);
+      throw new HttpError(400, "文件内容长度与文件信息不一致");
+    }
+
+    const retentionDays = size > largeFileThresholdBytes ? largeFileRetentionDays : smallFileRetentionDays;
+    const createdAt = new Date();
+    const message = {
+      id,
+      roomId: room.id,
+      senderId: user.id,
+      mode: room.chatMode,
+      kind: "file",
+      keyVersion: encrypted ? 1 : undefined,
+      senderPublicKey: encrypted ? metadata.senderPublicKey : undefined,
+      recipientPublicKey: encrypted ? metadata.recipientPublicKey : undefined,
+      file: {
+        name,
+        contentType,
+        size,
+        storedBytes: receivedBytes,
+        storageFile,
+        iv: encrypted ? metadata.iv : undefined,
+        retentionDays,
+        expiresAt: new Date(createdAt.getTime() + retentionDays * 24 * 60 * 60 * 1000).toISOString(),
+        expiredAt: null
+      },
+      createdAt: createdAt.toISOString()
+    };
+
+    renameSync(temporaryFile, storedFilePath(storageFile));
+    try {
+      const freshStore = readStore();
+      roomForUser(freshStore, room.id, user.id);
+      freshStore.messages.push(message);
+      writeStore(freshStore);
+    } catch (error) {
+      deleteStoredAttachment(message);
+      throw error;
+    }
+    return sendJson(res, 201, publicMessage(message));
+  }
+
+  const messagesRoute = path.match(/^\/api\/rooms\/([^/]+)\/messages$/);
+  if (messagesRoute) {
+    const room = roomForUser(store, messagesRoute[1], user.id);
+    if (req.method === "GET") {
+      cleanupExpiredAttachments();
+      const freshStore = readStore();
+      return sendJson(res, 200, freshStore.messages.filter((item) => item.roomId === room.id).map(publicMessage));
+    }
+    if (req.method === "POST") {
+      const body = await readBody(req, 5_000_000);
+      if (body.kind === "image") {
+        requireFields(body, ["image"]);
+        const width = Math.max(1, Math.min(4096, Math.round(Number(body.image.width))));
+        const height = Math.max(1, Math.min(4096, Math.round(Number(body.image.height))));
+        if (!Number.isFinite(width) || !Number.isFinite(height)) throw new HttpError(400, "图片尺寸无效");
+        const encrypted = room.chatMode === "e2ee";
+        const original = decodeBase64Payload(body.image.originalBase64, 2_200_000, encrypted);
+        const archive = decodeBase64Payload(body.image.archiveBase64, 700_000, encrypted);
+        if (encrypted) {
+          requireFields(body, ["senderPublicKey", "recipientPublicKey"]);
+          if (!validPublicKey(body.senderPublicKey) || !validPublicKey(body.recipientPublicKey)) {
+            throw new HttpError(400, "消息密钥格式无效");
+          }
+          if (!validIv(body.image.originalIv) || !validIv(body.image.archiveIv)) {
+            throw new HttpError(400, "图片加密随机向量无效");
+          }
+        }
+
+        const id = randomUUID();
+        const originalFile = `${id}.full`;
+        const archiveFile = `${id}.archive`;
+        const createdAt = new Date();
+        const message = {
+          id, roomId: room.id, senderId: user.id,
+          mode: room.chatMode, kind: "image",
+          keyVersion: encrypted ? 1 : undefined,
+          senderPublicKey: encrypted ? body.senderPublicKey : undefined,
+          recipientPublicKey: encrypted ? body.recipientPublicKey : undefined,
+          image: {
+            contentType: "image/jpeg",
+            width, height,
+            originalFile, archiveFile,
+            originalBytes: original.length,
+            archiveBytes: archive.length,
+            originalIv: encrypted ? body.image.originalIv : undefined,
+            archiveIv: encrypted ? body.image.archiveIv : undefined,
+            originalExpiresAt: new Date(createdAt.getTime() + imageRetentionMs).toISOString(),
+            archivedAt: null
+          },
+          createdAt: createdAt.toISOString()
+        };
+
+        writeFileSync(imageFilePath(originalFile), original);
+        writeFileSync(imageFilePath(archiveFile), archive);
+        try {
+          store.messages.push(message);
+          writeStore(store);
+        } catch (error) {
+          deleteStoredAttachment(message);
+          throw error;
+        }
+        return sendJson(res, 201, publicMessage(message));
+      }
+
+      if (room.chatMode === "standard") {
+        requireFields(body, ["text"]);
+        const text = String(body.text).trim();
+        if (!text) throw new HttpError(400, "消息不能为空");
+        if (text.length > 1000) throw new HttpError(400, "消息不能超过 1000 字");
+        const message = {
+          id: randomUUID(), roomId: room.id, senderId: user.id,
+          mode: "standard", kind: "text", text, createdAt: new Date().toISOString()
+        };
+        store.messages.push(message);
+        writeStore(store);
+        return sendJson(res, 201, message);
+      }
+
+      requireFields(body, ["ciphertext", "iv", "senderPublicKey", "recipientPublicKey"]);
+      if (!validPublicKey(body.senderPublicKey) || !validPublicKey(body.recipientPublicKey)) {
+        throw new HttpError(400, "消息密钥格式无效");
+      }
+      const message = {
+        id: randomUUID(), roomId: room.id, senderId: user.id,
+        mode: "e2ee", kind: "text",
+        ciphertext: String(body.ciphertext), iv: String(body.iv),
+        keyVersion: 1,
+        senderPublicKey: body.senderPublicKey,
+        recipientPublicKey: body.recipientPublicKey,
+        createdAt: new Date().toISOString()
+      };
+      store.messages.push(message);
+      writeStore(store);
+      return sendJson(res, 201, message);
+    }
+  }
+
+  const quoteRoute = path.match(/^\/api\/rooms\/([^/]+)\/quote$/);
+  if (req.method === "POST" && quoteRoute) {
+    const room = roomForUser(store, quoteRoute[1], user.id);
+    if (room.type === "direct" || room.sellerId !== user.id) throw new HttpError(403, "只有该任务的接单者可以报价");
+    const body = await readBody(req);
+    requireFields(body, ["amount"]);
+    room.quotedAmount = Math.max(1, Number(body.amount));
+    room.quotedAt = new Date().toISOString();
+    writeStore(store);
+    return sendJson(res, 200, room);
+  }
+
+  if (req.method === "POST" && path === "/api/orders") {
+    const body = await readBody(req);
+    requireFields(body, ["roomId", "amount"]);
+    const room = roomForUser(store, body.roomId, user.id);
+    if (room.type === "direct" || room.buyerId !== user.id) throw new HttpError(403, "只有任务发布者可以生成订单");
+    let order = store.orders.find((item) => item.roomId === room.id);
+    if (!order) {
+      const amount = Math.max(1, Number(body.amount));
+      order = { id: randomUUID(), roomId: room.id, buyerId: room.buyerId, sellerId: room.sellerId, amount, commission: Math.round(amount * 0.08 * 100) / 100, status: "awaiting_deposit", createdAt: new Date().toISOString() };
+      store.orders.unshift(order);
+      room.status = "ordered";
+      writeStore(store);
+    }
+    return sendJson(res, 201, order);
+  }
+
+  const orderRoute = path.match(/^\/api\/orders\/([^/]+)\/advance$/);
+  if (req.method === "POST" && orderRoute) {
+    const order = store.orders.find((item) => item.id === orderRoute[1]);
+    if (!order || ![order.buyerId, order.sellerId].includes(user.id)) throw new HttpError(404, "订单不存在");
+    const allowed = (order.status === "awaiting_deposit" && order.buyerId === user.id)
+      || (order.status === "in_progress" && order.sellerId === user.id)
+      || (order.status === "delivered" && order.buyerId === user.id);
+    if (!allowed) throw new HttpError(403, "当前用户不能推进此订单状态");
+    const stages = ["awaiting_deposit", "in_progress", "delivered", "completed"];
+    order.status = stages[Math.min(stages.indexOf(order.status) + 1, stages.length - 1)];
+    writeStore(store);
+    return sendJson(res, 200, order);
+  }
+
+  throw new HttpError(404, "接口不存在");
+}
+
+function serveStatic(res, url) {
+  const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const candidate = resolve(publicRoot, clean || "index.html");
+  const safe = candidate.startsWith(publicRoot) && existsSync(candidate) && statSync(candidate).isFile();
+  const file = safe ? candidate : join(publicRoot, "index.html");
+  res.writeHead(200, { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" });
+  res.end(readFileSync(file));
+}
+
+mkdirSync(dataDir, { recursive: true });
+mkdirSync(uploadsDir, { recursive: true });
+if (!existsSync(storePath)) throw new Error(`缺少数据文件：${storePath}`);
+ensureStoreSchema();
+ensureDemoAccounts();
+cleanupExpiredAttachments();
+setInterval(cleanupExpiredAttachments, 60 * 60 * 1000).unref();
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  try {
+    trackDevice(req, res, url.pathname);
+    if (url.pathname === "/server-control") {
+      requireLocalControl(req);
+      sendHtml(res, 200, controlPanelHtml());
+    } else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
+    else serveStatic(res, url);
+  } catch (error) {
+    if (!(error instanceof HttpError)) console.error(error);
+    sendJson(res, error.status || 500, { error: error.message || "请求失败" });
+  }
+});
+
+server.requestTimeout = 15 * 60 * 1000;
+
+server.listen(port, "0.0.0.0", () => {
+  console.log("AI 需求对接 Demo 已启动");
+  console.log(`本机访问：http://localhost:${port}`);
+  for (const entries of Object.values(networkInterfaces())) {
+    for (const item of entries || []) {
+      if (item.family === "IPv4" && !item.internal) console.log(`网络访问：http://${item.address}:${port}`);
+    }
+  }
+});

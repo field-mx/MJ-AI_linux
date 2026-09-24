@@ -1,0 +1,14 @@
+﻿{
+    "TaskName":  "MijieAI-Demo-4173",
+    "TaskPath":  "\\",
+    "State":  "Running",
+    "LastRunTime":  "\/Date(1785223843000)\/",
+    "LastTaskResult":  2147946720,
+    "StartupTrigger":  true,
+    "RunAs":  "SYSTEM",
+    "VerifiedAt":  {
+                       "value":  "\/Date(1785223845305)\/",
+                       "DisplayHint":  2,
+                       "DateTime":  "2026年7月28日 15:30:45"
+                   }
+}

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f9fc" />
+  <meta name="description" content="觅解 AI 将企业需求、智能匹配、沟通与成交集中在一个工作台中。" />
+  <title>觅解 AI · 需求与能力对接平台</title>
+  <link rel="stylesheet" href="./styles.css?v=0.6.1" />
+</head>
+<body class="auth-pending">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="icon-grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+    </symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24">
+      <path d="M5 4.5h14a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-7l-4.8 3.2v-3.2H5A2.5 2.5 0 0 1 2.5 14V7A2.5 2.5 0 0 1 5 4.5Z"></path>
+      <path d="M7.5 10.5h.01M12 10.5h.01M16.5 10.5h.01"></path>
+    </symbol>
+    <symbol id="icon-order" viewBox="0 0 24 24">
+      <rect x="5" y="3" width="14" height="18" rx="2"></rect>
+      <path d="M8.5 8h7M8.5 12h7M8.5 16h5"></path>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 1 0-2.35 5.65"></path>
+      <path d="M20 5v6h-6"></path>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"></path>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M14 7l5 5-5 5"></path>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="m7 10 5 5 5-5"></path>
+    </symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+      <circle cx="8.5" cy="9" r="1.5"></circle>
+      <path d="m5 18 5-5 3 3 2-2 4 4"></path>
+    </symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24">
+      <path d="M6 3h8l4 4v14H6z"></path>
+      <path d="M14 3v5h5"></path>
+    </symbol>
+    <symbol id="icon-compass" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9 4.9-2.1Z"></path>
+    </symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"></circle>
+      <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+    </symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24">
+      <path d="M20.8 4.8a5.4 5.4 0 0 0-7.6 0L12 6l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z"></path>
+    </symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24">
+      <path d="M13.5 6.5 17.5 10.5M4 20l4.2-1 10.6-10.6a2.8 2.8 0 0 0-4-4L4.2 15 4 20Z"></path>
+    </symbol>
+    <symbol id="icon-briefcase" viewBox="0 0 24 24">
+      <rect x="3" y="7" width="18" height="13" rx="2"></rect>
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"></path>
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path>
+    </symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M9.8 9a2.3 2.3 0 1 1 3.4 2c-.8.45-1.2.9-1.2 2M12 17h.01"></path>
+    </symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24">
+      <path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"></path>
+      <path d="m9 12 2 2 4-4"></path>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"></path>
+    </symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+      <path d="m9 5 7 7-7 7"></path>
+    </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"></path>
+      <path d="M5 14v5h14v-5"></path>
+    </symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24">
+      <path d="m9.5 14.5 5-5"></path>
+      <path d="M7.7 17.8 5.2 20.3a4 4 0 0 1-5.7-5.7L4 10.1a4 4 0 0 1 5.7 0"></path>
+      <path d="m16.3 6.2 2.5-2.5a4 4 0 0 1 5.7 5.7L20 13.9a4 4 0 0 1-5.7 0"></path>
+    </symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24">
+      <path d="M14 5h5v5M19 5l-9 9"></path>
+      <path d="M19 14v5H5V5h5"></path>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 3h6l1 4H8l1-4ZM7 7l1 14h8l1-14"></path>
+      <path d="M10 11v6M14 11v6"></path>
+    </symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="觅解 AI 首页">
+        <span class="brand-seal">觅</span>
+        <span class="brand-copy"><b>觅解 AI</b><small>需求与能力对接平台</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-item is-active" href="?view=market&lane=all" data-view="market">
+          <svg class="icon" aria-hidden="true"><use href="#icon-compass"></use></svg>
+          <span>发现</span>
+        </a>
+        <a class="nav-item" href="?view=rooms" data-view="rooms">
+          <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg>
+          <span>消息</span><i class="nav-notification-dot is-hidden" id="message-unread-dot"><span class="sr-only">有未读消息</span></i>
+        </a>
+        <a class="nav-item" href="?view=orders" data-view="orders">
+          <svg class="icon" aria-hidden="true"><use href="#icon-order"></use></svg>
+          <span>交易</span>
+        </a>
+        <a class="nav-item" href="?view=profile&section=published" data-view="profile">
+          <svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg>
+          <span>我的</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button class="identity-card" id="identity-button" type="button">
+          <span class="avatar" id="identity-avatar">林</span>
+          <span><b id="identity-name">林予安</b><small id="identity-role">测试管理员 · 澄明制造</small></span>
+          <svg class="icon chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main" id="main-content">
+      <header class="topbar">
+        <div class="headline">
+          <div class="mobile-brand"><span class="brand-seal">觅</span><b>觅解 AI</b></div>
+          <p class="sr-only" id="page-eyebrow">AI 服务需求与能力对接</p>
+          <h1 id="page-title">发现需求，也让能力被发现</h1>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button" id="refresh-button" type="button" title="刷新数据" aria-label="刷新数据">
+            <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+          </button>
+          <button class="primary-button" id="new-demand-button" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
+            <span>发布需求</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="stat-strip market-summary" id="market-summary" aria-label="平台数据">
+        <div><span>正在匹配</span><strong id="stat-demands">0</strong><small>项需求</small></div>
+        <div><span>双方会话</span><strong id="stat-rooms">0</strong><small>个房间</small></div>
+        <div><span>消息记录</span><strong id="stat-messages">0</strong><small>条消息</small></div>
+      </section>
+
+      <div class="mobile-pipeline" id="mobile-pipeline" aria-label="需求对接流程">
+        <button class="is-active" type="button" data-mobile-stage="demand">
+          <span>1</span><b>需求</b><small>发现并发布</small>
+        </button>
+        <button type="button" data-mobile-stage="match">
+          <span>2</span><b>匹配</b><small>筛选服务商</small>
+        </button>
+        <button type="button" data-mobile-stage="deal">
+          <span>3</span><b>沟通</b><small>推进成交</small>
+        </button>
+      </div>
+
+      <section class="workspace" id="workspace" data-mobile-stage="demand">
+        <section class="demand-column" aria-labelledby="demand-heading">
+          <header class="section-header">
+            <div><h2 id="demand-heading">任务广场</h2><p id="demand-subtitle">所有已发布需求实时显示</p></div>
+            <div class="segmented" id="lane-filter" aria-label="需求类型">
+              <button class="is-active" type="button" data-lane="all">全部</button>
+              <button type="button" data-lane="expert">专家项目</button>
+              <button type="button" data-lane="quick">远程快修</button>
+            </div>
+          </header>
+          <div class="demand-list" id="demand-list"></div>
+          <button class="mobile-match-cta" id="mobile-match-cta" type="button">
+            <span>智能匹配中 · 已有 <b id="mobile-match-count">0</b> 位服务商</span>
+            <strong>查看匹配<svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></strong>
+          </button>
+        </section>
+
+        <section class="match-column" aria-labelledby="match-heading">
+          <header class="section-header match-header">
+            <div><h2 id="match-heading">智能匹配</h2><p id="match-subtitle">技能、预算、经验、响应与信用综合排序</p></div>
+            <button class="sort-button" id="sort-match-button" type="button" aria-label="按匹配度排序">匹配度 ↓</button>
+          </header>
+          <div class="selected-demand" id="selected-demand"></div>
+          <div class="seller-list" id="seller-list"></div>
+        </section>
+
+        <aside class="deal-column" id="deal-column" aria-labelledby="deal-heading">
+          <header class="section-header deal-header">
+            <div><h2 id="deal-heading">沟通与成交</h2><p>需求、报价和验收记录集中在同一会话</p></div>
+          </header>
+          <div class="empty-deal" id="empty-deal">
+            <span class="empty-icon" aria-hidden="true">
+              <svg class="icon"><use href="#icon-chat"></use></svg>
+            </span>
+            <h2>选择服务商开始沟通</h2>
+            <p>匹配路径会延伸到会话，后续报价、交付和验收都有记录。</p>
+          </div>
+          <div class="deal-room is-hidden" id="deal-room">
+            <header class="room-header">
+              <div class="room-person">
+                <span class="avatar seller-avatar" id="room-avatar">梁</span>
+                <div><h2 id="room-name">梁工</h2><p><span class="online-dot" aria-hidden="true"></span><span id="room-company">工业智能实验室</span></p></div>
+              </div>
+              <div class="encrypted-chip" id="room-mode-chip">端到端加密</div>
+            </header>
+
+            <div class="room-context">
+              <span>当前项目</span>
+              <b id="room-demand-title">板结构冲击定位识别</b>
+              <button id="create-order-button" type="button">生成订单</button>
+            </div>
+
+            <form class="quote-box is-hidden" id="quote-form">
+              <label><span>本次报价</span><span class="money-input">¥ <input id="quote-amount" name="quoteAmount" inputmode="numeric" type="number" min="1" required /></span></label>
+              <button type="submit">提交报价</button>
+            </form>
+
+            <div class="order-progress is-hidden" id="order-progress">
+              <div class="order-summary"><span>订单金额</span><b id="order-amount">¥0</b><small id="order-commission">含平台服务费</small></div>
+              <div class="progress-track" id="progress-track"><i></i></div>
+              <div class="progress-labels"><span>待托管</span><span>进行中</span><span>待验收</span><span>已完成</span></div>
+              <button class="advance-button" id="advance-order-button" type="button">模拟托管付款</button>
+            </div>
+
+            <div class="chat-log" id="chat-log"></div>
+            <div class="crypto-wait is-hidden" id="crypto-wait">
+              <span class="spinner" aria-hidden="true"></span><b>等待对方建立加密身份</b>
+              <small>切换到对方身份一次即可完成密钥交换</small>
+            </div>
+            <form class="composer" id="message-form">
+              <label class="sr-only" for="message-input">消息内容</label>
+              <textarea id="message-input" name="message" rows="2" placeholder="输入消息…" maxlength="1000"></textarea>
+              <div class="composer-actions">
+                <div class="composer-tools">
+                  <button class="image-button" id="image-button" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg><span>图片</span>
+                  </button>
+                  <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                  <button class="file-button" id="file-button" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><span>文件</span>
+                  </button>
+                  <input id="file-input" type="file" hidden />
+                  <span id="cipher-status">发送前本地加密</span>
+                </div>
+                <button class="send-button" type="submit">发送</button>
+              </div>
+            </form>
+          </div>
+        </aside>
+      </section>
+
+      <section class="profile-view is-hidden" id="profile-view" aria-labelledby="profile-heading">
+        <section class="profile-hero">
+          <div class="profile-person">
+            <span class="profile-avatar" id="profile-avatar">林</span>
+            <div>
+              <h2 id="profile-heading">林予安</h2>
+              <p id="profile-company">澄明制造</p>
+              <span><b id="profile-role">需求成员</b><i aria-hidden="true">·</i><em><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>已认证</em></span>
+            </div>
+          </div>
+          <button class="profile-edit-button" id="profile-edit-button" type="button" aria-label="编辑资料">
+            <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+            <span>编辑资料</span>
+          </button>
+        </section>
+
+        <nav class="profile-activity" aria-label="个人内容">
+          <button class="is-active" type="button" data-profile-section="published">
+            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></span>
+            <span><b>我发布的</b><strong id="profile-published-count">0</strong></span>
+          </button>
+          <button type="button" data-profile-section="accepted">
+            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+            <span><b>我接单的</b><strong id="profile-accepted-count">0</strong></span>
+          </button>
+          <button type="button" data-profile-section="favorites">
+            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-heart"></use></svg></span>
+            <span><b>我的收藏</b><strong id="profile-favorites-count">0</strong></span>
+          </button>
+          <button type="button" data-profile-section="transactions">
+            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-order"></use></svg></span>
+            <span><b>交易记录</b><strong id="profile-transactions-count">0</strong></span>
+          </button>
+        </nav>
+
+        <div class="profile-grid">
+          <section class="profile-panel portfolio-showcase" id="portfolio-showcase" aria-labelledby="portfolio-heading">
+            <header>
+              <div><h2 id="portfolio-heading">专业展示</h2><p>简历、项目经历与作品链接集中展示</p></div>
+              <button class="portfolio-edit-trigger" id="portfolio-edit-button" type="button" aria-label="编辑专业展示">
+                <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+                <span>编辑内容</span>
+              </button>
+            </header>
+            <div id="portfolio-card"></div>
+          </section>
+
+          <section class="profile-panel profile-content-panel">
+            <header>
+              <div><h2 id="profile-section-title">我发布的</h2><p id="profile-section-subtitle">管理自己发布的需求</p></div>
+              <button id="profile-view-all" type="button">查看全部<svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></button>
+            </header>
+            <div class="profile-content-list" id="profile-content-list"></div>
+          </section>
+
+          <aside class="profile-panel account-services">
+            <header><div><h2>账户与服务</h2><p>只保留常用设置与支持入口</p></div></header>
+            <div class="service-list">
+              <button type="button" data-service-action="account">
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><b>账户资料</b></span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+              </button>
+              <button type="button" data-service-action="capability">
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg><b>能力档案</b></span>
+                <small id="portfolio-setting-value">上传简历与项目经历</small>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+              </button>
+              <button type="button" data-service-action="notifications">
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-bell"></use></svg><b>通知设置</b></span>
+                <small id="notification-setting-value">已开启</small>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+              </button>
+              <button type="button" data-service-action="help">
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-help"></use></svg><b>帮助与反馈</b></span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+              </button>
+              <button type="button" data-service-action="rules">
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg><b>服务规则</b></span>
+                <small>费用在交易完成后按规则结算</small>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal" id="demand-modal" aria-labelledby="demand-modal-title">
+    <form id="demand-form">
+      <header>
+        <div><p class="modal-kicker">新需求</p><h2 id="demand-modal-title">发布 AI 需求</h2></div>
+        <button class="icon-button close-modal" type="button" aria-label="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="segmented wide" id="new-demand-lane">
+          <button class="is-active" type="button" data-value="expert"><b>专家项目</b><small>模型、数据、系统开发</small></button>
+          <button type="button" data-value="quick"><b>远程快修</b><small>安装、配置、故障处理</small></button>
+        </div>
+        <label><span>需求标题</span><input name="title" required maxlength="80" autocomplete="off" placeholder="例如：搭建企业资料问答机器人…" /></label>
+        <label><span>具体要求</span><textarea name="description" required rows="5" autocomplete="off" placeholder="写清现状、期望结果、已有资料和验收方式…"></textarea></label>
+        <div class="form-grid">
+          <label><span>预算（元）</span><input name="budget" required type="number" inputmode="numeric" min="1" value="500" /></label>
+          <label><span>期望交付</span><select name="deadline"><option>今天</option><option>3 天内</option><option selected>一周内</option><option>一个月内</option></select></label>
+        </div>
+        <label><span>技能标签</span><input name="tags" autocomplete="off" placeholder="用逗号分隔，例如：RAG、Python、私有部署…" /></label>
+      </div>
+      <footer><button class="secondary-button close-modal" type="button">取消</button><button class="primary-button" type="submit">发布并开始匹配</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal conversation-modal" id="conversation-modal" aria-labelledby="conversation-modal-title">
+    <form id="conversation-form">
+      <header>
+        <div><p class="modal-kicker">会话方式</p><h2 id="conversation-modal-title">选择对话方式</h2></div>
+        <button class="icon-button close-conversation" type="button" aria-label="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="conversation-peer">
+          <span class="avatar seller-avatar" id="conversation-peer-avatar">对</span>
+          <div><b id="conversation-peer-name">对方用户</b><small id="conversation-peer-context">一对一沟通</small></div>
+        </div>
+        <div class="segmented wide mode-options" id="conversation-mode">
+          <button class="is-active" type="button" data-chat-mode="standard"><b>普通对话</b><small>服务器保存，可跨设备查看</small></button>
+          <button type="button" data-chat-mode="e2ee"><b>私密对话</b><small>端到端加密，仅当前设备持有私钥</small></button>
+        </div>
+        <p class="mode-notice" id="mode-notice">平台能够读取普通对话内容，用于跨设备同步和纠纷处理。</p>
+      </div>
+      <footer><button class="secondary-button close-conversation" type="button">取消</button><button class="primary-button" type="submit">进入对话</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal identity-modal" id="account-modal" aria-labelledby="account-modal-title">
+    <form id="account-form">
+      <header>
+        <div><p class="modal-kicker">个人资料</p><h2 id="account-modal-title">编辑账户信息</h2></div>
+        <button class="icon-button close-account" type="button" aria-label="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+      </header>
+      <div class="account-edit">
+        <div class="account-detail">
+          <span class="avatar" id="account-avatar">林</span>
+          <div><b id="account-name">用户</b><small id="account-email">email@example.com</small><small id="account-company">个人用户</small></div>
+        </div>
+        <label><span>姓名</span><input id="account-name-input" name="name" required maxlength="30" autocomplete="name" /></label>
+        <label><span>公司或团队</span><input id="account-company-input" name="company" maxlength="50" autocomplete="organization" /></label>
+        <label><span>登录邮箱</span><input id="account-email-input" name="email" type="email" readonly /></label>
+      </div>
+      <footer>
+        <button class="danger-text-button" id="logout-button" type="button">退出登录</button>
+        <button class="primary-button" type="submit">保存修改</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal portfolio-modal" id="portfolio-modal" aria-labelledby="portfolio-modal-title">
+    <form id="portfolio-form">
+      <header>
+        <div><p class="modal-kicker">能力档案</p><h2 id="portfolio-modal-title">编辑专业展示</h2></div>
+        <button class="icon-button close-portfolio" type="button" aria-label="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body portfolio-editor">
+        <section class="portfolio-editor-section" aria-labelledby="resume-upload-title">
+          <div class="editor-section-heading">
+            <div><h3 id="resume-upload-title">个人简历</h3><p>支持 PDF、DOC、DOCX，最大 10 MB</p></div>
+          </div>
+          <label class="resume-dropzone" for="resume-file-input">
+            <span class="resume-upload-icon"><svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg></span>
+            <span><b id="resume-upload-label">选择简历文件</b><small id="resume-upload-help">文件仅用于你的专业展示</small></span>
+            <span class="resume-upload-action">选择文件</span>
+          </label>
+          <input id="resume-file-input" name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+          <div class="selected-resume is-hidden" id="selected-resume">
+            <span><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg></span>
+            <div><b id="selected-resume-name">resume.pdf</b><small id="selected-resume-meta">PDF · 0 KB</small></div>
+            <button id="remove-resume-button" type="button" aria-label="移除简历">
+              <svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="portfolio-editor-section" aria-labelledby="professional-copy-title">
+          <div class="editor-section-heading">
+            <div><h3 id="professional-copy-title">展示信息</h3><p>用于自动生成卡片的标题与简介</p></div>
+          </div>
+          <label><span>专业标题</span><input id="portfolio-headline-input" name="headline" maxlength="60" autocomplete="organization-title" placeholder="例如：企业 AI 应用顾问" /></label>
+          <label><span>个人简介</span><textarea id="portfolio-summary-input" name="summary" maxlength="300" rows="4" placeholder="简要说明擅长领域、服务方式和代表成果…"></textarea></label>
+        </section>
+
+        <section class="portfolio-editor-section" aria-labelledby="project-editor-title">
+          <div class="editor-section-heading">
+            <div><h3 id="project-editor-title">项目经历</h3><p>最多添加 6 项，卡片优先展示最近项目</p></div>
+            <button class="editor-add-button" id="add-project-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>添加项目</button>
+          </div>
+          <div class="portfolio-editor-list" id="project-editor-list"></div>
+        </section>
+
+        <section class="portfolio-editor-section" aria-labelledby="link-editor-title">
+          <div class="editor-section-heading">
+            <div><h3 id="link-editor-title">作品与主页链接</h3><p>可添加作品集、GitHub、个人主页等</p></div>
+            <button class="editor-add-button" id="add-link-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>添加链接</button>
+          </div>
+          <div class="portfolio-editor-list" id="link-editor-list"></div>
+        </section>
+      </div>
+      <footer>
+        <button class="secondary-button close-portfolio" type="button">取消</button>
+        <button class="primary-button" type="submit">保存并生成卡片</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal rules-modal" id="rules-modal" aria-labelledby="rules-modal-title">
+    <header>
+      <div><p class="modal-kicker">服务规则</p><h2 id="rules-modal-title">交易与平台保障</h2></div>
+      <button class="icon-button close-rules" type="button" aria-label="关闭">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+      </button>
+    </header>
+    <div class="rules-content">
+      <section><b>沟通留痕</b><p>需求、报价、交付和验收记录集中保存在对应会话中。</p></section>
+      <section><b>托管与验收</b><p>发布者托管款项后开始履约，确认验收后再完成结算。</p></section>
+      <section><b>平台服务费</b><p>交易完成后按成交金额的 8% 收取，用于平台撮合、记录与争议协助。</p></section>
+    </div>
+    <footer><button class="primary-button close-rules" type="button">知道了</button></footer>
+  </dialog>
+
+  <dialog class="modal auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
+    <div class="auth-brand"><span class="brand-seal">觅</span><div><p>需求与能力对接平台</p><h2 id="auth-modal-title">进入觅解 AI</h2></div></div>
+    <div class="segmented auth-tabs">
+      <button class="is-active" type="button" data-auth-tab="login">登录</button>
+      <button type="button" data-auth-tab="register">注册</button>
+    </div>
+    <form class="auth-form" id="login-form">
+      <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="name@example.com…" /></label>
+      <label><span>密码</span><input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="至少 8 位…" /></label>
+      <button class="primary-button auth-submit" type="submit">登录</button>
+      <div class="demo-accounts">
+        <p>测试账号</p>
+        <button type="button" data-demo-email="publisher@mijie.demo"><b>任务发布者</b><span>publisher@mijie.demo</span></button>
+        <button type="button" data-demo-email="provider@mijie.demo"><b>任务接单者</b><span>provider@mijie.demo</span></button>
+        <small>两个账号密码均为 Demo123456</small>
+      </div>
+    </form>
+    <form class="auth-form is-hidden" id="register-form">
+      <div class="form-grid">
+        <label><span>姓名</span><input name="name" required maxlength="30" autocomplete="name" placeholder="你的称呼…" /></label>
+        <label><span>公司或团队</span><input name="company" maxlength="50" autocomplete="organization" placeholder="个人用户也可以…" /></label>
+      </div>
+      <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="每个邮箱只能注册一次…" /></label>
+      <label><span>密码</span><input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="至少 8 位…" /></label>
+      <div class="segmented wide" id="member-type">
+        <button class="is-active" type="button" data-member-type="publisher"><b>我有需求</b><small>优先发布和寻找服务</small></button>
+        <button type="button" data-member-type="provider"><b>我能接单</b><small>优先展示能力和报价</small></button>
+      </div>
+      <button class="primary-button auth-submit" type="submit">创建账户</button>
+    </form>
+  </dialog>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./app.js?v=0.6.1"></script>
+</body>
+</html>

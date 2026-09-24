@@ -1,0 +1,41 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const src = join(root, "src");
+const dist = join(root, "dist");
+
+if (!existsSync(src)) {
+  throw new Error("src directory does not exist.");
+}
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist, { recursive: true });
+cpSync(src, dist, { recursive: true });
+
+const required = [
+  "index.html",
+  "styles.css",
+  "app.js",
+  "assets/task-example.png"
+];
+
+for (const file of required) {
+  const target = join(dist, file);
+  if (!existsSync(target) || statSync(target).size === 0) {
+    throw new Error(`Build missing required file: ${file}`);
+  }
+}
+
+const html = readFileSync(join(dist, "index.html"), "utf8");
+for (const token of ["styles.css", "app.js"]) {
+  if (!html.includes(token)) throw new Error(`index.html does not reference ${token}`);
+}
+
+const js = readFileSync(join(dist, "app.js"), "utf8");
+if (!js.includes("assets/task-example.png")) {
+  throw new Error("app.js does not reference the task example asset");
+}
+new Function(js);
+
+console.log(`Build complete: ${dist}`);
