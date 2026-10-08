@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -661,6 +662,142 @@ function verifyPassword(password, user) {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+// ---------- 邮箱验证码（SMTP 直发 + 限流防刷） ----------
+const mailConfigPath = join(dataDir, "mail-config.json");
+const mailLimitsPath = join(dataDir, "email-verification.json");
+const emailCodes = new Map();
+const CODE_TTL_MS = 10 * 60 * 1000;
+const CODE_COOLDOWN_MS = 60 * 1000;
+const CODE_MAX_ATTEMPTS = 5;
+const DAILY_LIMIT_PER_EMAIL = 10;
+const DAILY_LIMIT_PER_IP = 5;
+
+function loadMailConfig() {
+  try {
+    return JSON.parse(readFileSync(mailConfigPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function loadMailLimits() {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const saved = JSON.parse(readFileSync(mailLimitsPath, "utf8"));
+    if (saved.date === today) return saved;
+  } catch { /* 首次运行 */ }
+  return { date: today, ips: {}, emails: {} };
+}
+
+function saveMailLimits(limits) {
+  const tmp = `${mailLimitsPath}.tmp`;
+  writeFileSync(tmp, JSON.stringify(limits), "utf8");
+  renameSync(tmp, mailLimitsPath);
+}
+
+function smtpSend({ host, port, user, pass, from, to, subject, text }) {
+  const b64 = (value) => Buffer.from(value, "utf8").toString("base64");
+  return new Promise((resolve, reject) => {
+    const socket = tlsConnect(port, host, { servername: host });
+    let buffer = "";
+    const queue = [];
+    const fail = (error) => { socket.destroy(); reject(error); };
+    socket.setTimeout(20000, () => fail(new Error("SMTP 连接超时")));
+    socket.on("error", fail);
+    const expect = (code) => new Promise((res, rej) => queue.push({ code, res, rej }));
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString();
+      let idx;
+      while ((idx = buffer.indexOf("\r\n")) >= 0) {
+        const line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        if (/^\d{3}-/.test(line)) continue;
+        const pending = queue.shift();
+        if (pending) {
+          if (line.slice(0, 3) === pending.code) pending.res(line);
+          else pending.rej(new Error(`SMTP 期望 ${pending.code}，收到: ${line}`));
+        }
+      }
+    });
+    const send = (line) => socket.write(`${line}\r\n`);
+    (async () => {
+      await expect("220");
+      send("EHLO mijie.local"); await expect("250");
+      send("AUTH LOGIN"); await expect("334");
+      send(b64(user)); await expect("334");
+      send(b64(pass)); await expect("235");
+      send(`MAIL FROM:<${from}>`); await expect("250");
+      send(`RCPT TO:<${to}>`); await expect("250");
+      send("DATA"); await expect("354");
+      const message = [
+        `From: =?UTF-8?B?${b64("觅解 AI")}?= <${from}>`,
+        `To: <${to}>`,
+        `Subject: =?UTF-8?B?${b64(subject)}?=`,
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: base64",
+        "",
+        b64(text).replace(/.{76}/g, "$&\r\n"),
+        "."
+      ].join("\r\n");
+      send(message); await expect("250");
+      send("QUIT");
+      socket.end();
+      resolve();
+    })().catch(fail);
+  });
+}
+
+async function sendVerificationCode(email, ip) {
+  const config = loadMailConfig();
+  if (!config) throw new HttpError(503, "邮件服务未配置，请联系管理员");
+  const limits = loadMailLimits();
+  const now = Date.now();
+  const existing = emailCodes.get(email);
+  if (existing && now - existing.sentAt < CODE_COOLDOWN_MS) throw new HttpError(429, "发送过于频繁，请 1 分钟后再试");
+  if ((limits.emails[email] || 0) >= DAILY_LIMIT_PER_EMAIL) throw new HttpError(429, "该邮箱今日发送次数已达上限");
+  if ((limits.ips[ip] || 0) >= DAILY_LIMIT_PER_IP) throw new HttpError(429, "当前网络环境发送次数过多，请明天再试");
+  const code = String(randomBytes(3).readUIntBE(0, 3) % 1000000).padStart(6, "0");
+  try {
+    await smtpSend({
+      ...config, to: email,
+      subject: "觅解 AI 注册验证码",
+      text: `【觅解 AI】你的注册验证码是：${code}\n\n10 分钟内有效，请勿泄露给他人。\n若非本人操作，请忽略本邮件。`
+    });
+  } catch (error) {
+    throw new HttpError(502, `验证码发送失败：${error.message}`);
+  }
+  emailCodes.set(email, { code, expiresAt: now + CODE_TTL_MS, attempts: 0, sentAt: now });
+  limits.emails[email] = (limits.emails[email] || 0) + 1;
+  limits.ips[ip] = (limits.ips[ip] || 0) + 1;
+  saveMailLimits(limits);
+}
+
+function verifyEmailCode(email, code) {
+  const entry = emailCodes.get(email);
+  if (!entry || entry.expiresAt < Date.now()) throw new HttpError(400, "验证码已过期或未发送，请先获取验证码");
+  if (entry.attempts >= CODE_MAX_ATTEMPTS) {
+    emailCodes.delete(email);
+    throw new HttpError(400, "错误次数过多，验证码已作废，请重新获取");
+  }
+  if (entry.code !== String(code || "").trim()) {
+    entry.attempts += 1;
+    throw new HttpError(400, `验证码不正确（还可试 ${CODE_MAX_ATTEMPTS - entry.attempts} 次）`);
+  }
+  entry.verified = true;
+}
+
+function consumeVerifiedEmail(email) {
+  const entry = emailCodes.get(email);
+  if (!entry || entry.expiresAt < Date.now()) throw new HttpError(400, "邮箱验证已过期，请重新验证");
+  if (!entry.verified) throw new HttpError(400, "请先完成邮箱验证");
+  emailCodes.delete(email);
+}
+
+// ---------- 用户头像 ----------
+const avatarsDir = join(dataDir, "avatars");
+if (!existsSync(avatarsDir)) mkdirSync(avatarsDir, { recursive: true });
+
 function publicUser(user) {
   return {
     id: user.id,
@@ -670,7 +807,9 @@ function publicUser(user) {
     memberType: user.memberType || "member",
     isAdmin: Boolean(user.isAdmin),
     isDemo: Boolean(user.isDemo),
-    hasPublicKey: Boolean(user.publicKey)
+    hasPublicKey: Boolean(user.publicKey),
+    hasAvatar: Boolean(user.avatarAt),
+    avatarAt: user.avatarAt || null
   };
 }
 
@@ -900,13 +1039,32 @@ async function handleAuth(req, res, path) {
     writeStore(store);
     return sendJson(res, 200, { user: publicUser(user) });
   }
+  if (req.method === "POST" && path === "/api/auth/send-code") {
+    const body = await readBody(req);
+    requireFields(body, ["email"]);
+    const email = normalizeEmail(body.email);
+    if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
+    if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册，请直接登录");
+    await sendVerificationCode(email, req.socket.remoteAddress || "unknown");
+    return sendJson(res, 200, { ok: true, cooldown: 60 });
+  }
+  if (req.method === "POST" && path === "/api/auth/verify-code") {
+    const body = await readBody(req);
+    requireFields(body, ["email", "code"]);
+    const email = normalizeEmail(body.email);
+    if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
+    if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册，请直接登录");
+    verifyEmailCode(email, body.code);
+    return sendJson(res, 200, { ok: true, expiresInMinutes: 10 });
+  }
   if (req.method === "POST" && path === "/api/auth/register") {
     const body = await readBody(req);
-    requireFields(body, ["email", "password", "name"]);
+    requireFields(body, ["email", "password", "name", "code"]);
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
     if (String(body.password).length < 8) throw new HttpError(400, "密码至少需要 8 位");
     if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册");
+    consumeVerifiedEmail(email);
     const hashed = hashPassword(String(body.password));
     const user = {
       id: randomUUID(), email, name: String(body.name).trim().slice(0, 30),
@@ -970,8 +1128,27 @@ async function handleApi(req, res, url) {
   const store = readStore();
   const user = requireAuth(req, store);
 
+  if (req.method === "GET" && path.startsWith("/api/avatar/")) {
+    const targetId = decodeURIComponent(path.slice("/api/avatar/".length));
+    const file = join(avatarsDir, `${targetId}.jpg`);
+    if (!/^[a-zA-Z0-9-]{1,64}$/.test(targetId) || !existsSync(file)) throw new HttpError(404, "头像不存在");
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=60" });
+    createReadStream(file).pipe(res);
+    return;
+  }
+
   if (req.method === "GET" && path === "/api/bootstrap") {
     return sendJson(res, 200, bootstrap(store, user));
+  }
+
+  if (req.method === "POST" && path === "/api/profile/avatar") {
+    const body = await readBody(req, 3_000_000);
+    requireFields(body, ["image"]);
+    const buffer = decodeBase64Payload(body.image, 2 * 1024 * 1024);
+    writeFileSync(join(avatarsDir, `${user.id}.jpg`), buffer);
+    user.avatarAt = new Date().toISOString();
+    writeStore(store);
+    return sendJson(res, 200, { ok: true, avatarAt: user.avatarAt });
   }
 
   if (req.method === "PUT" && path === "/api/profile/portfolio") {

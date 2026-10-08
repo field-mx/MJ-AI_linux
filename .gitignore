@@ -5,3 +5,6 @@ data/store.backup-*.json
 data/legacy-message-archive.json
 data/uploads/
 *.log
+data/mail-config.json
+data/email-verification.json
+data/avatars/

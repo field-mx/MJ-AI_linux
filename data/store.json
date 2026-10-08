@@ -10,15 +10,16 @@
         "ext": true,
         "key_ops": [],
         "kty": "EC",
-        "x": "_hXkAYg5B695v19tz76EWo80XbgIVSrQsdvA8qIMlKg",
-        "y": "I624BBeCathVkWnh7fcm1NroD3VE75hrf4Eb4A6ZuHs"
+        "x": "jyek_dqOHGgPiUfz-Ap-NbPiY3Jcyf8BpNUTh22a0sk",
+        "y": "SXOSb8yY6_FvZAvbN7_vka10Me2aRknH9kty8F6Vfoc"
       },
       "email": "publisher@mijie.demo",
       "memberType": "publisher",
       "isDemo": true,
       "passwordSalt": "1161a943f33e7053e5c31dc374204832",
       "passwordHash": "45e58527a67d966be671c8d27de9688792f5120f0cf0bec37b924d88552a00c06dd95fc642ec5ab33b3829c38c9c7654611fac3db421e2d44e380fce37657749",
-      "isAdmin": true
+      "isAdmin": true,
+      "avatarAt": "2026-10-08T07:25:49.577Z"
     },
     {
       "id": "seller-1",
@@ -86,6 +87,19 @@
       "publicKey": null,
       "isAdmin": false,
       "createdAt": "2026-07-28T10:03:32.897Z"
+    },
+    {
+      "id": "27a390b3-3544-4ca1-9df4-7c5015468806",
+      "email": "3200969770@qq.com",
+      "name": "mx",
+      "company": "thu",
+      "role": "member",
+      "memberType": "publisher",
+      "passwordSalt": "2d3d5d1ca03014bfdad3d0988ef38eb3",
+      "passwordHash": "ec47ce427d677f4d3b0cddd520f7e9f66332cb10d62539e047e8841e4998bf261f8dbc1f4f54dfac38daeb720297ad82b56425ab6383a3ddb79c2f241fe8faf1",
+      "publicKey": null,
+      "isAdmin": false,
+      "createdAt": "2026-10-07T12:41:12.843Z"
     }
   ],
   "sellers": [
@@ -253,6 +267,26 @@
         "quick",
         "expert"
       ]
+    },
+    {
+      "id": "27a390b3-3544-4ca1-9df4-7c5015468806",
+      "name": "mx",
+      "company": "thu",
+      "title": "AI 服务成员 / 待完善能力档案",
+      "skills": [
+        "AI 工具",
+        "远程协助"
+      ],
+      "projects": [],
+      "basePrice": 200,
+      "responseHours": 8,
+      "rating": 5,
+      "verified": false,
+      "completed": 0,
+      "lanes": [
+        "quick",
+        "expert"
+      ]
     }
   ],
   "demands": [
@@ -353,6 +387,26 @@
     }
   ],
   "rooms": [
+    {
+      "id": "151489e3-fc3e-4b72-b976-9ab4b6bf02e7",
+      "type": "task",
+      "chatMode": "standard",
+      "demandId": "demand-1",
+      "buyerId": "buyer-1",
+      "sellerId": "bdd889cc-5e47-4f4d-9957-7a8fb56915c9",
+      "status": "negotiating",
+      "createdAt": "2026-10-08T09:00:32.503Z"
+    },
+    {
+      "id": "3cab6bb6-efcb-4851-88be-26ab626824b6",
+      "type": "task",
+      "chatMode": "standard",
+      "demandId": "demand-3",
+      "buyerId": "buyer-1",
+      "sellerId": "bdd889cc-5e47-4f4d-9957-7a8fb56915c9",
+      "status": "negotiating",
+      "createdAt": "2026-09-27T13:45:28.621Z"
+    },
     {
       "id": "1157ba4b-c92b-40ac-ad51-e32232a89222",
       "type": "direct",
@@ -1009,6 +1063,51 @@
       "kind": "text",
       "text": "我能看到",
       "createdAt": "2026-07-30T02:16:32.863Z"
+    },
+    {
+      "id": "ece39273-e122-4cee-99a8-ccbaa09ae14d",
+      "roomId": "3cab6bb6-efcb-4851-88be-26ab626824b6",
+      "senderId": "buyer-1",
+      "mode": "standard",
+      "kind": "text",
+      "text": "你好",
+      "createdAt": "2026-09-27T13:45:32.067Z"
+    },
+    {
+      "id": "b69eb59d-5d82-4ec6-9090-30600d5dd9a5",
+      "roomId": "3cab6bb6-efcb-4851-88be-26ab626824b6",
+      "senderId": "buyer-1",
+      "mode": "standard",
+      "kind": "text",
+      "text": "信仰同学",
+      "createdAt": "2026-09-27T13:45:34.880Z"
+    },
+    {
+      "id": "5a0cc541-048b-4116-8595-0bf63a4fd764",
+      "roomId": "151489e3-fc3e-4b72-b976-9ab4b6bf02e7",
+      "senderId": "buyer-1",
+      "mode": "standard",
+      "kind": "text",
+      "text": "hello",
+      "createdAt": "2026-10-08T09:00:40.023Z"
+    },
+    {
+      "id": "66dd0063-b530-43cf-988b-a1774f26d45e",
+      "roomId": "151489e3-fc3e-4b72-b976-9ab4b6bf02e7",
+      "senderId": "buyer-1",
+      "mode": "standard",
+      "kind": "text",
+      "text": "信仰同学",
+      "createdAt": "2026-10-08T09:00:42.607Z"
+    },
+    {
+      "id": "e1d19d44-e15b-4067-a608-8e9a9a8a983d",
+      "roomId": "151489e3-fc3e-4b72-b976-9ab4b6bf02e7",
+      "senderId": "buyer-1",
+      "mode": "standard",
+      "kind": "text",
+      "text": "信仰君",
+      "createdAt": "2026-10-08T09:00:48.379Z"
     }
   ],
   "orders": [

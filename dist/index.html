@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f7f9fc" />
-  <meta name="description" content="觅解 AI 将企业需求、智能匹配、沟通与成交集中在一个工作台中。" />
-  <title>觅解 AI · 需求与能力对接平台</title>
-  <link rel="stylesheet" href="./styles.css?v=0.6.1" />
+  <meta name="theme-color" content="#f7f9f8" />
+  <meta name="description" content="觅解 AI 让所有人都能用上 AI：直连清北领衔的 985 高校学子，为你解决真实难题。" />
+  <title>觅解 AI · 让所有人都能用上 AI</title>
+  <link rel="stylesheet" href="./styles.css?v=0.9.3" />
 </head>
 <body class="auth-pending">
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -82,7 +82,7 @@
     </symbol>
     <symbol id="icon-settings" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="3"></circle>
-      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"></path>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3-1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"></path>
     </symbol>
     <symbol id="icon-chevron-right" viewBox="0 0 24 24">
       <path d="m9 5 7 7-7 7"></path>
@@ -104,13 +104,16 @@
       <path d="M4 7h16M9 3h6l1 4H8l1-4ZM7 7l1 14h8l1-14"></path>
       <path d="M10 11v6M14 11v6"></path>
     </symbol>
+    <symbol id="icon-spark" viewBox="0 0 24 24">
+      <path d="M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9L12 3Z"></path>
+    </symbol>
   </svg>
 
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="觅解 AI 首页">
         <span class="brand-seal">觅</span>
-        <span class="brand-copy"><b>觅解 AI</b><small>需求与能力对接平台</small></span>
+        <span class="brand-copy"><b>觅解 AI</b><small>AI 难题 · 名校直达</small></span>
       </a>
 
       <nav class="main-nav" aria-label="主导航">
@@ -145,8 +148,8 @@
       <header class="topbar">
         <div class="headline">
           <div class="mobile-brand"><span class="brand-seal">觅</span><b>觅解 AI</b></div>
-          <p class="sr-only" id="page-eyebrow">AI 服务需求与能力对接</p>
-          <h1 id="page-title">发现需求，也让能力被发现</h1>
+          <p class="page-eyebrow" id="page-eyebrow">让所有人都能用上 AI</p>
+          <h1 id="page-title">你的 AI 难题，交给清北 985 的先行者</h1>
         </div>
         <div class="top-actions">
           <button class="icon-button" id="refresh-button" type="button" title="刷新数据" aria-label="刷新数据">
@@ -160,58 +163,74 @@
       </header>
 
       <section class="stat-strip market-summary" id="market-summary" aria-label="平台数据">
-        <div><span>正在匹配</span><strong id="stat-demands">0</strong><small>项需求</small></div>
-        <div><span>双方会话</span><strong id="stat-rooms">0</strong><small>个房间</small></div>
-        <div><span>消息记录</span><strong id="stat-messages">0</strong><small>条消息</small></div>
+        <div><span>开放需求</span><strong id="stat-demands">0</strong></div>
+        <div><span>协作会话</span><strong id="stat-rooms">0</strong></div>
+        <div><span>交流消息</span><strong id="stat-messages">0</strong></div>
       </section>
 
-      <div class="mobile-pipeline" id="mobile-pipeline" aria-label="需求对接流程">
+      <!-- 发现页的步骤引导（所有屏幕通用） -->
+      <nav class="flow-pipeline" id="mobile-pipeline" aria-label="需求对接流程">
         <button class="is-active" type="button" data-mobile-stage="demand">
-          <span>1</span><b>需求</b><small>发现并发布</small>
+          <span>1</span><b>选需求</b><small>搜索 · 发布</small>
         </button>
         <button type="button" data-mobile-stage="match">
-          <span>2</span><b>匹配</b><small>筛选服务商</small>
+          <span>2</span><b>挑人才</b><small>直达名校</small>
         </button>
         <button type="button" data-mobile-stage="deal">
-          <span>3</span><b>沟通</b><small>推进成交</small>
+          <span>3</span><b>去沟通</b><small>协作交付</small>
         </button>
-      </div>
+      </nav>
 
       <section class="workspace" id="workspace" data-mobile-stage="demand">
+        <!-- 第一层：需求/会话/订单列表 -->
         <section class="demand-column" aria-labelledby="demand-heading">
           <header class="section-header">
-            <div><h2 id="demand-heading">任务广场</h2><p id="demand-subtitle">所有已发布需求实时显示</p></div>
+            <div><h2 id="demand-heading">真实需求</h2><p id="demand-subtitle">每一个 AI 难题，都有人解答</p></div>
+          </header>
+          <div class="demand-toolbar" id="demand-toolbar">
+            <div class="search-box">
+              <svg class="icon" aria-hidden="true"><use href="#icon-compass"></use></svg>
+              <input id="demand-search" type="search" autocomplete="off" placeholder="搜索需求：关键词、技能标签…" />
+            </div>
             <div class="segmented" id="lane-filter" aria-label="需求类型">
               <button class="is-active" type="button" data-lane="all">全部</button>
               <button type="button" data-lane="expert">专家项目</button>
               <button type="button" data-lane="quick">远程快修</button>
             </div>
-          </header>
+          </div>
           <div class="demand-list" id="demand-list"></div>
           <button class="mobile-match-cta" id="mobile-match-cta" type="button">
-            <span>智能匹配中 · 已有 <b id="mobile-match-count">0</b> 位服务商</span>
+            <span>已匹配 <b id="mobile-match-count">0</b> 位人才</span>
             <strong>查看匹配<svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></strong>
           </button>
         </section>
 
+        <!-- 第二层：匹配人才/会话资料/订单详情 -->
         <section class="match-column" aria-labelledby="match-heading">
           <header class="section-header match-header">
-            <div><h2 id="match-heading">智能匹配</h2><p id="match-subtitle">技能、预算、经验、响应与信用综合排序</p></div>
+            <button class="back-link" id="match-back-button" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg><span>返回列表</span>
+            </button>
+            <div><h2 id="match-heading">直达人才</h2><p id="match-subtitle">清北领衔的 985 学子，按匹配度推荐</p></div>
             <button class="sort-button" id="sort-match-button" type="button" aria-label="按匹配度排序">匹配度 ↓</button>
           </header>
           <div class="selected-demand" id="selected-demand"></div>
           <div class="seller-list" id="seller-list"></div>
         </section>
 
+        <!-- 第三层：聊天协作 -->
         <aside class="deal-column" id="deal-column" aria-labelledby="deal-heading">
           <header class="section-header deal-header">
-            <div><h2 id="deal-heading">沟通与成交</h2><p>需求、报价和验收记录集中在同一会话</p></div>
+            <button class="back-link" id="close-deal-button" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg><span>返回</span>
+            </button>
+            <div><h2 id="deal-heading">协作</h2><p>沟通 · 报价 · 交付 · 验收</p></div>
           </header>
           <div class="empty-deal" id="empty-deal">
             <span class="empty-icon" aria-hidden="true">
               <svg class="icon"><use href="#icon-chat"></use></svg>
             </span>
-            <h2>选择服务商开始沟通</h2>
+            <h2>选择人才开始沟通</h2>
             <p>匹配路径会延伸到会话，后续报价、交付和验收都有记录。</p>
           </div>
           <div class="deal-room is-hidden" id="deal-room">
@@ -271,7 +290,11 @@
       <section class="profile-view is-hidden" id="profile-view" aria-labelledby="profile-heading">
         <section class="profile-hero">
           <div class="profile-person">
-            <span class="profile-avatar" id="profile-avatar">林</span>
+            <button class="profile-avatar-button" id="avatar-edit-button" type="button" title="点击更换头像">
+              <span class="profile-avatar" id="profile-avatar">林</span>
+              <span class="avatar-edit-badge"><svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg></span>
+            </button>
+            <input id="avatar-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
             <div>
               <h2 id="profile-heading">林予安</h2>
               <p id="profile-company">澄明制造</p>
@@ -414,7 +437,7 @@
       </header>
       <div class="account-edit">
         <div class="account-detail">
-          <span class="avatar" id="account-avatar">林</span>
+          <span class="avatar avatar-uploadable" id="account-avatar" title="点击更换头像">林</span>
           <div><b id="account-name">用户</b><small id="account-email">email@example.com</small><small id="account-company">个人用户</small></div>
         </div>
         <label><span>姓名</span><input id="account-name-input" name="name" required maxlength="30" autocomplete="name" /></label>
@@ -502,39 +525,74 @@
     <footer><button class="primary-button close-rules" type="button">知道了</button></footer>
   </dialog>
 
+  <!-- 登录/注册：全屏落地页 -->
   <dialog class="modal auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
-    <div class="auth-brand"><span class="brand-seal">觅</span><div><p>需求与能力对接平台</p><h2 id="auth-modal-title">进入觅解 AI</h2></div></div>
-    <div class="segmented auth-tabs">
-      <button class="is-active" type="button" data-auth-tab="login">登录</button>
-      <button type="button" data-auth-tab="register">注册</button>
+    <div class="auth-story">
+      <div class="school-stage" aria-hidden="true">
+        <figure class="school-slide"><img src="./assets/schools/tsinghua.jpg" alt="清华大学 二校门" loading="eager" /><figcaption>清华大学 · 二校门</figcaption></figure>
+        <figure class="school-slide"><img src="./assets/schools/pku.jpg" alt="北京大学 博雅塔" loading="lazy" /><figcaption>北京大学 · 博雅塔</figcaption></figure>
+        <figure class="school-slide"><img src="./assets/schools/sjtu.jpg" alt="上海交通大学 老校门" loading="lazy" /><figcaption>上海交大 · 老校门</figcaption></figure>
+        <figure class="school-slide"><img src="./assets/schools/fudan.jpg" alt="复旦大学 光华楼" loading="lazy" /><figcaption>复旦大学 · 光华楼</figcaption></figure>
+        <figure class="school-slide"><img src="./assets/schools/zju.jpg" alt="浙江大学 紫金港校门" loading="lazy" /><figcaption>浙江大学 · 紫金港校门</figcaption></figure>
+        <figure class="school-slide"><img src="./assets/schools/nju.jpg" alt="南京大学 北大楼" loading="lazy" /><figcaption>南京大学 · 北大楼</figcaption></figure>
+      </div>
+      <span class="auth-story-mark">觅解 AI <i aria-hidden="true"></i> MIJIE CONNECT</span>
+      <div class="auth-story-copy">
+        <p>让所有人都能用上 AI</p>
+        <h2>你的 AI 难题，<br />交给清北 985 的<br /><em>先行者。</em></h2>
+        <span>直接对话中国 AI 最前沿的一批高校学子，无需中间环节。</span>
+      </div>
+      <div class="auth-story-steps" aria-label="平台协作流程">
+        <span><b>1</b> 发布需求</span>
+        <span><b>2</b> 直达名校人才</span>
+        <span><b>3</b> 协作交付</span>
+      </div>
     </div>
-    <form class="auth-form" id="login-form">
-      <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="name@example.com…" /></label>
-      <label><span>密码</span><input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="至少 8 位…" /></label>
-      <button class="primary-button auth-submit" type="submit">登录</button>
-      <div class="demo-accounts">
-        <p>测试账号</p>
-        <button type="button" data-demo-email="publisher@mijie.demo"><b>任务发布者</b><span>publisher@mijie.demo</span></button>
-        <button type="button" data-demo-email="provider@mijie.demo"><b>任务接单者</b><span>provider@mijie.demo</span></button>
-        <small>两个账号密码均为 Demo123456</small>
+    <div class="auth-panel">
+      <div class="auth-brand"><span class="brand-seal">觅</span><div><p>AI 难题 · 名校直达</p><h2 id="auth-modal-title">开启一次好合作</h2></div></div>
+      <div class="segmented auth-tabs">
+        <button class="is-active" type="button" data-auth-tab="login">登录</button>
+        <button type="button" data-auth-tab="register">注册</button>
       </div>
-    </form>
-    <form class="auth-form is-hidden" id="register-form">
-      <div class="form-grid">
-        <label><span>姓名</span><input name="name" required maxlength="30" autocomplete="name" placeholder="你的称呼…" /></label>
-        <label><span>公司或团队</span><input name="company" maxlength="50" autocomplete="organization" placeholder="个人用户也可以…" /></label>
-      </div>
-      <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="每个邮箱只能注册一次…" /></label>
-      <label><span>密码</span><input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="至少 8 位…" /></label>
-      <div class="segmented wide" id="member-type">
-        <button class="is-active" type="button" data-member-type="publisher"><b>我有需求</b><small>优先发布和寻找服务</small></button>
-        <button type="button" data-member-type="provider"><b>我能接单</b><small>优先展示能力和报价</small></button>
-      </div>
-      <button class="primary-button auth-submit" type="submit">创建账户</button>
-    </form>
+      <form class="auth-form" id="login-form">
+        <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="name@example.com…" /></label>
+        <label><span>密码</span><input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="至少 8 位…" /></label>
+        <button class="primary-button auth-submit" type="submit">登录</button>
+        <details class="demo-accounts">
+          <summary>体验演示账号</summary>
+          <button type="button" data-demo-email="publisher@mijie.demo"><b>任务发布者</b><span>publisher@mijie.demo</span></button>
+          <button type="button" data-demo-email="provider@mijie.demo"><b>任务接单者</b><span>provider@mijie.demo</span></button>
+          <small>两个账号密码均为 Demo123456</small>
+        </details>
+      </form>
+      <form class="auth-form is-hidden" id="register-form">
+        <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="每个邮箱只能注册一次…" /></label>
+        <label><span>邮箱验证码</span>
+          <div class="code-row">
+            <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="6 位验证码…" />
+            <button type="button" id="send-code-button">发送验证码</button>
+            <button type="button" id="verify-code-button" disabled>验证</button>
+          </div>
+        </label>
+        <p class="verify-status" id="verify-status">先完成邮箱验证，再设置密码</p>
+        <fieldset id="register-rest" disabled>
+          <div class="form-grid">
+            <label><span>姓名</span><input name="name" required maxlength="30" autocomplete="name" placeholder="你的称呼…" /></label>
+            <label><span>公司或团队</span><input name="company" maxlength="50" autocomplete="organization" placeholder="个人用户也可以…" /></label>
+          </div>
+          <label><span>密码</span><input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="至少 8 位…" /></label>
+          <div class="segmented wide" id="member-type">
+            <button class="is-active" type="button" data-member-type="publisher"><b>我有需求</b><small>优先发布和寻找服务</small></button>
+            <button type="button" data-member-type="provider"><b>我能接单</b><small>优先展示能力和报价</small></button>
+          </div>
+          <label class="remember-row"><input type="checkbox" id="register-remember" checked /> <span>记住账号（下次登录自动填入邮箱）</span></label>
+          <button class="primary-button auth-submit" type="submit">创建账户</button>
+        </fieldset>
+      </form>
+    </div>
   </dialog>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./app.js?v=0.6.1"></script>
+  <script type="module" src="./app.js?v=0.9.3"></script>
 </body>
 </html>

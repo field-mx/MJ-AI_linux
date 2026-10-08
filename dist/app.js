@@ -16,6 +16,7 @@ const state = {
   newChatMode: "standard",
   pendingConversation: null,
   mobileStage: "demand",
+  demandQuery: "",
   matchAscending: false,
   profileSection: "published",
   favorites: new Set(),
@@ -28,7 +29,8 @@ const state = {
   profileOverride: null,
   portfolio: null,
   pendingResumeFile: null,
-  removeResumeRequested: false
+  removeResumeRequested: false,
+  emailVerified: false
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -63,7 +65,12 @@ const elements = {
   portfolioModal: $("#portfolio-modal"),
   portfolioCard: $("#portfolio-card"),
   projectEditorList: $("#project-editor-list"),
-  linkEditorList: $("#link-editor-list")
+  linkEditorList: $("#link-editor-list"),
+  dealColumn: $("#deal-column"),
+  closeDealButton: $("#close-deal-button"),
+  demandSearch: $("#demand-search"),
+  demandToolbar: $("#demand-toolbar"),
+  matchBackButton: $("#match-back-button")
 };
 
 let deviceEvents;
@@ -90,6 +97,26 @@ function escapeHtml(value = "") {
 
 function initials(name = "AI") {
   return [...name].slice(0, 1).join("").toUpperCase();
+}
+
+// 头像：有上传图用图，否则用首字符
+function avatarHtml(user, cls = "") {
+  if (user?.hasAvatar) {
+    return `<span class="avatar ${cls} has-img"><img src="/api/avatar/${encodeURIComponent(user.id)}?v=${encodeURIComponent(user.avatarAt || "")}" alt="" loading="lazy" /></span>`;
+  }
+  return `<span class="avatar ${cls}">${escapeHtml(initials(user?.name || "AI"))}</span>`;
+}
+
+function setAvatarElement(selector, user) {
+  const el = $(selector);
+  if (!el) return;
+  if (user?.hasAvatar) {
+    el.classList.add("has-img");
+    el.innerHTML = `<img src="/api/avatar/${encodeURIComponent(user.id)}?v=${encodeURIComponent(user.avatarAt || "")}" alt="" />`;
+  } else {
+    el.classList.remove("has-img");
+    el.textContent = initials(user?.name || "AI");
+  }
 }
 
 function money(value) {
@@ -465,14 +492,14 @@ function renderHeader() {
   const user = currentUser();
   $("#identity-name").textContent = user.name;
   $("#identity-role").textContent = `${user.memberType === "provider" ? "接单成员" : "需求成员"} · ${user.company}`;
-  $("#identity-avatar").textContent = initials(user.name);
+  setAvatarElement("#identity-avatar", user);
   $("#new-demand-button").classList.remove("is-hidden");
   $("#stat-demands").textContent = state.data.stats.openDemands;
   $("#stat-rooms").textContent = state.data.stats.activeRooms;
   $("#stat-messages").textContent = state.data.stats.totalMessages;
 
   const titles = {
-    market: ["需求与能力对接", "发现需求，也让能力被发现"],
+    market: ["让所有人都能用上 AI", "你的 AI 难题，交给清北 985 的先行者"],
     rooms: ["消息中心", "消息"],
     orders: ["交易与履约", "交易"],
     profile: ["个人中心", "我的"]
@@ -526,13 +553,19 @@ function renderRoomCard(room) {
 function renderDemandList() {
   const user = currentUser();
   if (state.view === "market") {
-    $("#demand-heading").textContent = "任务广场";
-    $("#demand-subtitle").textContent = "所有已发布需求实时显示";
+    $("#demand-heading").textContent = "真实需求";
+    $("#demand-subtitle").textContent = "每一个 AI 难题，都有人解答";
     $("#lane-filter").classList.remove("is-hidden");
-    const filtered = state.data.demands.filter((item) => state.lane === "all" || item.lane === state.lane);
+    const query = state.demandQuery.trim().toLowerCase();
+    const filtered = state.data.demands.filter((item) => {
+      if (state.lane !== "all" && item.lane !== state.lane) return false;
+      if (!query) return true;
+      const haystack = `${item.title}\n${item.description}\n${(item.tags || []).join(" ")}`.toLowerCase();
+      return query.split(/\s+/).every((word) => haystack.includes(word));
+    });
     elements.demandList.innerHTML = filtered.length
       ? filtered.map((item) => renderDemandCard(item, item.id === state.selectedDemandId, item.buyerId === user.id ? "我发布的" : "可接单")).join("")
-      : '<div class="empty-list">当前分类暂无需求</div>';
+      : (query ? '<div class="empty-list">没有匹配的需求，换个关键词试试</div>' : '<div class="empty-list">当前分类暂无需求</div>');
   } else if (state.view === "rooms") {
     $("#demand-heading").textContent = "我的会话";
     $("#demand-subtitle").textContent = `${state.data.rooms.length} 个双方会话房间`;
@@ -556,7 +589,7 @@ function renderDemandList() {
 }
 
 function selectedDemandHtml(demand, showActions = true) {
-  if (!demand) return '<div class="empty-list">任务广场暂无需求</div>';
+  if (!demand) return '<div class="empty-list">暂时没有开放需求</div>';
   const own = demand.buyerId === currentUser().id;
   const source = demand.id === "demand-1" ? '<div class="source-thumb"><img src="./assets/task-example.png" alt="原始需求截图" width="730" height="375" loading="lazy" /><span>附件 · 原始需求截图已留档</span></div>' : "";
   const actions = !showActions ? "" : own
@@ -577,7 +610,7 @@ function sellerCardHtml(seller, demand, canInvite, topMatch = false) {
   return `
     <article class="seller-card ${topMatch ? "is-top-match" : ""}">
       <div class="seller-head">
-        <span class="avatar seller-avatar">${escapeHtml(initials(seller.name))}</span>
+        ${avatarHtml(userById(seller.id) || seller, "seller-avatar")}
         <div><h3>${escapeHtml(seller.name)} ${seller.verified ? '<span class="verified" title="已认证"><span class="sr-only">已认证</span></span>' : ""}</h3><p>${escapeHtml(seller.title)}</p></div>
         <div class="match-score"><b>${seller.score}</b><span>匹配分</span></div>
       </div>
@@ -591,7 +624,7 @@ function memberDirectoryHtml() {
   const peers = state.data.users.filter((user) => user.id !== currentUser().id);
   if (!peers.length) return '<div class="empty-list">还没有其他已注册用户</div>';
   return `<div class="member-directory">${peers.map((user) => `
-    <article class="member-card"><span class="avatar ${user.memberType === "provider" ? "seller-avatar" : ""}">${escapeHtml(initials(user.name))}</span>
+    <article class="member-card">${avatarHtml(user, user.memberType === "provider" ? "seller-avatar" : "")}
       <div><b>${escapeHtml(user.name)}</b><small>${escapeHtml(user.company)} · ${user.memberType === "provider" ? "接单成员" : "需求成员"}</small></div>
       <button type="button" data-peer-id="${escapeHtml(user.id)}">发起对话</button>
     </article>`).join("")}</div>`;
@@ -600,13 +633,13 @@ function memberDirectoryHtml() {
 function renderCenter() {
   if (state.view === "market") {
     const demand = selectedDemand();
-    $("#match-heading").textContent = "智能匹配";
-    $("#match-subtitle").textContent = "技能、预算、经验、响应与信用综合排序";
+    $("#match-heading").textContent = "直达人才";
+    $("#match-subtitle").textContent = "清北领衔的 985 学子，按匹配度推荐";
     elements.selectedDemand.innerHTML = selectedDemandHtml(demand);
     if (!demand) elements.sellerList.innerHTML = "";
     else elements.sellerList.innerHTML = state.matches.length
       ? state.matches.map((seller, index) => sellerCardHtml(seller, demand, demand.buyerId === currentUser().id, index === 0)).join("")
-      : '<div class="empty-list">暂时没有匹配成员</div>';
+      : '<div class="empty-list">暂时没有合适的协作人才</div>';
   } else if (state.view === "rooms") {
     const room = selectedRoom();
     const demand = demandForRoom(room);
@@ -653,7 +686,7 @@ async function renderRoom() {
   const order = state.data.orders.find((item) => item.roomId === room.id);
   elements.emptyDeal.classList.add("is-hidden");
   elements.dealRoom.classList.remove("is-hidden");
-  $("#room-avatar").textContent = initials(peer.name);
+  setAvatarElement("#room-avatar", peer);
   $("#room-name").textContent = peer.name;
   $("#room-company").textContent = peer.company;
   $("#room-demand-title").textContent = demand?.title || "直接私聊";
@@ -701,7 +734,7 @@ function renderOrderProgress(order) {
 
 function renderAccount() {
   const user = currentUser();
-  $("#account-avatar").textContent = initials(user.name);
+  setAvatarElement("#account-avatar", user);
   $("#account-name").textContent = user.name;
   $("#account-email").textContent = user.email;
   $("#account-company").textContent = user.company;
@@ -1039,7 +1072,7 @@ function renderProfile() {
   const accepted = acceptedDemands();
   const favorites = state.data.demands.filter((demand) => state.favorites.has(demand.id));
   const transactions = state.data.orders;
-  $("#profile-avatar").textContent = initials(user.name);
+  setAvatarElement("#profile-avatar", user);
   $("#profile-heading").textContent = user.name;
   $("#profile-company").textContent = user.company;
   $("#profile-role").textContent = user.memberType === "provider" ? "接单成员" : "需求成员";
@@ -1118,12 +1151,18 @@ function render() {
 
 function renderMobilePipeline() {
   elements.workspace.dataset.mobileStage = state.mobileStage;
-  elements.mobilePipeline.classList.toggle("is-hidden", state.view !== "market");
-  elements.mobileMatchCta.classList.toggle("is-hidden", state.view !== "market");
+  const inMarket = state.view === "market";
+  elements.mobilePipeline.classList.toggle("is-hidden", !inMarket);
+  elements.mobileMatchCta.classList.toggle("is-hidden", !inMarket);
+  elements.demandToolbar.classList.toggle("is-hidden", !inMarket);
   $("#mobile-match-count").textContent = state.matches.length;
   document.querySelectorAll("[data-mobile-stage]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.mobileStage === state.mobileStage);
   });
+  // 返回按钮：发现页分层浏览、或任何视图的小屏分层时需要
+  const layered = inMarket || window.matchMedia("(max-width: 980px)").matches;
+  elements.matchBackButton.classList.toggle("is-hidden", !layered);
+  elements.closeDealButton.classList.toggle("is-hidden", !layered);
 }
 
 function base64(bytes) {
@@ -1440,6 +1479,11 @@ async function selectDemand(id) {
   await loadMatches();
   renderDemandList();
   renderCenter();
+  // 选中需求后自动跳到"挑人才"步骤
+  if (state.mobileStage === "demand") {
+    state.mobileStage = "match";
+    renderMobilePipeline();
+  }
 }
 
 async function openRoom(roomId) {
@@ -1461,6 +1505,8 @@ function showAuth(tab = "login") {
   clearInterval(state.notificationTimer);
   document.body.classList.add("auth-pending");
   setAuthTab(tab);
+  const savedEmail = localStorage.getItem(SAVED_EMAIL_KEY);
+  if (savedEmail) $("#login-form input[name=email]").value = savedEmail;
   if (!elements.authModal.open) elements.authModal.showModal();
 }
 
@@ -1470,6 +1516,7 @@ function setAuthTab(tab) {
   document.querySelectorAll("[data-auth-tab]").forEach((button) => button.classList.toggle("is-active", button.dataset.authTab === tab));
   $("#login-form").classList.toggle("is-hidden", tab !== "login");
   $("#register-form").classList.toggle("is-hidden", tab !== "register");
+  if (tab === "register") resetRegisterVerification();
 }
 
 async function completeAuth() {
@@ -1493,7 +1540,7 @@ function setConversationMode(mode) {
 function openConversationChoice(pending) {
   state.pendingConversation = pending;
   const peer = userById(pending.peerId) || sellerById(pending.peerId) || { name: "对方用户", company: "平台成员" };
-  $("#conversation-peer-avatar").textContent = initials(peer.name);
+  setAvatarElement("#conversation-peer-avatar", peer);
   $("#conversation-peer-name").textContent = peer.name;
   $("#conversation-peer-context").textContent = pending.demandId
     ? `${selectedDemand()?.title || "任务沟通"} · ${peer.company || "平台成员"}`
@@ -1658,6 +1705,10 @@ document.querySelectorAll("[data-view]").forEach((button) => button.addEventList
   if (state.view === "rooms") {
     if (!state.selectedRoomId) state.selectedRoomId = state.data.rooms[0]?.id || null;
     markAllRoomsRead();
+    // 小屏且没有会话时，直接展示成员目录（可发起第一场私聊）
+    if (!state.data.rooms.length && window.matchMedia("(max-width: 980px)").matches) {
+      state.mobileStage = "match";
+    }
   }
   if (state.view === "orders" && !state.selectedOrderId) state.selectedOrderId = state.data.orders[0]?.id || null;
   syncUrlState("pushState");
@@ -1685,9 +1736,43 @@ $("#profile-view-all").addEventListener("click", () => {
 });
 
 document.querySelectorAll("[data-mobile-stage]").forEach((button) => button.addEventListener("click", () => {
-  state.mobileStage = button.dataset.mobileStage;
+  const stage = button.dataset.mobileStage;
+  // 第 3 步"去沟通"：若当前没有进行中的会话，直接带去消息页
+  if (stage === "deal" && state.view === "market" && !state.selectedRoomId) {
+    state.view = "rooms";
+    state.mobileStage = "demand";
+    if (!state.selectedRoomId) state.selectedRoomId = state.data.rooms[0]?.id || null;
+    markAllRoomsRead();
+    syncUrlState("pushState");
+    render();
+    return;
+  }
+  state.mobileStage = stage;
   renderMobilePipeline();
 }));
+
+elements.matchBackButton.addEventListener("click", () => {
+  state.mobileStage = "demand";
+  renderMobilePipeline();
+});
+
+elements.closeDealButton.addEventListener("click", () => {
+  if (state.view === "market") {
+    state.mobileStage = state.selectedDemandId ? "match" : "demand";
+  } else {
+    state.mobileStage = "demand";
+    if (state.view === "rooms") state.selectedRoomId = null;
+  }
+  renderMobilePipeline();
+  renderDemandList();
+  renderCenter();
+  renderRoom();
+});
+
+elements.demandSearch.addEventListener("input", () => {
+  state.demandQuery = elements.demandSearch.value;
+  if (state.view === "market") renderDemandList();
+});
 
 $("#mobile-match-cta").addEventListener("click", () => {
   state.mobileStage = "match";
@@ -1907,19 +1992,143 @@ $("#login-form").addEventListener("submit", async (event) => {
 
 $("#register-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!state.emailVerified) {
+    toast("请先完成邮箱验证", "error");
+    return;
+  }
   const form = new FormData(event.currentTarget);
+  const email = $("#register-form input[name=email]").value.trim();
   const resetPending = setButtonPending(event.submitter, "正在创建…");
   try {
     await api("/api/auth/register", { method: "POST", body: JSON.stringify({
-      name: form.get("name"), company: form.get("company"), email: form.get("email"),
-      password: form.get("password"), memberType: state.memberType
+      name: form.get("name"), company: form.get("company"), email,
+      password: form.get("password"), code: form.get("code"), memberType: state.memberType
     }) });
+    if ($("#register-remember").checked) {
+      localStorage.setItem(SAVED_EMAIL_KEY, email);
+    } else {
+      localStorage.removeItem(SAVED_EMAIL_KEY);
+    }
     await completeAuth();
     toast("注册成功，已自动登录");
   } catch (error) {
     toast(error.message, "error");
   } finally {
     resetPending();
+  }
+});
+
+$("#send-code-button").addEventListener("click", async () => {
+  const button = $("#send-code-button");
+  const email = $("#register-form input[name=email]").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    toast("请先填写有效的邮箱地址", "error");
+    return;
+  }
+  button.disabled = true;
+  try {
+    await api("/api/auth/send-code", { method: "POST", body: JSON.stringify({ email }) });
+    toast("验证码已发送，请查收邮件（可能在垃圾箱）");
+    $("#verify-code-button").disabled = false;
+    $("#register-form input[name=code]").focus();
+    let left = 60;
+    button.textContent = `${left}s 后重发`;
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        button.disabled = false;
+        button.textContent = "重新发送";
+      } else {
+        button.textContent = `${left}s 后重发`;
+      }
+    }, 1000);
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "发送验证码";
+    toast(error.message, "error");
+  }
+});
+
+function resetRegisterVerification() {
+  state.emailVerified = false;
+  $("#verify-code-button").disabled = true;
+  $("#verify-code-button").textContent = "验证";
+  $("#send-code-button").disabled = false;
+  $("#send-code-button").textContent = "发送验证码";
+  $("#register-rest").disabled = true;
+  $("#register-form input[name=email]").disabled = false;
+  $("#register-form input[name=code]").disabled = false;
+  const status = $("#verify-status");
+  status.textContent = "先完成邮箱验证，再设置密码";
+  status.className = "verify-status";
+}
+
+$("#verify-code-button").addEventListener("click", async () => {
+  const email = $("#register-form input[name=email]").value.trim();
+  const code = $("#register-form input[name=code]").value.trim();
+  const status = $("#verify-status");
+  if (!/^\d{6}$/.test(code)) {
+    status.textContent = "请输入 6 位数字验证码";
+    status.className = "verify-status is-error";
+    return;
+  }
+  const button = $("#verify-code-button");
+  button.disabled = true;
+  button.textContent = "验证中…";
+  try {
+    await api("/api/auth/verify-code", { method: "POST", body: JSON.stringify({ email, code }) });
+    state.emailVerified = true;
+    $("#register-rest").disabled = false;
+    $("#register-form input[name=email]").disabled = true;
+    $("#register-form input[name=code]").disabled = true;
+    $("#send-code-button").disabled = true;
+    button.textContent = "✓ 已验证";
+    status.textContent = "✓ 邮箱验证通过，请设置你的账号信息（10 分钟内完成注册）";
+    status.className = "verify-status is-ok";
+    $("#register-form input[name=name]").focus();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "验证";
+    status.textContent = error.message;
+    status.className = "verify-status is-error";
+  }
+});
+
+$("#register-form input[name=email]").addEventListener("input", () => {
+  if (state.emailVerified) resetRegisterVerification();
+});
+
+const SAVED_EMAIL_KEY = "mijie_saved_email";
+
+
+// 头像上传：压缩 → 上传 → 刷新显示（个人主页大头像 + 账户弹窗头像均可点击）
+document.addEventListener("click", (event) => {
+  if (event.target.closest("#avatar-edit-button") || event.target.closest("#account-avatar")) {
+    $("#avatar-input").click();
+  }
+});
+$("#avatar-input").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const { blob } = await compressImage(file, 512, 0.85, 400 * 1024);
+    const image = await blobBase64(blob);
+    await api("/api/profile/avatar", { method: "POST", body: JSON.stringify({ image }) });
+    await loadData();
+    renderHeader();
+    renderAccount();
+    renderProfile();
+    renderRoom();
+    toast("头像已更新");
+  } catch (error) {
+    if (error.status === 401) {
+      toast("登录已过期，请重新登录后再换头像", "error");
+      showAuth();
+      return;
+    }
+    toast(error.message, "error");
   }
 });
 
@@ -1964,7 +2173,7 @@ $("#demand-form").addEventListener("submit", async (event) => {
     formElement.reset();
     await loadData();
     render();
-    toast("需求已发布到任务广场");
+    toast("需求已发布，正在寻找合适的人");
   } catch (error) {
     toast(error.message, "error");
   } finally {
