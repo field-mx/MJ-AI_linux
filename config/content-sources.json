@@ -1,0 +1,174 @@
+[
+  {
+    "id": "hf-blog",
+    "name": "Hugging Face 官方 AI 技术资讯",
+    "kind": "news",
+    "adapter": "rss",
+    "format": "rss",
+    "endpoint": "https://huggingface.co/blog/feed.xml",
+    "homepageUrl": "https://huggingface.co/blog",
+    "allowedHosts": [
+      "huggingface.co"
+    ],
+    "accessMode": "rss",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "openrouter-catalog",
+    "name": "OpenRouter 官方模型与报价目录",
+    "kind": "catalog",
+    "adapter": "openrouter",
+    "endpoint": "https://openrouter.ai/api/v1/models",
+    "homepageUrl": "https://openrouter.ai/models",
+    "allowedHosts": [
+      "openrouter.ai"
+    ],
+    "accessMode": "api",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "hf-qwen",
+    "name": "Hugging Face · Qwen（国内）",
+    "kind": "news",
+    "adapter": "huggingface",
+    "author": "Qwen",
+    "endpoint": "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=6&full=true",
+    "homepageUrl": "https://huggingface.co/Qwen",
+    "allowedHosts": [
+      "huggingface.co"
+    ],
+    "accessMode": "api",
+    "permissionStatus": "approved",
+    "priority": 2,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "hf-deepseek-ai",
+    "name": "Hugging Face · deepseek-ai（国内）",
+    "kind": "news",
+    "adapter": "huggingface",
+    "author": "deepseek-ai",
+    "endpoint": "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=6&full=true",
+    "homepageUrl": "https://huggingface.co/deepseek-ai",
+    "allowedHosts": [
+      "huggingface.co"
+    ],
+    "accessMode": "api",
+    "permissionStatus": "approved",
+    "priority": 2,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "hf-meta-llama",
+    "name": "Hugging Face · meta-llama（海外）",
+    "kind": "news",
+    "adapter": "huggingface",
+    "author": "meta-llama",
+    "endpoint": "https://huggingface.co/api/models?author=meta-llama&sort=createdAt&direction=-1&limit=6&full=true",
+    "homepageUrl": "https://huggingface.co/meta-llama",
+    "allowedHosts": [
+      "huggingface.co"
+    ],
+    "accessMode": "api",
+    "permissionStatus": "approved",
+    "priority": 2,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "hf-mistralai",
+    "name": "Hugging Face · mistralai（海外）",
+    "kind": "news",
+    "adapter": "huggingface",
+    "author": "mistralai",
+    "endpoint": "https://huggingface.co/api/models?author=mistralai&sort=createdAt&direction=-1&limit=6&full=true",
+    "homepageUrl": "https://huggingface.co/mistralai",
+    "allowedHosts": [
+      "huggingface.co"
+    ],
+    "accessMode": "api",
+    "permissionStatus": "approved",
+    "priority": 2,
+    "staleAfterSeconds": 86400,
+    "enabled": true
+  },
+  {
+    "id": "epoch-eci",
+    "name": "Epoch AI · ECI 综合指数",
+    "adapter": "epoch",
+    "endpoint": "https://epoch.ai/data/eci_scores.csv",
+    "homepageUrl": "https://epoch.ai/eci",
+    "format": "csv",
+    "allowedHosts": [
+      "epoch.ai"
+    ],
+    "license": "CC BY 4.0",
+    "attribution": "Epoch AI, Epoch Capabilities Index",
+    "kind": "ranking",
+    "accessMode": "public_download",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 1800,
+    "refreshIntervalSeconds": 300,
+    "enabled": true
+  },
+  {
+    "id": "livebench",
+    "name": "LiveBench · 综合与分项能力",
+    "adapter": "livebench",
+    "endpoint": "https://livebench.ai/",
+    "homepageUrl": "https://livebench.ai/",
+    "format": "html",
+    "allowedHosts": [
+      "livebench.ai"
+    ],
+    "attribution": "LiveBench team; public leaderboard data",
+    "kind": "ranking",
+    "accessMode": "public_download",
+    "permissionStatus": "approved",
+    "priority": 2,
+    "staleAfterSeconds": 1800,
+    "refreshIntervalSeconds": 300,
+    "enabled": true
+  },
+  {
+    "id": "livecodebench",
+    "name": "LiveCodeBench · 代码生成",
+    "adapter": "livecodebench",
+    "endpoint": "https://livecodebench.github.io/performances_generation.json",
+    "homepageUrl": "https://livecodebench.github.io/",
+    "format": "json",
+    "allowedHosts": [
+      "livecodebench.github.io"
+    ],
+    "maxResponseBytes": 8388608,
+    "attribution": "LiveCodeBench team; public benchmark results",
+    "kind": "ranking",
+    "accessMode": "public_download",
+    "permissionStatus": "approved",
+    "priority": 3,
+    "staleAfterSeconds": 1800,
+    "refreshIntervalSeconds": 300,
+    "enabled": true
+  },
+  {
+    "id": "aa-public-snapshot",
+    "name": "Artificial Analysis · 综合指标公开快照（节选）",
+    "kind": "ranking",
+    "adapter": "manual",
+    "homepageUrl": "https://artificialanalysis.ai/leaderboards/models",
+    "accessMode": "manual",
+    "permissionStatus": "approved",
+    "priority": 10,
+    "staleAfterSeconds": 604800,
+    "enabled": true
+  }
+]

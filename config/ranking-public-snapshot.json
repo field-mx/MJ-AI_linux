@@ -1,0 +1,578 @@
+{
+  "sourceId": "aa-public-snapshot",
+  "fetchedAt": "2026-10-25T11:15:43.859020+00:00",
+  "models": [
+    {
+      "id": "aa_420996d396b32ec5a845",
+      "displayName": "Claude Opus 5.5 (max with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Opus 5.5 (max with fallback)",
+      "versionLabel": "Claude Opus 5.5 (max with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_e9aa8538110a3544b505",
+      "displayName": "Claude Sonnet 5.5 (max with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Sonnet 5.5 (max with fallback)",
+      "versionLabel": "Claude Sonnet 5.5 (max with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_38106a5fa0885d3661c7",
+      "displayName": "Claude Opus 5.5 (xhigh with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Opus 5.5 (xhigh with fallback)",
+      "versionLabel": "Claude Opus 5.5 (xhigh with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_bb0879561913cd3f9c49",
+      "displayName": "Muse Wonder Full (max)",
+      "creatorName": "Meta",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Muse Wonder Full (max)",
+      "versionLabel": "Muse Wonder Full (max)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_a94250b154858bb4e4bb",
+      "displayName": "Kimi K3.1 Pro",
+      "creatorName": "Kimi",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：Kimi K3.1 Pro",
+      "versionLabel": "Kimi K3.1 Pro",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_7f8b1ba344a0c05b5585",
+      "displayName": "Claude Opus 5.5 (high with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Opus 5.5 (high with fallback)",
+      "versionLabel": "Claude Opus 5.5 (high with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_bc98974cfe98032c114a",
+      "displayName": "Claude Fable 5.1 (max with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Fable 5.1 (max with fallback)",
+      "versionLabel": "Claude Fable 5.1 (max with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_6e5a0805e2ef4191536e",
+      "displayName": "Claude Fable 5.1 (xhigh with fallback)",
+      "creatorName": "Anthropic",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Claude Fable 5.1 (xhigh with fallback)",
+      "versionLabel": "Claude Fable 5.1 (xhigh with fallback)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_9bafa517c3e35d4bde3e",
+      "displayName": "GPT-6 Astra (max)",
+      "creatorName": "OpenAI",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：GPT-6 Astra (max)",
+      "versionLabel": "GPT-6 Astra (max)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_605b213bce96395d0c22",
+      "displayName": "Gemini 4 Argon (high)",
+      "creatorName": "Google",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Gemini 4 Argon (high)",
+      "versionLabel": "Gemini 4 Argon (high)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_56c60a0d5f44c70a4f59",
+      "displayName": "Muse Wonder (max)",
+      "creatorName": "Meta",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：Muse Wonder (max)",
+      "versionLabel": "Muse Wonder (max)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_7988edd81630ea0f6e23",
+      "displayName": "GPT-6 Astra (xhigh)",
+      "creatorName": "OpenAI",
+      "creatorRegion": "US",
+      "configurationLabel": "AA 评测配置：GPT-6 Astra (xhigh)",
+      "versionLabel": "GPT-6 Astra (xhigh)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_926bdcddfc46edb818e0",
+      "displayName": "MiMo-V2.6-Pro",
+      "creatorName": "Xiaomi",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：MiMo-V2.6-Pro",
+      "versionLabel": "MiMo-V2.6-Pro",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_db3a00d1bf8123847cf1",
+      "displayName": "Qwen3.8 Max (0902)",
+      "creatorName": "Alibaba",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：Qwen3.8 Max (0902)",
+      "versionLabel": "Qwen3.8 Max (0902)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_1f52ed06e54edfdb2eb7",
+      "displayName": "DeepSeek V4.1 Flash 1017 (max)",
+      "creatorName": "DeepSeek",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：DeepSeek V4.1 Flash 1017 (max)",
+      "versionLabel": "DeepSeek V4.1 Flash 1017 (max)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_a397c9933b5cfb3c774a",
+      "displayName": "GLM-5.3 (max)",
+      "creatorName": "Z AI",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：GLM-5.3 (max)",
+      "versionLabel": "GLM-5.3 (max)",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_f949e9f8da25437bf305",
+      "displayName": "Step 5 Preview",
+      "creatorName": "StepFun",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：Step 5 Preview",
+      "versionLabel": "Step 5 Preview",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_1ee719c4d26a144a45b2",
+      "displayName": "MiniMax-M3.1-Flash",
+      "creatorName": "MiniMax",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：MiniMax-M3.1-Flash",
+      "versionLabel": "MiniMax-M3.1-Flash",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    },
+    {
+      "id": "aa_e8f0d28d3c21c3b359db",
+      "displayName": "GLM-5.3-Flash",
+      "creatorName": "Z AI",
+      "creatorRegion": "CN",
+      "configurationLabel": "AA 评测配置：GLM-5.3-Flash",
+      "versionLabel": "GLM-5.3-Flash",
+      "description": "公开评测配置的记录，与同名 API 目录型号分别展示；没有核实配置一致前不合并价格。",
+      "accessModes": [],
+      "openness": "unknown",
+      "capabilityEvidence": [],
+      "officialUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "sourceRefs": [
+        "aa-public-snapshot"
+      ],
+      "verifiedAt": "2026-10-25T11:15:43.859020+00:00",
+      "active": true
+    }
+  ],
+  "rankings": [
+    {
+      "id": "aa-intelligence-public-20261022",
+      "sourceId": "aa-public-snapshot",
+      "dimension": "overall",
+      "scenarioIds": [],
+      "metricId": "aa-intelligence-public-20261022",
+      "metricName": "Artificial Analysis Intelligence Index · 公开节选（非完整榜单）",
+      "scoreUnit": "原始指标",
+      "higherIsBetter": true,
+      "fetchedAt": "2026-10-25T11:15:43.859020+00:00",
+      "publishedAt": null,
+      "dataMode": "manual",
+      "methodologyUrl": "https://artificialanalysis.ai/leaderboards/models",
+      "entries": [
+        {
+          "modelId": "aa_420996d396b32ec5a845",
+          "sourceModelName": "Claude Opus 5.5 (max with fallback)",
+          "configurationLabel": "Claude Opus 5.5 (max with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 1,
+          "score": 58.0,
+          "taskCost": 5.98,
+          "outputTokensPerSecond": 96.0
+        },
+        {
+          "modelId": "aa_e9aa8538110a3544b505",
+          "sourceModelName": "Claude Sonnet 5.5 (max with fallback)",
+          "configurationLabel": "Claude Sonnet 5.5 (max with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 2,
+          "score": 56.0,
+          "taskCost": 5.46,
+          "outputTokensPerSecond": 134.0
+        },
+        {
+          "modelId": "aa_38106a5fa0885d3661c7",
+          "sourceModelName": "Claude Opus 5.5 (xhigh with fallback)",
+          "configurationLabel": "Claude Opus 5.5 (xhigh with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 3,
+          "score": 56.0,
+          "taskCost": 3.46,
+          "outputTokensPerSecond": 82.0
+        },
+        {
+          "modelId": "aa_bb0879561913cd3f9c49",
+          "sourceModelName": "Muse Wonder Full (max)",
+          "configurationLabel": "Muse Wonder Full (max)",
+          "creatorName": "Meta",
+          "creatorRegion": "US",
+          "sourceRank": 4,
+          "score": 56.0,
+          "taskCost": null,
+          "outputTokensPerSecond": null
+        },
+        {
+          "modelId": "aa_a94250b154858bb4e4bb",
+          "sourceModelName": "Kimi K3.1 Pro",
+          "configurationLabel": "Kimi K3.1 Pro",
+          "creatorName": "Kimi",
+          "creatorRegion": "CN",
+          "sourceRank": 5,
+          "score": 55.0,
+          "taskCost": 2.11,
+          "outputTokensPerSecond": 58.0
+        },
+        {
+          "modelId": "aa_7f8b1ba344a0c05b5585",
+          "sourceModelName": "Claude Opus 5.5 (high with fallback)",
+          "configurationLabel": "Claude Opus 5.5 (high with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 6,
+          "score": 54.0,
+          "taskCost": 1.82,
+          "outputTokensPerSecond": 80.0
+        },
+        {
+          "modelId": "aa_bc98974cfe98032c114a",
+          "sourceModelName": "Claude Fable 5.1 (max with fallback)",
+          "configurationLabel": "Claude Fable 5.1 (max with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 7,
+          "score": 53.0,
+          "taskCost": 7.63,
+          "outputTokensPerSecond": 70.0
+        },
+        {
+          "modelId": "aa_6e5a0805e2ef4191536e",
+          "sourceModelName": "Claude Fable 5.1 (xhigh with fallback)",
+          "configurationLabel": "Claude Fable 5.1 (xhigh with fallback)",
+          "creatorName": "Anthropic",
+          "creatorRegion": "US",
+          "sourceRank": 8,
+          "score": 53.0,
+          "taskCost": 5.98,
+          "outputTokensPerSecond": 63.0
+        },
+        {
+          "modelId": "aa_9bafa517c3e35d4bde3e",
+          "sourceModelName": "GPT-6 Astra (max)",
+          "configurationLabel": "GPT-6 Astra (max)",
+          "creatorName": "OpenAI",
+          "creatorRegion": "US",
+          "sourceRank": 9,
+          "score": 53.0,
+          "taskCost": 3.26,
+          "outputTokensPerSecond": 68.0
+        },
+        {
+          "modelId": "aa_605b213bce96395d0c22",
+          "sourceModelName": "Gemini 4 Argon (high)",
+          "configurationLabel": "Gemini 4 Argon (high)",
+          "creatorName": "Google",
+          "creatorRegion": "US",
+          "sourceRank": 10,
+          "score": 53.0,
+          "taskCost": 1.99,
+          "outputTokensPerSecond": 79.0
+        },
+        {
+          "modelId": "aa_56c60a0d5f44c70a4f59",
+          "sourceModelName": "Muse Wonder (max)",
+          "configurationLabel": "Muse Wonder (max)",
+          "creatorName": "Meta",
+          "creatorRegion": "US",
+          "sourceRank": 11,
+          "score": 52.0,
+          "taskCost": 4.54,
+          "outputTokensPerSecond": 162.0
+        },
+        {
+          "modelId": "aa_7988edd81630ea0f6e23",
+          "sourceModelName": "GPT-6 Astra (xhigh)",
+          "configurationLabel": "GPT-6 Astra (xhigh)",
+          "creatorName": "OpenAI",
+          "creatorRegion": "US",
+          "sourceRank": 12,
+          "score": 52.0,
+          "taskCost": 2.31,
+          "outputTokensPerSecond": 61.0
+        },
+        {
+          "modelId": "aa_926bdcddfc46edb818e0",
+          "sourceModelName": "MiMo-V2.6-Pro",
+          "configurationLabel": "MiMo-V2.6-Pro",
+          "creatorName": "Xiaomi",
+          "creatorRegion": "CN",
+          "sourceRank": 27,
+          "score": 46.0,
+          "taskCost": 0.13,
+          "outputTokensPerSecond": 57.0
+        },
+        {
+          "modelId": "aa_db3a00d1bf8123847cf1",
+          "sourceModelName": "Qwen3.8 Max (0902)",
+          "configurationLabel": "Qwen3.8 Max (0902)",
+          "creatorName": "Alibaba",
+          "creatorRegion": "CN",
+          "sourceRank": 29,
+          "score": 45.0,
+          "taskCost": 5.41,
+          "outputTokensPerSecond": 40.0
+        },
+        {
+          "modelId": "aa_1f52ed06e54edfdb2eb7",
+          "sourceModelName": "DeepSeek V4.1 Flash 1017 (max)",
+          "configurationLabel": "DeepSeek V4.1 Flash 1017 (max)",
+          "creatorName": "DeepSeek",
+          "creatorRegion": "CN",
+          "sourceRank": 30,
+          "score": 45.0,
+          "taskCost": 0.26,
+          "outputTokensPerSecond": 169.0
+        },
+        {
+          "modelId": "aa_a397c9933b5cfb3c774a",
+          "sourceModelName": "GLM-5.3 (max)",
+          "configurationLabel": "GLM-5.3 (max)",
+          "creatorName": "Z AI",
+          "creatorRegion": "CN",
+          "sourceRank": 31,
+          "score": 45.0,
+          "taskCost": 2.01,
+          "outputTokensPerSecond": 95.0
+        },
+        {
+          "modelId": "aa_f949e9f8da25437bf305",
+          "sourceModelName": "Step 5 Preview",
+          "configurationLabel": "Step 5 Preview",
+          "creatorName": "StepFun",
+          "creatorRegion": "CN",
+          "sourceRank": 33,
+          "score": 44.0,
+          "taskCost": 1.03,
+          "outputTokensPerSecond": 229.0
+        },
+        {
+          "modelId": "aa_1ee719c4d26a144a45b2",
+          "sourceModelName": "MiniMax-M3.1-Flash",
+          "configurationLabel": "MiniMax-M3.1-Flash",
+          "creatorName": "MiniMax",
+          "creatorRegion": "CN",
+          "sourceRank": 35,
+          "score": 43.0,
+          "taskCost": 0.22,
+          "outputTokensPerSecond": 112.0
+        },
+        {
+          "modelId": "aa_e8f0d28d3c21c3b359db",
+          "sourceModelName": "GLM-5.3-Flash",
+          "configurationLabel": "GLM-5.3-Flash",
+          "creatorName": "Z AI",
+          "creatorRegion": "CN",
+          "sourceRank": 40,
+          "score": 42.0,
+          "taskCost": 0.28,
+          "outputTokensPerSecond": 70.0
+        }
+      ],
+      "methodology": "Artificial Analysis 公开排行榜人工节选；各项数据来自同一行、同一评测配置。非完整榜单。输出速度为原站 Median Tokens/s，成本为每项 Intelligence Index 任务的 USD 成本。未公开数值保留缺失。",
+      "taskCostUnit": "USD/Intelligence Index任务",
+      "outputSpeedUnit": "token/s"
+    }
+  ]
+}

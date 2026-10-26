@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily AI_Broker content cache refresh
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1800
+Persistent=true
+Unit=ai-broker-content.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+"""Image hotfix checks against disposable data, including broken image fallback."""
+import importlib.util,json,unittest,base64
+from pathlib import Path
+spec=importlib.util.spec_from_file_location('redesign_ui',Path(__file__).with_name('test-redesign-ui.py'));rd=importlib.util.module_from_spec(spec);spec.loader.exec_module(rd);legacy=rd.legacy
+class NewsImagesUI(unittest.TestCase):
+ start_process=classmethod(rd.RedesignUI.start_process.__func__);cleanup=classmethod(rd.RedesignUI.cleanup.__func__);js=rd.RedesignUI.js;click=rd.RedesignUI.click;viewport=rd.RedesignUI.viewport;ready=rd.RedesignUI.ready;setUp=rd.RedesignUI.setUp
+ @classmethod
+ def setUpClass(cls):
+  rd.RedesignUI.setUpClass.__func__(cls);config=json.loads((legacy.ROOT/'config/news-presentation.json').read_text());path=cls.scratch/'content-store.json';content=json.loads(path.read_text());content['news']=[d['source']for d in config['drafts']];path.write_text(json.dumps(content));cls.first_id=content['news'][0]['id'];cls.shots=legacy.ROOT/'docs/releases/0.11.1-portal/source-images';cls.shots.mkdir(parents=True,exist_ok=True)
+ def test_responsive_covers_logos_and_failure_fallback(self):
+  self.ready();self.js("document.querySelectorAll('[data-news-image]').forEach(e=>e.loading='eager')");legacy.wait_for(lambda:self.js("return [...document.querySelectorAll('[data-news-image]')].every(e=>e.complete&&e.naturalWidth>0)"));self.assertEqual(self.js("return document.querySelectorAll('.news-tile').length"),12);self.assertGreater(self.js("return document.querySelectorAll('[data-ai-logo]').length"),0)
+  for width,cols in [(390,2),(768,3),(1440,4)]:
+   self.viewport(width,1000);self.assertEqual(self.js("return getComputedStyle(document.querySelector('.news-grid')).gridTemplateColumns.split(' ').length"),cols);self.assertLessEqual(self.js('return document.documentElement.scrollWidth'),width+1);(self.shots/('home-'+str(width)+'.png')).write_bytes(base64.b64decode(legacy.request(self.session+'/screenshot')))
+  self.assertEqual(self.js("return document.querySelectorAll('.news-cover.is-source').length"),3)
+  source_href=self.js("return document.querySelector('.news-cover.is-source').closest('a').href");legacy.request(self.session+'/url','POST',{'url':source_href});self.ready();legacy.wait_for(lambda:self.js("return document.querySelector('.is-source img')?.naturalWidth>0"));self.assertIn('图片出处',self.js("return document.querySelector('.news-image-credit').textContent"));self.assertEqual(self.js("return getComputedStyle(document.querySelector('.is-source img')).objectFit"),'contain');self.js("document.querySelector('[data-news-cover]').src='/missing-cover-image.jpg'");legacy.wait_for(lambda:self.js("const e=document.querySelector('[data-news-cover]');return e.dataset.fallback==='1'&&e.complete&&e.naturalWidth>0"));self.assertEqual(self.js("return document.querySelector('.news-cover figcaption').textContent"),'编辑配图');self.assertTrue(self.js("return document.querySelector('.news-image-credit').hidden"));legacy.request(self.session+'/url','POST',{'url':self.base+'/?view=article&id='+self.first_id});self.ready();self.assertEqual(self.js("return document.querySelectorAll('.article-main [data-news-cover]').length"),1)
+if __name__=='__main__':unittest.main(verbosity=2)

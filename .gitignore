@@ -1,10 +1,42 @@
+# Dependencies and local credentials
 node_modules/
-data/*.tmp
-data/test-store.json
-data/store.backup-*.json
-data/legacy-message-archive.json
-data/uploads/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data: never commit accounts, messages, SMTP or attachments
+/data/
+/logs/
 *.log
-data/mail-config.json
-data/email-verification.json
-data/avatars/
+*.tmp
+
+# Rebuild from src; keep production outputs and rollback copies on disk
+/dist/
+/dist-*/
+/.dist-*/
+
+# Test and tool output
+__pycache__/
+*.pyc
+.execution/
+.extract-design-system/
+*.zip
+
+# Generated validation captures and internal review bundles
+/docs/releases/*/*
+!/docs/releases/*/release.md
+!/docs/releases/0.12.0-leaderboard/discovery-ppt.png
+!/docs/releases/0.12.0-leaderboard/leaderboard-global-ppt.png
+!/docs/releases/0.12.0-leaderboard/leaderboard-domestic-ppt.png
+!/docs/releases/0.12.0-leaderboard/leaderboard-mobile.png
+/docs/releases/2026-10-23-portal-v2/
+/docs/redesign/**/*.png
+/docs/redesign/**/*.json
+/docs/business/
+
+# Local pitch decks and application materials are separate deliverables
+/MijieAI_PitchDeck/
+/商业计划书/
+/草图/*.docx

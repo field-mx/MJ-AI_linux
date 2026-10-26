@@ -1,0 +1,37 @@
+{
+  "version": "0.11.2",
+  "reference": "https://artificialanalysis.ai/leaderboards/models",
+  "method": "Firefox computed styles + linked public CSS, limited to the referenced page",
+  "observed": {
+    "background": "#ffffff",
+    "foreground": "#000000",
+    "border": "#d9d9d9",
+    "mutedSurface": "#f1f2f4",
+    "controlRadius": "8px",
+    "bodyFont": "Suisse Intl",
+    "headingFont": "Victor Serif Basic",
+    "bodySize": "16px",
+    "headingSize": "36px",
+    "headingWeight": 400
+  },
+  "adaptation": {
+    "background": "#ffffff",
+    "surface": "#ffffff",
+    "mutedSurface": "#f2f3f1",
+    "text": "#252925",
+    "mutedText": "#626a63",
+    "border": "#d9ded9",
+    "controlBorder": "#7d877e",
+    "accent": "#40534b",
+    "primaryButton": "#292e2a",
+    "selectedSurface": "#e9eeea",
+    "chartColors": [
+      "#536c61",
+      "#8c8070",
+      "#737e89",
+      "#91818e"
+    ],
+    "radius": "8px",
+    "font": "system sans-serif for body; system Chinese serif for major titles; no proprietary fonts downloaded"
+  }
+}

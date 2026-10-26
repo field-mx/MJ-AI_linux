@@ -1,0 +1,56 @@
+{
+  "createdFor": "觅解 AI 编辑封面",
+  "notice": "AI生成编辑配图，不代表原报道照片、性能或产品实测",
+  "assets": [
+    {
+      "id": "code",
+      "path": "assets/portal/editorial-v2/code.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 85092,
+      "sha256": "f0fd31bddd39a7b34df923492ab2d54640f381d011112f5b827cb06216de3184",
+      "kind": "AI generated conceptual editorial artwork",
+      "processing": "Web delivery resize and WebP encoding only; no creative alteration"
+    },
+    {
+      "id": "data",
+      "path": "assets/portal/editorial-v2/data.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 151824,
+      "sha256": "dd601b0d8d0dd74e321fd2fb93a3bdf735bfa1e5525c5baa4a211e5d4d0e7791",
+      "kind": "AI generated conceptual editorial artwork",
+      "processing": "Web delivery resize and WebP encoding only; no creative alteration"
+    },
+    {
+      "id": "creative",
+      "path": "assets/portal/editorial-v2/creative.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 150214,
+      "sha256": "3b4a7d91e52ad567e16096fc143dae05002e7a06f99f07c5e9a87ce3ac94b940",
+      "kind": "AI generated conceptual editorial artwork",
+      "processing": "Web delivery resize and WebP encoding only; no creative alteration"
+    },
+    {
+      "id": "research",
+      "path": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 131356,
+      "sha256": "425c1193cdf96d618bc11f7fe695c474a6c7fa0baa507e0ce5dfa387dfec991f",
+      "kind": "AI generated conceptual editorial artwork",
+      "processing": "Web delivery resize and WebP encoding only; no creative alteration"
+    },
+    {
+      "id": "forecast",
+      "path": "assets/portal/editorial-v2/forecast.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 176412,
+      "sha256": "6e6a88f0a00702f6b65d5096a2b362085765c7707b27ada8690063503df4a4ec",
+      "kind": "AI generated conceptual editorial artwork",
+      "processing": "Web delivery resize and WebP encoding only; no creative alteration"
+    }
+  ]
+}

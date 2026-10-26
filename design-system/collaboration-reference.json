@@ -1,0 +1,422 @@
+{
+  "skill": "extract-design-system",
+  "date": "2026-10-24",
+  "method": "Isolated Firefox/WebDriver computed-style sampling and screenshots; no third-party account sign-in, no npm CLI executed",
+  "sources": [
+    {
+      "url": "https://www.goofish.com/im",
+      "title": "聊天_闲鱼",
+      "scope": "Public logged-out chat shell and login gate; two-pane boundary visible, authenticated chat content unavailable",
+      "styleSampling": {
+        "title": "聊天_闲鱼",
+        "url": "https://www.goofish.com/im",
+        "colors": [
+          [
+            "color:rgba(0, 0, 0, 0.88)",
+            103
+          ],
+          [
+            "borderTopColor:rgba(0, 0, 0, 0.88)",
+            103
+          ],
+          [
+            "color:rgb(0, 0, 0)",
+            42
+          ],
+          [
+            "borderTopColor:rgb(0, 0, 0)",
+            42
+          ],
+          [
+            "color:rgb(31, 31, 31)",
+            15
+          ],
+          [
+            "borderTopColor:rgb(31, 31, 31)",
+            15
+          ],
+          [
+            "backgroundColor:rgb(255, 255, 255)",
+            4
+          ],
+          [
+            "backgroundColor:rgb(250, 250, 250)",
+            2
+          ],
+          [
+            "backgroundColor:rgb(255, 230, 15)",
+            1
+          ],
+          [
+            "backgroundColor:rgb(245, 245, 245)",
+            1
+          ],
+          [
+            "backgroundColor:rgba(0, 0, 0, 0.45)",
+            1
+          ]
+        ],
+        "fonts": [
+          [
+            "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji",
+            114
+          ],
+          [
+            "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            45
+          ],
+          [
+            "PingFang SC",
+            1
+          ]
+        ],
+        "radii": [
+          [
+            "0px",
+            150
+          ],
+          [
+            "50%",
+            5
+          ],
+          [
+            "32px",
+            3
+          ],
+          [
+            "16px",
+            1
+          ],
+          [
+            "40px",
+            1
+          ]
+        ],
+        "samples": [
+          {
+            "selector": "body",
+            "text": "登录订单消息发闲置APP反馈客服回顶部!(function () {var a = window.__ICE_APP_CONTEXT__ || {};var b",
+            "color": "rgb(0, 0, 0)",
+            "background": "rgba(0, 0, 0, 0)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "18px",
+            "radius": "0px",
+            "padding": "0px",
+            "border": "rgb(0, 0, 0)"
+          },
+          {
+            "selector": "header",
+            "text": "登录订单",
+            "color": "rgb(0, 0, 0)",
+            "background": "rgba(0, 0, 0, 0)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "18px",
+            "radius": "0px",
+            "padding": "0px 16px",
+            "border": "rgb(0, 0, 0)"
+          }
+        ]
+      }
+    },
+    {
+      "url": "https://www.taobao.com/",
+      "title": "淘宝",
+      "scope": "Public homepage rendered in browser; authenticated messaging not inspected",
+      "styleSampling": {
+        "title": "淘宝",
+        "url": "https://www.taobao.com/",
+        "colors": [
+          [
+            "color:rgb(0, 0, 0)",
+            521
+          ],
+          [
+            "borderTopColor:rgb(0, 0, 0)",
+            506
+          ],
+          [
+            "color:rgb(31, 31, 31)",
+            254
+          ],
+          [
+            "borderTopColor:rgb(31, 31, 31)",
+            254
+          ],
+          [
+            "borderTopColor:rgb(255, 255, 255)",
+            93
+          ],
+          [
+            "color:rgb(255, 255, 255)",
+            87
+          ],
+          [
+            "backgroundColor:rgb(255, 255, 255)",
+            63
+          ],
+          [
+            "color:rgb(255, 80, 0)",
+            45
+          ],
+          [
+            "borderTopColor:rgb(255, 80, 0)",
+            45
+          ],
+          [
+            "backgroundColor:rgb(247, 247, 247)",
+            24
+          ],
+          [
+            "color:rgb(204, 102, 0)",
+            16
+          ],
+          [
+            "borderTopColor:rgb(204, 102, 0)",
+            16
+          ],
+          [
+            "color:rgb(17, 25, 45)",
+            12
+          ],
+          [
+            "borderTopColor:rgb(17, 25, 45)",
+            12
+          ],
+          [
+            "backgroundColor:rgb(255, 80, 0)",
+            12
+          ],
+          [
+            "color:rgb(122, 122, 122)",
+            11
+          ],
+          [
+            "borderTopColor:rgb(122, 122, 122)",
+            11
+          ],
+          [
+            "color:rgb(48, 20, 163)",
+            10
+          ],
+          [
+            "borderTopColor:rgb(48, 20, 163)",
+            10
+          ],
+          [
+            "backgroundColor:rgba(0, 0, 0, 0.03)",
+            6
+          ],
+          [
+            "borderTopColor:rgba(0, 0, 0, 0.04)",
+            5
+          ],
+          [
+            "backgroundColor:rgb(245, 245, 245)",
+            5
+          ],
+          [
+            "color:rgb(245, 39, 67)",
+            4
+          ],
+          [
+            "borderTopColor:rgb(245, 39, 67)",
+            4
+          ],
+          [
+            "backgroundColor:rgb(255, 241, 235)",
+            2
+          ],
+          [
+            "borderTopColor:rgba(0, 0, 0, 0.08)",
+            2
+          ],
+          [
+            "borderTopColor:rgb(218, 221, 224)",
+            1
+          ],
+          [
+            "color:rgb(141, 155, 168)",
+            1
+          ],
+          [
+            "borderTopColor:rgb(141, 155, 168)",
+            1
+          ],
+          [
+            "borderTopColor:rgb(226, 228, 230)",
+            1
+          ],
+          [
+            "color:rgb(41, 189, 0)",
+            1
+          ],
+          [
+            "borderTopColor:rgb(41, 189, 0)",
+            1
+          ],
+          [
+            "color:rgba(0, 0, 0, 0.4)",
+            1
+          ],
+          [
+            "borderTopColor:rgba(0, 0, 0, 0.4)",
+            1
+          ],
+          [
+            "backgroundColor:rgba(0, 0, 0, 0.92)",
+            1
+          ]
+        ],
+        "fonts": [
+          [
+            "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            822
+          ],
+          [
+            "iconfont",
+            42
+          ],
+          [
+            "Inter V",
+            36
+          ],
+          [
+            "Inter V, sans-serif",
+            30
+          ],
+          [
+            "PingFang SC",
+            16
+          ],
+          [
+            "Roboto, Helvetica Neue, Helvetica, Tahoma, Arial, PingFang SC, Microsoft YaHei",
+            10
+          ],
+          [
+            "global-iconfont",
+            8
+          ],
+          [
+            "PingFangSC-Medium",
+            2
+          ]
+        ],
+        "radii": [
+          [
+            "0px",
+            804
+          ],
+          [
+            "12px",
+            67
+          ],
+          [
+            "8px",
+            57
+          ],
+          [
+            "4px",
+            27
+          ],
+          [
+            "6px",
+            5
+          ],
+          [
+            "18px 18px 0px 0px",
+            2
+          ],
+          [
+            "50%",
+            2
+          ],
+          [
+            "100px",
+            1
+          ]
+        ],
+        "samples": [
+          {
+            "selector": "body",
+            "text": "with(document)with(body)with(insertBefore(createElement(\"script\"),firstChild))se",
+            "color": "rgb(0, 0, 0)",
+            "background": "rgb(255, 255, 255)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "18px",
+            "radius": "0px",
+            "padding": "0px",
+            "border": "rgb(0, 0, 0)"
+          },
+          {
+            "selector": "h1",
+            "text": "淘宝网",
+            "color": "rgb(0, 0, 0)",
+            "background": "rgba(0, 0, 0, 0)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "12px",
+            "weight": "700",
+            "lineHeight": "18px",
+            "radius": "0px",
+            "padding": "0px",
+            "border": "rgb(0, 0, 0)"
+          },
+          {
+            "selector": "h2",
+            "text": "淘宝网",
+            "color": "rgb(0, 0, 0)",
+            "background": "rgba(0, 0, 0, 0)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "12px",
+            "weight": "700",
+            "lineHeight": "18px",
+            "radius": "0px",
+            "padding": "0px",
+            "border": "rgb(0, 0, 0)"
+          },
+          {
+            "selector": "button",
+            "text": "搜索",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(255, 80, 0)",
+            "font": "PingFangSC-Medium",
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "radius": "8px",
+            "padding": "0px",
+            "border": "rgb(255, 255, 255)"
+          },
+          {
+            "selector": "input",
+            "text": "",
+            "color": "rgb(17, 25, 45)",
+            "background": "rgba(0, 0, 0, 0)",
+            "font": "system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji, BlinkMacSystemFont, Helvetica Neue, Arial, PingFang SC, PingFang TC, PingFang HK, Microsoft Yahei, Microsoft JhengHei",
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "22px",
+            "radius": "0px",
+            "padding": "9px 36px 9px 0px",
+            "border": "rgb(17, 25, 45)"
+          }
+        ]
+      }
+    }
+  ],
+  "adaptedDesign": {
+    "palette": "Existing #f2f3f1 / #252925 / #40534b portal tokens preserved; marketplace yellow/orange not adopted",
+    "desktopColumns": "310px minmax(0,1fr)",
+    "mobile": "Contact list and conversation shown one at a time, with a return control",
+    "cards": "8–12px radius, thin neutral borders, 170ms lift on actual mouse hover; reduce-motion preference respected"
+  },
+  "limitations": [
+    "This is not extraction of either complete product design system.",
+    "Authenticated commerce conversations and proprietary assets were not copied."
+  ]
+}

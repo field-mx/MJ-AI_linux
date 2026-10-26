@@ -4,9 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f7f9f8" />
-  <meta name="description" content="觅解 AI 让所有人都能用上 AI：直连清北领衔的 985 高校学子，为你解决真实难题。" />
-  <title>觅解 AI · 让所有人都能用上 AI</title>
-  <link rel="stylesheet" href="./styles.css?v=0.9.3" />
+  <meta name="description" content="觅解 AI：阅读 AI 资讯、比较模型与报价、发现行业应用，发布任务或接单协作。" />
+  <title>觅解 AI · 一站式 AI 资讯与需求解决平台</title>
+
+  <link rel="stylesheet" href="./styles.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/portal.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/collaboration.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/presentation.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/task-plaza.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/discover.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles/leaderboard.css?v=0.12.0" />
 </head>
 <body class="auth-pending">
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -186,11 +194,12 @@
         <section class="demand-column" aria-labelledby="demand-heading">
           <header class="section-header">
             <div><h2 id="demand-heading">真实需求</h2><p id="demand-subtitle">每一个 AI 难题，都有人解答</p></div>
+            <button type="button" class="secondary-button is-hidden" id="contacts-button">新建对话</button>
           </header>
           <div class="demand-toolbar" id="demand-toolbar">
             <div class="search-box">
               <svg class="icon" aria-hidden="true"><use href="#icon-compass"></use></svg>
-              <input id="demand-search" type="search" autocomplete="off" placeholder="搜索需求：关键词、技能标签…" />
+              <label class="sr-only" for="demand-search">搜索需求或联系人</label><input id="demand-search" type="search" autocomplete="off" placeholder="搜索需求：关键词、技能标签…" />
             </div>
             <div class="segmented" id="lane-filter" aria-label="需求类型">
               <button class="is-active" type="button" data-lane="all">全部</button>
@@ -239,7 +248,7 @@
                 <span class="avatar seller-avatar" id="room-avatar">梁</span>
                 <div><h2 id="room-name">梁工</h2><p><span class="online-dot" aria-hidden="true"></span><span id="room-company">工业智能实验室</span></p></div>
               </div>
-              <div class="encrypted-chip" id="room-mode-chip">端到端加密</div>
+              <div class="room-header-actions"><span class="encrypted-chip" id="room-mode-chip">端到端加密</span><button class="secondary-button" id="conversation-details-button" type="button">会话资料</button></div>
             </header>
 
             <div class="room-context">
@@ -260,14 +269,15 @@
               <button class="advance-button" id="advance-order-button" type="button">模拟托管付款</button>
             </div>
 
-            <div class="chat-log" id="chat-log"></div>
+            <div class="chat-status is-hidden" id="chat-status" role="status"></div>
+            <div class="chat-log" id="chat-log" role="region" aria-label="聊天记录" tabindex="0"></div>
             <div class="crypto-wait is-hidden" id="crypto-wait">
               <span class="spinner" aria-hidden="true"></span><b>等待对方建立加密身份</b>
               <small>切换到对方身份一次即可完成密钥交换</small>
             </div>
             <form class="composer" id="message-form">
               <label class="sr-only" for="message-input">消息内容</label>
-              <textarea id="message-input" name="message" rows="2" placeholder="输入消息…" maxlength="1000"></textarea>
+              <textarea id="message-input" name="message" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行" maxlength="1000"></textarea>
               <div class="composer-actions">
                 <div class="composer-tools">
                   <button class="image-button" id="image-button" type="button">
@@ -278,7 +288,7 @@
                     <svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><span>文件</span>
                   </button>
                   <input id="file-input" type="file" hidden />
-                  <span id="cipher-status">发送前本地加密</span>
+                  <span id="cipher-status">发送前本地加密</span><span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
                 </div>
                 <button class="send-button" type="submit">发送</button>
               </div>
@@ -341,7 +351,7 @@
           <section class="profile-panel profile-content-panel">
             <header>
               <div><h2 id="profile-section-title">我发布的</h2><p id="profile-section-subtitle">管理自己发布的需求</p></div>
-              <button id="profile-view-all" type="button">查看全部<svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></button>
+              <button id="profile-view-all" type="button" aria-controls="profile-content-list" aria-expanded="false">查看全部<svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></button>
             </header>
             <div class="profile-content-list" id="profile-content-list"></div>
           </section>
@@ -525,31 +535,24 @@
     <footer><button class="primary-button close-rules" type="button">知道了</button></footer>
   </dialog>
 
-  <!-- 登录/注册：全屏落地页 -->
+  <!-- 登录/注册：统一门户主题 -->
   <dialog class="modal auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
+    <div class="school-stage" hidden aria-hidden="true"></div>
     <div class="auth-story">
-      <div class="school-stage" aria-hidden="true">
-        <figure class="school-slide"><img src="./assets/schools/tsinghua.jpg" alt="清华大学 二校门" loading="eager" /><figcaption>清华大学 · 二校门</figcaption></figure>
-        <figure class="school-slide"><img src="./assets/schools/pku.jpg" alt="北京大学 博雅塔" loading="lazy" /><figcaption>北京大学 · 博雅塔</figcaption></figure>
-        <figure class="school-slide"><img src="./assets/schools/sjtu.jpg" alt="上海交通大学 老校门" loading="lazy" /><figcaption>上海交大 · 老校门</figcaption></figure>
-        <figure class="school-slide"><img src="./assets/schools/fudan.jpg" alt="复旦大学 光华楼" loading="lazy" /><figcaption>复旦大学 · 光华楼</figcaption></figure>
-        <figure class="school-slide"><img src="./assets/schools/zju.jpg" alt="浙江大学 紫金港校门" loading="lazy" /><figcaption>浙江大学 · 紫金港校门</figcaption></figure>
-        <figure class="school-slide"><img src="./assets/schools/nju.jpg" alt="南京大学 北大楼" loading="lazy" /><figcaption>南京大学 · 北大楼</figcaption></figure>
-      </div>
       <span class="auth-story-mark">觅解 AI <i aria-hidden="true"></i> MIJIE CONNECT</span>
       <div class="auth-story-copy">
-        <p>让所有人都能用上 AI</p>
-        <h2>你的 AI 难题，<br />交给清北 985 的<br /><em>先行者。</em></h2>
-        <span>直接对话中国 AI 最前沿的一批高校学子，无需中间环节。</span>
+        <p>让 AI 帮你把想法变成现实</p>
+        <h2>发现 AI，<br />选对工具，<br /><em>找到一起实现的人。</em></h2>
+        <span>从看懂 AI 的新本事，到选择合适的工具，再到发布需求、对接人才，每一步都在这里。</span>
       </div>
       <div class="auth-story-steps" aria-label="平台协作流程">
-        <span><b>1</b> 发布需求</span>
-        <span><b>2</b> 直达名校人才</span>
-        <span><b>3</b> 协作交付</span>
+        <span><b>1</b> 发现 AI</span>
+        <span><b>2</b> 选 AI</span>
+        <span><b>3</b> 找人落地</span>
       </div>
     </div>
     <div class="auth-panel">
-      <div class="auth-brand"><span class="brand-seal">觅</span><div><p>AI 难题 · 名校直达</p><h2 id="auth-modal-title">开启一次好合作</h2></div></div>
+      <div class="auth-brand"><span class="brand-seal">觅</span><div><p>资讯 · 选型 · 协作</p><h2 id="auth-modal-title">欢迎来到觅解 AI</h2></div></div>
       <div class="segmented auth-tabs">
         <button class="is-active" type="button" data-auth-tab="login">登录</button>
         <button type="button" data-auth-tab="register">注册</button>
@@ -581,10 +584,6 @@
             <label><span>公司或团队</span><input name="company" maxlength="50" autocomplete="organization" placeholder="个人用户也可以…" /></label>
           </div>
           <label><span>密码</span><input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="至少 8 位…" /></label>
-          <div class="segmented wide" id="member-type">
-            <button class="is-active" type="button" data-member-type="publisher"><b>我有需求</b><small>优先发布和寻找服务</small></button>
-            <button type="button" data-member-type="provider"><b>我能接单</b><small>优先展示能力和报价</small></button>
-          </div>
           <label class="remember-row"><input type="checkbox" id="register-remember" checked /> <span>记住账号（下次登录自动填入邮箱）</span></label>
           <button class="primary-button auth-submit" type="submit">创建账户</button>
         </fieldset>
@@ -592,7 +591,17 @@
     </div>
   </dialog>
 
+  <dialog id="contacts-dialog" class="portal-dialog chat-dialog" aria-labelledby="contacts-dialog-title">
+    <header><div><h2 id="contacts-dialog-title">新建对话</h2><p>选择一位成员开始沟通</p></div><button type="button" class="secondary-button" data-close-chat-dialog>关闭</button></header>
+    <label class="contact-search-label" for="contact-search">搜索成员</label><input id="contact-search" type="search" autocomplete="off" placeholder="姓名或团队" />
+    <div id="contact-directory"></div>
+  </dialog>
+  <dialog id="chat-details-dialog" class="portal-dialog chat-dialog" aria-labelledby="chat-details-title">
+    <header><h2 id="chat-details-title">会话资料</h2><button type="button" class="secondary-button" data-close-chat-dialog>关闭</button></header>
+    <div id="chat-details-content"></div>
+  </dialog>
+
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./app.js?v=0.9.3"></script>
+  <script type="module" src="./app.js?v=0.12.0"></script>
 </body>
 </html>

@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "dataMode": "example",
+  "providers": [
+    {
+      "id": "example_provider_automation",
+      "displayName": "表格自动化顾问（示例）",
+      "headline": "帮小店整理销售表",
+      "bio": "平台整理的虚构服务资料，用于了解合作方式。",
+      "skills": [
+        "自动化"
+      ],
+      "dataMode": "example"
+    },
+    {
+      "id": "example_provider_website",
+      "displayName": "网页开发者（示例）",
+      "headline": "把业务需求做成网页",
+      "bio": "平台整理的虚构服务资料，用于了解合作方式。",
+      "skills": [
+        "网页开发"
+      ],
+      "dataMode": "example"
+    },
+    {
+      "id": "example_provider_aihelp",
+      "displayName": "AI工具讲解员（示例）",
+      "headline": "教你选工具和写清需求",
+      "bio": "平台整理的虚构服务资料，用于了解合作方式。",
+      "skills": [
+        "AI知识答疑"
+      ],
+      "dataMode": "example"
+    }
+  ],
+  "cases": [
+    {
+      "id": "example_case_automation",
+      "providerExampleId": "example_provider_automation",
+      "title": "帮小店整理销售表 · 示例案例",
+      "problem": "每天手工合并多个表格",
+      "approach": "用模板和脚本整理字段，人工检查异常",
+      "outcome": "示例演示了从样表到自动汇总的交付过程，不代表实际成交或收益",
+      "dataMode": "example"
+    },
+    {
+      "id": "example_case_website",
+      "providerExampleId": "example_provider_website",
+      "title": "把业务需求做成网页 · 示例案例",
+      "problem": "想为门店做一个介绍和预约页面",
+      "approach": "先确认页面内容，再制作响应式页面并联调预约表单",
+      "outcome": "示例用于说明页面和表单如何验收，不承诺实际工期",
+      "dataMode": "example"
+    },
+    {
+      "id": "example_case_aihelp",
+      "providerExampleId": "example_provider_aihelp",
+      "title": "教你选工具和写清需求 · 示例案例",
+      "problem": "不清楚该用哪款AI整理资料",
+      "approach": "先梳理资料类型与隐私要求，再比较适用工具",
+      "outcome": "示例展示选型说明和操作清单，不构成真实服务评价",
+      "dataMode": "example"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "example_conversation_1",
+      "title": "表格自动化怎么沟通",
+      "dataMode": "example",
+      "messages": [
+        {
+          "id": "example_message_0_0",
+          "side": "buyer",
+          "text": "我每天有几个销售表要汇总，AI能帮忙吗？",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_1",
+          "side": "provider",
+          "text": "可以先提供去除客户隐私后的样表，并说明想得到什么结果。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_2",
+          "side": "buyer",
+          "text": "我希望按商品统计每天的销量和金额。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_3",
+          "side": "provider",
+          "text": "我们先确认字段、异常处理和输出模板，再做一小份样例供你检查。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_4",
+          "side": "buyer",
+          "text": "交付时会包含使用说明吗？",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_5",
+          "side": "provider",
+          "text": "会把操作步骤、输入样表和检查清单写入双方确认的交付范围。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_6",
+          "side": "buyer",
+          "text": "我理解了，先发布需求再讨论具体方案和费用。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_0_7",
+          "side": "provider",
+          "text": "好的，实际合作以你与服务者确认的报价和交付内容为准。",
+          "kind": "text"
+        }
+      ]
+    },
+    {
+      "id": "example_conversation_2",
+      "title": "网页项目怎么验收",
+      "dataMode": "example",
+      "messages": [
+        {
+          "id": "example_message_1_0",
+          "side": "buyer",
+          "text": "我想给门店做一个介绍和预约网页。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_1",
+          "side": "provider",
+          "text": "先确认需要哪些页面，以及预约信息如何接收。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_2",
+          "side": "buyer",
+          "text": "需要手机能看，包含简介、服务和预约表单。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_3",
+          "side": "provider",
+          "text": "可以先画出页面结构，确认后制作页面，再测试表单和手机显示。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_4",
+          "side": "buyer",
+          "text": "怎样确定已经做好了？",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_5",
+          "side": "provider",
+          "text": "可按页面清单、表单提交、错误提示和手机尺寸逐项验收。",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_6",
+          "side": "buyer",
+          "text": "如果后续想改功能呢？",
+          "kind": "text"
+        },
+        {
+          "id": "example_message_1_7",
+          "side": "provider",
+          "text": "把新增范围单独沟通并记录，避免双方理解不一致。",
+          "kind": "text"
+        }
+      ]
+    }
+  ]
+}

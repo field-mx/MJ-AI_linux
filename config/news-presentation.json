@@ -1,0 +1,1001 @@
+{
+  "mediaAssets": [
+    {
+      "id": "logo-qwen",
+      "src": "assets/portal/logos/qwen.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "qwen 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/qwen-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-deepseek",
+      "src": "assets/portal/logos/deepseek.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "deepseek 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/deepseek-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-meta",
+      "src": "assets/portal/logos/meta.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "meta 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/meta-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-mistral",
+      "src": "assets/portal/logos/mistral.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "mistral 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/mistral-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-nvidia",
+      "src": "assets/portal/logos/nvidia.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "nvidia 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/nvidia-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-ibm",
+      "src": "assets/portal/logos/ibm.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "ibm 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/ibm.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-huggingface",
+      "src": "assets/portal/logos/huggingface.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "huggingface 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/huggingface-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-openai",
+      "src": "assets/portal/logos/openai.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "openai 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/openai.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-anthropic",
+      "src": "assets/portal/logos/anthropic.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "anthropic 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/anthropic.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-google",
+      "src": "assets/portal/logos/google.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "google 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/google-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-apple",
+      "src": "assets/portal/logos/apple.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "apple 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/apple.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "logo-aws",
+      "src": "assets/portal/logos/aws.svg",
+      "width": 32,
+      "height": 32,
+      "alt": "aws 标识",
+      "kind": "logo",
+      "sourceUrl": "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/aws-color.svg",
+      "credit": "LobeHub Icons",
+      "usageBasis": "MIT; brand identification only; no endorsement",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "cover-forecast",
+      "src": "assets/portal/editorial-v2/forecast.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：预测与未来需求",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-database",
+      "src": "assets/portal/editorial-v2/data.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：数据与预测",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-cost",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：模型与计算效率",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-code",
+      "src": "assets/portal/editorial-v2/code.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：编程与工具",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-voice",
+      "src": "assets/portal/editorial-v2/data.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：信息处理与分析",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-research",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：模型与科研计算",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-tools",
+      "src": "assets/portal/editorial-v2/code.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：编程与工具",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-local",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：模型与科研计算",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-image",
+      "src": "assets/portal/editorial-v2/creative.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：图像与多模态创作",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-image-turbo",
+      "src": "assets/portal/editorial-v2/creative.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：图像与多模态创作",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-vision",
+      "src": "assets/portal/editorial-v2/creative.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：图像与多模态创作",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-guard",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：模型与科研计算",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "cover-default",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "alt": "AI生成编辑配图：模型与科研计算",
+      "kind": "editorial_cover",
+      "credit": "本站原创编辑图解，非原始新闻照片",
+      "usageBasis": "original editorial artwork",
+      "sourceUrl": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00",
+      "generated": true
+    },
+    {
+      "id": "source-nvidia-kumo",
+      "src": "assets/portal/source-images/nvidia-kumo-96b852c1c3fc.svg",
+      "kind": "project_image",
+      "width": 476,
+      "height": 182,
+      "alt": "NVIDIA Kumo relational 官方项目架构图；图中文字沿用原文",
+      "rights": {
+        "status": "approved",
+        "license": "Apache-2.0",
+        "licenseUrl": "https://github.com/NVIDIA/structured-data-models/blob/e6f62d52a3b2c9a102fccf87c7521b9b37b6a7de/LICENSE",
+        "attribution": "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES",
+        "sourceUrl": "https://raw.githubusercontent.com/NVIDIA/structured-data-models/e6f62d52a3b2c9a102fccf87c7521b9b37b6a7de/docs/source/images/kumo_relational_light.svg",
+        "noticePath": "assets/portal/source-images/nvidia-kumo-LICENSE.txt",
+        "sha256": "96b852c1c3fc9377257d21193e494360ca89593c16b75c64b5452b2c6f7cc28b",
+        "reviewedAt": "2026-10-23T03:51:14.140277+00:00",
+        "reviewBasis": "Included project documentation asset under the pinned repository license; no separate asset restriction found.",
+        "modifications": "none"
+      }
+    },
+    {
+      "id": "source-fairstress",
+      "src": "assets/portal/source-images/fairstress-8174345b9c0c.png",
+      "kind": "project_image",
+      "width": 618,
+      "height": 404,
+      "alt": "FairStress 官方研究图表：训练资料中七类群体的描述差异；非所有模型的统一排名",
+      "rights": {
+        "status": "approved",
+        "license": "MIT",
+        "licenseUrl": "https://github.com/pardissz/fairstress/blob/ded1b93fc670fd7d7f1757b96fcc89e10d15ce68/LICENSE",
+        "attribution": "Copyright (c) 2026 Pardis Sadat Zahraei · FairStress",
+        "sourceUrl": "https://raw.githubusercontent.com/pardissz/fairstress/ded1b93fc670fd7d7f1757b96fcc89e10d15ce68/figures/png/fig3_framing_7_groups.png",
+        "noticePath": "assets/portal/source-images/fairstress-LICENSE.txt",
+        "sha256": "8174345b9c0c4183eec50139d5889f975b76839772578d467e9a5be9cb7ac5d7",
+        "reviewedAt": "2026-10-23T03:51:16.023077+00:00",
+        "reviewBasis": "Included project documentation asset under the pinned repository license; no separate asset restriction found.",
+        "modifications": "none"
+      }
+    },
+    {
+      "id": "source-granite-speech",
+      "src": "assets/portal/source-images/granite-speech-04b703ae111c.png",
+      "kind": "project_image",
+      "width": 3764,
+      "height": 1430,
+      "alt": "IBM Granite Speech 5.0 官方英语语音识别评测图；原作者指定测试条件下的结果",
+      "rights": {
+        "status": "approved",
+        "license": "Apache-2.0",
+        "licenseUrl": "https://huggingface.co/ibm-granite/granite-speech-5.0-2b/blob/f8478b4691b8f83e6413ded13fab28c039a77863/README.md",
+        "attribution": "IBM Granite · granite-speech-5.0-2b 官方模型卡图表",
+        "sourceUrl": "https://huggingface.co/ibm-granite/granite-speech-5.0-2b/resolve/f8478b4691b8f83e6413ded13fab28c039a77863/assets/granite-5.0-2b-vs-open-english.png",
+        "noticePath": "assets/portal/source-images/granite-speech-LICENSE.txt",
+        "sha256": "04b703ae111ccf0d1b39fceb69ed83f9b7222ea41a3043ad82baa81034b4a847",
+        "reviewedAt": "2026-10-23T03:51:20.348079+00:00",
+        "reviewBasis": {
+          "repositoryLicenseMetadata": "https://huggingface.co/api/models/ibm-granite/granite-speech-5.0-2b",
+          "repositoryRevision": "f8478b4691b8f83e6413ded13fab28c039a77863",
+          "scope": "Image file is part of publisher-owned repository documentation; repository card declares apache-2.0; no per-image exclusion found."
+        },
+        "modifications": "none"
+      }
+    },
+    {
+      "id": "source-lidstral-arabic",
+      "src": "assets/portal/source-images/lidstral-arabic-b24203237a94.png",
+      "kind": "project_image",
+      "width": 2160,
+      "height": 2140,
+      "alt": "LIDstral Arabic 官方方言识别评测图；图中文字与数字沿用原文",
+      "rights": {
+        "status": "approved",
+        "license": "Apache-2.0",
+        "licenseUrl": "https://huggingface.co/mistralai/LIDstral-Arabic/blob/077451f0a81211d2d9fe5306f84eb1c1ac7d3287/README.md",
+        "attribution": "Mistral AI · LIDstral Arabic 官方模型卡图表",
+        "sourceUrl": "https://huggingface.co/mistralai/LIDstral-Arabic/resolve/077451f0a81211d2d9fe5306f84eb1c1ac7d3287/assets/arabic-country-comparison.png",
+        "noticePath": "assets/portal/source-images/lidstral-arabic-LICENSE.txt",
+        "sha256": "b24203237a9472086715a308330aef77a6e4ff977cee60abfeca274aeba335ca",
+        "reviewedAt": "2026-10-23T03:51:24.610088+00:00",
+        "reviewBasis": {
+          "repositoryLicenseMetadata": "https://huggingface.co/api/models/mistralai/LIDstral-Arabic",
+          "repositoryRevision": "077451f0a81211d2d9fe5306f84eb1c1ac7d3287",
+          "scope": "Image file is part of publisher-owned repository documentation; repository card declares apache-2.0; no per-image exclusion found."
+        },
+        "modifications": "none"
+      }
+    },
+    {
+      "id": "editorial-v2-code",
+      "src": "assets/portal/editorial-v2/code.webp",
+      "width": 1200,
+      "height": 675,
+      "kind": "editorial_cover",
+      "generated": true,
+      "alt": "AI生成编辑配图：编程与工具"
+    },
+    {
+      "id": "editorial-v2-data",
+      "src": "assets/portal/editorial-v2/data.webp",
+      "width": 1200,
+      "height": 675,
+      "kind": "editorial_cover",
+      "generated": true,
+      "alt": "AI生成编辑配图：数据与预测"
+    },
+    {
+      "id": "editorial-v2-creative",
+      "src": "assets/portal/editorial-v2/creative.webp",
+      "width": 1200,
+      "height": 675,
+      "kind": "editorial_cover",
+      "generated": true,
+      "alt": "AI生成编辑配图：图像与多模态创作"
+    },
+    {
+      "id": "editorial-v2-research",
+      "src": "assets/portal/editorial-v2/research.webp",
+      "width": 1200,
+      "height": 675,
+      "kind": "editorial_cover",
+      "generated": true,
+      "alt": "AI生成编辑配图：模型与科研计算"
+    },
+    {
+      "id": "editorial-v2-forecast",
+      "src": "assets/portal/editorial-v2/forecast.webp",
+      "width": 1200,
+      "height": 675,
+      "kind": "editorial_cover",
+      "generated": true,
+      "alt": "AI生成编辑配图：预测与未来需求"
+    }
+  ],
+  "productEntities": [
+    {
+      "id": "qwen",
+      "kind": "product",
+      "name": "通义千问",
+      "officialUrl": "https://huggingface.co/Qwen",
+      "logoAssetId": "logo-qwen",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "deepseek",
+      "kind": "product",
+      "name": "深度求索",
+      "officialUrl": "https://huggingface.co/deepseek-ai",
+      "logoAssetId": "logo-deepseek",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "meta",
+      "kind": "product",
+      "name": "Meta Llama",
+      "officialUrl": "https://huggingface.co/meta-llama",
+      "logoAssetId": "logo-meta",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "granite",
+      "kind": "product",
+      "name": "IBM Granite",
+      "officialUrl": "https://huggingface.co/ibm-granite",
+      "logoAssetId": "logo-ibm",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "kumo",
+      "kind": "product",
+      "name": "NVIDIA Kumo",
+      "officialUrl": "https://huggingface.co/nvidia",
+      "logoAssetId": "logo-nvidia",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "torchneuron",
+      "kind": "product",
+      "name": "TorchNeuron · AWS",
+      "officialUrl": "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1",
+      "logoAssetId": "logo-aws",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "torchtpu",
+      "kind": "product",
+      "name": "TorchTPU · Hugging Face",
+      "officialUrl": "https://huggingface.co/blog/hf-torchtpu",
+      "logoAssetId": "logo-huggingface",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "anylanguagemodel",
+      "kind": "product",
+      "name": "AnyLanguageModel",
+      "officialUrl": "https://huggingface.co/blog/anylanguagemodel-1-0",
+      "logoAssetId": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "fairstress",
+      "kind": "product",
+      "name": "FairStress",
+      "officialUrl": "https://huggingface.co/blog/allenai/fairstress",
+      "logoAssetId": null,
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "mistral",
+      "kind": "product",
+      "name": "Mistral",
+      "officialUrl": "https://huggingface.co/mistralai",
+      "logoAssetId": "logo-mistral",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "openai",
+      "kind": "organization",
+      "name": "OpenAI",
+      "officialUrl": "https://openai.com/",
+      "logoAssetId": "logo-openai",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "anthropic",
+      "kind": "organization",
+      "name": "Anthropic",
+      "officialUrl": "https://www.anthropic.com/",
+      "logoAssetId": "logo-anthropic",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    },
+    {
+      "id": "google",
+      "kind": "product",
+      "name": "Google Gemini",
+      "officialUrl": "https://gemini.google.com/",
+      "logoAssetId": "logo-google",
+      "verifiedAt": "2026-10-23T00:00:00+08:00"
+    }
+  ],
+  "drafts": [
+    {
+      "source": {
+        "id": "blog_0e5fad3ca5f8a881acf7",
+        "displayTitle": "Ensemble forecasting with IBM Granite time-series models",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-22T07:51:31.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "IBM Granite 把多个预测模型组合起来",
+      "capabilityHeadline": "帮你用历史数据估计未来需求",
+      "summary": "IBM研究团队介绍了组合多个时间序列模型的预测方法，可用于有历史记录的需求或设备数据。它给出一组可能范围，结果仍要在自己的数据上验证，不能当作保证。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "granite"
+      ],
+      "coverAssetId": "cover-forecast",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "blog_94a5f6526eada9bc0f52",
+        "displayTitle": "NVIDIA Kumo Relational Outperforms Supervised Machine Learning on Relational Data, No Training Required",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/nvidia/kumo-relational",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-21T18:26:30.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "NVIDIA Kumo 直接从业务数据库辅助预测",
+      "capabilityHeadline": "让订单和客户表格帮助判断下一步",
+      "summary": "NVIDIA介绍了读取多张关联业务表格的模型，可辅助分析需求等问题。它针对结构化数据，仍需要合适的数据接入与权限配置，具体效果要结合自己的业务核验。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "kumo"
+      ],
+      "coverAssetId": "cover-database",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/nvidia/kumo-relational"
+      ],
+      "featuredOrder": 2
+    },
+    {
+      "source": {
+        "id": "blog_40a01666d562060bfdf9",
+        "displayTitle": "How Specializing the Vocabulary of SLMs Can Cut Inference Cost by 77% in Real Applications",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/Dharma-AI/vocabx-vocabulary-specialization",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-21T17:35:36.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "专用词表让小模型减少部分使用成本",
+      "capabilityHeadline": "把重复的文字处理做得更省一些",
+      "summary": "Dharma-AI分享了基于Qwen小模型的特定语言作文评估案例，通过调整词表降低测试中的推理成本。文中降幅只适用于其具体设置，不能直接套用于任意中文业务。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "qwen"
+      ],
+      "coverAssetId": "cover-cost",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/Dharma-AI/vocabx-vocabulary-specialization"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "blog_5b4e08461387ba3b4483",
+        "displayTitle": "Profiling TorchNeuron (Part 1): System-level profiling on AWS Trainium.",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-21T16:04:43.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "TorchNeuron 教你找出模型运行慢在哪里",
+      "capabilityHeadline": "帮开发者找出AI服务变慢的原因",
+      "summary": "这篇AWS技术教程用性能分析工具查看模型运行时间花在哪里，适合维护AI服务的开发者。它需要相应硬件与开发环境，不是普通用户打开网页就能使用的办公工具。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "torchneuron"
+      ],
+      "coverAssetId": "cover-code",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "blog_c2ed162a157709f5cb47",
+        "displayTitle": "Granite Speech 5.0: Transcribe, Translate, and Attribute more Accurately and Faster",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/ibm-granite/granite-speech-5",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-21T14:58:18.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "IBM Granite Speech 更新录音转写与翻译",
+      "capabilityHeadline": "把录音变成可整理的文字记录",
+      "summary": "IBM更新了语音模型系列，覆盖转写、翻译以及区分说话者等用途。处理会议或访谈录音前，需要核对支持语言、音质和使用条件，重要内容仍应逐项复核。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "granite"
+      ],
+      "coverAssetId": "cover-voice",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/ibm-granite/granite-speech-5"
+      ],
+      "featuredOrder": 1
+    },
+    {
+      "source": {
+        "id": "blog_ef73bf2ace8ac6719291",
+        "displayTitle": "FairStress: A deeper evaluation of fairness in LLM decision-making",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/allenai/fairstress",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-20T16:09:19.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "FairStress 检查AI做判断时是否容易受偏见影响",
+      "capabilityHeadline": "帮你检查AI判断是否可能不公平",
+      "summary": "Ai2介绍了检查模型在人群相关判断中公平性的评测方法，关注最终答案之外的变化。它是评估工具，不会替代人的审核，也不能把一次评测当作所有场景都可靠。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "fairstress"
+      ],
+      "coverAssetId": "cover-research",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/allenai/fairstress"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "blog_39e60f901a735303e0c0",
+        "displayTitle": "Hugging Face ❤️ TorchTPU: TPUs, Natively",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/hf-torchtpu",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-20T00:00:00.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "TorchTPU 让部分AI开发工具更容易使用TPU",
+      "capabilityHeadline": "让开发者多一种运行AI的硬件选择",
+      "summary": "Hugging Face介绍了让常见模型开发库使用TPU硬件的工作。它帮助开发者衔接不同运行环境，但仍依赖相应硬件、软件版本和部署工作，不代表普通电脑自动提速。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "torchtpu"
+      ],
+      "coverAssetId": "cover-tools",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/hf-torchtpu"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "blog_41fb25a47d12d204a957",
+        "displayTitle": "AnyLanguageModel 1.0: One Year of Local Models on Apple Platforms",
+        "summary": "Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。",
+        "editorialInsight": "先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。",
+        "sourceId": "hf-blog",
+        "canonicalUrl": "https://huggingface.co/blog/anylanguagemodel-1-0",
+        "category": "AI资讯",
+        "industryIds": [],
+        "publishedAt": "2026-10-20T00:00:00.000Z",
+        "fetchedAt": "2026-10-22T10:01:42.302Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "contentType": "report"
+      },
+      "displayTitle": "AnyLanguageModel 更新苹果平台的模型接入工具",
+      "capabilityHeadline": "让应用按需要选择本地或在线模型",
+      "summary": "AnyLanguageModel提供统一的开发接口，帮助苹果平台应用在本地模型与托管服务之间选择。它面向应用开发者，功能仍取决于系统版本、硬件和具体服务，不能保证所有模型都能离线运行。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "anylanguagemodel"
+      ],
+      "coverAssetId": "cover-local",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/blog/anylanguagemodel-1-0"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "hf_950225abc1f2a779ad1d",
+        "displayTitle": "Qwen/Qwen-Image-2.1 · 模型仓库动态",
+        "summary": "研发机构 Qwen 的公开模型仓库条目。任务类型：text-to-image。本条为仓库元数据摘要，发布时间以原始条目创建时间为准；模型用途和许可请查看原文。",
+        "sourceId": "hf-qwen",
+        "canonicalUrl": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+        "category": "模型动态",
+        "industryIds": [],
+        "publishedAt": "2026-09-14T03:47:26.000Z",
+        "sourceUpdatedAt": "2026-09-30T02:14:09.000Z",
+        "fetchedAt": "2026-10-22T09:58:38.708Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "tags": [
+          "diffusers",
+          "safetensors",
+          "qwen",
+          "image-generation",
+          "image-editing",
+          "rgba"
+        ],
+        "contentType": "release_index"
+      },
+      "displayTitle": "通义千问 Qwen-Image 2.1 支持图片生成与编辑",
+      "capabilityHeadline": "用文字说明尝试生成和修改图片",
+      "summary": "官方模型说明介绍了文字生成图片、图片编辑和透明背景图等功能。适合由服务者协助探索宣传素材方案；部署资源、输出质量和使用许可需要先核对，不把开放文件等同于任意免费商用。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "qwen"
+      ],
+      "coverAssetId": "cover-image",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/Qwen/Qwen-Image-2.1"
+      ],
+      "featuredOrder": 0
+    },
+    {
+      "source": {
+        "id": "hf_e1ff7c757662ba7266e4",
+        "displayTitle": "Qwen/Qwen-Image-2.1-Turbo · 模型仓库动态",
+        "summary": "研发机构 Qwen 的公开模型仓库条目。任务类型：text-to-image。本条为仓库元数据摘要，发布时间以原始条目创建时间为准；模型用途和许可请查看原文。",
+        "sourceId": "hf-qwen",
+        "canonicalUrl": "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo",
+        "category": "模型动态",
+        "industryIds": [],
+        "publishedAt": "2026-10-09T04:50:01.000Z",
+        "sourceUpdatedAt": "2026-10-12T09:45:49.000Z",
+        "fetchedAt": "2026-10-22T09:58:38.708Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "tags": [
+          "diffusers",
+          "safetensors",
+          "qwen",
+          "image-generation",
+          "image-editing",
+          "text-to-image"
+        ],
+        "contentType": "release_index"
+      },
+      "displayTitle": "Qwen-Image 2.1 Turbo 提供加速图片模型",
+      "capabilityHeadline": "更快尝试多种宣传图创意",
+      "summary": "官方仓库提供Qwen图片模型的加速版本及图像生成、编辑等使用示例。它适合开发者尝试更快的图片工作流，实际速度和效果取决于环境；版本许可和部署条件应先查看原始说明。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "qwen"
+      ],
+      "coverAssetId": "cover-image-turbo",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "hf_15efb2abf693c883c11f",
+        "displayTitle": "deepseek-ai/DeepSeek-V4.1-Flash-1017 · 模型仓库动态",
+        "summary": "研发机构 deepseek-ai 的公开模型仓库条目。任务类型：image-text-to-text。本条为仓库元数据摘要，发布时间以原始条目创建时间为准；模型用途和许可请查看原文。",
+        "sourceId": "hf-deepseek-ai",
+        "canonicalUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "category": "模型动态",
+        "industryIds": [],
+        "publishedAt": "2026-10-17T02:40:38.000Z",
+        "sourceUpdatedAt": "2026-10-17T05:46:55.000Z",
+        "fetchedAt": "2026-10-22T09:58:38.708Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "tags": [
+          "transformers",
+          "safetensors",
+          "deepseek_v41",
+          "text-generation",
+          "image-text-to-text",
+          "license:mit"
+        ],
+        "contentType": "release_index"
+      },
+      "displayTitle": "DeepSeek 更新支持图文输入的模型版本",
+      "capabilityHeadline": "把图片与文字一起交给AI理解",
+      "summary": "DeepSeek的官方模型页面标注了图文到文字的输入输出任务，并提供部署入口。可以作为图文理解需求的候选，具体图片类型、准确性、费用和运行条件仍要通过真实资料测试。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "deepseek"
+      ],
+      "coverAssetId": "cover-vision",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "featuredOrder": null
+    },
+    {
+      "source": {
+        "id": "hf_f588bf1320046a77b685",
+        "displayTitle": "meta-llama/Llama-Guard-4-12B · 模型仓库动态",
+        "summary": "研发机构 meta-llama 的公开模型仓库条目。任务类型：image-text-to-text。本条为仓库元数据摘要，发布时间以原始条目创建时间为准；模型用途和许可请查看原文。",
+        "sourceId": "hf-meta-llama",
+        "canonicalUrl": "https://huggingface.co/meta-llama/Llama-Guard-4-12B",
+        "category": "模型动态",
+        "industryIds": [],
+        "publishedAt": "2025-04-23T11:30:25.000Z",
+        "sourceUpdatedAt": "2025-04-29T18:14:44.000Z",
+        "fetchedAt": "2026-10-22T09:58:38.708Z",
+        "published": true,
+        "dataMode": "live_cache",
+        "originalLanguage": "en",
+        "tags": [
+          "transformers",
+          "safetensors",
+          "llama4",
+          "image-text-to-text",
+          "facebook",
+          "meta"
+        ],
+        "contentType": "release_index"
+      },
+      "displayTitle": "Llama Guard 提供AI内容检查模型",
+      "capabilityHeadline": "帮助开发者检查AI收到和生成的内容",
+      "summary": "Meta的Llama Guard系列面向内容安全检查，可作为AI应用审核流程的一环。本条是模型资料索引，原始发布日期单独保留；它不能替代完整审核规则，也不保证发现所有问题。",
+      "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
+      "entityIds": [
+        "meta"
+      ],
+      "coverAssetId": "cover-guard",
+      "capabilityEvidenceUrls": [
+        "https://huggingface.co/meta-llama/Llama-Guard-4-12B"
+      ],
+      "featuredOrder": null
+    }
+  ],
+  "sourceImages": [
+    {
+      "newsId": "blog_94a5f6526eada9bc0f52",
+      "canonicalUrl": "https://huggingface.co/blog/nvidia/kumo-relational",
+      "originalTitle": "NVIDIA Kumo Relational Outperforms Supervised Machine Learning on Relational Data, No Training Required",
+      "assetId": "source-nvidia-kumo"
+    },
+    {
+      "newsId": "blog_ef73bf2ace8ac6719291",
+      "canonicalUrl": "https://huggingface.co/blog/allenai/fairstress",
+      "originalTitle": "FairStress: A deeper evaluation of fairness in LLM decision-making",
+      "assetId": "source-fairstress"
+    },
+    {
+      "newsId": "blog_c2ed162a157709f5cb47",
+      "canonicalUrl": "https://huggingface.co/blog/ibm-granite/granite-speech-5",
+      "originalTitle": "Granite Speech 5.0: Transcribe, Translate, and Attribute more Accurately and Faster",
+      "assetId": "source-granite-speech"
+    },
+    {
+      "newsId": "hf_b4e5f9455a2d682160d4",
+      "canonicalUrl": "https://huggingface.co/mistralai/LIDstral-Arabic",
+      "originalTitle": "mistralai/LIDstral-Arabic · 模型仓库动态",
+      "assetId": "source-lidstral-arabic"
+    }
+  ],
+  "creatorEntityMap": {
+    "openai": "openai",
+    "OpenAI": "openai",
+    "anthropic": "anthropic",
+    "Anthropic": "anthropic",
+    "google": "google",
+    "Google": "google",
+    "Google DeepMind": "google",
+    "qwen": "qwen",
+    "Alibaba": "qwen",
+    "deepseek": "deepseek",
+    "DeepSeek": "deepseek",
+    "mistralai": "mistral",
+    "Mistral AI": "mistral",
+    "meta": "meta",
+    "meta-llama": "meta",
+    "Meta AI": "meta"
+  },
+  "editorialCoverThemes": {
+    "code": "editorial-v2-code",
+    "data": "editorial-v2-data",
+    "creative": "editorial-v2-creative",
+    "research": "editorial-v2-research",
+    "forecast": "editorial-v2-forecast"
+  }
+}

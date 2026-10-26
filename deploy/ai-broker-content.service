@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh AI_Broker public metadata cache
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maxon/workspace/AI_Broker
+Environment=NODE_USE_ENV_PROXY=1
+ExecStart=/home/maxon/workspace/.runtime/node-v24.21.0-linux-x64/bin/node scripts/ingest-content.mjs --output /home/maxon/workspace/AI_Broker/data/content-store.json

@@ -1,0 +1,2 @@
+import {h} from './shared-ui.js';
+export function renderChatMessage(message,{readOnly=false,dataMode='live',own=false}={}){return `<article class="chat-bubble ${own?'is-own':''}" data-mode="${h(dataMode)}"><small>${dataMode==='example'?'示例 · ':''}${h(message.side==='provider'?'服务者':message.side==='buyer'?'需求方':message.senderName||'消息')}</small><p class="rd-prose">${h(message.text||message.displayText||(message.kind==='image'?'图片消息':message.kind==='file'?'文件消息':'加密消息'))}</p>${readOnly?'<small>只读示例，不会发送消息</small>':''}</article>`;}

@@ -25,7 +25,7 @@ async function waitForHealth() {
   throw new Error("Temporary server did not become healthy");
 }
 
-copyFileSync(resolve(root, "data", "store.json"), testStore);
+copyFileSync(resolve(root, "tests", "fixtures", "business-store.json"), testStore);
 
 try {
   child = spawn(process.execPath, ["server.mjs", "--production"], {

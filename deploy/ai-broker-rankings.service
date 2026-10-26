@@ -1,0 +1,13 @@
+[Unit]
+Description=Synchronize AI_Broker public ranking sources
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maxon/workspace/AI_Broker
+Environment=NODE_USE_ENV_PROXY=1
+EnvironmentFile=-/home/maxon/workspace/.runtime/ai-broker-rankings.env
+ExecStart=/home/maxon/workspace/.runtime/node-v24.21.0-linux-x64/bin/node scripts/ingest-content.mjs --rankings --output /home/maxon/workspace/AI_Broker/data/content-store.json
+TimeoutStartSec=180
+NoNewPrivileges=true
+UMask=0077

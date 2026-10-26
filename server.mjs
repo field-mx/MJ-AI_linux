@@ -1,3 +1,7 @@
+import {publicJourneyRefs} from './server/domain/journey-context.mjs';
+import {handleProviders} from './server/routes/providers.mjs';
+import {validateExamples,rejectExampleReferences} from './server/domain/portal-examples.mjs';
+import {requireRealOperator} from './server/security/production-policy.mjs';
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
@@ -6,12 +10,17 @@ import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { createBusinessStore } from "./server/storage/business-store.mjs";
+import { createContentStore } from "./server/storage/content-store.mjs";
+import { handleRedesign } from "./server/routes/redesign.mjs";
 
 const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
-const publicRoot = join(root, production ? "dist" : "src");
+const publicRoot = production && process.env.STATIC_ROOT ? resolve(process.env.STATIC_ROOT) : join(root, production ? "dist" : "src");
 const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(root, "data", "store.json");
 const dataDir = dirname(storePath);
+const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
+const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
 const uploadsDir = join(dataDir, "uploads");
 const port = Number(process.env.PORT || 4173);
 const secureCookies = process.env.COOKIE_SECURE === "1";
@@ -31,7 +40,9 @@ const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml"
 };
@@ -42,15 +53,10 @@ class HttpError extends Error {
     this.status = status;
   }
 }
-
-function readStore() {
-  return JSON.parse(readFileSync(storePath, "utf8"));
-}
-
-function writeStore(store) {
-  const temporary = `${storePath}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(store, null, 2)}\n`, "utf8");
-  renameSync(temporary, storePath);
+function validatedAmount(value) {
+  const amount=Number(value);
+  if(typeof value==='boolean'||!Number.isFinite(amount)||amount<1||amount>1000000||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw new HttpError(400,'金额需为1—1,000,000元，最多两位小数');
+  return Math.round(amount*100)/100;
 }
 
 function storedFilePath(fileName) {
@@ -996,7 +1002,7 @@ function bootstrap(store, user) {
   return {
     user: publicUser(user),
     users: store.users.filter((item) => item.email).map(publicUser),
-    demands: store.demands,
+    demands: store.demands.map(d=>{if(d.buyerId===user.id)return d;const {requestFingerprint,requestId,...visible}=d;return {...visible,journeyContext:publicJourneyRefs(d.journeyContext)};}),
     sellers: store.sellers,
     rooms,
     orders: store.orders.filter((order) => order.buyerId === user.id || order.sellerId === user.id),
@@ -1097,6 +1103,12 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
+  if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
+  if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
+    if (await handleRedesign(req, res, url, { readStore, readContent, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
+  }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
     return;
@@ -1303,20 +1315,19 @@ async function handleApi(req, res, url) {
   if (req.method === "POST" && acceptRoute) {
     const body = await readBody(req);
     const chatMode = normalizeChatMode(body.chatMode);
-    const demand = store.demands.find((item) => item.id === acceptRoute[1]);
-    if (!demand) throw new HttpError(404, "需求不存在");
-    if (demand.buyerId === user.id) throw new HttpError(400, "不能接取自己发布的需求");
-    ensureSellerProfile(store, user);
-    let room = store.rooms.find((item) => item.demandId === demand.id && item.sellerId === user.id && item.chatMode === chatMode);
-    if (!room) {
-      room = {
-        id: randomUUID(), type: "task", chatMode, demandId: demand.id,
-        buyerId: demand.buyerId, sellerId: user.id, status: "negotiating",
-        createdAt: new Date().toISOString()
-      };
-      store.rooms.unshift(room);
-    }
-    writeStore(store);
+    const room = mutateBusinessStore(fresh => {
+      const member = requireAuth(req, fresh);
+      const demand = fresh.demands.find(item => item.id === acceptRoute[1]);
+      if (!demand) throw new HttpError(404, "需求不存在");
+      if (demand.buyerId === member.id) throw new HttpError(400, "不能接取自己发布的需求");
+      let existing = fresh.rooms.find(item => item.demandId === demand.id && item.sellerId === member.id && item.chatMode === chatMode);
+      if (existing) return existing;
+      if (demand.status !== 'matching') throw new HttpError(409, '该任务已关闭招募');
+      ensureSellerProfile(fresh, member);
+      existing = { id: randomUUID(), type: "task", chatMode, demandId: demand.id,
+        buyerId: demand.buyerId, sellerId: member.id, status: "negotiating", createdAt: new Date().toISOString() };
+      fresh.rooms.unshift(existing); return existing;
+    });
     return sendJson(res, 201, room);
   }
 
@@ -1324,21 +1335,20 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     requireFields(body, ["demandId", "sellerId"]);
     const chatMode = normalizeChatMode(body.chatMode);
-    const demand = store.demands.find((item) => item.id === body.demandId);
-    if (!demand) throw new HttpError(404, "需求不存在");
-    if (demand.buyerId !== user.id) throw new HttpError(403, "只有发布者可以邀请服务商");
-    if (body.sellerId === user.id) throw new HttpError(400, "不能邀请自己");
-    if (!store.users.some((item) => item.id === body.sellerId)) throw new HttpError(404, "服务商不存在");
-    let room = store.rooms.find((item) => item.demandId === demand.id && item.sellerId === body.sellerId && item.chatMode === chatMode);
-    if (!room) {
-      room = {
-        id: randomUUID(), type: "task", chatMode, demandId: demand.id,
-        buyerId: user.id, sellerId: body.sellerId, status: "negotiating",
-        createdAt: new Date().toISOString()
-      };
-      store.rooms.unshift(room);
-      writeStore(store);
-    }
+    const room = mutateBusinessStore(fresh => {
+      const member = requireAuth(req, fresh);
+      const demand = fresh.demands.find(item => item.id === body.demandId);
+      if (!demand) throw new HttpError(404, "需求不存在");
+      if (demand.buyerId !== member.id) throw new HttpError(403, "只有发布者可以邀请服务商");
+      if (body.sellerId === member.id) throw new HttpError(400, "不能邀请自己");
+      if (!fresh.users.some(item => item.id === body.sellerId)) throw new HttpError(404, "服务商不存在");
+      let existing = fresh.rooms.find(item => item.demandId === demand.id && item.sellerId === body.sellerId && item.chatMode === chatMode);
+      if (existing) return existing;
+      if (demand.status !== 'matching') throw new HttpError(409, '该任务已关闭招募');
+      existing = { id: randomUUID(), type: "task", chatMode, demandId: demand.id,
+        buyerId: member.id, sellerId: body.sellerId, status: "negotiating", createdAt: new Date().toISOString() };
+      fresh.rooms.unshift(existing); return existing;
+    });
     return sendJson(res, 201, room);
   }
 
@@ -1601,29 +1611,26 @@ async function handleApi(req, res, url) {
 
   const quoteRoute = path.match(/^\/api\/rooms\/([^/]+)\/quote$/);
   if (req.method === "POST" && quoteRoute) {
-    const room = roomForUser(store, quoteRoute[1], user.id);
-    if (room.type === "direct" || room.sellerId !== user.id) throw new HttpError(403, "只有该任务的接单者可以报价");
     const body = await readBody(req);
     requireFields(body, ["amount"]);
-    room.quotedAmount = Math.max(1, Number(body.amount));
-    room.quotedAt = new Date().toISOString();
-    writeStore(store);
+    const room=mutateBusinessStore(fresh=>{
+      const member=requireAuth(req,fresh),room=roomForUser(fresh,quoteRoute[1],member.id);
+      if(room.type==='direct'||room.sellerId!==member.id)throw new HttpError(403,'只有该任务的接单者可以报价');
+      room.quotedAmount=validatedAmount(body.amount);room.quotedAt=new Date().toISOString();return room;
+    });
     return sendJson(res, 200, room);
   }
 
   if (req.method === "POST" && path === "/api/orders") {
     const body = await readBody(req);
     requireFields(body, ["roomId", "amount"]);
-    const room = roomForUser(store, body.roomId, user.id);
-    if (room.type === "direct" || room.buyerId !== user.id) throw new HttpError(403, "只有任务发布者可以生成订单");
-    let order = store.orders.find((item) => item.roomId === room.id);
-    if (!order) {
-      const amount = Math.max(1, Number(body.amount));
-      order = { id: randomUUID(), roomId: room.id, buyerId: room.buyerId, sellerId: room.sellerId, amount, commission: Math.round(amount * 0.08 * 100) / 100, status: "awaiting_deposit", createdAt: new Date().toISOString() };
-      store.orders.unshift(order);
-      room.status = "ordered";
-      writeStore(store);
-    }
+    const order=mutateBusinessStore(fresh=>{
+      const member=requireAuth(req,fresh),room=roomForUser(fresh,body.roomId,member.id);
+      if(room.type==='direct'||room.buyerId!==member.id)throw new HttpError(403,'只有任务发布者可以生成订单');
+      const amount=validatedAmount(body.amount),existing=fresh.orders.find(item=>item.roomId===room.id);if(existing)return existing;
+      const created={id:randomUUID(),roomId:room.id,buyerId:room.buyerId,sellerId:room.sellerId,amount,commission:Math.round(amount*.08*100)/100,status:'awaiting_deposit',createdAt:new Date().toISOString()};
+      fresh.orders.unshift(created);room.status='ordered';return created;
+    });
     return sendJson(res, 201, order);
   }
 
@@ -1647,9 +1654,11 @@ async function handleApi(req, res, url) {
 function serveStatic(res, url) {
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const candidate = resolve(publicRoot, clean || "index.html");
-  const safe = candidate.startsWith(publicRoot) && existsSync(candidate) && statSync(candidate).isFile();
+  const safe = candidate.startsWith(publicRoot + "/") && existsSync(candidate) && statSync(candidate).isFile();
   const file = safe ? candidate : join(publicRoot, "index.html");
-  res.writeHead(200, { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" });
+  const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
+  if ([".html",".js",".css"].includes(extname(file))) headers["cache-control"] = "no-cache"; // html 入口不缓存，资产靠 ?v= 版本号
+  res.writeHead(200, headers);
   res.end(readFileSync(file));
 }
 
@@ -1680,7 +1689,7 @@ server.requestTimeout = 15 * 60 * 1000;
 
 server.listen(port, "0.0.0.0", () => {
   console.log("AI 需求对接 Demo 已启动");
-  console.log(`本机访问：http://localhost:${port}`);
+  console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {
     for (const item of entries || []) {
       if (item.family === "IPv4" && !item.internal) console.log(`网络访问：http://${item.address}:${port}`);

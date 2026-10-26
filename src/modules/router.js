@@ -1,0 +1,9 @@
+export const publicViews=new Set(['info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
+const views=new Set([...publicViews,'publish','rooms','orders','order','profile','editorial','provider-edit']);
+export function parseRoute(search=''){
+ const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'info';
+ if(r.view==='market'){delete r.mode;delete r.tab;r.category=r.category||({quick:'quick',expert:'project',all:'all'}[r.lane])||'all';delete r.lane;}
+ return r;
+}
+export function routeUrl(route){const p=new URLSearchParams();for(const [k,v] of Object.entries(route))if(v!==undefined&&v!==null&&v!=='')p.set(k,String(v));return '?'+p.toString();}
+export function isPublic(route){return publicViews.has(route.view);}

@@ -1,9 +1,11 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
-const dist = join(root, "dist");
+const dist = process.env.BUILD_DIR ? resolve(process.env.BUILD_DIR) : join(root, "dist");
+if (dist === src || dist === root || !dist.startsWith(root + '/dist')) throw new Error('Build output must be a dist directory inside the project');
 
 if (!existsSync(src)) {
   throw new Error("src directory does not exist.");
@@ -36,6 +38,13 @@ const js = readFileSync(join(dist, "app.js"), "utf8");
 if (!js.includes("assets/task-example.png")) {
   throw new Error("app.js does not reference the task example asset");
 }
-new Function(js);
+function checkModules(dir) {
+  for (const entry of readdirSync(dir, {withFileTypes:true})) {
+    const path=join(dir,entry.name);
+    if(entry.isDirectory())checkModules(path);
+    else if(entry.name.endsWith('.js'))execFileSync(process.execPath,['--check',path],{stdio:'pipe'});
+  }
+}
+checkModules(dist);
 
 console.log(`Build complete: ${dist}`);

@@ -69,7 +69,7 @@ async function encryptBytes(bytes, key) {
 
 rmSync(testDir, { recursive: true, force: true });
 mkdirSync(testDir, { recursive: true });
-copyFileSync(resolve(root, "data", "store.json"), testStore);
+copyFileSync(resolve(root, "tests", "fixtures", "business-store.json"), testStore);
 
 try {
   try {
