@@ -32,7 +32,7 @@
 推荐 **Node.js 24 LTS**；本项目使用 `import.meta.dirname`，当前交易模块使用内置 `node:sqlite`，最低请使用 Node.js **24.0**。应用使用 Node.js 内置模块和原生 JavaScript，当前没有 npm 运行依赖，无需执行 `npm install`。
 
 ```bash
-git clone https://github.com/field-mx/--AI-Demo-Windows-20260728.git AI_Broker
+git clone https://github.com/field-mx/MJ-AI_linux.git AI_Broker
 cd AI_Broker
 npm run setup
 npm run dev
