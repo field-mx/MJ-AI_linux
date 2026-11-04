@@ -12,13 +12,15 @@ export function presentNews(news,config={}){
  const media=config.mediaAssets||[],cover=media.find(a=>a.id===draft?.coverAssetId&&local(a.src));
  const association=(config.sourceImages||[]).find(s=>s.newsId===news.id&&matches(s));
  const sourceCover=media.find(a=>a.id===association?.assetId&&approvedImage(a));
+ const cached=news.sourceImage;
+ const cachedCover=cached&&cached.articleUrl===news.canonicalUrl&&cached.originalTitle===(news.originalTitle||news.displayTitle)&&/^\/api\/public\/news-media\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(cached.src||'')&&cached.src.split('/').at(-1).split('.')[0]===cached.sha256&&https(cached.originalImageUrl)&&cached.width>=240&&cached.height>=120?{src:cached.src,width:cached.width,height:cached.height,alt:news.displayTitle,kind:'source_image',credit:cached.credit,sourceUrl:cached.originalImageUrl,articleUrl:cached.articleUrl,rightsStatus:cached.rightsStatus}:null;
  const text=`${news.displayTitle||''} ${news.summary||''} ${draft?.capabilityHeadline||''}`.toLowerCase();
  const theme=/forecast|预测/.test(text)?'forecast':/image|vision|图片|图像|绘图|视频|多模态/.test(text)?'creative':/code|coder|coding|编程|开发|torch|工具/.test(text)?'code':/forecast|data|database|预测|数据|表格|成本|词表/.test(text)?'data':'research';
  const themeCover=media.find(a=>a.id===config.editorialCoverThemes?.[theme]&&local(a.src)&&a.kind==='editorial_cover');
  const editorial=cover||themeCover;
  const editorCover={src:editorial?.src||'assets/portal/default.svg',width:editorial?.width||800,height:editorial?.height||600,alt:editorial?.alt||'AI资讯编辑配图',kind:'editorial_cover',generated:editorial?.generated===true,credit:editorial?.generated?'AI生成编辑配图，非原报道照片':'本站编辑图解，非原报道照片'};
  const entities=(draft?.entityIds||news.entityIds||[]).map(id=>config.productEntities?.find(e=>e.id===id)).filter(Boolean).map(e=>({id:e.id,name:e.name,logoUrl:media.find(a=>a.id===e.logoAssetId&&local(a.src))?.src||null}));
- return {...news,...((draft||news.category==='模型动态')?{locale:'zh-CN'}:{}),...(draft?{originalTitle:news.originalTitle||news.displayTitle,displayTitle:draft.displayTitle,summary:draft.summary,capabilityHeadline:draft.capabilityHeadline,editorialInsight:draft.insightText}:{}),entities,...(draft?.featuredOrder!==undefined?{featuredOrder:draft.featuredOrder}:{}),...(sourceCover&&editorial?.generated?{cardCover:editorCover}:{}),cover:sourceCover?{
+ return {...news,...((draft||news.category==='模型动态')?{locale:'zh-CN'}:{}),...(draft?{originalTitle:news.originalTitle||news.displayTitle,displayTitle:draft.displayTitle,summary:draft.summary,capabilityHeadline:draft.capabilityHeadline,editorialInsight:draft.insightText}:{}),entities,...(draft?.featuredOrder!==undefined?{featuredOrder:draft.featuredOrder}:{}),cardCover:undefined,cardEligible:Boolean(cachedCover||sourceCover),cover:cachedCover||(sourceCover?{
   src:sourceCover.src,width:sourceCover.width,height:sourceCover.height,alt:sourceCover.alt||news.displayTitle,kind:sourceCover.kind,credit:sourceCover.rights.attribution,sourceUrl:sourceCover.rights.sourceUrl,license:sourceCover.rights.license,licenseUrl:sourceCover.rights.licenseUrl,noticePath:sourceCover.rights.noticePath
- }:editorCover};
+ }:editorCover)};
 }

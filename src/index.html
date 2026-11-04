@@ -7,14 +7,16 @@
   <meta name="description" content="觅解 AI：阅读 AI 资讯、比较模型与报价、发现行业应用，发布任务或接单协作。" />
   <title>觅解 AI · 一站式 AI 资讯与需求解决平台</title>
 
-  <link rel="stylesheet" href="./styles.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/portal.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/collaboration.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/presentation.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/task-plaza.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/discover.css?v=0.12.0" />
-  <link rel="stylesheet" href="./styles/leaderboard.css?v=0.12.0" />
+  <link rel="stylesheet" href="./styles.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/portal.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/collaboration.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/presentation.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/task-plaza.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/discover.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/leaderboard.css?v=0.16.0" />
+  <link rel="stylesheet" href="./styles/news-feed.css?v=0.16.0" />
+<link rel="stylesheet" href="styles/trades.css?v=0.16.0">
 </head>
 <body class="auth-pending">
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -254,7 +256,7 @@
             <div class="room-context">
               <span>当前项目</span>
               <b id="room-demand-title">板结构冲击定位识别</b>
-              <button id="create-order-button" type="button">生成订单</button>
+              <button id="create-order-button" type="button">拟定交易合同</button>
             </div>
 
             <form class="quote-box is-hidden" id="quote-form">
@@ -266,7 +268,7 @@
               <div class="order-summary"><span>订单金额</span><b id="order-amount">¥0</b><small id="order-commission">含平台服务费</small></div>
               <div class="progress-track" id="progress-track"><i></i></div>
               <div class="progress-labels"><span>待托管</span><span>进行中</span><span>待验收</span><span>已完成</span></div>
-              <button class="advance-button" id="advance-order-button" type="button">模拟托管付款</button>
+              <button class="advance-button" id="advance-order-button" type="button" disabled>历史记录，仅供查看</button>
             </div>
 
             <div class="chat-status is-hidden" id="chat-status" role="status"></div>
@@ -602,6 +604,6 @@
   </dialog>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./app.js?v=0.12.0"></script>
+  <script type="module" src="./app.js?v=0.16.0"></script>
 </body>
 </html>

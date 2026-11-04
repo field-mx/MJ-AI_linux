@@ -1,3 +1,7 @@
+import{createTradeService}from'./server/trades/service.mjs';
+import{createTradeRoutes}from'./server/trades/routes.mjs';
+import{createPaymentCapability}from'./server/trades/payments.mjs';
+import{createSourceImageCollector} from './server/content/source-images.mjs';
 import {publicJourneyRefs} from './server/domain/journey-context.mjs';
 import {handleProviders} from './server/routes/providers.mjs';
 import {validateExamples,rejectExampleReferences} from './server/domain/portal-examples.mjs';
@@ -12,6 +16,7 @@ import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createBusinessStore } from "./server/storage/business-store.mjs";
 import { createContentStore } from "./server/storage/content-store.mjs";
+import {createNewsRefresh} from './server/content/news-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 
 const root = resolve(import.meta.dirname);
@@ -21,7 +26,12 @@ const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(
 const dataDir = dirname(storePath);
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
 const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
+const newsSources=JSON.parse(readFileSync(join(root,'config/content-sources.json'),'utf8'));
+const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
+const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
 const uploadsDir = join(dataDir, "uploads");
+const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
+const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
 const port = Number(process.env.PORT || 4173);
 const secureCookies = process.env.COOKIE_SECURE === "1";
 const imageRetentionDays = Math.max(0, Number(process.env.IMAGE_RETENTION_DAYS ?? 7));
@@ -754,7 +764,7 @@ function smtpSend({ host, port, user, pass, from, to, subject, text }) {
   });
 }
 
-async function sendVerificationCode(email, ip) {
+async function sendVerificationCode(email, ip, purpose='注册') {
   const config = loadMailConfig();
   if (!config) throw new HttpError(503, "邮件服务未配置，请联系管理员");
   const limits = loadMailLimits();
@@ -767,8 +777,8 @@ async function sendVerificationCode(email, ip) {
   try {
     await smtpSend({
       ...config, to: email,
-      subject: "觅解 AI 注册验证码",
-      text: `【觅解 AI】你的注册验证码是：${code}\n\n10 分钟内有效，请勿泄露给他人。\n若非本人操作，请忽略本邮件。`
+      subject: `觅解 AI ${purpose}验证码`,
+      text: `【觅解 AI】你的${purpose}验证码是：${code}\n\n10 分钟内有效，请勿泄露给他人。\n若非本人操作，请忽略本邮件。`
     });
   } catch (error) {
     throw new HttpError(502, `验证码发送失败：${error.message}`);
@@ -812,6 +822,7 @@ function publicUser(user) {
     company: user.company,
     memberType: user.memberType || "member",
     isAdmin: Boolean(user.isAdmin),
+    emailVerified: Boolean(user.emailVerifiedAt),
     isDemo: Boolean(user.isDemo),
     hasPublicKey: Boolean(user.publicKey),
     hasAvatar: Boolean(user.avatarAt),
@@ -1063,6 +1074,19 @@ async function handleAuth(req, res, path) {
     verifyEmailCode(email, body.code);
     return sendJson(res, 200, { ok: true, expiresInMinutes: 10 });
   }
+  if(req.method==='POST'&&['/api/auth/operator/send-code','/api/auth/operator/verify-email'].includes(path)){
+    let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw new HttpError(403,'验证操作需来自本站');}
+    const expected=process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:new URL(`http://${req.headers.host||'localhost'}`).origin;
+    if(origin!==expected||req.headers['sec-fetch-site']==='cross-site')throw new HttpError(403,'验证操作需来自本站');
+    if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new HttpError(415,'请使用JSON请求');
+    const body=await readBody(req),fresh=readStore(),member=requireAuth(req,fresh);
+    if(!member.isAdmin||member.isDemo||!validEmail(member.email||''))throw new HttpError(403,'仅已授权的真实管理员可验证运营邮箱');
+    const ownEmail=normalizeEmail(member.email);
+    if(path.endsWith('/send-code')){await sendVerificationCode(ownEmail,req.socket.remoteAddress||'unknown','后台安全验证');return sendJson(res,200,{ok:true,cooldown:60});}
+    verifyEmailCode(ownEmail,body.code);consumeVerifiedEmail(ownEmail);
+    const updated=mutateBusinessStore(current=>{const operator=requireAuth(req,current);if(operator.id!==member.id||normalizeEmail(operator.email)!==ownEmail||!operator.isAdmin||operator.isDemo)throw new HttpError(403,'账号状态已改变，请重新登录');operator.emailVerifiedAt=new Date().toISOString();return operator;});
+    return sendJson(res,200,{user:publicUser(updated)});
+  }
   if (req.method === "POST" && path === "/api/auth/register") {
     const body = await readBody(req);
     requireFields(body, ["email", "password", "name", "code"]);
@@ -1103,11 +1127,22 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
+  if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
+  if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(),{'cache-control':'no-store'});
+  if(path==='/api/public/news/refresh'){
+    if(req.method!=='POST')return sendJson(res,405,{error:'请使用POST刷新资讯'},{allow:'POST'});
+    let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw new HttpError(403,'刷新请求需要来自本站');}
+    if(origin!==url.origin||req.headers['sec-fetch-site']==='cross-site')throw new HttpError(403,'刷新请求需要来自本站');
+    if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new HttpError(415,'请使用JSON请求');
+    const body=await readBody(req);if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length)throw new HttpError(400,'仅支持刷新已配置的资讯来源');
+    const state=newsRefresh.trigger();return sendJson(res,state.status==='running'?202:200,state,{'cache-control':'no-store'});
+  }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1290,6 +1325,7 @@ async function handleApi(req, res, url) {
     const demand = store.demands.find((item) => item.id === demandRoute[1]);
     if (!demand) throw new HttpError(404, "需求不存在");
     if (demand.buyerId !== user.id) throw new HttpError(403, "只能删除自己发布的需求");
+    if(tradeService.hasTask(demand.id)||store.orders.some(o=>store.rooms.some(r=>r.id===o.roomId&&r.demandId===demand.id)))throw new HttpError(409,'任务有关联交易记录，不能删除。请关闭招募，合同和证据将继续保留。');
     const roomIds = store.rooms.filter((room) => room.demandId === demand.id).map((room) => room.id);
     const removedMessages = store.messages.filter((message) => roomIds.includes(message.roomId));
     for (const message of removedMessages) deleteStoredAttachment(message);
@@ -1677,6 +1713,12 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/server-control") {
       requireLocalControl(req);
       sendHtml(res, 200, controlPanelHtml());
+    } else if(url.pathname.startsWith('/api/public/news-media/')) {
+      const name=url.pathname.slice('/api/public/news-media/'.length);
+      if(!['GET','HEAD'].includes(req.method)||! /^[a-f0-9]{64}\.(png|jpg|webp)$/.test(name))throw new HttpError(404,'图片不存在');
+      const file=join(newsMediaDir,name);if(!existsSync(file))throw new HttpError(404,'图片不存在');
+      const etag='"'+name+'"';if(req.headers['if-none-match']===etag){res.writeHead(304,{'cache-control':'public, max-age=31536000, immutable',etag});res.end();}
+      else{res.writeHead(200,{'content-type':mime[extname(file)],'content-length':statSync(file).size,'x-content-type-options':'nosniff','cache-control':'public, max-age=31536000, immutable',etag});if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);}
     } else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
     else serveStatic(res, url);
   } catch (error) {
@@ -1688,6 +1730,7 @@ const server = createServer(async (req, res) => {
 server.requestTimeout = 15 * 60 * 1000;
 
 server.listen(port, "0.0.0.0", () => {
+  if((production||process.env.NEWS_REFRESH_ENABLED==='1')&&process.env.NEWS_REFRESH_ENABLED!=='0')newsRefresh.start();
   console.log("AI 需求对接 Demo 已启动");
   console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {

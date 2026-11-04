@@ -41,3 +41,21 @@
  .plaza-layout .rd-category-panel button { padding: 9px 10px; min-height: 44px; font-size: 13px; }
  .plaza-results .rd-section-title { flex-wrap: wrap; gap: 8px; }
 }
+
+/* The green panel is the first-level task filter; task type is the second level. */
+.portal-usecases .plaza-guide-link { text-decoration:none; }
+.portal-usecases .plaza-guide-link:hover,.portal-usecases .plaza-guide-link:focus-visible { text-decoration:none; }
+.usecase-links .is-active { background:#40534b; border-color:#40534b; color:#fff; box-shadow:0 2px 5px #25382c12; }
+.usecase-links a:focus-visible { outline:2px solid #71896e; outline-offset:3px; }
+
+.plaza-demo-caption { margin:0 0 16px; color:#71806b; font-size:12px; line-height:1.8; }
+.demo-task-card { min-width:0; cursor:pointer; }
+.demo-task-card .rd-task-top { align-items:flex-start; }
+.demo-task-card .rd-task-top strong { display:grid; gap:2px; text-align:right; }
+.demo-task-card .rd-task-top strong small { font-size:10px; font-weight:400; color:#7c8776; }
+.demo-task-card h3 { line-height:1.6; }
+.demo-task-card > p { min-height:68px; }
+.demo-task-card footer { margin-top:auto; font-size:11px; color:#7b8675; }
+.demo-task-card a { text-decoration:none; }
+.demo-task-badge { display:inline-flex; padding:4px 8px; border-radius:5px; border:1px solid #d6dfcc; background:#f0f4e9; color:#647356; font-size:11px; white-space:nowrap; }
+.demo-task-notice { padding:16px; background:#f3f6ee; border:1px solid #dce5d1; border-radius:8px; font-size:13px; color:#64745b; line-height:1.9; }

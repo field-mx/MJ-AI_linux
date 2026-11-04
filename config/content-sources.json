@@ -116,8 +116,8 @@
     "accessMode": "public_download",
     "permissionStatus": "approved",
     "priority": 1,
-    "staleAfterSeconds": 1800,
-    "refreshIntervalSeconds": 300,
+    "staleAfterSeconds": 129600,
+    "refreshIntervalSeconds": 43200,
     "enabled": true
   },
   {
@@ -135,8 +135,8 @@
     "accessMode": "public_download",
     "permissionStatus": "approved",
     "priority": 2,
-    "staleAfterSeconds": 1800,
-    "refreshIntervalSeconds": 300,
+    "staleAfterSeconds": 129600,
+    "refreshIntervalSeconds": 43200,
     "enabled": true
   },
   {
@@ -155,8 +155,8 @@
     "accessMode": "public_download",
     "permissionStatus": "approved",
     "priority": 3,
-    "staleAfterSeconds": 1800,
-    "refreshIntervalSeconds": 300,
+    "staleAfterSeconds": 129600,
+    "refreshIntervalSeconds": 43200,
     "enabled": true
   },
   {
@@ -170,5 +170,149 @@
     "priority": 10,
     "staleAfterSeconds": 604800,
     "enabled": true
+  },
+  {
+    "id": "aa-public-page",
+    "name": "Artificial Analysis · 官网公开榜单",
+    "kind": "ranking",
+    "adapter": "aa-public-page",
+    "endpoint": "https://artificialanalysis.ai/zh?capability-index=finance-and-accounting&intelligence-category=open-weights-vs-proprietary",
+    "homepageUrl": "https://artificialanalysis.ai/zh?capability-index=finance-and-accounting&intelligence-category=open-weights-vs-proprietary",
+    "format": "html",
+    "allowedHosts": [
+      "artificialanalysis.ai"
+    ],
+    "maxResponseBytes": 8388608,
+    "accessMode": "public_page",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 129600,
+    "refreshIntervalSeconds": 43200,
+    "enabled": true,
+    "attribution": "Artificial Analysis independent benchmarking; public-page selected models; source attribution retained"
+  },
+  {
+    "id": "qbitai-rss",
+    "name": "量子位 · AI媒体与公众号公开内容",
+    "kind": "news",
+    "adapter": "public-rss",
+    "format": "rss",
+    "endpoint": "https://www.qbitai.com/feed",
+    "homepageUrl": "https://www.qbitai.com/",
+    "allowedHosts": [
+      "www.qbitai.com"
+    ],
+    "articleHosts": [
+      "www.qbitai.com",
+      "qbitai.com"
+    ],
+    "articlePaths": [
+      "/20"
+    ],
+    "accessMode": "rss",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 7200,
+    "refreshIntervalSeconds": 60,
+    "maxResponseBytes": 2097152,
+    "enabled": true,
+    "attribution": "公开RSS短摘要与原文索引，保留作者和来源；非全文转载",
+    "imageHosts": [
+      "i.qbitai.com",
+      "www.qbitai.com"
+    ]
+  },
+  {
+    "id": "sspai-rss",
+    "name": "少数派 · AI应用社区",
+    "kind": "news",
+    "adapter": "public-rss",
+    "format": "rss",
+    "endpoint": "https://sspai.com/feed",
+    "homepageUrl": "https://sspai.com/",
+    "allowedHosts": [
+      "sspai.com"
+    ],
+    "articleHosts": [
+      "sspai.com"
+    ],
+    "articlePaths": [
+      "/post/"
+    ],
+    "accessMode": "rss",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 7200,
+    "refreshIntervalSeconds": 60,
+    "maxResponseBytes": 2097152,
+    "enabled": true,
+    "attribution": "公开RSS短摘要与原文索引，保留作者和来源；非全文转载",
+    "imageHosts": [
+      "cdn.sspai.com",
+      "cdnfile.sspai.com",
+      "sspai.com"
+    ]
+  },
+  {
+    "id": "infoq-rss",
+    "name": "InfoQ · AI开发者社区",
+    "kind": "news",
+    "adapter": "public-rss",
+    "format": "rss",
+    "endpoint": "https://www.infoq.cn/feed",
+    "homepageUrl": "https://www.infoq.cn/",
+    "allowedHosts": [
+      "www.infoq.cn"
+    ],
+    "articleHosts": [
+      "www.infoq.cn"
+    ],
+    "articlePaths": [
+      "/article/"
+    ],
+    "accessMode": "rss",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 7200,
+    "refreshIntervalSeconds": 60,
+    "maxResponseBytes": 2097152,
+    "enabled": true,
+    "attribution": "公开RSS短摘要与原文索引，保留作者和来源；非全文转载",
+    "imageHosts": [
+      "static001.infoq.cn",
+      "static001.geekbang.org"
+    ]
+  },
+  {
+    "id": "baoyu-rss",
+    "name": "宝玉的分享 · AI个人作者",
+    "kind": "news",
+    "adapter": "public-rss",
+    "format": "rss",
+    "endpoint": "https://s.baoyu.io/feed.xml",
+    "homepageUrl": "https://baoyu.io/",
+    "allowedHosts": [
+      "s.baoyu.io"
+    ],
+    "articleHosts": [
+      "baoyu.io",
+      "s.baoyu.io"
+    ],
+    "articlePaths": [
+      "/blog/",
+      "/translations/"
+    ],
+    "accessMode": "rss",
+    "permissionStatus": "approved",
+    "priority": 1,
+    "staleAfterSeconds": 7200,
+    "refreshIntervalSeconds": 60,
+    "maxResponseBytes": 2097152,
+    "enabled": true,
+    "attribution": "公开RSS短摘要与原文索引，保留作者和来源；非全文转载",
+    "imageHosts": [
+      "s.baoyu.io",
+      "baoyu.io"
+    ]
   }
 ]

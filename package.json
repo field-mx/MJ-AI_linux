@@ -1,6 +1,6 @@
 {
   "name": "ai-demand-match-platform",
-  "version": "0.12.0",
+  "version": "0.16.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,11 +13,11 @@
     "archive-legacy-messages": "node scripts/archive-legacy-messages.mjs",
     "test:image-chat": "node scripts/test-image-chat.mjs",
     "test:file-chat": "node scripts/test-file-chat.mjs",
-    "test:redesign": "node --test tests/domain/*.test.mjs tests/frontend/*.test.mjs tests/content/*.test.mjs tests/api/*.test.mjs",
+    "test:redesign": "node --test tests/domain/*.test.mjs tests/frontend/*.test.mjs tests/content/*.test.mjs tests/api/*.test.mjs tests/trades/*.test.mjs",
     "ingest:content": "node scripts/ingest-content.mjs",
     "migrate:categories": "node scripts/migrate-task-categories.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24.0.0"
   }
 }

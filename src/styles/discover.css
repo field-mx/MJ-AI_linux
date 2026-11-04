@@ -2,7 +2,8 @@
 body[data-view=info] .news-topics { display: flex; gap: 26px; border-bottom: 1px solid #dfe5d9; padding-bottom: 0; margin: 10px 0 20px; overflow: visible; }
 body[data-view=info] .news-topics a { position: relative; border: 0; border-radius: 0; background: transparent; color: #7a8675; padding: 9px 1px 14px; min-height: 48px; font-size: 18px; font-weight: 500; }
 body[data-view=info] .news-topics a.is-active { color: #2d4032; background: transparent; font-weight: 650; }
-body[data-view=info] .news-topics a.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: #526f55; }
+body[data-view=info] .news-topics a.is-active { background:#e9eee7; border-radius:6px; padding-inline:12px; }
+body[data-view=info] .news-topics a.is-active::after { display:none; }
 body[data-view=info] .news-topics a:hover { color: #405b45; }
 .news-cover.is-editorial-art > img,.news-cover:not(.is-source) > img { filter: none; }
 .news-tile .news-cover { background: #e8e6dd; }
@@ -44,3 +45,29 @@ body[data-view=info] .news-topics a:hover { color: #405b45; }
 .discover-news-heading > p:last-child { font-size: 14px; color: #687760; margin: 0; }
 body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px; }
 @media(max-width:767px) { .discover-news-heading h1 { font-size: 29px; } }
+
+/* Company representatives share one source and the same numerical scale. */
+.discover-rank-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.discover-rank-card { min-width:0; background:white; border:1px solid #dce3d7; border-radius:10px; overflow:hidden; }
+.discover-rank-card > header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px 22px 4px; }
+.discover-rank-card .portal-kicker { font-size:10px; margin:0 0 5px; letter-spacing:1.3px; }
+.discover-rank-card h3 { font-family:var(--portal-heading-font); font-size:25px; font-weight:500; margin:0; }
+.discover-rank-card header p:last-child { font-size:11px; color:#73806d; margin:7px 0 0; }
+.discover-rank-link { font-size:12px; color:#40534b; flex-shrink:0; padding:7px; border-radius:5px; }
+.discover-rank-link:hover { background:#edf2e8; }
+.discover-chart-scroll { overflow-x:auto; max-width:100%; padding:12px 12px 0; scrollbar-width:thin; }
+.discover-chart-scroll svg { width:100%; min-width:570px; display:block; overflow:visible; font-family:system-ui,sans-serif; }
+.discover-axis-tick,.discover-axis-title { fill:#71806a; font-size:11px; }
+.discover-bar-value { fill:#324235; font-size:14px; font-weight:650; }
+.discover-maker-name { fill:#334534; font-size:11px; font-weight:600; }
+.discover-model-name { fill:#75806d; font-size:9px; }
+.discover-chart-scroll a rect { transition:filter 160ms,opacity 160ms; }
+.discover-chart-scroll a:hover rect,.discover-chart-scroll a:focus-visible rect { filter:brightness(.9); stroke:#293c2b; stroke-width:2; }
+.discover-rank-note { color:#74806e; font-size:11px; line-height:1.9; margin:14px 0 0; }
+.discover-rank-empty { padding:50px 24px; color:#74806e; min-height:230px; font-size:13px; }
+@media(max-width:1023px) { .discover-rank-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:767px) { .discover-rank-card > header { padding:18px 16px 4px; } .discover-rank-card h3 { font-size:23px; } .discover-rank-note { font-size:10px; } }
+
+.discover-rank-note a { color:#526b51; }
+.discover-chart-hint { display:none; }
+@media(max-width:767px) { .discover-chart-hint { display:block; font-size:10px; color:#74806e; padding:0 16px 12px; margin:0; } }

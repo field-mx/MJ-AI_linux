@@ -11,6 +11,9 @@ node_modules/
 /logs/
 *.log
 *.tmp
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # Rebuild from src; keep production outputs and rollback copies on disk
 /dist/

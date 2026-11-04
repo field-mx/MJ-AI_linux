@@ -1,0 +1,30 @@
+{
+  "url": "https://artificialanalysis.ai/zh?capability-index=finance-and-accounting&intelligence-category=open-weights-vs-proprietary",
+  "observedAt": "2026-10-27",
+  "skill": "extract-design-system",
+  "method": "CLI invoked; Chromium absent. Firefox computed styles and actual screenshot used, together with publicly served server JSON. Not a complete component library.",
+  "observed": {
+    "background": "#ffffff",
+    "text": "#000000",
+    "border": "#d9d9d9",
+    "fonts": [
+      "suisseIntl",
+      "victorSerifBasic"
+    ],
+    "bodySize": "16px"
+  },
+  "data": {
+    "modelJoin": "exact original model ID",
+    "publicSelectionCount": 27,
+    "capabilityFields": [
+      "financeAndAccounting",
+      "strategyAndOps",
+      "legal",
+      "healthcareAndMedical",
+      "engineering",
+      "economics"
+    ],
+    "specializedCost": "missing; never substituted from general evaluation cost"
+  },
+  "adaptation": "Retain muted theme; every plotted model has permanent label; local company logos; three company-colored model lines; third section is inline comparison."
+}

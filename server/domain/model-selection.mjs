@@ -36,7 +36,7 @@ export function selectModels(models,offers,rankings,query={}){
 }
 export function resolveRankingSnapshot(content,query={}){
   const dimension=query.dimension||'overall',scope=query.scope||'global',sort=query.sort||'performance';
-  if(!['overall','coding','frontend','backend','research','image','reasoning','data_analysis','agentic','browser','design'].includes(dimension)||!['global','domestic'].includes(scope)||!['performance','price','value'].includes(sort))throw invalid('榜单条件无效');
+  if(!['overall','coding','frontend','backend','research','image','reasoning','data_analysis','agentic','browser','design','finance','strategy','legal','medical','engineering','economics'].includes(dimension)||!['global','domestic'].includes(scope)||!['performance','price','value'].includes(sort))throw invalid('榜单条件无效');
   const sources=content.sources||[];
   const candidates=(content.rankings||[]).filter(r=>r.dimension===dimension&&(!query.scenario||(r.scenarioIds||[]).includes(query.scenario))&&(!query.source||query.source==='auto'||r.sourceId===query.source)).filter(r=>sources.some(s=>s.id===r.sourceId&&s.permissionStatus==='approved'&&s.status!=='disabled'));
   candidates.sort((a,b)=>{

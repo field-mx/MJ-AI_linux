@@ -8,7 +8,7 @@ test('discovery has exactly recommendation and AI news tabs with separate feed q
   assert.equal(calls[0].q.sort,category?'newest':'recommended');
  }
 });
-test('source-original detail stays separate from clearly labeled editorial thumbnails',async()=>{
+test('cards and detail both use the corresponding original image',async()=>{
  const {renderNewsCard,newsImage}=await import('../../src/modules/news-card.js');const n={id:'one',locale:'zh-CN',displayTitle:'测试报道',cover:{src:'assets/portal/source-images/chart.png',kind:'project_image',sourceUrl:'https://example.org/chart'},cardCover:{src:'assets/portal/editorial-v2/data.webp',kind:'editorial_cover',generated:true}};
- assert.match(renderNewsCard(n),/editorial-v2\/data.webp/);assert.match(renderNewsCard(n),/AI生成.*编辑配图/);assert.match(newsImage(n,{detail:true}),/source-images\/chart.png/);
+ assert.match(renderNewsCard(n),/source-images\/chart.png/);assert.match(renderNewsCard(n),/项目原图/);assert.match(newsImage(n,{detail:true}),/source-images\/chart.png/);
 });

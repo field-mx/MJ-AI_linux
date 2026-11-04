@@ -1,3 +1,5 @@
+import {taskIndustry,taskIndustryIds} from '../domain/task-industry.mjs';
+import {resolvePurposeRankings} from '../domain/purpose-rankings.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -10,16 +12,17 @@ import {randomUUID} from 'node:crypto';
 import {taskCategory,validateTask,invalid} from '../domain/task-category.mjs';
 import {selectModels,resolveRankingSnapshot} from '../domain/model-selection.mjs';
 import {resolveRankingDashboard} from '../domain/ranking-dashboard.mjs';
-export function toPublicTask(task,publisher){return {id:task.id,title:task.title,description:task.description,budget:task.budget,deadline:task.deadline,category:taskCategory(task),tags:task.tags||[],status:task.status,createdAt:task.createdAt,context:task.context||null,journeyContext:publicJourneyRefs(task.journeyContext),publisher:{id:publisher?.id||task.buyerId,name:publisher?.name||'平台成员',hasAvatar:Boolean(publisher?.avatarAt),avatarAt:publisher?.avatarAt||null}};}
+export function toPublicTask(task,publisher){return {id:task.id,title:task.title,description:task.description,budget:task.budget,deadline:task.deadline,category:taskCategory(task),industryId:taskIndustry(task),tags:task.tags||[],status:task.status,createdAt:task.createdAt,context:task.context||null,journeyContext:publicJourneyRefs(task.journeyContext),publisher:{id:publisher?.id||task.buyerId,name:publisher?.name||'平台成员',hasAvatar:Boolean(publisher?.avatarAt),avatarAt:publisher?.avatarAt||null}};}
 function pageOf(params){const page=Number(params.get('page')||1),limit=Number(params.get('limit')||12);if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(limit)||limit<1||limit>50)throw invalid('分页参数无效');return {page,limit};}
 function paged(items,params,meta){const {page,limit}=pageOf(params);return {items:items.slice((page-1)*limit,page*limit),total:items.length,page,pageSize:limit,meta};}
 function publicTasks(store,params,ownId){
-  const category=params.get('category')||'all',sort=params.get('sort')||'newest';
+  const category=params.get('category')||'all',sort=params.get('sort')||'newest',industry=params.get('industry')||'all';
+  if(industry!=='all'&&!taskIndustryIds.has(industry))throw invalid('任务行业筛选无效');
   if(!['all','quick','project','qa'].includes(category)||!['newest','budget_asc','budget_desc'].includes(sort))throw invalid('任务筛选无效');
   const q=(params.get('q')||'').trim().toLowerCase(),status=params.get('status')||'all';
   const min=params.has('minBudget')?Number(params.get('minBudget')):0,max=params.has('maxBudget')?Number(params.get('maxBudget')):Infinity;
   if(!Number.isFinite(min)||min<0||(max!==Infinity&&!Number.isFinite(max))||max<min)throw invalid('预算条件无效');
-  return store.demands.filter(t=>(ownId?t.buyerId===ownId&&(status==='all'||t.status===status):t.status==='matching')&&(category==='all'||taskCategory(t)===category)&&t.budget>=min&&t.budget<=max&&q.split(/\s+/).every(word=>`${t.title} ${t.description} ${(t.tags||[]).join(' ')}`.toLowerCase().includes(word))).sort((a,b)=>sort==='newest'?String(b.createdAt||'').localeCompare(a.createdAt||''):(a.budget-b.budget)*(sort==='budget_desc'?-1:1)).map(t=>toPublicTask(t,store.users.find(u=>u.id===t.buyerId)));
+  return store.demands.filter(t=>(ownId?t.buyerId===ownId&&(status==='all'||t.status===status):t.status==='matching')&&(industry==='all'||taskIndustry(t)===industry)&&(category==='all'||taskCategory(t)===category)&&t.budget>=min&&t.budget<=max&&q.split(/\s+/).every(word=>`${t.title} ${t.description} ${(t.tags||[]).join(' ')}`.toLowerCase().includes(word))).sort((a,b)=>sort==='newest'?String(b.createdAt||'').localeCompare(a.createdAt||''):(a.budget-b.budget)*(sort==='budget_desc'?-1:1)).map(t=>toPublicTask(t,store.users.find(u=>u.id===t.buyerId)));
 }
 export async function handleRedesign(req,res,url,c){
  const path=url.pathname,p=url.searchParams,q=Object.fromEntries(p),rawContent=c.readContent(),content={...rawContent,models:rawContent.models.map(m=>({...m,entityId:newsPresentation.creatorEntityMap?.[m.creatorName]||m.entityId||null})),mediaAssets:newsPresentation.mediaAssets,productEntities:newsPresentation.productEntities};
@@ -27,15 +30,16 @@ export async function handleRedesign(req,res,url,c){
  const needsBusiness=!path.startsWith('/api/public/')||/^\/api\/public\/(tasks|avatar)(\/|$)/.test(path);
  const store=needsBusiness?c.readStore():null;
  const visibleNews=path.startsWith('/api/public/news')?content.news.map(n=>presentNews(n,newsPresentation)):content.news;
- const meta={generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null};
+ const meta={revision:content.revision,newsRefresh:c.newsRefresh?.status(),generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null};
  const send=data=>{c.sendJson(res,200,data,{'cache-control':'private, no-store'});return true;};
  if(path.startsWith('/api/public/')&&req.method==='GET'){
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
-  if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>(q.sort==='recommended'?((a.featuredOrder??99)-(b.featuredOrder??99)):0)||String(b.publishedAt||'').localeCompare(a.publishedAt||''));return send(paged(items,p,meta));}
+  if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
   if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}
   if(path==='/api/public/models/compare'){const ids=[...new Set(String(q.ids||'').split(',').filter(Boolean))];if(ids.length<2||ids.length>4)throw invalid('请选择2—4个模型');const matrix=buildComparisonMatrix(content,ids);return send({items:matrix.models,invalidIds:matrix.invalidIds,matrix,meta});}
   if(path==='/api/public/models'){const result=selectModels(content.models,content.priceOffers,content.rankings,q);return send(paged(result.items.map(m=>({...m,entities:(content.productEntities||[]).filter(e=>e.id===m.entityId).map(e=>({id:e.id,name:e.name,logoUrl:content.mediaAssets?.find(a=>a.id===e.logoAssetId)?.src||null}))})),p,meta));}
   if(path.startsWith('/api/public/models/')){const item=content.models.find(x=>x.id===decodeURIComponent(path.slice(19)));if(!item)throw invalid('模型不存在',404);return send({item:{...item,offers:content.priceOffers.filter(o=>o.modelId===item.id),rankings:content.rankings.filter(r=>r.entries.some(e=>e.modelId===item.id))},meta});}
+  if(path==='/api/public/rankings/purposes')return send({...resolvePurposeRankings(content,q),revision:content.revision,meta});
   if(path==='/api/public/rankings/status')return send({revision:content.revision,generatedAt:content.generatedAt});
   if(path==='/api/public/rankings')return send({...((q.dashboard==='1'||q.sources!==undefined)?resolveRankingDashboard(content,q):resolveRankingSnapshot(content,q)),revision:content.revision,scenarios:content.scenarios,meta});
   if(path==='/api/public/industries')return send({items:content.industries,meta});

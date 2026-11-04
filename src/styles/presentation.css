@@ -9,7 +9,7 @@
 .global-account .identity-card { max-width: 190px; }
 .portal-actions > a,.portal-journey a,.news-tile a,.news-topics a,.usecase-links a,.text-button { text-decoration: none; }
 .text-button { color: #40534b; }
-.text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.text-button:hover { text-decoration:none; color:var(--portal-hover); }
 .primary-button,.secondary-button { font-weight: 600; letter-spacing: .1px; }
 .portal-actions > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .redesign-active .main.has-floating-actions { padding-top: 30px; }

@@ -1,0 +1,3 @@
+import{resolve}from'node:path';import{createBusinessStore}from'../server/storage/business-store.mjs';import{grantOperator}from'../server/trades/operator-grant.mjs';
+const email=process.argv.find(x=>x.startsWith('--email='))?.slice(8);if(!process.env.DATA_PATH||!email)throw Error('用法：DATA_PATH=/absolute/store.json node scripts/grant-operator.mjs --email=已授权邮箱 [--apply]');
+const store=createBusinessStore(resolve(process.env.DATA_PATH));if(process.argv.includes('--apply'))console.log(JSON.stringify(store.mutateBusinessStore(data=>grantOperator(data,email))));else console.log(JSON.stringify({dryRun:true,...grantOperator(store.readStore(),email)}));

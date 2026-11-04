@@ -15,11 +15,16 @@ class LeaderboardUI(p.PortalUI):
     entries.append({'modelId':mid,'sourceModelName':'隔离测试模型'+str(i),'creatorName':'隔离测试机构','creatorRegion':'CN'if i<2 else'US','score':160+i if sid=='epoch-eci'else 80+i,'taskCost':i+1 if sid=='livebench'else None,**({'releasedAt':f'2025-0{i+1}-01T00:00:00Z'}if sid=='epoch-eci'else{})})
    content['sources'].append({'id':sid,'name':'隔离测试 '+sid,'kind':'ranking','permissionStatus':'approved','status':'ready','accessMode':'public_download','homepageUrl':'https://example.org','priority':index+2})
    content['rankings'].append({'id':sid+'-fixture','sourceId':sid,'dimension':dimension,'metricName':'隔离测试评测','higherIsBetter':True,'scoreUnit':unit,'entries':entries,'methodologyUrl':'https://example.org'})
+  lb=next(r for r in content['rankings']if r['sourceId']=='livebench')
+  for i,e in enumerate(lb['entries']):e['creatorName']=['OpenAI','Anthropic','Google','Meta'][i]
+  duplicate={**lb['entries'][-1],'modelId':'overlap-fixture','sourceModelName':'重叠测试模型','creatorName':'OpenAI','creatorRegion':'CN'};lb['entries'].append(duplicate);content['models'].append({'id':'overlap-fixture','displayName':'重叠测试模型','creatorName':'OpenAI','active':True})
+  for dim in ['coding','reasoning','research','data_analysis','agentic','browser','design']:
+   content['rankings'].append({**lb,'id':'lb-'+dim+'-fixture','dimension':dim,'metricName':'隔离专项 '+dim,'entries':[dict(e)for e in lb['entries']]})
   path.write_text(json.dumps(content));cls.shots=p.ROOT/'.execution/leaderboard-shots';cls.shots.mkdir(parents=True,exist_ok=True)
  def source(self,id):
   self.js("const e=document.querySelector('#leaderboard-filters [name=source]');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}))",id);self.ready();w(lambda:self.js("return document.querySelector('.leaderboard-overview').dataset.overviewSource")==id)
  def test_titles_navigation_and_four_real_charts(self):
-  self.assertEqual(self.js("return document.querySelector('.pitch-hero h1').textContent"),'AI能做什么？');self.click('#global-nav [data-view=rankings]');self.ready();self.assertEqual(self.js("return document.querySelector('#redesign-content h1').textContent"),'哪些AI好用？');self.assertEqual(self.js("return document.querySelectorAll('[data-overview-panel]').length"),4);self.assertEqual(self.js("return document.querySelectorAll('.leaderboard-overview svg').length"),4)
+  self.assertEqual(self.js("return document.querySelector('.pitch-hero h1').textContent"),'AI能做什么？');self.click('#global-nav [data-view=rankings]');self.ready();self.assertEqual(self.js("return document.querySelector('#redesign-content h1').textContent"),'哪些AI好用？');self.assertEqual(self.js("return document.querySelectorAll('[data-overview-panel]').length"),4);self.assertEqual(self.js("return document.querySelectorAll('[data-overview-source] svg').length"),4)
   self.assertEqual(self.js("return document.querySelector('#global-nav .is-active').textContent"),'AI榜单')
   self.assertEqual(self.js("return document.querySelector('.leaderboard-overview').dataset.overviewSource"),'aa-public-snapshot')
   self.assertIn('公开快照',self.js("return document.querySelector('.lb-section-title').textContent"));self.assertTrue(self.js("return !!document.querySelector('[data-overview-panel=speed] rect')"))

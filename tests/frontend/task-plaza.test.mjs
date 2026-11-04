@@ -17,3 +17,8 @@ test('the plaza reads public tasks once and renders one task list without provid
  assert.equal(calls.filter(c=>c.path==='/api/public/tasks').length,1);assert.equal(calls.filter(c=>c.path==='/api/public/industries').length,1);assert.match(html,/任务广场/);assert.match(html,/整理销售表格/);assert.match(html,/data-action="publish"/);assert.match(html,/id="task-filters"/);assert.equal((html.match(/data-task-id="task-1"/g)||[]).length,2);
  assert.doesNotMatch(html,/rd-mode-tabs|rd-recommend|公开服务者|hire-start|推荐任务/);
 });
+test('market industry chips filter in place, and the filter form keeps both hierarchy levels',async()=>{
+ const calls=[];const route=parseRoute('?view=market&industry=commerce&category=quick&minBudget=10&q=商品');const html=await renderMarket(route,{user:null,isFavorite:()=>false,get:async(path,q)=>{calls.push({path,q});return path==='/api/public/industries'?{items:[{id:'commerce',name:'电商'},{id:'software',name:'软件开发'}]}:{items:[],total:0,page:1,pageSize:12};}});
+ assert.equal(calls.find(c=>c.path==='/api/public/tasks').q.industry,'commerce');assert.equal(calls.find(c=>c.path==='/api/public/tasks').q.category,'quick');
+ assert.match(html,/data-industry="all"/);assert.match(html,/aria-label="任务大分类"/);assert.match(html,/name="industry" value="commerce"/);assert.match(html,/name="category" value="quick"/);assert.doesNotMatch(html,/view=industry/);
+});

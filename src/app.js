@@ -735,37 +735,25 @@ async function renderRoom() {
   if (room.type === "direct" || order) orderButton.classList.add("is-hidden");
   else {
     orderButton.classList.remove("is-hidden");
-    orderButton.textContent = user.id === room.sellerId ? "填写报价" : room.quotedAmount ? `接受 ${money(room.quotedAmount)} 报价` : "按预算生成订单";
+    orderButton.textContent = user.id === room.sellerId ? "填写报价" : room.quotedAmount ? "拟定交易合同" : "拟定交易合同";
   }
   elements.quoteForm.classList.add("is-hidden");
   elements.quoteAmount.value = room.quotedAmount || seller?.basePrice || demand?.budget || 100;
   renderOrderProgress(order);
+  let tradeLink=document.querySelector('#conversation-trade-link');
+  if(!tradeLink){tradeLink=document.createElement('a');tradeLink.id='conversation-trade-link';tradeLink.className='trade-conversation-link';document.querySelector('#create-order-button').insertAdjacentElement('afterend',tradeLink);}
+  tradeLink.href='?view=order&roomId='+encodeURIComponent(room.id);tradeLink.textContent='拟定／查看交易合同';tradeLink.hidden=room.type==='direct';
   await renderMessages();
   if (renderToken === state.roomRenderToken && selectedRoom()?.id === room.id) state.messageTimer = setInterval(renderMessages, 2500);
 }
 
 function renderOrderProgress(order) {
-  if (!order) {
-    elements.orderProgress.classList.add("is-hidden");
-    return;
-  }
-  elements.orderProgress.classList.remove("is-hidden");
-  $("#order-amount").textContent = money(order.amount);
-  $("#order-commission").textContent = `服务费 ${money(order.commission)}`;
-  const stages = ["awaiting_deposit", "in_progress", "delivered", "completed"];
-  const index = stages.indexOf(order.status);
-  $("#progress-track").style.setProperty("--progress", `${[8, 38, 70, 100][index]}%`);
-  const button = $("#advance-order-button");
-  const userId = currentUser().id;
-  const config = {
-    awaiting_deposit: [order.buyerId === userId ? "模拟托管付款" : "等待发布者托管", order.buyerId === userId],
-    in_progress: [order.sellerId === userId ? "提交交付物" : "任务进行中", order.sellerId === userId],
-    delivered: [order.buyerId === userId ? "确认验收并放款" : "等待发布者验收", order.buyerId === userId],
-    completed: ["交易已完成", false]
-  }[order.status];
-  button.textContent = config[0];
-  button.disabled = !config[1];
-  button.dataset.orderId = order.id;
+  if(!order){elements.orderProgress.classList.add('is-hidden');return;}
+  elements.orderProgress.classList.remove('is-hidden');
+  $('#order-amount').textContent=money(order.amount);
+  $('#order-commission').textContent='历史演示订单，仅供查看';
+  $('#progress-track').style.setProperty('--progress','0%');
+  const button=$('#advance-order-button');button.textContent='历史记录 · 不代表真实付款';button.disabled=true;
 }
 
 function renderAccount() {
@@ -2266,10 +2254,7 @@ $("#create-order-button").addEventListener("click", async () => {
     return;
   }
   try {
-    await api("/api/orders", { method: "POST", body: JSON.stringify({ roomId: room.id, amount: room.quotedAmount || demand.budget }) });
-    await loadData();
-    render();
-    toast("订单已生成，等待托管付款");
+    window.location.assign('?view=order&roomId='+encodeURIComponent(room.id));
   } catch (error) { toast(error.message, "error"); }
 });
 

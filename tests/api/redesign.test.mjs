@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startTestServer} from '../helpers/test-server.mjs';
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {request as httpRequest} from 'node:http';
-const content={contentSchemaVersion:1,revision:1,sources:[{id:'test',name:'Fixture source',homepageUrl:'https://example.org',permissionStatus:'approved',status:'ready'}],news:[{id:'article',displayTitle:'Fixture article',summary:'Public description',sourceId:'test',canonicalUrl:'https://example.org/news',published:true,publishedAt:'2026-10-22T00:00:00Z',dataMode:'demo'}],models:[],rankings:[],priceOffers:[],industries:[],applications:[]};
+const a=JSON.parse(readFileSync(new URL('../../config/news-presentation.json',import.meta.url))).sourceImages[0];
+const content={contentSchemaVersion:1,revision:1,sources:[{id:'test',name:'Fixture source',homepageUrl:'https://example.org',permissionStatus:'approved',status:'ready'}],news:[{id:a.newsId,displayTitle:a.originalTitle,summary:'Public description',sourceId:'test',canonicalUrl:a.canonicalUrl,published:true,publishedAt:'2026-10-22T00:00:00Z',dataMode:'demo'}],models:[],rankings:[],priceOffers:[],industries:[],applications:[]};
 
 test('test server reports its actual ephemeral port',async(t)=>{const s=await startTestServer();t.after(s.stop);assert.ok(Number(new URL(s.baseUrl).port)>0);});
 test('public information remains available when private business store is unreadable',async(t)=>{
@@ -16,7 +17,7 @@ test('public information remains available when private business store is unread
 test('public content and tasks do not expose private bootstrap or identities',async(t)=>{
  const s=await startTestServer({contentFixture:content});t.after(s.stop);
  const news=await fetch(s.baseUrl+'/api/public/news');assert.equal(news.status,200);
- assert.equal((await news.json()).items[0].id,'article');
+ assert.equal((await news.json()).items[0].id,a.newsId);
  const tasks=await fetch(s.baseUrl+'/api/public/tasks');assert.equal(tasks.status,200);
  for(const row of (await tasks.json()).items){assert.ok(!JSON.stringify(row).includes('passwordHash'));assert.ok(!JSON.stringify(row).includes('@'));assert.ok(!row.rooms);}
  assert.equal((await fetch(s.baseUrl+'/api/bootstrap')).status,401);
@@ -48,7 +49,7 @@ test('a delayed accept cannot create a room after recruitment closes',async(t)=>
  let finish;const response=new Promise((resolve,reject)=>{const req=httpRequest(s.baseUrl+`/api/demands/${task.id}/accept`,{method:'POST',headers:{cookie:seller,'content-type':'application/json','transfer-encoding':'chunked'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.on('error',reject);req.flushHeaders();req.write('{');finish=()=>req.end('"chatMode":"standard"}');});
  await new Promise(r=>setTimeout(r,50));await fetch(s.baseUrl+`/api/demands/${task.id}/status`,{method:'PATCH',headers:{cookie:owner,'content-type':'application/json'},body:'{"status":"closed"}'});finish();assert.equal(await response,409);
 });
-test('QA collaboration preserves role checks through quote, demo order and completion',async(t)=>{
+test('QA collaboration preserves roles while legacy simulated checkout is unavailable',async(t)=>{
  const s=await startTestServer();t.after(s.stop);
  const login=async email=>{const r=await fetch(s.baseUrl+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:'Demo123456'})});return r.headers.getSetCookie().find(x=>x.startsWith('mijie_session=')).split(';')[0];};
  const buyer=await login('publisher@mijie.demo'),seller=await login('provider@mijie.demo');
@@ -58,14 +59,10 @@ test('QA collaboration preserves role checks through quote, demo order and compl
  assert.equal((await req(buyer,`/api/rooms/${room.id}/quote`,{amount:100})).status,403);
  assert.equal((await req(seller,`/api/rooms/${room.id}/quote`,{amount:'NaN'})).status,400);
  assert.equal((await req(seller,`/api/rooms/${room.id}/quote`,{amount:100})).status,200);
- assert.equal((await req(seller,'/api/orders',{roomId:room.id,amount:100})).status,403);
- assert.equal((await req(buyer,'/api/orders',{roomId:room.id,amount:'NaN'})).status,400);
- const order=await (await req(buyer,'/api/orders',{roomId:room.id,amount:100})).json();
- assert.equal((await req(seller,`/api/orders/${order.id}/advance`)).status,403);
- assert.equal((await (await req(buyer,`/api/orders/${order.id}/advance`)).json()).status,'in_progress');
- assert.equal((await req(buyer,`/api/orders/${order.id}/advance`)).status,403);
- assert.equal((await (await req(seller,`/api/orders/${order.id}/advance`)).json()).status,'delivered');
- assert.equal((await (await req(buyer,`/api/orders/${order.id}/advance`)).json()).status,'completed');
+ assert.equal((await req(seller,'/api/orders',{roomId:room.id,amount:100})).status,409);
+ assert.equal((await req(buyer,'/api/orders',{roomId:room.id,amount:'NaN'})).status,409);
+ assert.equal((await req(buyer,'/api/orders',{roomId:room.id,amount:100})).status,409);
+ assert.equal((await req(buyer,'/api/orders/unknown/advance',{})).status,409);
  await req(buyer,`/api/demands/${task.id}/status`,{status:'closed'},'PATCH');
  assert.equal((await (await req(seller,`/api/demands/${task.id}/accept`,{chatMode:'standard'})).json()).id,room.id);
  assert.equal((await req(seller,`/api/rooms/${room.id}/messages`,undefined,'GET')).status,200);

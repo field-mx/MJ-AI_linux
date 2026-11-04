@@ -110,3 +110,85 @@
 .lb-toolbar select,.lb-search input { border:1px solid #bcc7b6; border-radius:7px; padding:10px 12px; color:#3e503e; background:#fff; outline-offset:3px; }
 .lb-toolbar select:hover,.lb-search input:hover { border-color:#7f9478; }
 .lb-toolbar select:focus-visible,.lb-search input:focus-visible { outline:2px solid #6f8568; border-color:#6f8568; }
+/* Purpose rankings reuse chart identity and preserve neutral page surfaces. */
+.purpose-rankings { margin-top:36px; padding-top:28px; border-top:1px solid #dce4d7; }
+.lb-purpose-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; }
+.lb-purpose-heading .portal-kicker { font-size:11px; margin:0 0 8px; }
+.lb-purpose-heading h2 { font-size:27px; font-weight:500; margin:0 0 9px; }
+.lb-purpose-heading p:last-child { color:#77836e; font-size:13px; margin:0; line-height:1.8; }
+.lb-purpose-scope { padding:7px 11px; border:1px solid #d6dfcf; background:#f4f7f1; border-radius:20px; font-size:12px; color:#64755c; white-space:nowrap; }
+.lb-source-explanation { margin:0; font-size:11px; color:#7b8972; flex:1; line-height:1.8; }
+.lb-purpose-tabs { display:flex; gap:8px; overflow-x:auto; padding:0 0 14px; margin:0 0 16px; }
+.lb-purpose-tabs a { padding:9px 14px; border-radius:6px; border:1px solid #dfe6d9; font-size:12px; color:#6f7e65; text-decoration:none; white-space:nowrap; }
+.lb-purpose-tabs a.is-active { background:#344a3a; border-color:#344a3a; color:#fff; }
+.lb-purpose-tabs a:hover { border-color:#7e9372; }
+.purpose-rankings .lb-section-title h3 { margin:0 0 6px; font-size:22px; font-weight:500; }
+.lb-purpose-note { padding:12px 15px; background:#f5f7f1; border:1px solid #e4e9de; border-radius:7px; font-size:12px; color:#6f7b65; line-height:1.9; }
+.lb-purpose-note a { margin-left:12px; }
+.lb-svg .lb-rank-number { font-size:11px; font-weight:700; fill:#394d3c; stroke:none; pointer-events:none; }
+.lb-svg [role=button] { cursor:pointer; }
+.lb-svg .lb-leader-label { pointer-events:none; }
+.lb-point-list { display:grid; gap:13px; max-height:60vh; overflow:auto; padding:2px; }
+.lb-point-list article { padding:15px; border:1px solid #dfe5d8; border-radius:8px; }
+.lb-point-list h3 { display:flex; align-items:center; gap:8px; font-size:16px; line-height:1.7; margin:0; overflow-wrap:anywhere; }
+.lb-point-list h3 i { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.lb-point-list p { font-size:12px; color:#7c8972; margin:5px 0 12px; }
+.lb-point-list dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 14px; }
+.lb-point-list dt { font-size:10px; color:#85917d; }
+.lb-point-list dd { font-size:12px; margin:4px 0 0; overflow-wrap:anywhere; }
+.lb-legend i { width:9px; height:9px; }
+.lb-legend span { color:#55624e; }
+.lb-svg .is-highlighted text { stroke:none; }
+@media(max-width:767px) {
+ .purpose-rankings { margin-top:26px; padding-top:24px; }
+ .lb-purpose-heading { align-items:flex-start; gap:10px; }
+ .lb-purpose-heading h2 { font-size:23px; }
+ .lb-purpose-heading p:last-child { font-size:12px; }
+ .lb-purpose-scope { font-size:10px; padding:5px 8px; }
+ .lb-purpose-tabs { margin-inline:-2px; }
+ .lb-point-list dl { grid-template-columns:minmax(0,1fr); }
+}
+.lb-hero-actions { display:flex; align-items:center; gap:10px; }
+.lb-hero-actions a { text-decoration:none; font-size:13px; }
+.lb-mobile-quick,.lb-scroll-tip { display:none; }
+@media(max-width:767px) {
+ body[data-view=rankings] > .quick-toggle { display:none; }
+ body[data-view=rankings] #floating-actions.is-open + .quick-toggle { display:block; }
+ .lb-mobile-quick { display:inline-flex; align-items:center; justify-content:center; }
+ .lb-hero-actions { flex-wrap:wrap; }
+ .lb-scroll-tip { display:block; margin:5px 16px 10px; font-size:10px; color:#728369; }
+}
+
+/* Permanent point names sit beside their true coordinates with local collision avoidance. */
+.leaderboard-overview .leaderboard-feature .lb-svg { min-width:1100px; }
+.leaderboard-overview .lb-svg .lb-point-name { fill:#26352e; font-size:12.5px; paint-order:stroke; stroke:white; stroke-width:3px; stroke-linejoin:round; }
+.lb-label-guide { pointer-events:none; }
+.lb-svg image[data-company-logo] { pointer-events:none; }
+.ranking-compare { margin-top:36px; padding-top:26px; border-top:1px solid #dce4d7; scroll-margin-top:100px; }
+.ranking-compare h2 { margin:0 0 9px; font-size:27px; font-weight:500; }
+.ranking-compare header p { color:#6e7c67; font-size:13px; line-height:1.8; }
+.ranking-compare form { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:20px 0; }
+.ranking-compare form label { display:grid; gap:7px; font-size:12px; flex:1; min-width:160px; }
+.ranking-compare form input { min-height:44px; }
+.ranking-compare .compare-models { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.compare-model-card { padding:16px; border:1px solid #dce4d7; border-radius:9px; background:#fff; min-width:0; }
+.compare-model-card h3 { font-size:14px; line-height:1.6; margin:9px 0; overflow-wrap:anywhere; }
+.compare-model-card p { font-size:11px; color:#7b8773; }
+.compare-company { display:flex; align-items:center; gap:8px; font-size:11px; }
+.compare-company img { width:22px; height:22px; object-fit:contain; }
+.compare-chosen { display:flex; flex-wrap:wrap; gap:9px; align-items:center; padding:14px; border:1px solid #dce4d7; border-radius:8px; background:#f5f7f3; }
+.compare-chosen button { font-size:12px; }
+.ranking-methodology-archive { margin-top:30px; border-top:1px solid #e2e7dd; padding-top:18px; }
+.ranking-methodology-archive > summary { color:#78816f; font-size:12px; cursor:pointer; }
+@media(max-width:767px) { .ranking-compare .compare-models { grid-template-columns:repeat(2,minmax(0,1fr)); } .compare-model-card { padding:12px; } .ranking-compare h2 { font-size:23px; } }
+/* Search inputs must shrink with their flex label on 320px phones. */
+.ranking-compare form label { min-width:0; flex:1 1 220px; }
+.ranking-compare form input { width:100%; max-width:100%; min-width:0; box-sizing:border-box; }
+
+.lb-update-status { font-size:11px; color:#74816d; line-height:1.9; margin:-6px 0 17px; }
+
+#ranking-comparison-table { scroll-margin-top:100px; }
+.compare-chosen a { font-size:12px; text-decoration:none; }
+
+.ranking-compare form input { border:1px solid #bcc7b6; border-radius:7px; padding:10px 12px; color:#3e503e; background:#fff; font-size:13px; }
+.ranking-compare form input:focus-visible { outline:2px solid #6f8568; outline-offset:2px; }

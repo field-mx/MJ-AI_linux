@@ -58,3 +58,6 @@ input,select,textarea,progress{accent-color:var(--portal-accent)}
  .portal-intro{padding:20px 18px;gap:16px}.portal-intro h1{font-size:28px;line-height:1.5}.portal-intro>a{font-size:13px}
  .portal-journey{gap:7px}.portal-journey>a{padding:11px 8px}.news-tile{border-radius:8px}
 }
+
+/* Text decoration is disabled globally; color, hover surfaces and focus outlines identify actions. */
+*,*::before,*::after { text-decoration-line:none !important; }

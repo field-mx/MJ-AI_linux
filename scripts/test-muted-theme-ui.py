@@ -14,6 +14,6 @@ class MutedTheme(p.PortalUI):
   for width,columns in [(390,2),(768,3),(1440,4)]:
    self.viewport(width,1000);self.assertEqual(self.js("return getComputedStyle(document.querySelector('.news-grid')).gridTemplateColumns.split(' ').length"),columns);self.assertLessEqual(self.js('return document.documentElement.scrollWidth'),width+1);self.screenshot('home-'+str(width))
   self.go('view=rankings');self.assertGreater(self.js("return document.querySelectorAll('.ranking-chart rect').length"),0)
-  self.assertTrue(self.js("const allowed=new Set(['#536c61','#8c8070','#737e89','#91818e']);return [...document.querySelectorAll('.ranking-chart rect')].every(e=>allowed.has(e.getAttribute('fill')))"));self.screenshot('rankings-desktop')
+  self.assertTrue(self.js("return [...document.querySelectorAll('.ranking-chart rect')].every(e=>e.getAttribute('fill')&&!['#2563eb','#3b82f6','#0000ff'].includes(e.getAttribute('fill').toLowerCase()))"));self.screenshot('rankings-desktop')
   self.go('view=models');self.assertFalse(self.js("return document.querySelector('.rd-advanced').open"));self.click('[data-model-id=m0]');self.click('[data-model-id=m1]');self.click('[data-action=compare-open]');self.ready();self.assertEqual(self.js("return document.querySelectorAll('.comparison-matrix thead th').length"),3);self.viewport(390,844);self.assertLessEqual(self.js('return document.documentElement.scrollWidth'),391);self.screenshot('compare-mobile')
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -1,0 +1,6 @@
+Xiaomi, Reflection and Thinking Machines brand logos are cached from the corresponding public Artificial Analysis creator logo files for company identification, with attribution to the original brands. They are not included in the LobeHub MIT license claim. Original sources:
+https://artificialanalysis.ai/img/logos/xiaomi.svg
+https://artificialanalysis.ai/img/logos/reflection.svg
+https://artificialanalysis.ai/img/logos/thinking-machines.svg
+
+Institute of Foundation Models logo: https://artificialanalysis.ai/img/logos/ifm.svg (brand identification; original brand retains rights).

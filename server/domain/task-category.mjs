@@ -1,3 +1,4 @@
+import {taskIndustryIds} from './task-industry.mjs';
 export function invalid(message,status=400){return Object.assign(new Error(message),{status});}
 const lanes={quick:'quick',project:'expert',qa:'qa'};
 export function normalizeTaskCategory({category,lane}={}) {
@@ -17,6 +18,7 @@ export function migrateTaskCategories(input){
 }
 export function validateTask(body){
   const {category,legacyLane}=normalizeTaskCategory(body);
+  if(body.industryId&&(!taskIndustryIds.has(body.industryId)||typeof body.industryId!=='string'))throw invalid('任务所属行业无效');
   const title=String(body.title||'').trim(),description=String(body.description||'').trim(),budget=Number(body.budget);
   if(!title||title.length>80)throw invalid('标题需为 1—80 字');
   if(!description||description.length>2000)throw invalid('需求说明需为 1—2000 字');
@@ -26,5 +28,5 @@ export function validateTask(body){
   const tags=[...new Set((body.tags||[]).map(x=>String(x).trim()).filter(Boolean))];
   if(tags.length>8||tags.some(x=>x.length>30))throw invalid('最多8项技能，每项不超过30字');
   if(body.requestId&&!/^[\w-]{1,100}$/.test(body.requestId))throw invalid('发布请求标识无效');
-  return {category,lane:legacyLane,title,description,budget:Math.round(budget*100)/100,deadline:body.deadline,tags};
+  return {category,lane:legacyLane,...(body.industryId?{industryId:body.industryId}:{}),title,description,budget:Math.round(budget*100)/100,deadline:body.deadline,tags};
 }
