@@ -8,13 +8,16 @@
 
 | 项目状态 | 说明 |
 |---|---|
-| 当前版本 | **0.16.0**，网页版本发布于 2026-10-29 |
+| 既有发布记录 | **0.16.0**，网页版本发布于 2026-10-29 |
+| 本分支候选 | **0.17.0-dev.6**：三栏目、内容工作台、直接评论、授权案例与邀请社区；尚未部署生产 |
 | README 更新 | 2026-11-05，Asia/Shanghai |
 | 已实现 | 资讯与原图采集、模型榜单与对比、任务广场、即时沟通、单阶段合同协作 |
 | 支付状态 | **待开通**；尚未接入真实付款、退款与结算 |
 | 技术形态 | 原生 JavaScript 前端、Node.js 后端，当前为单实例部署 |
 
 [更新日志](CHANGELOG.md) · [部署说明](docs/DEPLOYMENT.md) · [内容来源](docs/CONTENT_SOURCES.md) · [开发与验证](docs/DEVELOPMENT.md) · [交易说明](docs/TRANSACTIONS.md)
+
+`feature/three-sections-comments` 已完成 A1→A2→B→C→D→E 改版候选。根首页改为三栏目聚合，旧资讯/榜单/模型/任务/聊天/合同入口保留。资讯、教程、作品、授权案例和社区帖子下方直接评论；内容和社区原帖先审后发布，邀请与审核权限均由服务端校验。使用方式见[内容与社区运营](docs/COMMUNITY_AND_PUBLISHING.md)，验收和交接记录见 [specs/project/handoff.md](specs/project/handoff.md)。以下原有发布信息不代表候选已经上线。
 
 ## 产品路径
 

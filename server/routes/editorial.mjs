@@ -5,6 +5,7 @@ export async function handleEditorial(req,res,url,c){
  const match=/^\/api\/admin\/news-localizations(?:\/([^/]+)(?:\/(submit|approve|reject|publish|withdraw|preview|history))?)?$/.exec(path),options=path==='/api/admin/news-options';
  if(!match&&!options)return false;const user=c.requireOperator(req);const send=data=>{c.sendJson(res,200,data,{'cache-control':'no-store'});return true;};
  c.syncPublic();
+ if(match?.[1]&&c.editorial.get(decodeURIComponent(match[1])).kind==='post')throw fail('社区帖子请使用社区管理入口',404);
  if(options&&req.method==='GET')return send({...c.options,relations:c.relationOptions?.()||{tasks:[],cases:[],articles:[]},translationAvailable:false});
  if(match&&req.method==='GET'){
   if(match[1]){const item=c.editorial.get(decodeURIComponent(match[1]));if(match[2]==='history')return send({items:c.editorial.history(item.id)});return send({item});}

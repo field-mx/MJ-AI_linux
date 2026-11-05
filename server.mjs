@@ -1,3 +1,6 @@
+import {createCommunity,postEligible,settlePostReports} from './server/domain/community.mjs';
+import {createNotifications} from './server/domain/notifications.mjs';
+import {handleCommunity} from './server/routes/community.mjs';
 import {relationOptions} from './server/domain/content-relations.mjs';
 import {handleRelations} from './server/routes/relations.mjs';
 import {presentNews} from './server/content/news-media.mjs';
@@ -51,12 +54,22 @@ function recordContact(room){try{const snapshot=readStore();if(room.type==='task
 function identifyCase(item){return publications.tx(()=>({...item,contentId:publications.identity('case',item.id).contentId}));}
 function resolvePublicTarget(contentId){
  const identity=publications.resolve(contentId);if(!identity)return null;
+ if(identity.entityKind==='post')return community.publicPost(contentId);
  if(identity.entityKind==='news')return readContent().news.find(n=>n.contentId===contentId)||null;
  if(identity.entityKind==='case'){const snapshot=readStore(),item=toPublicCase((snapshot.publicCases||[]).find(x=>x.id===identity.legacyId),snapshot);return item?{...item,contentId}:null;}
  return null;
 }
-const editorial=createPublicationService({store:publications,readRaw:readRawContent,readUsers:()=>readStore().users,presentSource:n=>presentNews(n,editorialOptions),relationOptions:()=>relationOptions(readContent(),readStore())});
+function resolveDiscussion(context){
+ if(!context||!['article','case','model'].includes(context.kind)||typeof context.id!=='string')throw Object.assign(Error('关联来源无效'),{status:400});
+ let item;if(context.kind==='article'){const id=publications.resolve(context.id)||publications.alias('news',context.id);item=readContent().news.find(n=>n.id===context.id||n.contentId===id?.contentId);}
+ if(context.kind==='model')item=readContent().models.find(n=>n.id===context.id);
+ if(context.kind==='case'){const snapshot=readStore(),id=publications.resolve(context.id);item=toPublicCase((snapshot.publicCases||[]).find(n=>n.id===(id?.legacyId||context.id)),snapshot);}
+ if(!item)throw Object.assign(Error('关联来源不存在或已撤回'),{status:404});return {kind:context.kind,id:item.id,title:item.displayTitle||item.title||item.displayName};
+}
+const editorial=createPublicationService({store:publications,canPost:user=>postEligible(publications,user),normalizeDiscussion:resolveDiscussion,onPostTransition:(row,action,user)=>settlePostReports(publications,row,action,user),readRaw:readRawContent,readUsers:()=>readStore().users,presentSource:n=>presentNews(n,editorialOptions),relationOptions:()=>relationOptions(readContent(),readStore())});
 const editorialOptions={...JSON.parse(readFileSync(join(root,'config/news-presentation.json'),'utf8')),directions,topics,contentTypes};
+const community=createCommunity({store:publications,publication:editorial,readUsers:()=>readStore().users,resolveDiscussion,emit:(type,id)=>events.server(type,id,id,'post')});
+const notifications=createNotifications({store:publications,readUsers:()=>readStore().users,resolveTarget:resolvePublicTarget});
 const comments=createComments({store:publications,resolveTarget:resolvePublicTarget,readUsers:()=>readStore().users,emit:(type,id)=>events.server(type,id,id,'comment')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
@@ -1169,6 +1182,7 @@ async function handleApi(req, res, url) {
   }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  if(await handleCommunity(req,res,url,{community,notifications,requireAuth,readStore,readBody,sendJson}))return;
   if(await handleRelations(req,res,url,{readContent,readStore,publications,sendJson}))return;
   if(await handleEditorial(req,res,url,{editorial,options:editorialOptions,relationOptions:()=>relationOptions(readContent(),readStore()),syncPublic:()=>readContent(),readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
   if(await handleComments(req,res,url,{comments,readStore,requireAuth,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
@@ -1176,7 +1190,7 @@ async function handleApi(req, res, url) {
   if(await handleClassifications(req,res,url,{publications,publicContent,readRawContent,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,recordContact,identifyCase,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir, events, resolveContentId:(kind,id)=>publications.alias(kind,id)?.contentId })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir, events, community, resolveContentId:(kind,id)=>publications.alias(kind,id)?.contentId })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);

@@ -17,11 +17,11 @@ export function createEvents(store,{now=()=>Date.now()}={}){
    const old=store.get('event',id);if(old)return old;
    if(server&&store.get('serverFact',id))return {id,duplicate:true};
    const anon=String(value.anonymousId||'');if(!server&&!/^[\w-]{8,80}$/.test(anon))throw Object.assign(Error('匿名会话标识无效'),{status:400});
-   if(!server&&!['news','model','task','provider','page','search'].includes(value.objectType))throw Object.assign(Error('统计对象无效'),{status:400});
+   if(!server&&!['news','model','task','provider','page','search','post','case'].includes(value.objectType))throw Object.assign(Error('统计对象无效'),{status:400});
    const recent=store.list('event').filter(e=>e.anonymousId===anon&&now()-e.at<60000);if(!server&&recent.length>=120)throw Object.assign(Error('事件过于频繁'),{status:429});
    const clean={id,type:value.type,objectType:String(value.objectType||'').slice(0,30),objectId:String(value.objectId||'').slice(0,120),source:String(value.source||'').slice(0,40),position:Number.isSafeInteger(value.position)?Math.max(0,Math.min(value.position,1000)):0,ruleVersion:'discovery-v1',at:now(),serverTime:new Date(now()).toISOString(),origin:server?'server':'browser',verified:server,anonymousId:server?null:anon};
    if(!server){
-    clean.source=['home','info','applications','search','article','models','market','expert','rankings','use-ai','learn'].includes(value.source)?value.source:'other';
+    clean.source=['home','info','applications','search','article','models','market','expert','rankings','use-ai','learn','community','post','case'].includes(value.source)?value.source:'other';
     if(!/^[\w:-]{1,120}$/.test(clean.objectId))clean.objectId='unknown';
    }
    if(['query','zero_result'].includes(value.type))Object.assign(clean,{objectType:'search',objectId:'all',queryLength:Math.max(0,Math.min(Number(value.queryLength)||0,200)),resultCount:Math.max(0,Number(value.resultCount)||0)});

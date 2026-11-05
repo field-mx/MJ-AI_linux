@@ -7,7 +7,7 @@ test('browser telemetry cannot forge collaboration; query text is excluded and m
  assert.equal((await send(body)).status,202);assert.equal((await send(body)).status,202);assert.equal((await send({...body,requestId:'forged-fact',type:'contact_created'})).status,400);
  assert.equal((await fetch(s.baseUrl+'/api/admin/metrics')).status,401);
  const headers=await login(s);const result=await (await fetch(s.baseUrl+'/api/admin/metrics',{headers})).json();assert.equal(result.counts.query,1);assert.equal(result.zeroResultRate,1);
- const search=await (await fetch(s.baseUrl+'/api/public/search?q=missing')).json();assert.equal(search.total,0);assert.deepEqual(Object.keys(search.groups),['news','models','providers','tasks']);
+ const search=await (await fetch(s.baseUrl+'/api/public/search?q=missing')).json();assert.equal(search.total,0);assert.deepEqual(Object.keys(search.groups),['posts','news','models','providers','tasks']);
 });
 test('retention atomically aggregates old events and does not persist free query text',t=>{
  const dir=mkdtempSync(join(tmpdir(),'mijie-events-')),store=createPublicationStore(join(dir,'events.sqlite'));t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});let now=Date.now();const e=createEvents(store,{now:()=>now});

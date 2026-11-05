@@ -4,7 +4,7 @@ export function searchTerms(q=''){
  return String(q).trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0,12).map(term=>synonyms.find(group=>group.includes(term))||[term]);
 }
 export function relevance(item,q){
- const groups=searchTerms(q),title=[item.displayTitle||item.displayName||item.title||'',item.headline||'',item.creatorName||''].join(' ').toLowerCase(),tags=(item.tags||item.skills||[]).join(' ').toLowerCase(),body=String(item.summary||item.description||item.bio||'').toLowerCase();
+ const groups=searchTerms(q),title=[item.displayTitle||item.displayName||item.title||'',item.headline||'',item.creatorName||''].join(' ').toLowerCase(),tags=(item.tags||item.skills||[]).join(' ').toLowerCase(),body=(String(item.summary||item.description||item.bio||'')+' '+String(item.bodyText||'')).toLowerCase();
  let score=0;for(const group of groups){const part=Math.max(...group.map(t=>title.includes(t)?8:tags.includes(t)?5:body.includes(t)?1:0));if(!part)return -1;score+=part;}return score;
 }
 export function selectNews(items,q={},requireImage=true){

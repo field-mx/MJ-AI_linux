@@ -1,3 +1,7 @@
+# 0.17.0-dev.6 (unreleased)
+
+E: invited community experience/work/question posts, reviewed public snapshots, shared direct comments, private reply notifications, public discussion links and grouped search. Revocable/expiring qualifications, report governance reasons, alias normalization, session-expiry draft recovery and responsive operator navigation. Candidate only; no production deployment.
+
 # 0.17.0-dev.5 (unreleased)
 
 D: structured tutorials/works, live authorized-case and recruiting-task links, private reference validation. Independent case review, published snapshots, explicit consent revocation/renewal and version history. 170 Node regressions and real isolated tutorial/case browser workflows verified.

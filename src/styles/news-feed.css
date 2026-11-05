@@ -84,3 +84,23 @@ body[data-view=info] .pitch-journey b { display:none; }
 @media(max-width:767px) { .global-header { backdrop-filter:none; -webkit-backdrop-filter:none; } }
 
 .news-cover.image-unavailable{display:flex;align-items:center;justify-content:center;background:#f0f1ed}.image-unavailable-note{padding:24px;color:#62695f;font-size:14px;text-align:center}.news-cover img[hidden]{display:none}
+
+/* Account and operator actions have their own row so they cannot overlap the brand. */
+.global-header{grid-template-columns:minmax(0,1fr) minmax(280px,600px)}
+.global-account{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:flex-end;flex-wrap:wrap;gap:8px 16px}
+.global-account>a{display:inline-flex;align-items:center;min-height:36px}
+html{scroll-padding-top:180px}
+@media(min-width:768px) and (max-width:1439px){
+ .global-header{grid-template-columns:minmax(0,1fr)}
+ .global-primary-navigation{grid-column:1;grid-row:1}
+ #global-search{grid-row:2}.global-account{grid-column:1;grid-row:3}
+ html{scroll-padding-top:230px}
+}
+@media(max-width:767px){
+ .global-header{grid-template-columns:minmax(0,1fr)}
+ .global-brand-slot{grid-column:1;grid-row:1}
+ .global-account{grid-column:1;grid-row:2;justify-content:flex-start;gap:6px 12px}
+ .global-account>a{min-height:40px}
+ #global-search{grid-column:1;grid-row:3}
+ #global-nav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:grid;padding:6px 8px max(7px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+}

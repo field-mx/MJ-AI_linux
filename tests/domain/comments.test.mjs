@@ -32,3 +32,11 @@ test('comments persist across closing and reopening SQLite',t=>{
  let service=createComments({store,resolveTarget:id=>id===contentId?{id}:null,readUsers:()=>[user]});const row=service.create(user,{targetType:'content',targetId:contentId,text:'Durable comment',requestId:'durable-comment'});store.close();
  store=createPublicationStore(path);service=createComments({store,resolveTarget:id=>id===contentId?{id}:null,readUsers:()=>[user]});assert.equal(service.list(contentId).items[0].id,row.id);assert.equal(service.list(contentId).items[0].text,'Durable comment');
 });
+
+test('a reviewed pending reply creates one notification and preserves its read state on later restoration',t=>{
+ const s=setup(t),body={targetType:'content',targetId:s.contentId,requestId:'pending-parent-first',text:'Original question'};
+ const parent=s.service.create(s.users[0],body);const reply=s.service.create(s.users[1],{...body,requestId:'pending-reply-test',parentId:parent.id,text:'https://a.test https://b.test https://c.test https://d.test'});
+ assert.equal(reply.status,'pending');assert.equal(s.store.list('notification').length,0);
+ s.service.moderate(s.users[2],{id:reply.id,action:'restore',reason:'Checked public references',expectedRevision:1});let [n]=s.store.list('notification');assert.equal(n.userId,'a');s.store.put('notification',n.id,{...n,read:true});
+ s.service.moderate(s.users[2],{id:reply.id,action:'hide',reason:'Recheck needed',expectedRevision:2});s.service.moderate(s.users[2],{id:reply.id,action:'restore',reason:'Recheck complete',expectedRevision:3});assert.equal(s.store.list('notification').length,1);assert.equal(s.store.get('notification',n.id).read,true);
+});
