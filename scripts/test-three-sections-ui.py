@@ -21,6 +21,8 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
     business=json.loads((ROOT/'tests/fixtures/business-store.json').read_text(encoding='utf-8'))
     salt='isolated-browser-fixture';password=hashlib.scrypt(b'Test123456',salt=salt.encode(),n=16384,r=8,p=1,dklen=64).hex()
     business['users']=[{'id':id,'email':email,'name':name,'company':'Isolated test','role':'member','isAdmin':admin,'isDemo':False,'createdAt':'2026-01-01T00:00:00Z','emailVerifiedAt':'2026-01-01T00:00:00Z','passwordSalt':salt,'passwordHash':password} for id,email,name,admin in [('browser-member','browser@example.test','Browser member',False),('browser-editor','editor@example.test','Browser editor',True),('browser-reviewer','reviewer@example.test','Browser reviewer',True)]]
+    business['providerPublicProfiles']=[{'id':'browser-provider','ownerId':'browser-member','displayName':'Browser provider','headline':'Isolated practice','skills':['research'],'industries':['research'],'published':True}]
+    business['demands']=[{'id':'browser-task','buyerId':'browser-member','title':'Browser research task','description':'Isolated public task','status':'matching','category':'project','budget':100,'deadline':'一周内','industryId':'research','tags':['research'],'createdAt':'2026-01-01T00:00:00Z'}]
     (temp/'store.json').write_text(json.dumps(business),encoding='utf-8')
     config=json.loads((ROOT/'config/news-presentation.json').read_text(encoding='utf-8'));a=config['sourceImages'][0]
     content={'contentSchemaVersion':1,'revision':1,'sources':[],'news':[{'id':a['newsId'],'sourceId':'fixture','canonicalUrl':a['canonicalUrl'],'displayTitle':a['originalTitle'],'published':True,'locale':'zh-CN','summary':'Isolated UI article','publishedAt':'2026-10-01T00:00:00Z'}],'models':[],'priceOffers':[],'rankings':[]}
@@ -122,6 +124,28 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
         go('/?view=article&id='+legacy);assert not js("!!document.querySelector('.article-main')")
         go('/?view=timeline');assert js("!!document.querySelector('#timeline-filters')")
         print('CMS: two real isolated operators created, reviewed, published and withdrew content; timeline empty state verified',flush=True)
+        login_ui('editor@example.test');go('/?view=editorial&new=1')
+        tutorial={**values,'displayTitle':'Browser tutorial','contentType':'tutorial','task':'Organize research','inputExample':'Browser public input','outputExample':'Browser editable output','stepsText':'Read sources\nReview results','conditions':'Public materials and human review','effectEvidence':'No measured performance claim'}
+        js("(()=>{const f=document.querySelector('#editorial-form'),v="+json.dumps(tutorial)+";for(const[k,val]of Object.entries(v))f.elements[k].value=val;f.querySelector('[name=direction][value=research]').checked=true;f.elements.relatedTaskIds.value='browser-task';f.requestSubmit();})()")
+        wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='1'"));tid=js("document.querySelector('#editorial-form').dataset.id")
+        tutorial_legacy=js("fetch('/api/admin/news-localizations/"+tid+"').then(r=>r.json()).then(d=>d.item.legacyId)")
+        js("document.querySelector('[data-action=editorial-submit]').click()");wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='2'"))
+        login_ui('reviewer@example.test');go('/?view=editorial&id='+tid+'&kind=news')
+        js("document.querySelector('[data-action=editorial-approve]').click()");wait(lambda:js("!!document.querySelector('[data-action=editorial-publish]')"))
+        js("document.querySelector('[data-action=editorial-publish]').click()");wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='4'"))
+        go('/?view=article&id='+tutorial_legacy);assert js("document.querySelector('.application-io').textContent.includes('Browser public input')")
+        wait(lambda:js("document.querySelector('.related-content')?.textContent.includes('Browser research task')"))
+        go('/?view=applications&direction=research&contentType=tutorial');assert js("document.querySelector('#redesign-content').textContent.includes('Browser tutorial')")
+        login_ui('editor@example.test');go('/?view=editorial&tab=cases')
+        case_values={'title':'Browser authorized case','problem':'Known public test input','approach':'Documented test method and conditions','outcome':'Editable output and disclosed limits','consentBasis':'PRIVATE CONSENT: isolated test permission','providerProfileId':'browser-provider','evidenceUrls':'https://example.org/isolated-case'}
+        js("(()=>{const f=document.querySelector('#case-editor-form'),v="+json.dumps(case_values)+";for(const[k,val]of Object.entries(v))f.elements[k].value=val;f.querySelector('[name=direction][value=development]').checked=true;f.requestSubmit();})()")
+        wait(lambda:js("document.querySelector('#case-editor-form')?.dataset.revision==='1'"));case_id=js("document.querySelector('#case-editor-form').dataset.id")
+        js("document.querySelector('[data-action=case-editor-submit]').click()");wait(lambda:js("document.querySelector('#case-editor-form')?.dataset.revision==='2'"))
+        login_ui('reviewer@example.test');go('/?view=editorial&tab=cases&caseId='+case_id)
+        js("document.querySelector('[data-action=case-editor-approve]').click()");wait(lambda:js("!!document.querySelector('[data-action=case-editor-publish]')"))
+        js("document.querySelector('[data-action=case-editor-publish]').click()");wait(lambda:js("document.querySelector('#case-editor-form')?.dataset.revision==='4'"))
+        go('/?view=case&id='+case_id);assert js("!!document.querySelector('[data-comments-target]')");assert not js("document.body.textContent.includes('PRIVATE CONSENT')")
+        print('applications/cases: structured tutorial, live task link, direction filter and independently reviewed authorized case verified',flush=True)
     finally:
         if ws:ws.close()
         if chrome:chrome.terminate();chrome.wait(timeout=10)

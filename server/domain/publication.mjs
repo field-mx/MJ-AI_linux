@@ -1,8 +1,9 @@
 import {randomUUID} from 'node:crypto';import {requireRealOperator} from '../security/production-policy.mjs';import {autoClassification,validateClassification} from './content-taxonomy.mjs';
+import {validateRelations} from './content-relations.mjs';
 const fail=(text,status=400)=>Object.assign(Error(text),{status});
-const fields={displayTitle:100,capabilityHeadline:80,summary:800,bodyText:18000,insightText:1500,authorName:100,rightsNote:1000,eventDate:30,evidenceUrl:1000};
+const fields={displayTitle:100,capabilityHeadline:80,summary:800,bodyText:18000,insightText:1500,authorName:100,rightsNote:1000,eventDate:30,evidenceUrl:1000,task:500,inputExample:1500,outputExample:1500,stepsText:6000,conditions:2000,effectEvidence:2000};
 const https=value=>{try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href;}catch{}throw fail('来源需为有效 HTTPS 地址');};
-export function createPublicationService({store,readRaw,readUsers,presentSource=x=>x,now=()=>Date.now()}){
+export function createPublicationService({store,readRaw,readUsers,presentSource=x=>x,relationOptions=()=>({tasks:[],cases:[],articles:[]}),now=()=>Date.now()}){
  const actor=user=>requireRealOperator(readUsers().find(u=>u.id===user?.id));
  function identity(id){return store.resolve(id)||store.alias('news',id);}
  function sourceFor(ident){return readRaw().news.find(n=>store.alias('news',n.id)?.contentId===ident.contentId)||null;}
@@ -28,6 +29,8 @@ export function createPublicationService({store,readRaw,readUsers,presentSource=
    for(const [key,max] of Object.entries(fields))if(key in patch){if(typeof patch[key]!=='string'||patch[key].length>max)throw fail('稿件字段超出长度限制');body[key]=patch[key].trim();}
    if('contentType'in patch||'applicationDirections'in patch||'topic'in patch){const classification=validateClassification({...body,...patch});Object.assign(body,classification);}
    if('tags'in patch){if(!Array.isArray(patch.tags)||patch.tags.length>12||patch.tags.some(v=>typeof v!=='string'||v.length>30))throw fail('标签格式无效');body.tags=[...new Set(patch.tags.map(x=>x.trim()).filter(Boolean))];}
+   for(const key of ['relatedTaskIds','relatedCaseIds','relatedArticleIds'])if(key in patch){if(!Array.isArray(patch[key])||patch[key].length>12||patch[key].some(id=>typeof id!=='string'||!id||id.length>120))throw fail('关联内容格式无效');body[key]=[...new Set(patch[key])];}
+   if('aiAssisted'in patch){if(typeof patch.aiAssisted!=='boolean')throw fail('请选择整理方式');body.aiAssisted=patch.aiAssisted;}
    if(body.evidenceUrl)body.evidenceUrl=https(body.evidenceUrl);
    const row={...current,id:ident.contentId,legacyId:ident.legacyId,kind,classificationRevision:classRevision,sourceKind:current?.sourceKind||'original',authorId:current?.authorId||user.id,lastEditorId:user.id,source:current?.source||null,revision:(current?.revision||0)+1,status:'draft',reviewedBy:null,reviewedRevision:null,workingBody:body,createdAt:current?.createdAt||new Date(now()).toISOString(),updatedAt:new Date(now()).toISOString()};
    if(!store.get('publication',ident.contentId))store.put('publication',ident.contentId,{id:ident.contentId,status:'draft',origin:'editorial',revision:0});
@@ -36,10 +39,12 @@ export function createPublicationService({store,readRaw,readUsers,presentSource=
   });
  }
  function validateReady(row){const b=row.workingBody;if(!b.displayTitle||b.displayTitle.length<2||!b.summary||b.summary.length<20||!b.authorName||!b.rightsNote)throw fail('发布需要标题、至少20字摘要、作者和素材权利说明');
+  if(['tutorial','work'].includes(b.contentType)&&['task','inputExample','outputExample','conditions',...(b.contentType==='tutorial'?['stepsText']:[])].some(key=>!b[key]))throw fail('教程/作品需要任务、输入、输出、条件；教程还需步骤');
   if(row.kind==='timeline'){if(!/^\d{4}-\d{2}-\d{2}$/.test(b.eventDate||'')||Number.isNaN(Date.parse(b.eventDate))||new Date(b.eventDate).toISOString().slice(0,10)!==b.eventDate)throw fail('请核对事件真实日期');https(b.evidenceUrl);}
  }
  function transition(user,id,action,expectedRevision){
   user=actor(user);const old=get(id);
+  if(['submit','approve','publish'].includes(action)&&['relatedTaskIds','relatedCaseIds','relatedArticleIds'].some(key=>old.workingBody[key]?.length))validateRelations(old.workingBody,relationOptions());
   return store.tx(()=>{
    const current=store.get('editorial',old.id)||old;if(current.revision!==expectedRevision)throw fail('稿件已变更，请刷新',409);
    if(['submit','approve','publish'].includes(action)&&(current.classificationRevision||0)!==(store.get('classification',old.id)?.revision||0))throw fail('分类已变更，请重新保存并审核',409);
@@ -55,6 +60,8 @@ export function createPublicationService({store,readRaw,readUsers,presentSource=
     if(row.sourceKind==='source'&&!raw)throw fail('原始来源已不可用，请核对后重试',409);
     const publishedBody={id:row.legacyId,displayTitle:b.displayTitle,capabilityHeadline:b.capabilityHeadline||b.displayTitle,summary:b.summary,bodyText:b.bodyText||'',editorialInsight:b.insightText||'',authorName:b.authorName,rightsNote:b.rightsNote,tags:b.tags||[],contentType:b.contentType||'news',applicationDirections:b.applicationDirections||[],topic:b.topic||null,industryIds:raw?.industryIds||[],entityIds:shown?.entities?.map(e=>e.id)||raw?.entityIds||[],featuredOrder:shown?.featuredOrder,canonicalUrl:row.source?.canonicalUrl||b.evidenceUrl||null,originalTitle:row.source?.displayTitle||b.displayTitle,sourceImage:raw?.sourceImage||null,sourceId:raw?.sourceId||'platform',publishedAt:publication.publishedBody?.publishedAt||row.source?.publishedAt||new Date(now()).toISOString(),editorialUpdatedAt:new Date(now()).toISOString(),editorName:readUsers().find(u=>u.id===row.lastEditorId)?.name||'',reviewerName:readUsers().find(u=>u.id===row.reviewedBy)?.name||'',published:true,locale:'zh-CN',platformAuthored:row.sourceKind==='original',editorialPublished:true,...(row.kind==='timeline'?{eventDate:b.eventDate,evidenceUrl:b.evidenceUrl}:{})};
     row.status='published';row.publishedRevision=row.revision;row.publishedAt=new Date(now()).toISOString();
+    for(const key of ['task','inputExample','outputExample','stepsText','conditions','effectEvidence','aiAssisted'])if(key in b)publishedBody[key]=b[key];
+    store.put('relations',row.id,{id:row.id,taskIds:b.relatedTaskIds||[],caseIds:b.relatedCaseIds||[],articleIds:b.relatedArticleIds||[]});
     store.put('publication',row.id,{id:row.id,status:'published',origin:'editorial',revision:(publication.revision||0)+1,publishedRevision:row.revision,publishedBody});
     const previous=store.get('classification',row.id);row.classificationRevision=(previous?.revision||0)+1;store.put('classification',row.id,{id:row.id,value:validateClassification({applicationDirections:b.applicationDirections||[],contentType:b.contentType||'news',topic:b.topic||null}),revision:row.classificationRevision,operatorId:user.id,updatedAt:row.updatedAt});
    }else if(action==='withdraw'){row.status='withdrawn';store.put('publication',row.id,{...publication,status:'withdrawn',revision:(publication.revision||0)+1});}

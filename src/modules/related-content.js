@@ -1,0 +1,6 @@
+import {h,link} from './shared-ui.js';import {request,queryPath} from './api-client.js';
+export const relatedSection=({contentId,taskId})=>!contentId&&!taskId?'':`<section class="related-content rd-detail" ${contentId?'data-related-content="'+h(contentId)+'"':'data-related-task="'+h(taskId)+'"'}><h2>继续探索</h2><p>正在核对相关公开内容…</p></section>`;
+export function renderRelated(data,{articles=true}={}){return [['articles','相关资讯与方法','article'],['tasks','正在招募的公开需求','task'],['cases','经授权的项目案例','case']].filter(([key])=>articles||key!=='articles').map(([key,title,view])=>`<section><h3>${title}</h3>${data[key].length?data[key].map(x=>`<p>${link(x.title,{view,id:x.id})}<small class="portal-muted"> · ${h(x.reason)}</small></p>`).join(''):'<p class="portal-muted">暂无符合条件的公开内容。</p>'}</section>`).join('');}
+export function mountRelated(root){const controller=new AbortController();let active=true;for(const el of root.querySelectorAll('[data-related-content],[data-related-task]')){
+ request(queryPath('/api/public/related',{contentId:el.dataset.relatedContent,taskId:el.dataset.relatedTask}),{signal:controller.signal}).then(data=>{if(active)el.innerHTML='<h2>继续探索</h2>'+renderRelated(data);}).catch(e=>{if(active&&e.name!=='AbortError')el.innerHTML='<h2>继续探索</h2><p class="portal-muted">相关公开内容暂不可用，正文仍可阅读。</p>';});
+ }return ()=>{active=false;controller.abort();};}

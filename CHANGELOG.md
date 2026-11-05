@@ -1,3 +1,7 @@
+# 0.17.0-dev.5 (unreleased)
+
+D: structured tutorials/works, live authorized-case and recruiting-task links, private reference validation. Independent case review, published snapshots, explicit consent revocation/renewal and version history. 170 Node regressions and real isolated tutorial/case browser workflows verified.
+
 # 0.17.0-dev.4 (unreleased)
 
 C: operational content workbench, original/source drafts, independent review, published snapshots, version conflicts, restricted previews/history and withdrawals. Sourced/date-validated timeline. Classification concurrency protection and original-image-only details. 165 Node regressions and isolated two-operator browser workflow verified.
