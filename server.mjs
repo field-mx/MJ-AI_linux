@@ -1,3 +1,14 @@
+import {relationOptions} from './server/domain/content-relations.mjs';
+import {handleRelations} from './server/routes/relations.mjs';
+import {presentNews} from './server/content/news-media.mjs';
+import {createPublicationService} from './server/domain/publication.mjs';
+import {handleEditorial} from './server/routes/editorial.mjs';
+import {directions,topics,contentTypes} from './server/domain/content-taxonomy.mjs';
+import {createComments} from './server/domain/comments.mjs';
+import {handleComments} from './server/routes/comments.mjs';
+import {toPublicCase} from './server/domain/provider-public.mjs';
+import {createEvents} from './server/domain/events.mjs';
+import {handleEvents} from './server/routes/events.mjs';
 import {createPublicationStore} from './server/storage/publication-store.mjs';
 import {createPublicContent} from './server/domain/public-content.mjs';
 import {handleClassifications} from './server/routes/classifications.mjs';
@@ -31,10 +42,22 @@ const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(store
 const readRawContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
 const publications=createPublicationStore(join(dataDir,'publishing.sqlite'));
 const publicContent=createPublicContent(publications);
+const events=createEvents(publications);
 const readContent=()=>publicContent.news(readRawContent());
 const newsSources=JSON.parse(readFileSync(join(root,'config/content-sources.json'),'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
 const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
+function recordContact(room){try{const snapshot=readStore();if(room.type==='task'&&room.buyerId!==room.sellerId&&[room.buyerId,room.sellerId].every(id=>snapshot.users.some(u=>u.id===id&&u.email&&!u.isDemo&&!u.disabledAt)))events.server('contact_created',room.demandId,room.demandId+':'+room.buyerId+':'+room.sellerId);}catch{}}
+function identifyCase(item){return publications.tx(()=>({...item,contentId:publications.identity('case',item.id).contentId}));}
+function resolvePublicTarget(contentId){
+ const identity=publications.resolve(contentId);if(!identity)return null;
+ if(identity.entityKind==='news')return readContent().news.find(n=>n.contentId===contentId)||null;
+ if(identity.entityKind==='case'){const snapshot=readStore(),item=toPublicCase((snapshot.publicCases||[]).find(x=>x.id===identity.legacyId),snapshot);return item?{...item,contentId}:null;}
+ return null;
+}
+const editorial=createPublicationService({store:publications,readRaw:readRawContent,readUsers:()=>readStore().users,presentSource:n=>presentNews(n,editorialOptions),relationOptions:()=>relationOptions(readContent(),readStore())});
+const editorialOptions={...JSON.parse(readFileSync(join(root,'config/news-presentation.json'),'utf8')),directions,topics,contentTypes};
+const comments=createComments({store:publications,resolveTarget:resolvePublicTarget,readUsers:()=>readStore().users,emit:(type,id)=>events.server(type,id,id,'comment')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
@@ -1146,10 +1169,14 @@ async function handleApi(req, res, url) {
   }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  if(await handleRelations(req,res,url,{readContent,readStore,publications,sendJson}))return;
+  if(await handleEditorial(req,res,url,{editorial,options:editorialOptions,relationOptions:()=>relationOptions(readContent(),readStore()),syncPublic:()=>readContent(),readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
+  if(await handleComments(req,res,url,{comments,readStore,requireAuth,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
+  if(await handleEvents(req,res,url,{events,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
   if(await handleClassifications(req,res,url,{publications,publicContent,readRawContent,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
-  if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
+  if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,recordContact,identifyCase,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir, resolveContentId:(kind,id)=>publications.alias(kind,id)?.contentId })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir, events, resolveContentId:(kind,id)=>publications.alias(kind,id)?.contentId })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1371,6 +1398,7 @@ async function handleApi(req, res, url) {
         buyerId: demand.buyerId, sellerId: member.id, status: "negotiating", createdAt: new Date().toISOString() };
       fresh.rooms.unshift(existing); return existing;
     });
+    recordContact(room);
     return sendJson(res, 201, room);
   }
 
@@ -1392,6 +1420,7 @@ async function handleApi(req, res, url) {
         buyerId: member.id, sellerId: body.sellerId, status: "negotiating", createdAt: new Date().toISOString() };
       fresh.rooms.unshift(existing); return existing;
     });
+    recordContact(room);
     return sendJson(res, 201, room);
   }
 
@@ -1413,6 +1442,7 @@ async function handleApi(req, res, url) {
       store.rooms.unshift(room);
       writeStore(store);
     }
+    recordContact(room);
     return sendJson(res, 201, room);
   }
 
