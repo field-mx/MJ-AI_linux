@@ -9,7 +9,8 @@
 - 源码已克隆到 E:/Desktop/AI创业/MJ-AI_linux，基线 main@fd9e7ad。
 - feature/three-sections-comments 已创建并推送，跟踪同名远程分支。
 - 用户已正式批准总 Plan v2，授权按包连续实现、验证、Review 和提交；明确禁止未经单独授权的生产部署/生产迁移。
-- A1 实现、验证及 review_a1 独立 Review 通过；143 Node + 6 Python 测试通过，桌面/390px Chrome 实测通过。准备形成稳定提交，再继续 A2。
+- A1 已提交并推送 aeb3eda；143 Node + 6 Python 测试通过，桌面/390px Chrome 实测通过。
+- A2 实现、Verify、独立 Review通过，151 Node 回归通过；桌面/390px 搜索实测通过。准备提交并继续 B。
 
 ## 已做核查
 
@@ -21,7 +22,7 @@
 
 ## 下一步
 
-1. 提交 A1 后连续推进 A2→B→C→D→E，不重复请求已批准范围内的人工审批。
+1. 提交 A2 后连续推进 B→C→D→E，不重复请求已批准范围内的人工审批。
 2. 用户已明确允许只读审查 Agent 按包集中 Review；不启动执行 Agent、不让审查 Agent 修改文件。
 3. 按总 Plan 完成每包独立 Review 后提交并推送分支；不能只凭静态阅读宣称测试或上线成功。
 

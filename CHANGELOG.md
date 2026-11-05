@@ -1,3 +1,7 @@
+# 0.17.0-dev.2 (unreleased)
+
+A2: grouped search with per-group pagination, task synonyms and relevance, explainable recommendations, minimal anonymous telemetry and operator metrics. Automatic retention, durable verified-fact deduplication. 151 Node regressions passed; desktop/mobile search verified.
+
 # 0.17.0-dev.1 (unreleased)
 
 A1: independent portal sections, content taxonomy and operator corrections, stable content identities, legacy visibility and withdrawal safety. Windows build/static serving compatibility. Verified: 143 Node tests, 6 Python tests, desktop/mobile Chrome. No production deployment.

@@ -70,6 +70,8 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
             go('/?view=info&direction=research');assert js("document.querySelector('#news-direction').value")=='research'
             go('/?view=article&id='+a['newsId']);assert js("document.querySelector('.article-main h1')!==null")
             assert js('document.documentElement.scrollWidth<=window.innerWidth+2'), 'article overflow'
+            go('/?view=search&q=NVIDIA');assert js("document.querySelector('#redesign-content h1').textContent")=='搜索'
+            assert js("document.querySelector('#redesign-content').textContent.includes('AI 工具')")
             print(label+': home, applications, old news filters and article verified',flush=True)
     finally:
         if ws:ws.close()
