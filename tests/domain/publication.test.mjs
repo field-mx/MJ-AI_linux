@@ -45,3 +45,9 @@ test('a truncated previously initialized state database cannot republish cached 
  const store=createPublicationStore(path);const cid=createPublicContent(store).news(raw).news[0].contentId;store.put('publication',cid,{id:cid,status:'withdrawn'});store.close();
  writeFileSync(path,'');assert.throws(()=>createPublicationStore(path),e=>e.status===503);
 });
+test('v1 to v2 migration preserves stable identities and withdrawal state',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'mijie-migrate-')),path=join(dir,'publication.sqlite');let store=createPublicationStore(path);t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+ const cid=createPublicContent(store).news(raw).news[0].contentId;store.put('publication',cid,{id:cid,status:'withdrawn',revision:4});
+ store.db.exec('DROP TABLE comments; PRAGMA user_version=1;');store.close();writeFileSync(path+'.initialized','1\n');
+ store=createPublicationStore(path);assert.equal(store.db.prepare('PRAGMA user_version').get().user_version,2);assert.equal(store.alias('news','old').contentId,cid);assert.equal(store.get('publication',cid).revision,4);assert.equal(createPublicContent(store).news(raw).news.some(x=>x.contentId===cid),false);assert.deepEqual(store.comments(cid),[]);
+});

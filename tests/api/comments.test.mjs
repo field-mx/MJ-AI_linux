@@ -1,0 +1,30 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,writeFileSync} from 'node:fs';
+import {startTestServer} from '../helpers/test-server.mjs';import {businessFixture,login} from '../helpers/publication-fixtures.mjs';
+const association=JSON.parse(readFileSync(new URL('../../config/news-presentation.json',import.meta.url))).sourceImages[0];
+const content={contentSchemaVersion:1,sources:[],news:[{id:association.newsId,sourceId:'fixture',canonicalUrl:association.canonicalUrl,displayTitle:association.originalTitle,published:true}],models:[],rankings:[],priceOffers:[]};
+test('article comments enforce origin/identity, retain target through reclassification, and hide after withdrawal',async t=>{
+ const s=await startTestServer({contentFixture:content,businessFixture:businessFixture()});t.after(s.stop);const member=await login(s,'member'),operator=await login(s),other=await login(s,'other');
+ const item=(await (await fetch(s.baseUrl+'/api/public/news/'+association.newsId)).json()).item;
+ const url='/api/public/comments?targetType=content&targetId='+item.contentId;
+ assert.equal((await fetch(s.baseUrl+url)).status,200);
+ const body={targetType:'content',targetId:item.contentId,text:'Useful article',requestId:'api-first-comment'};
+ assert.equal((await fetch(s.baseUrl+'/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})).status,401);
+ assert.equal((await fetch(s.baseUrl+'/api/comments',{method:'POST',headers:{...member,origin:'https://other.invalid'},body:JSON.stringify(body)})).status,403);
+ const first=(await (await fetch(s.baseUrl+'/api/comments',{method:'POST',headers:member,body:JSON.stringify(body)})).json()).item;assert.ok(first.id);
+ assert.equal((await fetch(s.baseUrl+'/api/comments/'+first.id,{method:'DELETE',headers:other})).status,403);
+ assert.equal((await fetch(s.baseUrl+'/api/admin/comments',{headers:member})).status,403);
+ await fetch(s.baseUrl+'/api/admin/content-classifications',{method:'PUT',headers:operator,body:JSON.stringify({contentId:item.contentId,expectedRevision:0,reason:'classify as tutorial',value:{applicationDirections:['office'],contentType:'tutorial',topic:null}})});
+ assert.equal((await (await fetch(s.baseUrl+url)).json()).items[0].id,first.id);
+ writeFileSync(s.paths.content,JSON.stringify({...content,news:[{...content.news[0],published:false}]}));
+ assert.equal((await fetch(s.baseUrl+url)).status,404);assert.equal((await fetch(s.baseUrl+'/api/comments',{method:'POST',headers:other,body:JSON.stringify({...body,requestId:'after-withdraw'})})).status,404);
+});
+test('legacy authorized cases gain stable IDs and revoked consent or profile withdrawal hides comments',async t=>{
+ const business=businessFixture();business.providerPublicProfiles=[{id:'provider-one',ownerId:'member',displayName:'Member',published:true}];business.publicCases=[{id:'case-one',providerProfileId:'provider-one',published:true,title:'Case',consentBasis:'Documented consent',evidenceUrls:['https://example.org/evidence']}];
+ const s=await startTestServer({businessFixture:business});t.after(s.stop);const member=await login(s,'other');
+ const first=(await (await fetch(s.baseUrl+'/api/public/cases/case-one')).json()).item;const second=(await (await fetch(s.baseUrl+'/api/public/cases/case-one')).json()).item;assert.ok(first.contentId);assert.equal(first.contentId,second.contentId);
+ const r=await fetch(s.baseUrl+'/api/comments',{method:'POST',headers:member,body:JSON.stringify({targetType:'content',targetId:first.contentId,text:'A case question',requestId:'case-comment'})});assert.equal(r.status,200);
+ const current=JSON.parse(readFileSync(s.paths.business));current.publicCases[0].consentRevokedAt=new Date().toISOString();writeFileSync(s.paths.business,JSON.stringify(current));
+ assert.equal((await fetch(s.baseUrl+'/api/public/cases/case-one')).status,404);assert.equal((await fetch(s.baseUrl+'/api/public/comments?targetType=content&targetId='+first.contentId)).status,404);
+ delete current.publicCases[0].consentRevokedAt;current.providerPublicProfiles[0].published=false;writeFileSync(s.paths.business,JSON.stringify(current));
+ assert.equal((await fetch(s.baseUrl+'/api/public/comments?targetType=content&targetId='+first.contentId)).status,404);
+});

@@ -38,5 +38,5 @@ export function createEvents(store,{now=()=>Date.now()}={}){
   for(const e of reads.sort((a,b)=>a.at-b.at)){const key=e.anonymousId+':'+e.objectId;if(observed.has(key))returning++;observed.add(key);}
   return {counts,zeroResultRate:queries.length?queries.filter(e=>e.resultCount===0).length/queries.length:null,observedReadRevisits:returning,observedReadRevisitRate:reads.length?returning/reads.length:null,verifiedContacts:live.filter(e=>e.type==='contact_created'&&e.verified).length,rawRetentionDays:30,aggregateRetentionDays:180,aggregate:store.list('eventAggregate'),note:'最近30天短期匿名会话统计；联系不等于成交，暂无可核实的真实成交结果。'};
  }
- return {record,metrics:()=>store.tx(metrics),cleanup,stop:()=>clearInterval(cleanupTimer),server:(type,objectId,key=objectId)=>{try{return record({type,objectType:'project',objectId,requestId:type+':'+createHash('sha256').update(String(key)).digest('hex')},true);}catch{return null;}}};
+ return {record,metrics:()=>store.tx(metrics),cleanup,stop:()=>clearInterval(cleanupTimer),server:(type,objectId,key=objectId,objectType='project')=>{try{return record({type,objectType,objectId,requestId:type+':'+createHash('sha256').update(String(key)).digest('hex')},true);}catch{return null;}}};
 }

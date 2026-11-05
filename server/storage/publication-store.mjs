@@ -15,16 +15,18 @@ export function createPublicationStore(path){
   const db=new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;');
   const version=db.prepare('PRAGMA user_version').get().user_version;
-  if(version>1){db.close();throw Error('不支持更高版本的内容数据库');}
-  if(existsSync(marker)&&(version!==1||['identities','aliases','records'].some(name=>!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name)))){
+  if(version>2){db.close();throw Error('不支持更高版本的内容数据库');}
+  if(existsSync(marker)&&(![1,2].includes(version)||['identities','aliases','records',...(version>=2?['comments']:[])].some(name=>!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name)))){
     db.close();throw Object.assign(Error('内容状态数据库损坏，拒绝从旧缓存重建公开状态'),{status:503});
   }
   db.exec(`BEGIN IMMEDIATE;
     CREATE TABLE IF NOT EXISTS identities(content_id TEXT PRIMARY KEY,kind TEXT NOT NULL,legacy_id TEXT NOT NULL,UNIQUE(kind,legacy_id));
     CREATE TABLE IF NOT EXISTS aliases(alias TEXT PRIMARY KEY,content_id TEXT NOT NULL REFERENCES identities(content_id));
     CREATE TABLE IF NOT EXISTS records(namespace TEXT NOT NULL,id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(namespace,id));
-    PRAGMA user_version=1; COMMIT;`);
-  writeFileSync(marker,'1\n');
+    CREATE TABLE IF NOT EXISTS comments(id TEXT PRIMARY KEY,content_id TEXT NOT NULL REFERENCES identities(content_id),payload TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS comments_target ON comments(content_id);
+    PRAGMA user_version=2; COMMIT;`);
+  writeFileSync(marker,'2\n');
   const get=(namespace,id)=>{const row=db.prepare('SELECT payload FROM records WHERE namespace=? AND id=?').get(namespace,id);return row?JSON.parse(row.payload):null;};
   const list=namespace=>db.prepare('SELECT payload FROM records WHERE namespace=? ORDER BY rowid').all(namespace).map(r=>JSON.parse(r.payload));
   const put=(namespace,id,value)=>{db.prepare('INSERT INTO records VALUES(?,?,?) ON CONFLICT(namespace,id) DO UPDATE SET payload=excluded.payload').run(namespace,id,JSON.stringify(value));return value;};
@@ -43,5 +45,8 @@ export function createPublicationStore(path){
   }
   const resolve=id=>{const row=db.prepare('SELECT * FROM identities WHERE content_id=?').get(id);return row?{contentId:row.content_id,entityKind:row.kind,legacyId:row.legacy_id}:null;};
   const alias=(kind,id)=>{const row=db.prepare('SELECT i.* FROM aliases a JOIN identities i USING(content_id) WHERE a.alias=?').get(`${kind}:${id}`);return row?{contentId:row.content_id,entityKind:row.kind,legacyId:row.legacy_id}:null;};
-  return {db,get,list,put,tx,identity,resolve,alias,remove:(ns,id)=>db.prepare('DELETE FROM records WHERE namespace=? AND id=?').run(ns,id),close:()=>db.close()};
+  const comment=id=>{const r=db.prepare('SELECT payload FROM comments WHERE id=?').get(id);return r?JSON.parse(r.payload):null;};
+  const comments=contentId=>db.prepare('SELECT payload FROM comments'+(contentId?' WHERE content_id=?':'')).all(...(contentId?[contentId]:[])).map(r=>JSON.parse(r.payload));
+  const saveComment=row=>{db.prepare('INSERT INTO comments VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(row.id,row.contentId,JSON.stringify(row));return row;};
+  return {db,get,list,put,tx,identity,resolve,alias,comment,comments,saveComment,remove:(ns,id)=>db.prepare('DELETE FROM records WHERE namespace=? AND id=?').run(ns,id),close:()=>db.close()};
 }

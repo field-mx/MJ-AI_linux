@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import base64,json,os,socket,subprocess,tempfile,time,urllib.request
+import base64,json,os,socket,subprocess,tempfile,time,urllib.request,hashlib
 from pathlib import Path
 import websocket
 
@@ -19,6 +19,8 @@ def wait(fn,seconds=15):
 with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
     temp=Path(temp);port=free_port();debug=free_port()
     business=json.loads((ROOT/'tests/fixtures/business-store.json').read_text(encoding='utf-8'))
+    salt='isolated-browser-fixture';password=hashlib.scrypt(b'Test123456',salt=salt.encode(),n=16384,r=8,p=1,dklen=64).hex()
+    business['users']=[{'id':'browser-member','email':'browser@example.test','name':'Browser member','company':'Isolated test','role':'member','isAdmin':False,'isDemo':False,'createdAt':'2026-01-01T00:00:00Z','emailVerifiedAt':'2026-01-01T00:00:00Z','passwordSalt':salt,'passwordHash':password}]
     (temp/'store.json').write_text(json.dumps(business),encoding='utf-8')
     config=json.loads((ROOT/'config/news-presentation.json').read_text(encoding='utf-8'));a=config['sourceImages'][0]
     content={'contentSchemaVersion':1,'revision':1,'sources':[],'news':[{'id':a['newsId'],'sourceId':'fixture','canonicalUrl':a['canonicalUrl'],'displayTitle':a['originalTitle'],'published':True,'locale':'zh-CN','summary':'Isolated UI article','publishedAt':'2026-10-01T00:00:00Z'}],'models':[],'priceOffers':[],'rankings':[]}
@@ -73,6 +75,25 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
             go('/?view=search&q=NVIDIA');assert js("document.querySelector('#redesign-content h1').textContent")=='搜索'
             assert js("document.querySelector('#redesign-content').textContent.includes('AI 工具')")
             print(label+': home, applications, old news filters and article verified',flush=True)
+        go('/?view=article&id='+a['newsId']);wait(lambda:js("!!document.querySelector('[data-comment-action=login]')"))
+        js("document.querySelector('[data-comment-action=login]').click()")
+        wait(lambda:js("document.querySelector('#auth-modal').open"))
+        js("document.querySelector('#login-form [name=email]').value='browser@example.test';document.querySelector('#login-form [name=password]').value='Test123456';document.querySelector('#login-form').requestSubmit()")
+        wait(lambda:js("!!document.querySelector('.comment-form textarea')"))
+        js("document.querySelector('.comment-form textarea').value='Browser verified comment';document.querySelector('.comment-form textarea').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.comment-form').requestSubmit()")
+        wait(lambda:js("document.querySelector('.comment-list')?.textContent.includes('Browser verified comment')"))
+        go('/?view=article&id='+a['newsId']);wait(lambda:js("document.querySelector('.comment-list')?.textContent.includes('Browser verified comment')"))
+        js("fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json())")
+        time.sleep(.2)
+        js("document.querySelector('.comment-form textarea').value='Draft after session expiry';document.querySelector('.comment-form textarea').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.comment-form').requestSubmit()")
+        wait(lambda:js("document.querySelector('#auth-modal').open"))
+        js("document.querySelector('#login-form [name=email]').value='browser@example.test';document.querySelector('#login-form [name=password]').value='Test123456';document.querySelector('#login-form').requestSubmit()")
+        wait(lambda:js("document.querySelector('.comment-form textarea')?.value==='Draft after session expiry'"))
+        for width,height,label in [(1440,1000,'desktop'),(390,844,'mobile')]:
+            cdp('Emulation.setDeviceMetricsOverride',{'width':width,'height':height,'deviceScaleFactor':1,'mobile':width<500})
+            assert js('document.documentElement.scrollWidth<=window.innerWidth+2')
+            OUT.joinpath('b-comments-'+label+'.png').write_bytes(base64.b64decode(cdp('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True})['data']))
+        print('comments: actual login, submission, reload persistence, desktop/mobile verified',flush=True)
     finally:
         if ws:ws.close()
         if chrome:chrome.terminate();chrome.wait(timeout=10)

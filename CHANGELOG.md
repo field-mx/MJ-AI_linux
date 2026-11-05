@@ -1,3 +1,7 @@
+# 0.17.0-dev.3 (unreleased)
+
+B: persistent article/case comments, replies, reporting, account limits and moderation. Stable legacy case identity, consent withdrawal, durable migration, deletion terminal state, login recovery and pagination-race protection. 160 Node tests plus isolated desktop/mobile browser flows verified.
+
 # 0.17.0-dev.2 (unreleased)
 
 A2: grouped search with per-group pagination, task synonyms and relevance, explainable recommendations, minimal anonymous telemetry and operator metrics. Automatic retention, durable verified-fact deduplication. 151 Node regressions passed; desktop/mobile search verified.
