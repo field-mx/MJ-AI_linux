@@ -1,0 +1,77 @@
+# -*- coding: utf-8 -*-
+import base64,json,os,socket,subprocess,tempfile,time,urllib.request
+from pathlib import Path
+import websocket
+
+ROOT=Path.cwd();OUT=ROOT/'.execution/screenshots';OUT.mkdir(parents=True,exist_ok=True)
+opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def free_port():
+    s=socket.socket();s.bind(('127.0.0.1',0));p=s.getsockname()[1];s.close();return p
+def wait(fn,seconds=15):
+    deadline=time.time()+seconds;last=None
+    while time.time()<deadline:
+        try:
+            result=fn()
+            if result:return result
+        except Exception as e:last=e
+        time.sleep(.1)
+    raise AssertionError(f'timed out: {last}')
+with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
+    temp=Path(temp);port=free_port();debug=free_port()
+    business=json.loads((ROOT/'tests/fixtures/business-store.json').read_text(encoding='utf-8'))
+    (temp/'store.json').write_text(json.dumps(business),encoding='utf-8')
+    config=json.loads((ROOT/'config/news-presentation.json').read_text(encoding='utf-8'));a=config['sourceImages'][0]
+    content={'contentSchemaVersion':1,'revision':1,'sources':[],'news':[{'id':a['newsId'],'sourceId':'fixture','canonicalUrl':a['canonicalUrl'],'displayTitle':a['originalTitle'],'published':True,'locale':'zh-CN','summary':'Isolated UI article','publishedAt':'2026-10-01T00:00:00Z'}],'models':[],'priceOffers':[],'rankings':[]}
+    (temp/'content-store.json').write_text(json.dumps(content),encoding='utf-8')
+    env={**os.environ,'PORT':str(port),'DATA_PATH':str(temp/'store.json'),'CONTENT_DATA_PATH':str(temp/'content-store.json'),'NEWS_REFRESH_ENABLED':'0'}
+    flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
+    log=open(temp/'server.log','wb')
+    server=subprocess.Popen(['node','server.mjs'],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=flags)
+    chrome=None;ws=None
+    try:
+        base=f'http://127.0.0.1:{port}'
+        wait(lambda:opener.open(base+'/api/health',timeout=1).status==200)
+        chrome=subprocess.Popen([r'C:\Program Files\Google\Chrome\Application\chrome.exe','--headless=new','--no-proxy-server','--no-first-run','--no-default-browser-check',f'--user-data-dir={temp}/chrome',f'--remote-debugging-port={debug}','about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=flags)
+        tabs=wait(lambda:json.load(opener.open(f'http://127.0.0.1:{debug}/json/list',timeout=1)))
+        page=next(tab for tab in tabs if tab['type']=='page' and not tab['url'].startswith('chrome-extension:'))
+        ws=websocket.create_connection(page['webSocketDebuggerUrl'],suppress_origin=True,timeout=10)
+        counter=0
+        def cdp(method,params=None):
+            global counter
+            counter+=1;ident=counter;ws.send(json.dumps({'id':ident,'method':method,'params':params or {}}))
+            while True:
+                result=json.loads(ws.recv())
+                if result.get('method')=='Runtime.exceptionThrown':print('BROWSER ERROR: '+json.dumps(result,ensure_ascii=True),flush=True)
+                if result.get('id')==ident:
+                    if 'error'in result:raise AssertionError(result['error'])
+                    return result.get('result',{})
+        def js(expression):
+            r=cdp('Runtime.evaluate',{'expression':expression,'returnByValue':True,'awaitPromise':True})
+            if 'exceptionDetails'in r:raise AssertionError(r['exceptionDetails'])
+            return r['result'].get('value')
+        def go(path):
+            stamp=str(time.time_ns());path+=('&' if '?'in path else '?')+'uiCheck='+stamp
+            cdp('Page.navigate',{'url':base+path})
+            try:wait(lambda:js("new URLSearchParams(location.search).get('uiCheck')==='"+stamp+"'&&document.querySelector('#redesign-content')?.dataset.ready==='true'"))
+            except Exception:
+                print('PAGE: '+str(js('document.body.innerText')).encode('ascii','backslashreplace').decode(),flush=True)
+                print('STATE: '+str(js("JSON.stringify({url:location.href,ready:document.readyState,title:document.title,html:document.documentElement.outerHTML.slice(0,800),scripts:[...document.scripts].map(s=>s.src)})")).encode('ascii','backslashreplace').decode(),flush=True)
+                raise
+        cdp('Page.enable');cdp('Runtime.enable')
+        for width,height,label in [(1440,1000,'desktop'),(390,844,'mobile')]:
+            cdp('Emulation.setDeviceMetricsOverride',{'width':width,'height':height,'deviceScaleFactor':1,'mobile':width<500})
+            go('/');assert js("document.querySelector('h1').textContent").find('AI')>=0
+            assert js("document.querySelectorAll('#global-nav a').length")==3
+            assert js("document.querySelectorAll('.portal-paths article').length")==3
+            OUT.joinpath('a1-'+label+'.png').write_bytes(base64.b64decode(cdp('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True})['data']))
+            go('/?view=applications&direction=research');assert js("document.querySelector('.application-io')!==null")
+            assert js("document.querySelector('#global-nav [aria-current=page]').textContent")=='AI能做什么？'
+            assert js('document.documentElement.scrollWidth<=window.innerWidth+2'), 'horizontal overflow'
+            go('/?view=info&direction=research');assert js("document.querySelector('#news-direction').value")=='research'
+            go('/?view=article&id='+a['newsId']);assert js("document.querySelector('.article-main h1')!==null")
+            assert js('document.documentElement.scrollWidth<=window.innerWidth+2'), 'article overflow'
+            print(label+': home, applications, old news filters and article verified',flush=True)
+    finally:
+        if ws:ws.close()
+        if chrome:chrome.terminate();chrome.wait(timeout=10)
+        server.terminate();server.wait(timeout=10);log.close()

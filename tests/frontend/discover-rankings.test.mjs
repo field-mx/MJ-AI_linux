@@ -1,3 +1,4 @@
+import {directions,topics,contentTypes} from '../../server/domain/content-taxonomy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderInfo} from '../../src/pages/info.js';
@@ -10,7 +11,7 @@ const entries=[
  {modelId:'missing',sourceModelName:'Missing score',creatorName:'Google',creatorRegion:'US',score:null}
 ];
 const meta={sourceStates:[{id:'aa',name:'Verified source',homepageUrl:'https://example.org/rank',lastSuccessAt:'2026-10-27T04:00:00Z'}]};
-const c={get:async(path,q)=>path.endsWith('/news')?{items:[],meta}:path.endsWith('/industries')?{items:[]}:q.scope==='global'?{snapshot:{sourceId:'aa',metricName:'Intelligence Index',scoreUnit:'points',higherIsBetter:true,fetchedAt:'2026-10-27T04:00:00Z',entries},meta}:{snapshot:null,meta}};
+const c={get:async(path,q)=>path.endsWith('/taxonomy')?{directions,topics,contentTypes}:path.endsWith('/news')?{items:[],meta}:path.endsWith('/industries')?{items:[]}:q.scope==='global'?{snapshot:{sourceId:'aa',metricName:'Intelligence Index',scoreUnit:'points',higherIsBetter:true,fetchedAt:'2026-10-27T04:00:00Z',entries},meta}:{snapshot:null,meta}};
 test('discover shows both company bar charts from the same global snapshot, including zero scores',async()=>{
  const html=await renderInfo({scope:'domestic'},c);
  assert.equal((html.match(/data-discover-ranking="/g)||[]).length,2);

@@ -1,3 +1,7 @@
+# 0.17.0-dev.1 (unreleased)
+
+A1: independent portal sections, content taxonomy and operator corrections, stable content identities, legacy visibility and withdrawal safety. Windows build/static serving compatibility. Verified: 143 Node tests, 6 Python tests, desktop/mobile Chrome. No production deployment.
+
 # 更新日志
 
 网页版本号以 `package.json` 为准；发布日期与仓库同步日期分别记录。

@@ -2513,6 +2513,12 @@ window.addEventListener("pageshow", () => {
   if (!deviceEvents || deviceEvents.readyState === EventSource.CLOSED) connectDeviceMonitor();
 });
 
+// Release the streaming connection before history caches the old document.
+// Otherwise repeated full navigations can exhaust the browser's per-origin pool.
+window.addEventListener('pagehide',()=>{
+  deviceEvents?.close();
+});
+
 window.addEventListener("popstate", () => {
   if (redesign) return;
   restoreUrlState();

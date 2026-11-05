@@ -1,11 +1,12 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, resolve } from "node:path";
+import { join, resolve, relative, isAbsolute } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
 const dist = process.env.BUILD_DIR ? resolve(process.env.BUILD_DIR) : join(root, "dist");
-if (dist === src || dist === root || !dist.startsWith(root + '/dist')) throw new Error('Build output must be a dist directory inside the project');
+const outputRelative=relative(root,dist);
+if (dist === src || !/^dist(?:-[\w-]+)?$/.test(outputRelative) || isAbsolute(outputRelative)) throw new Error('Build output must be a dist directory inside the project');
 
 if (!existsSync(src)) {
   throw new Error("src directory does not exist.");
@@ -13,7 +14,16 @@ if (!existsSync(src)) {
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
-cpSync(src, dist, { recursive: true });
+function copyDirectory(source,target){
+  mkdirSync(target,{recursive:true});
+  for(const entry of readdirSync(source,{withFileTypes:true})){
+    const from=join(source,entry.name),to=join(target,entry.name);
+    if(entry.isDirectory())copyDirectory(from,to);
+    else if(entry.isFile())copyFileSync(from,to);
+    else throw new Error('Build source must contain regular files and directories');
+  }
+}
+copyDirectory(src,dist);
 
 const required = [
   "index.html",

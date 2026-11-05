@@ -1,3 +1,6 @@
+import {createPublicationStore} from './server/storage/publication-store.mjs';
+import {createPublicContent} from './server/domain/public-content.mjs';
+import {handleClassifications} from './server/routes/classifications.mjs';
 import{createTradeService}from'./server/trades/service.mjs';
 import{createTradeRoutes}from'./server/trades/routes.mjs';
 import{createPaymentCapability}from'./server/trades/payments.mjs';
@@ -8,7 +11,7 @@ import {validateExamples,rejectExampleReferences} from './server/domain/portal-e
 import {requireRealOperator} from './server/security/production-policy.mjs';
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve, relative, isAbsolute, sep } from "node:path";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
@@ -25,7 +28,10 @@ const publicRoot = production && process.env.STATIC_ROOT ? resolve(process.env.S
 const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(root, "data", "store.json");
 const dataDir = dirname(storePath);
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
-const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
+const readRawContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
+const publications=createPublicationStore(join(dataDir,'publishing.sqlite'));
+const publicContent=createPublicContent(publications);
+const readContent=()=>publicContent.news(readRawContent());
 const newsSources=JSON.parse(readFileSync(join(root,'config/content-sources.json'),'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
 const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
@@ -1140,9 +1146,10 @@ async function handleApi(req, res, url) {
   }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  if(await handleClassifications(req,res,url,{publications,publicContent,readRawContent,readBody,sendJson,requireOperator:r=>requireRealOperator(requireAuth(r,readStore()))}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir, resolveContentId:(kind,id)=>publications.alias(kind,id)?.contentId })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1690,7 +1697,8 @@ async function handleApi(req, res, url) {
 function serveStatic(res, url) {
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const candidate = resolve(publicRoot, clean || "index.html");
-  const safe = candidate.startsWith(publicRoot + "/") && existsSync(candidate) && statSync(candidate).isFile();
+  const within=relative(publicRoot,candidate);
+  const safe = within && within!==".." && !within.startsWith(".."+sep) && !isAbsolute(within) && existsSync(candidate) && statSync(candidate).isFile();
   const file = safe ? candidate : join(publicRoot, "index.html");
   const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
   if ([".html",".js",".css"].includes(extname(file))) headers["cache-control"] = "no-cache"; // html 入口不缓存，资产靠 ?v= 版本号

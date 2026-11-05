@@ -61,3 +61,6 @@ input,select,textarea,progress{accent-color:var(--portal-accent)}
 
 /* Text decoration is disabled globally; color, hover surfaces and focus outlines identify actions. */
 *,*::before,*::after { text-decoration-line:none !important; }
+
+.portal-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:24px 0}.portal-paths .rd-detail{margin:0;min-width:0}.portal-paths h2 a{color:var(--ink);text-decoration:none}.portal-paths h2 a:hover{color:var(--blue)}.new-hero{padding:48px 0 30px}.new-hero h1{font-size:clamp(2rem,4vw,3.5rem);line-height:1.18;letter-spacing:-.04em}.portal-paths h2{font-size:1.4rem}.application-io{display:grid;grid-template-columns:140px 1fr;gap:14px}.application-io dd{margin:0}.classification-form{display:grid;gap:14px}.classification-form label{display:grid;gap:6px}.classification-form .rd-check{display:inline-flex;margin:8px}.news-search{flex-wrap:wrap}.global-nav a{white-space:nowrap}.rd-chip-row{flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.portal-paths{grid-template-columns:1fr}.new-hero{padding:28px 0}.application-io{grid-template-columns:1fr}.global-nav{overflow:auto;max-width:100%}.news-search select,.news-search input{max-width:100%}.classification-form{overflow-wrap:anywhere}}

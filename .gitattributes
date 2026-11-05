@@ -1,0 +1,2 @@
+# Preserve the exact reviewed bytes used for source-media provenance hashes.
+src/assets/portal/source-images/* -text

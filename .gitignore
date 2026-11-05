@@ -14,6 +14,7 @@ node_modules/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite.initialized
 
 # Rebuild from src; keep production outputs and rollback copies on disk
 /dist/
