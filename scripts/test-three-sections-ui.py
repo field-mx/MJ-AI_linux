@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
     temp=Path(temp);port=free_port();debug=free_port()
     business=json.loads((ROOT/'tests/fixtures/business-store.json').read_text(encoding='utf-8'))
     salt='isolated-browser-fixture';password=hashlib.scrypt(b'Test123456',salt=salt.encode(),n=16384,r=8,p=1,dklen=64).hex()
-    business['users']=[{'id':'browser-member','email':'browser@example.test','name':'Browser member','company':'Isolated test','role':'member','isAdmin':False,'isDemo':False,'createdAt':'2026-01-01T00:00:00Z','emailVerifiedAt':'2026-01-01T00:00:00Z','passwordSalt':salt,'passwordHash':password}]
+    business['users']=[{'id':id,'email':email,'name':name,'company':'Isolated test','role':'member','isAdmin':admin,'isDemo':False,'createdAt':'2026-01-01T00:00:00Z','emailVerifiedAt':'2026-01-01T00:00:00Z','passwordSalt':salt,'passwordHash':password} for id,email,name,admin in [('browser-member','browser@example.test','Browser member',False),('browser-editor','editor@example.test','Browser editor',True),('browser-reviewer','reviewer@example.test','Browser reviewer',True)]]
     (temp/'store.json').write_text(json.dumps(business),encoding='utf-8')
     config=json.loads((ROOT/'config/news-presentation.json').read_text(encoding='utf-8'));a=config['sourceImages'][0]
     content={'contentSchemaVersion':1,'revision':1,'sources':[],'news':[{'id':a['newsId'],'sourceId':'fixture','canonicalUrl':a['canonicalUrl'],'displayTitle':a['originalTitle'],'published':True,'locale':'zh-CN','summary':'Isolated UI article','publishedAt':'2026-10-01T00:00:00Z'}],'models':[],'priceOffers':[],'rankings':[]}
@@ -94,6 +94,34 @@ with tempfile.TemporaryDirectory(prefix='mijie-ui-') as temp:
             assert js('document.documentElement.scrollWidth<=window.innerWidth+2')
             OUT.joinpath('b-comments-'+label+'.png').write_bytes(base64.b64decode(cdp('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True})['data']))
         print('comments: actual login, submission, reload persistence, desktop/mobile verified',flush=True)
+        def login_ui(email):
+            js("fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json())");go('/')
+            js("document.querySelector('#identity-button').click()")
+            wait(lambda:js("document.querySelector('#auth-modal').open"))
+            js("document.querySelector('#login-form [name=email]').value="+json.dumps(email)+";document.querySelector('#login-form [name=password]').value='Test123456';document.querySelector('#login-form').requestSubmit()")
+            wait(lambda:js("!document.querySelector('#auth-modal').open&&!!document.querySelector('#operator-entry')"))
+        login_ui('editor@example.test');go('/?view=editorial&new=1')
+        values={'displayTitle':'Browser original content','capabilityHeadline':'A real isolated workflow','summary':'This isolated summary contains more than twenty characters.','bodyText':'Browser tested published body.','authorName':'Browser editor','rightsNote':'Original isolated test material, not a real client case.'}
+        js("(()=>{const f=document.querySelector('#editorial-form'),v="+json.dumps(values)+";for(const [k,val]of Object.entries(v))f.elements[k].value=val;f.requestSubmit();})()")
+        wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='1'"))
+        cid=js("document.querySelector('#editorial-form').dataset.id")
+        legacy=js("fetch('/api/admin/news-localizations/"+cid+"').then(r=>r.json()).then(d=>d.item.legacyId)")
+        js("document.querySelector('[data-action=editorial-submit]').click()")
+        wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='2'"))
+        login_ui('reviewer@example.test');go('/?view=editorial&id='+cid+'&kind=news')
+        js("document.querySelector('[data-action=editorial-approve]').click()")
+        wait(lambda:js("!!document.querySelector('[data-action=editorial-publish]')"))
+        js("document.querySelector('[data-action=editorial-publish]').click()")
+        wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='4'"))
+        go('/?view=article&id='+legacy);assert js("document.querySelector('.article-main').textContent.includes('Browser tested published body.')")
+        assert js("!!document.querySelector('[data-comments-target]')")
+        go('/?view=editorial&id='+cid+'&kind=news')
+        js("setTimeout(()=>document.querySelector('[data-action=editorial-withdraw]').click(),0);true")
+        time.sleep(.2);cdp('Page.handleJavaScriptDialog',{'accept':True})
+        wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='5'"))
+        go('/?view=article&id='+legacy);assert not js("!!document.querySelector('.article-main')")
+        go('/?view=timeline');assert js("!!document.querySelector('#timeline-filters')")
+        print('CMS: two real isolated operators created, reviewed, published and withdrew content; timeline empty state verified',flush=True)
     finally:
         if ws:ws.close()
         if chrome:chrome.terminate();chrome.wait(timeout=10)

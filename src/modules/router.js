@@ -1,4 +1,4 @@
-export const publicViews=new Set(['search','home','learn','applications','use-ai','info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
+export const publicViews=new Set(['timeline','search','home','learn','applications','use-ai','info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
 const views=new Set([...publicViews,'moderation','metrics','classifications','publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin']);
 export function parseRoute(search=''){
  const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'home';

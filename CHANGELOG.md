@@ -1,3 +1,7 @@
+# 0.17.0-dev.4 (unreleased)
+
+C: operational content workbench, original/source drafts, independent review, published snapshots, version conflicts, restricted previews/history and withdrawals. Sourced/date-validated timeline. Classification concurrency protection and original-image-only details. 165 Node regressions and isolated two-operator browser workflow verified.
+
 # 0.17.0-dev.3 (unreleased)
 
 B: persistent article/case comments, replies, reporting, account limits and moderation. Stable legacy case identity, consent withdrawal, durable migration, deletion terminal state, login recovery and pagination-race protection. 160 Node tests plus isolated desktop/mobile browser flows verified.

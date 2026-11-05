@@ -8,7 +8,7 @@ function approvedImage(asset){
 }
 export function presentNews(news,config={}){
  const matches=s=>s?.canonicalUrl===news.canonicalUrl&&s?.originalTitle===(news.originalTitle||news.displayTitle);
- const draft=(config.drafts||[]).find(d=>d.source.id===news.id&&matches({canonicalUrl:d.source.canonicalUrl,originalTitle:d.source.displayTitle}));
+ const draft=(!news.editorialPublished?config.drafts||[]:[]).find(d=>d.source.id===news.id&&matches({canonicalUrl:d.source.canonicalUrl,originalTitle:d.source.displayTitle}));
  const media=config.mediaAssets||[],cover=media.find(a=>a.id===draft?.coverAssetId&&local(a.src));
  const association=(config.sourceImages||[]).find(s=>s.newsId===news.id&&matches(s));
  const sourceCover=media.find(a=>a.id===association?.assetId&&approvedImage(a));

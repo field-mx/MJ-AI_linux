@@ -10,7 +10,7 @@ export function relevance(item,q){
 export function selectNews(items,q={},requireImage=true){
  for(const [key,values] of [['direction',[...directions.map(d=>d.id),'unclassified']],['topic',topics.map(t=>t.id)],['contentType',contentTypes.map(t=>t.id)]])if(q[key]&&!values.includes(q[key]))throw Object.assign(Error('内容筛选无效'),{status:400});
  if(String(q.q||'').length>200)throw Object.assign(Error('查询过长'),{status:400});
- const result=items.filter(x=>x.published!==false&&(!requireImage||x.cardEligible)&&(!q.category||x.category===q.category)&&(!q.industry||x.industryIds?.includes(q.industry))&&(!q.direction||(q.direction==='unclassified'?!x.applicationDirections?.length:x.applicationDirections?.includes(q.direction)))&&(!q.topic||x.topic===q.topic)&&(!q.contentType||x.contentType===q.contentType)&&(!q.entityId||x.entityIds?.includes(q.entityId))&&relevance(x,q.q)>=0);
+ const result=items.filter(x=>x.published!==false&&(!requireImage||x.cardEligible||x.platformAuthored||['tutorial','work'].includes(x.contentType))&&(!q.category||x.category===q.category)&&(!q.industry||x.industryIds?.includes(q.industry))&&(!q.direction||(q.direction==='unclassified'?!x.applicationDirections?.length:x.applicationDirections?.includes(q.direction)))&&(!q.topic||x.topic===q.topic)&&(!q.contentType||x.contentType===q.contentType)&&(!q.entityId||x.entityIds?.includes(q.entityId))&&relevance(x,q.q)>=0);
  const quality=x=>(x.featuredOrder!==undefined?5:0)+(x.canonicalUrl?1:0);
  result.sort((a,b)=>(q.q?relevance(b,q.q)-relevance(a,q.q):0)||(q.sort==='recommended'?quality(b)-quality(a):0)||String(b.publishedAt||'').localeCompare(String(a.publishedAt||'')));
  // Keep a recent item in recommendation discovery even without historic clicks.

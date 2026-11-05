@@ -9,3 +9,8 @@ test('official project images are distinguished from editorial covers and show t
 });
 
 test('cards never use generated fallback art, even when a legacy cardCover exists',async()=>{const{renderNewsCard}=await import('../../src/modules/news-card.js');const n={id:'x',locale:'zh-CN',cover:{src:'/api/public/news-media/'+ 'a'.repeat(64)+'.jpg',kind:'source_image'},cardCover:{src:'assets/portal/editorial-v2/code.webp',generated:true,kind:'editorial_cover'}};const html=renderNewsCard(n);assert.ok(html.includes(n.cover.src));assert.ok(!html.includes('editorial-v2'));assert.equal(renderNewsCard({...n,cover:n.cardCover}),'');assert.equal(renderNewsCard({id:'x',locale:'zh-CN'}),'');});
+test('original details never display fallback art and tutorials retain validated cached source images',async()=>{
+ const {newsImage,renderNewsCard}=await import('../../src/modules/news-card.js');const fallback={src:'assets/portal/default.svg',kind:'editorial_cover',generated:true};
+ assert.ok(!newsImage({platformAuthored:true,cover:fallback}).includes('<img'));assert.ok(!newsImage({}).includes('<img'));
+ const source={id:'tutorial',locale:'zh-CN',contentType:'tutorial',displayTitle:'Tutorial',cover:{src:'/api/public/news-media/'+'b'.repeat(64)+'.jpg',kind:'source_image'}};assert.ok(renderNewsCard(source).includes(source.cover.src));
+});

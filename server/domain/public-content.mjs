@@ -32,6 +32,12 @@ export function createPublicContent(store){
         const selected=state.publishedBody||item;
         rows.push({...selected,id:identity.legacyId,contentId:identity.contentId,...(classification?.value||autoClassification(selected)),classificationRevision:classification?.revision||0});
       }
+      for(const state of store.list('publication')){
+        const ident=store.resolve(state.id);
+        if(state.status!=='published'||!state.publishedBody||ident?.entityKind!=='news'||seen.has(state.id))continue;
+        const classification=store.get('classification',state.id);
+        rows.push({...state.publishedBody,id:ident.legacyId,contentId:state.id,...(classification?.value||autoClassification(state.publishedBody)),classificationRevision:classification?.revision||0});seen.add(state.id);
+      }
       if(!imported){store.put('meta','legacyImported',{at:new Date().toISOString()});imported=true;}
       return {...raw,news:rows};
     });}catch(error){if(error.status)throw error;throw Object.assign(Error('公开状态暂时无法确认，请稍后重试'),{status:503,cause:error});}
