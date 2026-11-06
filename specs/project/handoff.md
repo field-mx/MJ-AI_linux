@@ -16,6 +16,7 @@
 - D已提交推送9644aab，170 Node回归与实际教程/需求/案例浏览器流程通过。
 - A2–D运行入口原留在工作区未随模块提交；已独立复核、170回归后补齐集成提交292d1df。之前单包提交不应单独当作完整运行版本，见 integration-review.md。
 - E实现、Verify、独立Review通过；最终180 Node + 6 Python、dist/dist-staging构建，以及含投稿登录过期恢复的桌面/390px真实隔离浏览器流程均通过。候选0.17.0-dev.6。
+- 2026-11-06根据用户Edge截图修复主导航文字挤压和顶部布局，候选0.17.0-dev.7；Chrome/Edge各13组真实布局/点击检查、6项前端测试、构建及独立Review通过。见../header-layout/review.md。本地预览运行于localhost:4173，未生产部署。
 
 ## 已做核查
 

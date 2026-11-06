@@ -1,3 +1,7 @@
+# 0.17.0-dev.7 (unreleased)
+
+Fix desktop navigation inheriting the legacy sidebar icon grid and overflowing labels; consolidate header breakpoints, bound desktop search width, preserve mobile bottom navigation. Verify real text bounds, control separation and route clicks across nine viewport/DPI scenarios. Local preview only; no production deployment.
+
 # 0.17.0-dev.6 (unreleased)
 
 E: invited community experience/work/question posts, reviewed public snapshots, shared direct comments, private reply notifications, public discussion links and grouped search. Revocable/expiring qualifications, report governance reasons, alias normalization, session-expiry draft recovery and responsive operator navigation. Candidate only; no production deployment.
