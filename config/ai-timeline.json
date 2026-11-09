@@ -1,0 +1,1582 @@
+{
+  "schemaVersion": 1,
+  "verifiedThrough": "2026-11-09",
+  "curationNote": "面向大众的精选资料，不是全部AI历史或实时模型榜单。概念条目的日期为所引代表性资料时间，不等于概念诞生。能力按当时原始资料概述，场景为帮助理解的示例，非本站实测。",
+  "entries": [
+    {
+      "id": "mcculloch-pitts",
+      "eventDate": "1943-12",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "人工神经元：把神经细胞变成可计算的模型",
+      "summary": "麦卡洛克和皮茨用简化的开关式单元，研究神经活动怎样表示逻辑关系。这是人工神经网络发展中的一个早期基础。",
+      "significance": "让人们开始用可计算的方式讨论由许多简单单元组成的智能系统。",
+      "limitations": "它是高度简化的数学模型，不是完整的人脑，也不是今天能聊天的大模型。",
+      "dateNote": "出版社标注1943年12月，未补造具体日。",
+      "sourceTitle": "A logical calculus of the ideas immanent in nervous activity",
+      "sourcePublisher": "Springer / 原论文",
+      "evidenceUrl": "https://link.springer.com/article/10.1007/BF02478259",
+      "visualKind": "network",
+      "visualSteps": [
+        "简单单元",
+        "相互连接",
+        "组合判断"
+      ]
+    },
+    {
+      "id": "turing-imitation-game",
+      "eventDate": "1950-10",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "图灵的模仿游戏：机器能像人一样对话吗？",
+      "summary": "图灵在《计算机器与智能》中，把抽象的“机器会不会思考”转成一个通过文字对话进行判断的问题，后来被广泛称为图灵测试。",
+      "significance": "给公众提供了一个容易理解的讨论入口：观察机器的表现，而不只争论“智能”这个词。",
+      "limitations": "对话像人，不等于有意识、理解一切或回答永远正确。",
+      "dateNote": "按原论文1950年10月期刊日期记录。",
+      "sourceTitle": "Computing Machinery and Intelligence",
+      "sourcePublisher": "Alan Turing 原文 / UMBC教学存档",
+      "evidenceUrl": "https://courses.cs.umbc.edu/471/papers/turing.html",
+      "visualKind": "dialogue",
+      "visualSteps": [
+        "提出问题",
+        "文字对话",
+        "判断表现"
+      ]
+    },
+    {
+      "id": "dartmouth-proposal",
+      "eventDate": "1955-08-31",
+      "category": "tech",
+      "organization": "Dartmouth",
+      "displayTitle": "“人工智能”进入达特茅斯研究计划",
+      "summary": "麦卡锡、明斯基、罗切斯特和香农在研究提案中使用“人工智能”，计划在下一年夏天讨论语言、学习和解决问题等方向。",
+      "significance": "原本分散的研究问题，开始有了一个共同的名字和研究议程。",
+      "limitations": "这是提案日期；实际研讨会在1956年，不能混成同一天。",
+      "dateNote": "原始提案署名日期。",
+      "sourceTitle": "A Proposal for the Dartmouth Summer Research Project on Artificial Intelligence",
+      "sourcePublisher": "John McCarthy 作者档案 / Stanford",
+      "evidenceUrl": "https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html",
+      "visualKind": "network",
+      "visualSteps": [
+        "学习",
+        "语言与推理",
+        "共同研究"
+      ]
+    },
+    {
+      "id": "dartmouth-workshop",
+      "eventDate": "1956",
+      "category": "tech",
+      "organization": "Dartmouth",
+      "displayTitle": "达特茅斯研讨会：AI成为一个研究领域",
+      "summary": "一批研究者在达特茅斯聚集，讨论怎样让机器使用语言、形成概念和解决问题。学校档案将这次夏季研究计划视为AI领域的重要起点。",
+      "significance": "AI从一些分散想法，逐步走向有共同问题的研究领域。",
+      "limitations": "它不是“当天造出了智能机器”；这里只记录档案明确支持的年份。",
+      "dateNote": "学校档案按1956年与夏季研究计划记载。",
+      "sourceTitle": "Artificial Intelligence (AI) Coined at Dartmouth",
+      "sourcePublisher": "Dartmouth官方历史档案",
+      "evidenceUrl": "https://home.dartmouth.edu/about/artificial-intelligence-ai-coined-dartmouth",
+      "visualKind": "network",
+      "visualSteps": [
+        "研究者聚集",
+        "讨论机器智能",
+        "形成研究方向"
+      ]
+    },
+    {
+      "id": "perceptron",
+      "eventDate": "1958",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "感知机：从例子中学习简单分类",
+      "summary": "罗森布拉特研究一种可通过样本调整连接的模型。可以把它理解为：看过一些例子后，尝试把新输入分到不同类别。",
+      "significance": "把“写死每条规则”之外的另一条路线带入视野：让模型通过例子改进判断。",
+      "limitations": "早期模型能表达的关系有限，不能因为会做简单分类就认为它能解决所有问题。",
+      "dateNote": "按1958年原论文年份记录。",
+      "sourceTitle": "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain",
+      "sourcePublisher": "Frank Rosenblatt 原论文 / Stanford教学存档",
+      "evidenceUrl": "https://web.stanford.edu/class/psych209a/ReadingsByDate/01_30/Rosenblatt58Perceptron.pdf",
+      "visualKind": "network",
+      "visualSteps": [
+        "给一些样本",
+        "调整连接",
+        "尝试分类"
+      ]
+    },
+    {
+      "id": "machine-learning",
+      "eventDate": "1959",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "IBM",
+      "displayTitle": "机器学习：让机器从经验里找规律",
+      "summary": "机器学习不是把每一种情况都写成规则，而是利用数据或反馈改进表现。塞缪尔研究会下跳棋并通过经验改进的程序，是早期代表。",
+      "significance": "例如看过很多已分类的邮件后，学习判断新邮件是否像垃圾邮件。",
+      "limitations": "学到的规律取决于数据，换一种环境可能失效。示例是概念说明，不是该程序的实际邮件功能。",
+      "dateNote": "1959年为IBM档案所述代表性研究节点，不声称所有机器学习概念都在此年首次出现。",
+      "sourceTitle": "The History of Artificial Intelligence — 1959 Arthur Samuel",
+      "sourcePublisher": "IBM官方历史资料",
+      "evidenceUrl": "https://www.ibm.com/think/topics/history-of-artificial-intelligence",
+      "visualKind": "network",
+      "visualSteps": [
+        "收集例子",
+        "寻找规律",
+        "判断新情况"
+      ]
+    },
+    {
+      "id": "eliza",
+      "eventDate": "1966-01",
+      "category": "tech",
+      "organization": "MIT",
+      "displayTitle": "ELIZA：早期文字聊天程序",
+      "summary": "魏泽鲍姆介绍了ELIZA。它根据关键词和预设规则，拆分用户输入，再重新组合回复，产生像在对话的效果。",
+      "significance": "让人们直观看到：计算机可以用日常语言与人交流。",
+      "limitations": "流畅的回应并不代表真正理解；ELIZA不是今天通过大量数据训练的语言模型。",
+      "dateNote": "按论文1966年1月期刊日期。",
+      "sourceTitle": "ELIZA—A Computer Program for the Study of Natural Language Communication Between Man and Machine",
+      "sourcePublisher": "Joseph Weizenbaum 原文 / UMBC教学存档",
+      "evidenceUrl": "https://courses.cs.umbc.edu/undergraduate/CMSC331/resources/papers/eliza.january1966.html",
+      "visualKind": "dialogue",
+      "visualSteps": [
+        "用户输入",
+        "匹配关键词",
+        "按规则回复"
+      ]
+    },
+    {
+      "id": "shakey",
+      "eventDate": "1966",
+      "category": "tech",
+      "organization": "SRI",
+      "displayTitle": "Shakey：机器人开始感知、规划和行动",
+      "summary": "SRI的Shakey研究项目把环境感知、路线规划和移动结合起来，让机器人在简化环境中完成需要规划的任务。",
+      "significance": "智能不再只是在屏幕里回答，还可以连接现实世界中的动作。",
+      "limitations": "项目跨越1966至1972年；它在受控环境工作，不等于现代通用家务机器人。",
+      "dateNote": "记录机构档案所述研究开始年份，不把网页纪念日期当成单次发布日。",
+      "sourceTitle": "Shakey the Robot",
+      "sourcePublisher": "SRI官方历史档案",
+      "evidenceUrl": "https://www.sri.com/hoi/shakey-the-robot/",
+      "visualKind": "agent",
+      "visualSteps": [
+        "观察环境",
+        "规划路线",
+        "移动与操作"
+      ]
+    },
+    {
+      "id": "neocognitron",
+      "eventDate": "1980-04",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "新认知机：让识图不怕位置变化",
+      "summary": "福岛邦彦提出分层视觉网络，尝试在物体位置变化时仍认出图案。它是后来卷积视觉网络发展中的重要早期工作。",
+      "significance": "为“同一个数字换个位置也能认出来”这类能力提供了研究思路。",
+      "limitations": "这是早期识别模型，不是能理解所有照片内容的通用视觉助手。",
+      "dateNote": "出版社标注1980年4月。",
+      "sourceTitle": "Neocognitron: A self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position",
+      "sourcePublisher": "Springer / Kunihiko Fukushima原论文",
+      "evidenceUrl": "https://link.springer.com/article/10.1007/BF00344251",
+      "visualKind": "vision",
+      "visualSteps": [
+        "图案变化",
+        "分层识别",
+        "判断同类"
+      ]
+    },
+    {
+      "id": "hopfield",
+      "eventDate": "1982-04-15",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "Hopfield网络：从残缺线索找回记忆",
+      "summary": "霍普菲尔德研究由许多简单单元共同工作的网络，展示了用一部分线索找回已存模式的思路。",
+      "significance": "帮助理解一种联想式能力：看到残缺信息，也能尝试恢复熟悉的整体。",
+      "limitations": "这种模式记忆不能直接等同于人的记忆，更不是今天聊天模型的完整结构。",
+      "dateNote": "按PNAS页面标注的1982年4月15日记录。",
+      "sourceTitle": "Neural networks and physical systems with emergent collective computational abilities",
+      "sourcePublisher": "PNAS / John Hopfield原论文",
+      "evidenceUrl": "https://www.pnas.org/doi/10.1073/pnas.79.8.2554",
+      "visualKind": "network",
+      "visualSteps": [
+        "残缺线索",
+        "联想匹配",
+        "恢复模式"
+      ]
+    },
+    {
+      "id": "backpropagation",
+      "eventDate": "1986-10-09",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "反向传播：让多层网络知道哪里要改",
+      "summary": "鲁梅尔哈特、辛顿和威廉姆斯展示了依据输出错误调整网络内部连接的方法，让隐藏的多层单元也能学到有用表示。",
+      "significance": "可以把它理解为：做错题后，把反馈逐层传回去，调整下次的做法。",
+      "limitations": "这是帮助普及该方法的重要论文，并不声称三位作者首次发明了所有形式的反向求导。",
+      "dateNote": "Nature原论文期刊日期。",
+      "sourceTitle": "Learning representations by back-propagating errors",
+      "sourcePublisher": "Nature / 作者论文",
+      "evidenceUrl": "https://www.nature.com/articles/323533a0",
+      "visualKind": "network",
+      "visualSteps": [
+        "先给出答案",
+        "比较错误",
+        "逐层改进"
+      ]
+    },
+    {
+      "id": "svm",
+      "eventDate": "1995-09",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "支持向量机：为两类事物画一条更稳的界线",
+      "summary": "Cortes和Vapnik介绍支持向量网络，研究如何从样本中建立分类边界，也处理不能被完美分开的数据。",
+      "significance": "它曾是识字、文本分类等任务的重要工具，说明AI不只有神经网络这一条路线。",
+      "limitations": "具体效果依赖特征和数据，不能因为某种方法经典就认为它总是最佳选择。",
+      "dateNote": "出版社标注1995年9月。",
+      "sourceTitle": "Support-vector networks",
+      "sourcePublisher": "Springer / 原论文",
+      "evidenceUrl": "https://link.springer.com/article/10.1007/BF00994018",
+      "visualKind": "vision",
+      "visualSteps": [
+        "两类样本",
+        "寻找边界",
+        "判断新样本"
+      ]
+    },
+    {
+      "id": "deep-blue",
+      "eventDate": "1997-05",
+      "category": "model",
+      "organization": "IBM",
+      "displayTitle": "Deep Blue：在国际象棋比赛中战胜世界冠军",
+      "summary": "IBM的深蓝在一场六局比赛中战胜当时的世界冠军卡斯帕罗夫，展示专门系统在明确规则任务中的强大能力。",
+      "significance": "机器能够在复杂棋局中搜索大量可能走法，辅助人类重新理解计算与决策。",
+      "limitations": "深蓝是专门下棋的系统，不会因此自动获得写作、常识或通用交流能力。",
+      "dateNote": "所引IBM档案明确支持1997年5月，本条未补造具体日。",
+      "sourceTitle": "Deep Blue",
+      "sourcePublisher": "IBM官方历史档案",
+      "evidenceUrl": "https://www.ibm.com/history/deep-blue",
+      "visualKind": "agent",
+      "visualSteps": [
+        "读懂棋盘",
+        "比较走法",
+        "选择落子"
+      ]
+    },
+    {
+      "id": "lstm",
+      "eventDate": "1997-11-15",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "LSTM：让序列模型记住更早的信息",
+      "summary": "Hochreiter和Schmidhuber提出LSTM，缓解普通循环网络难以保留较早信息的问题。它后来被用于处理语音、文字等有先后顺序的数据。",
+      "significance": "理解一句话的后半句时，能更好地利用前面出现的内容。",
+      "limitations": "它不是无限记忆，也不是现在所有大模型都采用的结构。",
+      "dateNote": "按论文出版日期，不采用网页收录日期。",
+      "sourceTitle": "Long Short-Term Memory",
+      "sourcePublisher": "MIT Press / IEEE Xplore论文记录",
+      "evidenceUrl": "https://ieeexplore.ieee.org/abstract/document/6795963/",
+      "visualKind": "network",
+      "visualSteps": [
+        "读前面内容",
+        "保留有用线索",
+        "继续理解"
+      ]
+    },
+    {
+      "id": "deep-learning",
+      "eventDate": "2006-07",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "深度学习：让模型一层层学习复杂规律",
+      "summary": "可以把深度学习理解为用多层网络逐步学习特征，而不是把每个特征都由人手工规定。辛顿等人的深度信念网络论文是这一阶段的代表。",
+      "significance": "例如识别图片时，从简单局部特征逐步组合出较复杂的模式。",
+      "limitations": "“深”指网络层次，不代表有思想深度；这篇论文也不是所有深度学习工作的唯一开端。",
+      "dateNote": "代表性论文发表于2006年7月，非概念首次出现时间。",
+      "sourceTitle": "A fast learning algorithm for deep belief nets",
+      "sourcePublisher": "作者论文 / University of Toronto",
+      "evidenceUrl": "https://www.cs.toronto.edu/~hinton/absps/fastnc.pdf",
+      "visualKind": "network",
+      "visualSteps": [
+        "简单特征",
+        "组合特征",
+        "识别整体"
+      ]
+    },
+    {
+      "id": "imagenet",
+      "eventDate": "2009",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "ImageNet：让识图研究有大规模共同练习材料",
+      "summary": "ImageNet论文介绍按词义层级组织的大规模图片数据库，为研究者训练和比较视觉模型提供了重要的数据基础。",
+      "significance": "不只靠算法，足够多且组织清楚的数据也能推动识图能力进步。",
+      "limitations": "数据库与比赛是不同事物；图片分类成绩也不等于理解整个现实世界。",
+      "dateNote": "按CVPR 2009论文年份。",
+      "sourceTitle": "ImageNet: A Large-Scale Hierarchical Image Database",
+      "sourcePublisher": "ImageNet项目原论文",
+      "evidenceUrl": "https://www.image-net.org/static_files/papers/imagenet_cvpr09.pdf",
+      "visualKind": "vision",
+      "visualSteps": [
+        "整理图片",
+        "标注类别",
+        "训练与比较"
+      ]
+    },
+    {
+      "id": "alexnet",
+      "eventDate": "2012",
+      "category": "tech",
+      "organization": "学术研究",
+      "displayTitle": "AlexNet：深度网络推动识图取得突破",
+      "summary": "Krizhevsky、Sutskever和Hinton使用深层卷积网络和GPU训练图像分类模型，展示了数据、算力和网络方法结合的效果。",
+      "significance": "识图开始更有机会成为可用功能，为图片整理、视觉检测等方向提供研究基础。",
+      "limitations": "它做的是特定数据集中的分类，不是一个能处理所有视觉问题的系统。",
+      "dateNote": "按NIPS 2012论文年份，不将会议收录日期补成模型发布日期。",
+      "sourceTitle": "ImageNet Classification with Deep Convolutional Neural Networks",
+      "sourcePublisher": "NeurIPS会议原论文",
+      "evidenceUrl": "https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf",
+      "visualKind": "vision",
+      "visualSteps": [
+        "输入图片",
+        "学习视觉特征",
+        "识别类别"
+      ]
+    },
+    {
+      "id": "word-vectors",
+      "eventDate": "2013-01-16",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "Google",
+      "displayTitle": "词向量：把词语放进可比较的“地图”",
+      "summary": "word2vec相关研究学习词语的数字表示，让使用环境相似的词在表示中具有可比较的关系。可以把它想成一张用于找相近含义的地图。",
+      "significance": "为相似内容检索、文字匹配等能力提供基础思路。",
+      "limitations": "词向量不是词典，也不保证每一组数字关系都符合人的理解。",
+      "dateNote": "代表性论文arXiv首版日期；不是向量表示思想的唯一源头。",
+      "sourceTitle": "Efficient Estimation of Word Representations in Vector Space",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1301.3781",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "一句文字",
+        "转换表示",
+        "寻找相近内容"
+      ]
+    },
+    {
+      "id": "reinforcement-learning",
+      "eventDate": "2013-12-19",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "Google DeepMind",
+      "displayTitle": "强化学习：通过尝试和反馈改进做法",
+      "summary": "强化学习让系统根据行动得到的反馈调整策略。DQN论文用游戏画面作为输入，学习选择动作，是深度学习与这条路线结合的代表。",
+      "significance": "像在游戏中练习：尝试行动、看到结果，再调整下一次选择。",
+      "limitations": "奖励设计不合适时，系统可能学会取巧；游戏表现不能直接保证现实任务可靠。",
+      "dateNote": "所引DQN预印本首版日期，不是强化学习概念的诞生日。",
+      "sourceTitle": "Playing Atari with Deep Reinforcement Learning",
+      "sourcePublisher": "arXiv / DeepMind作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1312.5602",
+      "visualKind": "agent",
+      "visualSteps": [
+        "尝试行动",
+        "收到反馈",
+        "调整策略"
+      ]
+    },
+    {
+      "id": "gan",
+      "eventDate": "2014-06-10",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "生成式AI与GAN：不只识别，也能生成内容",
+      "summary": "生成式AI尝试根据学到的规律生成新内容。GAN是一条重要路线：一个网络尝试生成样本，另一个网络尝试区分真假，两者在训练中相互改进。",
+      "significance": "帮助理解电脑怎样从“判断这是什么”，走向“尝试创造一个新的样本”。",
+      "limitations": "GAN不是生成式AI的全部；生成得像真的，也不代表内容真实或已获得素材权利。",
+      "dateNote": "GAN论文首版日期，用作一条代表性技术路线的节点。",
+      "sourceTitle": "Generative Adversarial Networks",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1406.2661",
+      "visualKind": "network",
+      "visualSteps": [
+        "生成样本",
+        "辨别真假",
+        "反复改进"
+      ]
+    },
+    {
+      "id": "attention",
+      "eventDate": "2014-09-01",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "注意力机制：处理当前问题时抓住相关部分",
+      "summary": "这类方法让模型在生成当前内容时，参考输入中更相关的部分。Bahdanau等人的翻译研究是一个广为人知的代表。",
+      "significance": "例如翻译长句时，不必把所有信息都挤成一个固定摘要，而是有针对性地参考原句。",
+      "limitations": "这里的“注意力”是计算方法，不等于人的专注、意识或理解。",
+      "dateNote": "所引翻译论文arXiv首版日期，不声称注意力研究从这天才开始。",
+      "sourceTitle": "Neural Machine Translation by Jointly Learning to Align and Translate",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1409.0473",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "读一句话",
+        "寻找相关部分",
+        "生成下一部分"
+      ]
+    },
+    {
+      "id": "seq2seq",
+      "eventDate": "2014-09-10",
+      "category": "tech",
+      "organization": "Google",
+      "displayTitle": "Seq2Seq：把一种文字序列变成另一种",
+      "summary": "研究者用一个网络读取输入，再由另一个网络生成输出，把机器翻译等任务作为从一串信息到另一串信息的学习问题。",
+      "significance": "让“输入一句话、输出另一种表达”的任务可以通过统一方法训练。",
+      "limitations": "论文主要验证翻译任务，不能据此声称它已能可靠处理所有问答与写作。",
+      "dateNote": "论文arXiv首版日期。",
+      "sourceTitle": "Sequence to Sequence Learning with Neural Networks",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1409.3215",
+      "visualKind": "writing",
+      "visualSteps": [
+        "读取原句",
+        "整理信息",
+        "生成译文"
+      ]
+    },
+    {
+      "id": "resnet",
+      "eventDate": "2015-12-10",
+      "category": "tech",
+      "organization": "Microsoft",
+      "displayTitle": "ResNet：让更深的网络更容易训练",
+      "summary": "何恺明等人提出残差学习，通过保留跨层信息的连接，缓解更深网络难训练的问题，在图像识别中展示了效果。",
+      "significance": "让研究者能够尝试更深的视觉网络，推动后续识图系统研究。",
+      "limitations": "层数更多不自动等于所有任务更好，效果仍需要相应数据与验证。",
+      "dateNote": "论文arXiv首版日期。",
+      "sourceTitle": "Deep Residual Learning for Image Recognition",
+      "sourcePublisher": "arXiv / Microsoft作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1512.03385",
+      "visualKind": "network",
+      "visualSteps": [
+        "输入信息",
+        "保留跨层线索",
+        "继续学习"
+      ]
+    },
+    {
+      "id": "alphago",
+      "eventDate": "2016-01-27",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "AlphaGo：把学习和搜索结合起来下围棋",
+      "summary": "DeepMind在Nature公开AlphaGo的方法：让神经网络帮助判断落子，再结合搜索寻找更好的走法，展示机器围棋的重要进展。",
+      "significance": "不再只依赖穷举，而是让学习到的判断参与复杂决策。",
+      "limitations": "这是论文公开日期，不是后来与李世石比赛结束的日期；围棋能力也不等于通用智能。",
+      "dateNote": "按原论文在线发表日期。",
+      "sourceTitle": "Mastering the game of Go with deep neural networks and tree search",
+      "sourcePublisher": "Nature / DeepMind原论文",
+      "evidenceUrl": "https://doi.org/10.1038/nature16961",
+      "visualKind": "agent",
+      "visualSteps": [
+        "观察棋局",
+        "学习加搜索",
+        "选择走法"
+      ]
+    },
+    {
+      "id": "transformer",
+      "eventDate": "2017-06-12",
+      "category": "tech",
+      "organization": "Google",
+      "displayTitle": "Transformer：让模型更灵活地联系上下文",
+      "summary": "《Attention Is All You Need》提出以注意力机制为核心的网络结构。它后来成为许多语言、视觉和多模态模型的重要基础。",
+      "significance": "让处理长段文字和不同位置之间的关系有了更易扩展的路线。",
+      "limitations": "结构本身不包含全部知识，具体能力还依赖数据、训练和后续调整。",
+      "dateNote": "论文arXiv首版日期，不与后来的会议发表混用。",
+      "sourceTitle": "Attention Is All You Need",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1706.03762",
+      "visualKind": "network",
+      "visualSteps": [
+        "整段输入",
+        "联系上下文",
+        "生成表示"
+      ]
+    },
+    {
+      "id": "alphago-zero",
+      "eventDate": "2017-10-18",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "AlphaGo Zero：主要靠自我对弈学习围棋",
+      "summary": "AlphaGo Zero在给定围棋规则的条件下，通过自我对弈改进，不以人类棋谱作为学习起点，展示了与早期AlphaGo不同的训练路线。",
+      "significance": "说明在规则清楚、结果可评判的环境中，系统能通过反复练习形成很强的策略。",
+      "limitations": "不是完全没有人类设计，也不意味着任何现实技能都能这样轻松学会。",
+      "dateNote": "DeepMind官方研究说明日期。",
+      "sourceTitle": "AlphaGo Zero: Starting from scratch",
+      "sourcePublisher": "Google DeepMind官方研究说明",
+      "evidenceUrl": "https://deepmind.google/blog/alphago-zero-starting-from-scratch/",
+      "visualKind": "agent",
+      "visualSteps": [
+        "给定规则",
+        "自我对弈",
+        "改进策略"
+      ]
+    },
+    {
+      "id": "gpt-original",
+      "eventDate": "2018-06-11",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "早期GPT：先读大量文字，再学习具体任务",
+      "summary": "OpenAI介绍把大规模文字预训练与后续任务训练结合的语言模型，后来通常被称为初代GPT。",
+      "significance": "让同一套语言基础能力有机会用于不同文字任务，而不是每个任务都从零开始。",
+      "limitations": "它不是ChatGPT，不能把今天聊天产品的全部能力倒推到这个早期模型。",
+      "dateNote": "官方研究公告日期。",
+      "sourceTitle": "Improving language understanding with unsupervised learning",
+      "sourcePublisher": "OpenAI官方研究公告",
+      "evidenceUrl": "https://openai.com/index/language-unsupervised/",
+      "visualKind": "writing",
+      "visualSteps": [
+        "阅读文字",
+        "学习语言规律",
+        "适配具体任务"
+      ]
+    },
+    {
+      "id": "bert",
+      "eventDate": "2018-10-11",
+      "category": "model",
+      "organization": "Google",
+      "displayTitle": "BERT：结合前后文理解词句",
+      "summary": "Google研究者提出BERT，在学习文字表示时同时参考左右两边的上下文，再用于问答、句子关系等任务。",
+      "significance": "同一个词放在不同句子中，模型能尝试结合语境区分含义。",
+      "limitations": "BERT主要是理解文字的基础模型，不是原生的自由聊天产品。",
+      "dateNote": "论文arXiv首版日期。",
+      "sourceTitle": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      "sourcePublisher": "arXiv / Google作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/1810.04805",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "前面文字",
+        "结合上下文",
+        "理解当前词句"
+      ]
+    },
+    {
+      "id": "gpt2",
+      "eventDate": "2019-02-14",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-2：给一个开头，继续写成一段文字",
+      "summary": "GPT-2展示了语言模型续写连贯段落的能力。官方也讨论了滥用风险，并采用分阶段公开模型的方式。",
+      "significance": "让自动续写、摘要和文字生成的潜力更容易被公众看见。",
+      "limitations": "连贯不等于事实准确；最初公告不等于完整模型在同一天全部开放。",
+      "dateNote": "官方研究公告日期。",
+      "sourceTitle": "Better language models and their implications",
+      "sourcePublisher": "OpenAI官方研究公告",
+      "evidenceUrl": "https://openai.com/index/better-language-models/",
+      "visualKind": "writing",
+      "visualSteps": [
+        "给出开头",
+        "接着生成",
+        "形成段落"
+      ]
+    },
+    {
+      "id": "rag",
+      "eventDate": "2020-05-22",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "RAG：先找资料，再组织回答",
+      "summary": "检索增强生成把找资料和生成回答结合起来。可以理解为让模型先翻一遍相关资料，再参考找到的内容回答。",
+      "significance": "适合帮助理解企业知识库问答、文档查询等“回答要有资料依据”的场景。",
+      "limitations": "找错资料、漏掉资料或误解原文仍会答错，接了知识库不等于彻底消除编造。",
+      "dateNote": "代表性RAG论文首版日期，不是所有检索加生成方法的起点。",
+      "sourceTitle": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2005.11401",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "提出问题",
+        "检索资料",
+        "参考资料回答"
+      ]
+    },
+    {
+      "id": "gpt3",
+      "eventDate": "2020-05-28",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-3：同一个语言模型尝试多种文字任务",
+      "summary": "GPT-3论文展示了给少量示例、甚至只给任务说明，就尝试完成不同语言任务的能力，包括翻译、问答等。",
+      "significance": "人们开始更容易通过文字说明任务，而不总是为每个任务单独训练一个系统。",
+      "limitations": "它仍会出现推理和事实错误；论文公开不等于所有人当天都能使用产品。",
+      "dateNote": "论文arXiv首版日期。",
+      "sourceTitle": "Language Models are Few-Shot Learners",
+      "sourcePublisher": "arXiv / OpenAI作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2005.14165",
+      "visualKind": "writing",
+      "visualSteps": [
+        "说明任务",
+        "给少量示例",
+        "生成回应"
+      ]
+    },
+    {
+      "id": "diffusion",
+      "eventDate": "2020-06-19",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "扩散模型：从杂乱噪声一步步生成图像",
+      "summary": "扩散生成的一种直观理解是：学习怎样逐步去掉噪声，最后得到有结构的图像。DDPM论文是这一方向的重要代表。",
+      "significance": "为后来多种图片生成工具提供了技术路线。",
+      "limitations": "示意图只是帮助理解，不是还原真实训练步骤；生成图片不保证符合事实或没有版权问题。",
+      "dateNote": "DDPM论文首版日期，不声称扩散方法在此日才被发明。",
+      "sourceTitle": "Denoising Diffusion Probabilistic Models",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2006.11239",
+      "visualKind": "diffusion",
+      "visualSteps": [
+        "杂乱噪声",
+        "逐步去噪",
+        "形成图像"
+      ]
+    },
+    {
+      "id": "vision-transformer",
+      "eventDate": "2020-10-22",
+      "category": "tech",
+      "organization": "Google",
+      "displayTitle": "Vision Transformer：把图片拆成小块来学习",
+      "summary": "ViT研究把图像划成小块，再用Transformer处理，展示原本广用于文字的方法也能用于图像识别。",
+      "significance": "让不同形式的信息逐步拥有更相近的处理方式，为后续视觉和多模态研究提供思路。",
+      "limitations": "不是把图片变成文字就能理解全部内容，训练资料和任务条件仍很重要。",
+      "dateNote": "论文arXiv首版日期。",
+      "sourceTitle": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2010.11929",
+      "visualKind": "vision",
+      "visualSteps": [
+        "一张图片",
+        "拆成小块",
+        "联系整体信息"
+      ]
+    },
+    {
+      "id": "alphafold2",
+      "eventDate": "2020-11-30",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "AlphaFold 2：根据序列预测蛋白质的形状",
+      "summary": "DeepMind介绍AlphaFold在蛋白质结构预测评测中的进展。它尝试从组成蛋白质的序列，预测其空间结构。",
+      "significance": "帮助研究者更快获得有价值的结构线索，用于提出和检验生物学问题。",
+      "limitations": "结构预测不是已经发现新药，也不能替代所有实验；本条记录研究进展公告。",
+      "dateNote": "DeepMind官方研究进展公告日期。",
+      "sourceTitle": "AlphaFold: a solution to a 50-year-old grand challenge in biology",
+      "sourcePublisher": "Google DeepMind官方研究说明",
+      "evidenceUrl": "https://deepmind.google/blog/alphafold-a-solution-to-a-50-year-old-grand-challenge-in-biology/",
+      "visualKind": "protein",
+      "visualSteps": [
+        "蛋白质序列",
+        "预测折叠",
+        "提供结构线索"
+      ]
+    },
+    {
+      "id": "multimodal-clip",
+      "eventDate": "2021-01-05",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "OpenAI",
+      "displayTitle": "多模态与CLIP：让文字和图片建立联系",
+      "summary": "多模态指处理不止一种信息形式。CLIP通过配对的图片和文字学习联系，让文字描述参与图片内容判断。",
+      "significance": "例如用一句描述去匹配图片，帮助理解跨文字和图像的搜索思路。",
+      "limitations": "CLIP本身不是会说话、画图、看视频的万能助手；多模态也不代表所有形式都能输入输出。",
+      "dateNote": "以CLIP官方研究公告为代表性资料日期。",
+      "sourceTitle": "CLIP: Connecting text and images",
+      "sourcePublisher": "OpenAI官方研究说明",
+      "evidenceUrl": "https://openai.com/index/clip/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "图片与文字",
+        "建立联系",
+        "比较是否匹配"
+      ]
+    },
+    {
+      "id": "dalle",
+      "eventDate": "2021-01-05",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "DALL·E：把一句描述变成图片",
+      "summary": "OpenAI展示DALL·E，把自然语言描述中的概念组合成图像，让“用文字画图”的能力进入公众视野。",
+      "significance": "例如把想象中的对象、风格和场景组织成视觉草图。",
+      "limitations": "它不是第一项文字生成图片研究，也不能保证细节、文字和现实关系都正确。",
+      "dateNote": "官方研究展示日期。",
+      "sourceTitle": "DALL·E: Creating images from text",
+      "sourcePublisher": "OpenAI官方研究说明",
+      "evidenceUrl": "https://openai.com/index/dall-e/",
+      "visualKind": "vision",
+      "visualSteps": [
+        "描述想法",
+        "生成草图",
+        "人工选择修改"
+      ]
+    },
+    {
+      "id": "finetuning-lora",
+      "eventDate": "2021-06-17",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "Microsoft",
+      "displayTitle": "微调与LoRA：让现有模型更适合特定任务",
+      "summary": "微调是在已有模型基础上继续调整。LoRA研究只训练一小部分附加结构，使适配大模型时不用每次都调整整个模型。",
+      "significance": "帮助理解怎样把通用模型进一步适配为特定风格或业务任务的工具。",
+      "limitations": "微调不是把资料塞进去就永远记对；资料质量、权限和测试仍然重要。",
+      "dateNote": "LoRA论文首版日期；微调概念早于这项研究。",
+      "sourceTitle": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "sourcePublisher": "arXiv / Microsoft作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2106.09685",
+      "visualKind": "network",
+      "visualSteps": [
+        "已有模型",
+        "针对任务调整",
+        "适配新任务"
+      ]
+    },
+    {
+      "id": "codex-2021",
+      "eventDate": "2021-08-10",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "Codex：把自然语言要求转成代码",
+      "summary": "OpenAI介绍能根据自然语言生成代码的Codex，并以私有测试API开放。公告也说明它与早期GitHub Copilot的关系。",
+      "significance": "让“我想做什么”逐步成为编写程序的一个输入入口。",
+      "limitations": "这里指2021年的模型，不与后来同名编程智能体混为一谈；生成代码需要检查。",
+      "dateNote": "官方私有测试公告日期。",
+      "sourceTitle": "OpenAI Codex",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/openai-codex/",
+      "visualKind": "code",
+      "visualSteps": [
+        "说明功能",
+        "生成代码",
+        "运行并检查"
+      ]
+    },
+    {
+      "id": "rlhf",
+      "eventDate": "2022-01-27",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "OpenAI",
+      "displayTitle": "人类反馈：让回答更贴近人的要求",
+      "summary": "InstructGPT结合人类示范与对回答的偏好反馈，帮助语言模型更愿意按照用户指令回答，而不只是机械续写。",
+      "significance": "例如同样会写文字的模型，可以进一步学习怎样把回答写得更符合提问者意图。",
+      "limitations": "人类偏好并不自动等于事实正确，也不代表模型不会给出有害或错误回答。",
+      "dateNote": "采用官方InstructGPT公告日期，不混同后来的论文首版日期。",
+      "sourceTitle": "Aligning language models to follow instructions",
+      "sourcePublisher": "OpenAI官方研究说明",
+      "evidenceUrl": "https://openai.com/index/instruction-following/",
+      "visualKind": "dialogue",
+      "visualSteps": [
+        "人类给示范",
+        "比较回答",
+        "调整回应方式"
+      ]
+    },
+    {
+      "id": "prompt-chain-of-thought",
+      "eventDate": "2022-01-28",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "Google",
+      "displayTitle": "提示词与分步思考：把要求说得更清楚",
+      "summary": "提示词就是交给模型的说明、问题或示例。思维链提示研究展示：给出带中间步骤的示例，能帮助部分复杂任务的回答。",
+      "significance": "提问时说明目标、背景和想要的格式，比只说“帮我做一下”更容易得到贴近需求的结果。",
+      "limitations": "写出步骤不代表步骤一定真实；不能把看起来有条理当成正确证明。",
+      "dateNote": "以思维链提示论文首版为代表性资料日期，非提示词概念首次出现。",
+      "sourceTitle": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "sourcePublisher": "arXiv / Google作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2201.11903",
+      "visualKind": "writing",
+      "visualSteps": [
+        "说清目标",
+        "给背景与示例",
+        "核对结果"
+      ]
+    },
+    {
+      "id": "stable-diffusion",
+      "eventDate": "2022-08-22",
+      "category": "model",
+      "organization": "Stability AI",
+      "displayTitle": "Stable Diffusion：开放可下载的文生图模型",
+      "summary": "Stability AI宣布Stable Diffusion公开发布，让开发者和创作者可以获取模型，围绕文字生成图像搭建工具。",
+      "significance": "推动本地绘图、定制创作流程等实践，不再只有少数在线演示入口。",
+      "limitations": "可下载不等于没有使用条件或版权风险，也不代表普通电脑都能流畅运行。",
+      "dateNote": "官方公开发布公告的8月22日；年份为该次2022年发布。",
+      "sourceTitle": "Stable Diffusion Public Release",
+      "sourcePublisher": "Stability AI官方公告",
+      "evidenceUrl": "https://stability.ai/news-updates/stable-diffusion-public-release",
+      "visualKind": "diffusion",
+      "visualSteps": [
+        "输入描述",
+        "模型生成",
+        "挑选与编辑"
+      ]
+    },
+    {
+      "id": "whisper",
+      "eventDate": "2022-09-21",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "Whisper：把多种语言的语音转成文字",
+      "summary": "OpenAI公开Whisper语音识别模型和推理代码，支持多语言转写，并能把一些语言的语音翻译成英语文字。",
+      "significance": "可作为整理访谈、制作字幕或录音检索的基础工具。",
+      "limitations": "噪声、口音和录音质量会影响结果；重要内容仍需回听确认。",
+      "dateNote": "官方公开模型公告日期。",
+      "sourceTitle": "Introducing Whisper",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/whisper/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "一段录音",
+        "识别语音",
+        "得到文字"
+      ]
+    },
+    {
+      "id": "agents-react",
+      "eventDate": "2022-10-06",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "学术研究",
+      "displayTitle": "智能体：不只回答，还会选择工具来行动",
+      "summary": "智能体常指围绕目标，结合观察、决策和工具执行的系统。ReAct研究让语言模型交替组织推理与行动，是一条代表性路线。",
+      "significance": "例如先检索资料、查看结果，再决定下一步，而不是只生成一段计划。",
+      "limitations": "会调用工具不等于能完全自主可靠地工作；涉及发送、删除或付款等动作仍需权限与确认。",
+      "dateNote": "代表性ReAct论文首版日期，不是智能体概念的诞生日。",
+      "sourceTitle": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "sourcePublisher": "arXiv / 作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2210.03629",
+      "visualKind": "agent",
+      "visualSteps": [
+        "明确目标",
+        "使用工具",
+        "检查再行动"
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "eventDate": "2022-11-30",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "ChatGPT：让大众用聊天方式使用语言模型",
+      "summary": "OpenAI推出ChatGPT研究预览，用户可以连续提问、追问和修改要求，让生成式AI成为更容易接触的日常工具。",
+      "significance": "帮助起草文字、解释问题、整理想法；不需要先学会编写调用程序。",
+      "limitations": "ChatGPT是产品，底层模型会变化；对话流畅也仍可能编造信息。",
+      "dateNote": "官方研究预览公告日期。",
+      "sourceTitle": "Introducing ChatGPT",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/chatgpt/",
+      "visualKind": "dialogue",
+      "visualSteps": [
+        "提出问题",
+        "继续追问",
+        "修改与核对"
+      ]
+    },
+    {
+      "id": "hallucinations",
+      "eventDate": "2022-11-30",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "OpenAI",
+      "displayTitle": "AI幻觉：说得很像真的，也可能是错的",
+      "summary": "“幻觉”通常指模型生成了没有依据或不符合事实的内容。ChatGPT最初的官方说明就提醒：它可能给出听起来合理但错误的答案。",
+      "significance": "使用AI查事实、文献和数据时，应打开原始出处核对，而不是只看回答是否自信。",
+      "limitations": "这不是在说AI有人的幻觉体验；本条是风险科普，不是一个新模型。",
+      "dateNote": "以ChatGPT公开说明中的限制为资料节点，不声称这一风险首次在此日出现。",
+      "sourceTitle": "Introducing ChatGPT — Limitations",
+      "sourcePublisher": "OpenAI官方产品限制说明",
+      "evidenceUrl": "https://openai.com/index/chatgpt/",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "得到回答",
+        "检查原始出处",
+        "确认再使用"
+      ]
+    },
+    {
+      "id": "llama",
+      "eventDate": "2023-02-24",
+      "category": "model",
+      "organization": "Meta",
+      "displayTitle": "LLaMA：把基础语言模型交给研究者研究",
+      "summary": "Meta公布LLaMA基础语言模型，希望让研究者更容易研究语言模型的能力和问题。初代采用研究申请访问方式。",
+      "significance": "增加了研究与改造基础模型的机会，影响后续开放模型生态。",
+      "limitations": "公开论文、开放权重和完全开源不是一回事；初代的使用条件不能套用到后续所有版本。",
+      "dateNote": "Meta官方公告日期。",
+      "sourceTitle": "Introducing LLaMA: A foundational, 65-billion-parameter language model",
+      "sourcePublisher": "Meta官方研究公告",
+      "evidenceUrl": "https://ai.meta.com/blog/large-language-model-llama-meta-ai/",
+      "visualKind": "writing",
+      "visualSteps": [
+        "基础语言模型",
+        "研究与适配",
+        "构建应用"
+      ]
+    },
+    {
+      "id": "gpt4",
+      "eventDate": "2023-03-14",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-4：更复杂的文字任务，也开始理解图片",
+      "summary": "OpenAI介绍GPT-4，展示文字与图片输入的能力，以及更复杂问题上的表现。它让图文理解成为公众关注的语言模型能力之一。",
+      "significance": "例如围绕一张图片提问，或让模型帮助梳理更复杂的文字任务。",
+      "limitations": "最初不同功能的开放时间并不一致；它仍有事实、推理和安全限制。",
+      "dateNote": "产品研究公告为3月14日，技术报告首版是次日，不混用。",
+      "sourceTitle": "GPT-4",
+      "sourcePublisher": "OpenAI官方研究公告",
+      "evidenceUrl": "https://openai.com/index/gpt-4-research/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "图片与问题",
+        "理解图文关系",
+        "生成解释"
+      ]
+    },
+    {
+      "id": "segment-anything",
+      "eventDate": "2023-04-05",
+      "category": "model",
+      "organization": "Meta",
+      "displayTitle": "Segment Anything：点一下，找出图片中的对象",
+      "summary": "Meta推出Segment Anything项目，展示用点击、框选等提示分割图片对象的能力，并公开相关模型与数据工作。",
+      "significance": "为抠图、标注和后续图像处理提供更方便的基础。",
+      "limitations": "分割出对象轮廓不等于理解整张图的全部含义，也不能保证所有边缘都准确。",
+      "dateNote": "官方项目公告日期。",
+      "sourceTitle": "Introducing Segment Anything",
+      "sourcePublisher": "Meta官方研究公告",
+      "evidenceUrl": "https://ai.meta.com/blog/segment-anything-foundation-model-image-segmentation/",
+      "visualKind": "vision",
+      "visualSteps": [
+        "点击或框选",
+        "识别对象边界",
+        "分离目标区域"
+      ]
+    },
+    {
+      "id": "claude2",
+      "eventDate": "2023-07-11",
+      "category": "model",
+      "organization": "Anthropic",
+      "displayTitle": "Claude 2：聊天、长文字处理和写作助手",
+      "summary": "Anthropic发布Claude 2，并推出面向用户的claude.ai公开测试网站，强调更长的回应，以及编程、数学和推理方面的改进。",
+      "significance": "为日常解释、文字整理和编程辅助提供另一种模型选择。",
+      "limitations": "这里概述当时的官方介绍，不表示本站实测它优于其他模型，也不代表今天的版本。",
+      "dateNote": "官方发布公告日期。",
+      "sourceTitle": "Claude 2",
+      "sourcePublisher": "Anthropic官方公告",
+      "evidenceUrl": "https://www.anthropic.com/news/claude-2",
+      "visualKind": "writing",
+      "visualSteps": [
+        "提供文字",
+        "提出整理要求",
+        "得到回应"
+      ]
+    },
+    {
+      "id": "mistral7b",
+      "eventDate": "2023-09-27",
+      "category": "model",
+      "organization": "Mistral AI",
+      "displayTitle": "Mistral 7B：可下载使用的通用语言模型",
+      "summary": "Mistral AI发布Mistral 7B，开放模型权重，并采用较宽松的Apache 2.0许可，面向文字与代码等任务。",
+      "significance": "让有技术条件的团队可以下载、部署并研究一种新的基础模型。",
+      "limitations": "“可下载”不等于普通用户开箱即用；实际硬件、部署与输出质量仍需检查。",
+      "dateNote": "官方公开发布公告日期。",
+      "sourceTitle": "Mistral 7B",
+      "sourcePublisher": "Mistral AI官方公告",
+      "evidenceUrl": "https://mistral.ai/news/announcing-mistral-7b/",
+      "visualKind": "writing",
+      "visualSteps": [
+        "获取模型",
+        "本地或服务部署",
+        "处理文字任务"
+      ]
+    },
+    {
+      "id": "ernie4",
+      "eventDate": "2023-10-17",
+      "category": "model",
+      "organization": "百度",
+      "displayTitle": "文心ERNIE 4.0：面向中文理解与内容生成",
+      "summary": "百度在Baidu World介绍ERNIE 4.0，强调理解、生成、推理和记忆等能力，并展示了面向内容创作的应用方向。",
+      "significance": "让中文写作、资料问答和内容生成有更多本土模型选择。",
+      "limitations": "发布会展示不等于所有用户当天都能使用；本条不采纳“全面胜过某模型”等宣传结论。",
+      "dateNote": "采用百度作为新闻发布方的官方通稿日期。",
+      "sourceTitle": "Baidu Launches ERNIE 4.0 Foundation Model, Leading a New Wave of AI-Native Applications",
+      "sourcePublisher": "百度官方通稿 / PR Newswire代发",
+      "evidenceUrl": "https://www.prnewswire.com/news-releases/baidu-launches-ernie-4-0-foundation-model-leading-a-new-wave-of-ai-native-applications-301958681.html",
+      "visualKind": "writing",
+      "visualSteps": [
+        "中文任务",
+        "理解与生成",
+        "人工修改采用"
+      ]
+    },
+    {
+      "id": "grok",
+      "eventDate": "2023-11-03",
+      "category": "model",
+      "organization": "xAI",
+      "displayTitle": "Grok：结合X平台信息的聊天助手",
+      "summary": "xAI在初期公告中介绍Grok，强调问答、带有幽默感的回应，以及通过X平台获得较新信息的设计。",
+      "significance": "展示把语言模型与信息平台连接起来的另一种产品路线。",
+      "limitations": "能获取较新信息不等于信息真实；本条采用所引官网日期，不把早期测试能力当成今天全部功能。",
+      "dateNote": "所引官网当前标注Nov 3, 2023；不擅自改成其他报道中的日期。",
+      "sourceTitle": "Announcing Grok",
+      "sourcePublisher": "xAI官方原始公告",
+      "evidenceUrl": "https://x.ai/news/grok",
+      "visualKind": "retrieval",
+      "visualSteps": [
+        "提出问题",
+        "参考平台信息",
+        "生成回应"
+      ]
+    },
+    {
+      "id": "gemini",
+      "eventDate": "2023-12-06",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "Gemini：把多种信息放在一起理解",
+      "summary": "Google公布Gemini模型家族，强调文字、图片、音频等多种信息的综合处理，并按不同使用场景提供不同版本。",
+      "significance": "例如围绕图文混合资料提出问题，而不是每种信息都使用完全分离的工具。",
+      "limitations": "家族各版本和产品入口的能力、开放时间不同，不能把一次演示当成所有版本都已具备。",
+      "dateNote": "Google官方公告日期。",
+      "sourceTitle": "Introducing Gemini",
+      "sourcePublisher": "Google官方公告",
+      "evidenceUrl": "https://blog.google/innovation-and-ai/technology/ai/google-gemini-ai/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "文字图片等资料",
+        "综合理解",
+        "回应问题"
+      ]
+    },
+    {
+      "id": "moe",
+      "eventDate": "2023-12-11",
+      "dateRole": "reference",
+      "category": "concept",
+      "organization": "Mistral AI",
+      "displayTitle": "混合专家MoE：让不同部分分工处理输入",
+      "summary": "MoE的一种直观理解是：模型里有多个擅长不同处理方式的部分，面对输入时选择其中一部分参与。Mixtral是一个公众熟悉的开放模型案例。",
+      "significance": "帮助理解为什么有些模型不需要每次都让内部所有部分一起工作。",
+      "limitations": "“专家”是模型结构的比喻，不是真有一群人；这项思想早于Mixtral。",
+      "dateNote": "以Mixtral官方公告为例，非MoE概念诞生日。",
+      "sourceTitle": "Mixtral of experts",
+      "sourcePublisher": "Mistral AI官方模型说明",
+      "evidenceUrl": "https://mistral.ai/news/mixtral-of-experts/",
+      "visualKind": "network",
+      "visualSteps": [
+        "收到输入",
+        "选择部分分工",
+        "合成结果"
+      ]
+    },
+    {
+      "id": "claude3",
+      "eventDate": "2024-03-04",
+      "category": "model",
+      "organization": "Anthropic",
+      "displayTitle": "Claude 3：不同速度和能力的模型家族",
+      "summary": "Anthropic介绍Haiku、Sonnet和Opus组成的Claude 3家族，给不同任务提供不同取舍，并加强图像理解等能力。",
+      "significance": "用户可以按日常简短问答或较复杂的资料处理，选择不同类型的模型。",
+      "limitations": "各版本并非同一天全部开放；“更大”或“更贵”也不代表每项任务都更合适。",
+      "dateNote": "官方家族发布公告日期。",
+      "sourceTitle": "Introducing the next generation of Claude",
+      "sourcePublisher": "Anthropic官方公告",
+      "evidenceUrl": "https://www.anthropic.com/news/claude-3-family",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "选择任务",
+        "选合适版本",
+        "整理图文资料"
+      ]
+    },
+    {
+      "id": "llama3",
+      "eventDate": "2024-04-18",
+      "category": "model",
+      "organization": "Meta",
+      "displayTitle": "Llama 3：开放模型推动更多人构建AI应用",
+      "summary": "Meta公布新一代Llama 3及相关安全工具，初次发布基础和指令版本，继续发展可供下载和适配的模型生态。",
+      "significance": "让团队有机会围绕自己的运行环境和业务需要构建语言应用。",
+      "limitations": "使用仍要遵守对应模型许可；不能把后续增加的版本和能力算进首发版本。",
+      "dateNote": "官方发布公告日期。",
+      "sourceTitle": "Introducing Meta Llama 3",
+      "sourcePublisher": "Meta官方公告",
+      "evidenceUrl": "https://ai.meta.com/blog/meta-llama-3/",
+      "visualKind": "network",
+      "visualSteps": [
+        "基础模型",
+        "按场景适配",
+        "构建应用"
+      ]
+    },
+    {
+      "id": "gpt4o",
+      "eventDate": "2024-05-13",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-4o：让语音、画面和文字交流更自然",
+      "summary": "OpenAI介绍GPT-4o，展示同一模型处理文字、声音和视觉信息的方向，让人与AI的交流更接近日常对话。",
+      "significance": "例如围绕看见的画面提问，或通过语音连续交流，而不只是在输入框里打字。",
+      "limitations": "不同功能分阶段推出；公告演示不等于当时所有账号都能立即使用同样体验。",
+      "dateNote": "官方公告日期。",
+      "sourceTitle": "Hello GPT-4o",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/hello-gpt-4o/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "声音文字画面",
+        "共同理解",
+        "自然交流"
+      ]
+    },
+    {
+      "id": "qwen2",
+      "eventDate": "2024-06-07",
+      "category": "model",
+      "organization": "Alibaba / Qwen",
+      "displayTitle": "Qwen2通义千问：中文之外，也处理多语言与代码",
+      "summary": "Qwen团队发布Qwen2系列，提供多种模型选择，扩展多语言支持，并强调编程、数学等能力的改进。",
+      "significance": "给中文与多语言问答、写作和编程应用提供可适配的模型基础。",
+      "limitations": "各尺寸、训练版本和许可条件可能不同，不能把一个版本的能力套给整个系列。",
+      "dateNote": "Qwen官方公告日期。",
+      "sourceTitle": "Hello Qwen2",
+      "sourcePublisher": "Qwen团队官方博客",
+      "evidenceUrl": "https://qwenlm.github.io/blog/qwen2/",
+      "visualKind": "writing",
+      "visualSteps": [
+        "中文或外语任务",
+        "选择模型版本",
+        "生成与核对"
+      ]
+    },
+    {
+      "id": "o1-preview",
+      "eventDate": "2024-09-12",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "o1-preview：让模型花更多时间解决难题",
+      "summary": "OpenAI推出o1系列预览，强调在回答前投入更多计算去处理较复杂的科学、数学和编程问题。",
+      "significance": "说明AI产品开始区分“快速回答”和“愿意多花时间思考”的使用方式。",
+      "limitations": "思考更久不等于一定正确；预览版本的工具和使用限制也不同于后续产品。",
+      "dateNote": "官方预览发布公告日期。",
+      "sourceTitle": "Introducing OpenAI o1-preview",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/introducing-openai-o1-preview/",
+      "visualKind": "network",
+      "visualSteps": [
+        "较复杂问题",
+        "多做检查与推理",
+        "给出回答"
+      ]
+    },
+    {
+      "id": "hunyuan-large",
+      "eventDate": "2024-11-04",
+      "category": "model",
+      "organization": "腾讯",
+      "displayTitle": "混元Hunyuan-Large：中文与长资料处理的模型路线",
+      "summary": "腾讯团队公开Hunyuan-Large技术报告，研究语言理解、生成、推理、代码和较长上下文等任务，并提供相关模型工作。",
+      "significance": "为中文和较长资料处理等应用提供另一种可研究、适配的基础模型。",
+      "limitations": "报告中的评测是团队给出的结果，不是本站实测；也不等于所有混元产品都用这个版本。",
+      "dateNote": "技术报告arXiv首版日期，而非整个混元品牌的首次发布日期。",
+      "sourceTitle": "Hunyuan-Large technical report",
+      "sourcePublisher": "arXiv / 腾讯作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2411.02265",
+      "visualKind": "writing",
+      "visualSteps": [
+        "较长资料",
+        "理解与组织",
+        "生成答复"
+      ]
+    },
+    {
+      "id": "deepseek-v3",
+      "eventDate": "2024-12-27",
+      "category": "model",
+      "organization": "DeepSeek",
+      "displayTitle": "DeepSeek-V3：通用问答与代码任务的开放模型",
+      "summary": "DeepSeek的V3技术报告介绍了一款面向通用文字任务的模型，强调语言、代码和数学等能力，以及相应训练方法。",
+      "significance": "让研究者与开发者可以围绕公开模型继续做适配和应用探索。",
+      "limitations": "这里记录报告日期，模型此前已公布；“开放”仍需检查对应许可与运行条件。",
+      "dateNote": "技术报告首版为12月27日，不冒充12月26日产品发布日。",
+      "sourceTitle": "DeepSeek-V3 Technical Report",
+      "sourcePublisher": "arXiv / DeepSeek作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2412.19437",
+      "visualKind": "code",
+      "visualSteps": [
+        "文字或代码问题",
+        "模型生成",
+        "检查结果"
+      ]
+    },
+    {
+      "id": "minimax01",
+      "eventDate": "2025-01-15",
+      "category": "model",
+      "organization": "MiniMax",
+      "displayTitle": "MiniMax-01：更关注长资料和图文输入",
+      "summary": "MiniMax官方介绍MiniMax-01系列，包括文字模型和视觉文字模型，重点讨论处理较长上下文的能力。",
+      "significance": "例如围绕一组较长资料提问，减少频繁分段切换的负担。",
+      "limitations": "能放入更长资料，不代表每一处内容都能记准或检索正确；不应只看容量宣传。",
+      "dateNote": "MiniMax官方账号在Hugging Face发布说明的日期。",
+      "sourceTitle": "MiniMax-01 is Now Open-Source",
+      "sourcePublisher": "MiniMax官方账号 / Hugging Face",
+      "evidenceUrl": "https://huggingface.co/blog/MiniMax-AI/minimax01",
+      "visualKind": "writing",
+      "visualSteps": [
+        "一组较长资料",
+        "组织上下文",
+        "问答与整理"
+      ]
+    },
+    {
+      "id": "deepseek-r1",
+      "eventDate": "2025-01-22",
+      "category": "model",
+      "organization": "DeepSeek",
+      "displayTitle": "DeepSeek-R1：通过训练加强分步解决问题的能力",
+      "summary": "R1论文介绍用强化学习等方式提升语言模型推理能力的研究，并公开相关模型，成为推理模型发展的一个知名节点。",
+      "significance": "可尝试帮助拆解数学、代码和逻辑问题，而不只给出简短结论。",
+      "limitations": "推理过程长、语气自信都不保证正确；这一天是论文首版，不是1月20日模型上线日。",
+      "dateNote": "按R1技术论文arXiv首版日期，明确区别产品发布时间。",
+      "sourceTitle": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+      "sourcePublisher": "arXiv / DeepSeek作者论文",
+      "evidenceUrl": "https://arxiv.org/abs/2501.12948",
+      "visualKind": "network",
+      "visualSteps": [
+        "复杂问题",
+        "分步尝试检查",
+        "给出结果"
+      ]
+    },
+    {
+      "id": "doubao-seed15",
+      "eventDate": "2025-01-22",
+      "category": "model",
+      "organization": "字节跳动",
+      "displayTitle": "豆包Seed1.5：面向理解、推理与创作的模型系列",
+      "summary": "字节跳动Seed官方模型目录列出Seed1.5，又标为Doubao-1.5-pro。它属于团队面向理解、推理和内容创作的基础模型系列。",
+      "significance": "帮助认识豆包产品背后的模型家族，而不把聊天应用和底层模型当成同一个东西。",
+      "limitations": "产品会持续更换或组合模型；目录中的系列能力不能直接等同于每个入口的具体功能。",
+      "dateNote": "采用Seed官方模型目录列出的日期。",
+      "sourceTitle": "Seed Model Portfolio — Seed1.5 (Doubao-1.5-pro)",
+      "sourcePublisher": "字节跳动Seed官方模型目录",
+      "evidenceUrl": "https://seed.bytedance.com/en/seed_model_portfolio",
+      "visualKind": "dialogue",
+      "visualSteps": [
+        "日常文字任务",
+        "模型理解生成",
+        "产品提供体验"
+      ]
+    },
+    {
+      "id": "claude37",
+      "eventDate": "2025-02-24",
+      "category": "model",
+      "organization": "Anthropic",
+      "displayTitle": "Claude 3.7 Sonnet：快速回答与延长思考结合",
+      "summary": "Anthropic推出Claude 3.7 Sonnet，提供近乎即时回应和较长分步思考两种方式，并同时介绍Claude Code研究预览。",
+      "significance": "在写作、解释和代码工作中，根据任务复杂度选择不同处理方式。",
+      "limitations": "模型与编程工具是两件相互关联的产品；不能把工具执行能力都算成裸模型能力。",
+      "dateNote": "官方模型与工具公告日期。",
+      "sourceTitle": "Claude 3.7 Sonnet and Claude Code",
+      "sourcePublisher": "Anthropic官方公告",
+      "evidenceUrl": "https://www.anthropic.com/news/claude-3-7-sonnet",
+      "visualKind": "code",
+      "visualSteps": [
+        "理解任务",
+        "按需延长思考",
+        "生成并检查"
+      ]
+    },
+    {
+      "id": "gemini25",
+      "eventDate": "2025-03-25",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "Gemini 2.5：更重视复杂问题的推理与编程",
+      "summary": "Google介绍Gemini 2.5，首发为2.5 Pro实验版本，强调处理复杂问题、编程和多种输入信息的能力。",
+      "significance": "例如围绕一组资料分析问题，或让模型帮助组织较复杂的软件任务。",
+      "limitations": "“实验版本”与后续正式版本不同；官方评测不能代替你自己的实际任务验证。",
+      "dateNote": "按公告首发日期；页面次日更新不改作首次发布日期。",
+      "sourceTitle": "Gemini 2.5: Our most intelligent AI model",
+      "sourcePublisher": "Google官方公告",
+      "evidenceUrl": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-model-thinking-updates-march-2025/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "复杂资料与问题",
+        "推理与编程",
+        "核对答案"
+      ]
+    },
+    {
+      "id": "qwen3",
+      "eventDate": "2025-04-29",
+      "category": "model",
+      "organization": "Alibaba / Qwen",
+      "displayTitle": "Qwen3：按任务选择思考或直接回答",
+      "summary": "Qwen团队公布Qwen3家族，提供思考与非思考模式，并强调多语言、代码和数学等任务能力。",
+      "significance": "简单问题可以更直接，复杂问题可以多花些处理时间，再由用户判断结果是否合用。",
+      "limitations": "家族不同型号有不同取舍；不能认为打开思考模式后所有问题都会更准确。",
+      "dateNote": "采用Qwen官方博客标注日期。",
+      "sourceTitle": "Qwen3: Think Deeper, Act Faster",
+      "sourcePublisher": "Qwen团队官方博客",
+      "evidenceUrl": "https://qwenlm.github.io/blog/qwen3/",
+      "visualKind": "network",
+      "visualSteps": [
+        "判断任务需要",
+        "选择回答方式",
+        "检查输出"
+      ]
+    },
+    {
+      "id": "claude4",
+      "eventDate": "2025-05-22",
+      "category": "model",
+      "organization": "Anthropic",
+      "displayTitle": "Claude 4：更强调代码、工具和连续任务",
+      "summary": "Anthropic推出Claude Opus 4和Sonnet 4，强调编程、推理，以及在使用工具时处理较长任务的能力。",
+      "significance": "例如协助实现一个功能，再配合工具检查代码，而不只补全一小段文字。",
+      "limitations": "需要实际工具环境和权限；不能把“能协助较长任务”理解为可以无人检查地完成所有工作。",
+      "dateNote": "官方家族公告日期。",
+      "sourceTitle": "Introducing Claude 4",
+      "sourcePublisher": "Anthropic官方公告",
+      "evidenceUrl": "https://www.anthropic.com/news/claude-4",
+      "visualKind": "code",
+      "visualSteps": [
+        "接收开发任务",
+        "代码与工具配合",
+        "检查修改结果"
+      ]
+    },
+    {
+      "id": "kimi-k2",
+      "eventDate": "2025-07-28",
+      "category": "model",
+      "organization": "Moonshot AI",
+      "displayTitle": "Kimi K2：从对话走向调用工具完成任务",
+      "summary": "月之暗面团队在Kimi K2技术报告中，强调编程与工具使用能力，探索让语言模型在真实任务流程中发挥作用。",
+      "significance": "帮助理解AI不只写计划，也能在合适环境中调用工具、处理代码任务。",
+      "limitations": "这里记录技术报告公开时间，不声称模型到这一天才首次发布；执行结果仍要检查。",
+      "dateNote": "技术报告arXiv首版日期。",
+      "sourceTitle": "Kimi K2: Open Agentic Intelligence",
+      "sourcePublisher": "arXiv / Kimi团队技术报告",
+      "evidenceUrl": "https://arxiv.org/abs/2507.20534",
+      "visualKind": "agent",
+      "visualSteps": [
+        "给出目标",
+        "调用工具",
+        "检查完成情况"
+      ]
+    },
+    {
+      "id": "gpt5",
+      "eventDate": "2025-08-07",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-5：把快答和较深入处理放进同一体验",
+      "summary": "OpenAI介绍GPT-5，强调根据问题需要，在较快回应和更深入处理之间选择，覆盖写作、代码和图文等任务。",
+      "significance": "用户更少需要自己判断每个问题该交给哪一种处理方式。",
+      "limitations": "这是产品系统的设计方向，不是所有回答都会经过同样过程，也不意味着不会犯错。",
+      "dateNote": "官方首次发布公告日期。",
+      "sourceTitle": "Introducing GPT-5",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/introducing-gpt-5/",
+      "visualKind": "network",
+      "visualSteps": [
+        "日常或复杂问题",
+        "按需选择处理",
+        "得到回应"
+      ]
+    },
+    {
+      "id": "glm45",
+      "eventDate": "2025-08-08",
+      "category": "model",
+      "organization": "Z.ai",
+      "displayTitle": "GLM-4.5：把推理、编程和智能体任务结合起来",
+      "summary": "智谱团队的GLM-4.5报告介绍了同时支持直接回答与思考模式的模型，并围绕推理、编程和智能体任务开展训练与评估。",
+      "significance": "为需要对话、代码和工具协作的应用，提供另一种公开模型路线。",
+      "limitations": "报告中的能力需要对应环境支持；不能把一个模型型号当成整家公司所有产品的能力。",
+      "dateNote": "技术报告首版日期，不混作此前的产品公告日。",
+      "sourceTitle": "GLM-4.5: Agentic, Reasoning, and Coding (ARC) Foundation Models",
+      "sourcePublisher": "arXiv / GLM团队技术报告",
+      "evidenceUrl": "https://arxiv.org/abs/2508.06471",
+      "visualKind": "agent",
+      "visualSteps": [
+        "理解目标",
+        "推理代码工具",
+        "核对结果"
+      ]
+    },
+    {
+      "id": "gemini31pro",
+      "eventDate": "2026-02-19",
+      "category": "model",
+      "organization": "Google DeepMind",
+      "displayTitle": "Gemini 3.1 Pro：综合处理复杂的图文音视频资料",
+      "summary": "Google DeepMind发布Gemini 3.1 Pro模型卡，说明其可处理文字、图片、音频、视频和代码资料，输出文字回应。",
+      "significance": "例如围绕不同形式的资料一起提问，让模型帮助解释和组织信息。",
+      "limitations": "输入多模态不代表能输出所有媒体形式；模型卡明确列有使用与安全限制。",
+      "dateNote": "官方模型卡发布日期，能力按该卡口径概述。",
+      "sourceTitle": "Gemini 3.1 Pro Model Card",
+      "sourcePublisher": "Google DeepMind官方模型卡",
+      "evidenceUrl": "https://deepmind.google/models/model-cards/gemini-3-1-pro/",
+      "visualKind": "multimodal",
+      "visualSteps": [
+        "多种资料",
+        "综合处理",
+        "输出文字解释"
+      ]
+    },
+    {
+      "id": "claude-opus47",
+      "eventDate": "2026-04-16",
+      "category": "model",
+      "organization": "Anthropic",
+      "displayTitle": "Claude Opus 4.7：面向更复杂的软件和文档工作",
+      "summary": "Anthropic介绍Opus 4.7，强调较难的编程任务、更好的图像理解，以及界面、演示文稿和文档等工作产出的改进。",
+      "significance": "可尝试协助较完整的软件修改，或结合图片资料整理专业文档。",
+      "limitations": "这是官方能力介绍，不是本站做过的横向实测；长任务仍需监督和验证。",
+      "dateNote": "官方一般可用发布公告日期。",
+      "sourceTitle": "Introducing Claude Opus 4.7",
+      "sourcePublisher": "Anthropic官方公告",
+      "evidenceUrl": "https://www.anthropic.com/news/claude-opus-4-7",
+      "visualKind": "code",
+      "visualSteps": [
+        "复杂工作要求",
+        "处理资料与代码",
+        "验证并交付"
+      ]
+    },
+    {
+      "id": "gpt55",
+      "eventDate": "2026-04-23",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "GPT-5.5：更强调把电脑上的工作推进到结果",
+      "summary": "OpenAI介绍GPT-5.5，重点讨论代码、知识工作和研究任务中，理解系统、协调工具并检查工作的能力。",
+      "significance": "例如协助排查问题、修改代码和整理成果，而不只生成一份建议清单。",
+      "limitations": "实际效果取决于使用工具与权限；公告当天和后续API开放不是同一个日期。",
+      "dateNote": "首次公告为4月23日；API开放更新在4月24日，不混同。",
+      "sourceTitle": "Introducing GPT-5.5",
+      "sourcePublisher": "OpenAI官方公告",
+      "evidenceUrl": "https://openai.com/index/introducing-gpt-5-5/",
+      "visualKind": "agent",
+      "visualSteps": [
+        "给出工作目标",
+        "工具与推理配合",
+        "检查最终结果"
+      ]
+    },
+    {
+      "id": "deepseek-v4-preview",
+      "eventDate": "2026-04-24",
+      "category": "model",
+      "organization": "DeepSeek",
+      "displayTitle": "DeepSeek-V4预览：提供深入处理与快速回应两种选择",
+      "summary": "DeepSeek公布V4预览，包含Pro与Flash两条路线，并强调推理、知识和工具化编程等方向，提供网页、应用与API入口。",
+      "significance": "让用户按复杂任务或较快交互的需要，选择不同取舍。",
+      "limitations": "这里记录的是预览阶段；后续正式版和更新版不能倒推为这次发布就已具备。",
+      "dateNote": "官方新闻目录与预览发布说明日期。",
+      "sourceTitle": "DeepSeek V4 Preview Release",
+      "sourcePublisher": "DeepSeek官方公告",
+      "evidenceUrl": "https://api-docs.deepseek.com/news/news260424/",
+      "visualKind": "code",
+      "visualSteps": [
+        "判断任务难度",
+        "选择处理路线",
+        "运行并核对"
+      ]
+    },
+    {
+      "id": "sora-research",
+      "eventDate": "2024-02-15",
+      "category": "model",
+      "organization": "OpenAI",
+      "displayTitle": "Sora：把文字描述变成一段视频",
+      "summary": "OpenAI展示Sora研究模型：输入场景描述，让AI生成运动画面。它让人们看到，生成式AI可以从画一张图，走向表现连续变化的场景。",
+      "significance": "可用于构思镜头、故事分镜和视觉创意；这里介绍的是当时的研究演示。",
+      "limitations": "可能出现物理关系和动作错误；生成画面不是新闻实拍，这次研究公开也不等于当时已面向所有人开放。",
+      "dateNote": "原始研究报告发布日，不是后续产品公测或商业上线日期。",
+      "sourceTitle": "Video generation models as world simulators",
+      "sourcePublisher": "OpenAI",
+      "evidenceUrl": "https://openai.com/index/video-generation-models-as-world-simulators/",
+      "visualKind": "video",
+      "visualSteps": [
+        "描述场景",
+        "生成连续画面",
+        "检查动作与细节"
+      ]
+    },
+    {
+      "id": "midjourney-v7",
+      "eventDate": "2025-04-04",
+      "category": "model",
+      "organization": "Midjourney",
+      "displayTitle": "Midjourney V7：用对话和草稿探索画面",
+      "summary": "Midjourney发布V7 Alpha公告，介绍文字与图片提示、个性化和草稿模式。用户可以先快速探索画面，再挑选方向继续细化。",
+      "significance": "帮助设计和创作人员尝试构图、风格与视觉方向，减少从空白页开始的压力。",
+      "limitations": "当时仍是Alpha测试；草稿画质较低，部分编辑功能回用旧模型。官方的画质改进说法不等于本站实测。",
+      "dateNote": "采用官方公告页4月4日日期；产品文档另记初始发布为4月3日，未混用两种口径。",
+      "sourceTitle": "V7 Alpha",
+      "sourcePublisher": "Midjourney",
+      "evidenceUrl": "https://updates.midjourney.com/v7-alpha/",
+      "visualKind": "vision",
+      "visualSteps": [
+        "描述想法",
+        "试多个草稿",
+        "选择并细化"
+      ]
+    },
+    {
+      "id": "veo3",
+      "eventDate": "2025-05-20",
+      "category": "model",
+      "organization": "Google",
+      "displayTitle": "Veo 3：生成视频，也生成环境声和对白",
+      "summary": "Google发布Veo 3，介绍把文字或图片变成带声音的视频。官方展示了街道噪声、鸟鸣和人物对白等例子。",
+      "significance": "让短片创意从只有画面，进一步走向画面与声音一起构思。",
+      "limitations": "生成内容可能有错误，不能冒充实拍证据；发布时的使用地区、订阅和产品入口有限制。",
+      "dateNote": "Google I/O官方发布文章日期；描述的是当时公布的能力。",
+      "sourceTitle": "Fuel your creativity with new generative media models and tools",
+      "sourcePublisher": "Google",
+      "evidenceUrl": "https://blog.google/innovation-and-ai/products/generative-media-models-io-2025/",
+      "visualKind": "video",
+      "visualSteps": [
+        "描述故事",
+        "画面与声音",
+        "检查连续性"
+      ]
+    }
+  ]
+}

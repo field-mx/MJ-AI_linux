@@ -1,7 +1,8 @@
+import {queryTimeline} from '../domain/timeline-content.mjs';
 import {sameOrigin,fail} from './classifications.mjs';
 export async function handleEditorial(req,res,url,c){
  const path=url.pathname;
- if(path==='/api/public/timeline'&&req.method==='GET'){const year=url.searchParams.get('year');let items=c.editorial.timeline();if(year){if(!/^\d{4}$/.test(year))throw fail('年份无效');items=items.filter(x=>x.eventDate.startsWith(year));}items.sort((a,b)=>b.eventDate.localeCompare(a.eventDate));c.sendJson(res,200,{items},{'cache-control':'no-store'});return true;}
+ if(path==='/api/public/timeline'&&req.method==='GET'){c.sendJson(res,200,queryTimeline(c.editorial.timeline(),url.searchParams),{'cache-control':'no-store'});return true;}
  const match=/^\/api\/admin\/news-localizations(?:\/([^/]+)(?:\/(submit|approve|reject|publish|withdraw|preview|history))?)?$/.exec(path),options=path==='/api/admin/news-options';
  if(!match&&!options)return false;const user=c.requireOperator(req);const send=data=>{c.sendJson(res,200,data,{'cache-control':'no-store'});return true;};
  c.syncPublic();

@@ -1,0 +1,41 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
+import {timelineDate,validateTimelineCatalog,importTimelineCatalog,queryTimeline} from '../../server/domain/timeline-content.mjs';
+import {createPublicationStore} from '../../server/storage/publication-store.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../../config/ai-timeline.json',import.meta.url)));
+test('timeline preserves honest year/month/day precision and rejects impossible dates',()=>{
+ for(const [s,precision] of [['1956','year'],['1950-10','month'],['2024-02-29','day']])assert.equal(timelineDate(s).precision,precision);
+ for(const s of ['2023-02-29','2024-02-30','2024-13','2024-00','2024-2-3','2024-01-00','0000','today','2025-01-01T00:00:00Z'])assert.throws(()=>timelineDate(s));
+});
+test('curated catalog has unique identities, primary HTTPS evidence, date and visual metadata',()=>{
+ const checked=validateTimelineCatalog(catalog);assert.ok(checked.entries.length>=75);assert.deepEqual([...new Set(checked.entries.map(x=>x.timelineCategory))].sort(),['concept','model','tech']);
+ const mutate=fn=>{const c=structuredClone(catalog);fn(c);return c;};
+ assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries.push(c.entries[0]))));
+ assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries[0].evidenceUrl='javascript:alert(1)')));
+ assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries[0].eventDate='2099-01-01')));
+ assert.throws(()=>validateTimelineCatalog(mutate(c=>{c.entries[0].category='concept';c.entries[0].dateRole='event';})));
+ assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries[0].visualKind='<svg>')));
+});
+test('explicit catalog import is atomic and idempotent; never overwrites withdrawn content or manual drafts',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'timeline-import-')),store=createPublicationStore(join(dir,'db.sqlite'));t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+ const c={...catalog,entries:catalog.entries.slice(0,4)};
+ assert.equal(importTimelineCatalog(store,c).created,4);assert.equal(store.list('publication').length,0);
+ assert.throws(()=>importTimelineCatalog(store,c,{apply:true}));
+ const saved=store.identity('timeline','catalog_'+c.entries[0].id);store.put('editorial',saved.contentId,{status:'draft',workingBody:{summary:'PRIVATE manual work'}});
+ assert.equal(importTimelineCatalog(store,c,{apply:true,authorization:'isolated user fixture'}).created,3);
+ const row=store.list('publication')[0];assert.equal(row.origin,'user_authorized_catalog');assert.equal(store.get('editorial',row.id).reviewedBy,null);assert.equal(store.get('editorialRevision',row.id+':1').actorId,null);
+ store.put('publication',row.id,{...row,status:'withdrawn'});
+ assert.equal(importTimelineCatalog(store,c,{apply:true,authorization:'isolated user fixture'}).created,0);
+ assert.equal(store.get('publication',row.id).status,'withdrawn');assert.equal(store.get('editorial',saved.contentId).workingBody.summary,'PRIVATE manual work');
+ assert.equal(store.list('editorialRevision').length,3);
+ const before=store.list('publication');const original=store.put;let calls=0;store.put=(...args)=>{if(++calls===2)throw Error('isolated write failure');return original(...args);};
+ assert.throws(()=>importTimelineCatalog(store,{...catalog,entries:catalog.entries.slice(4,7)},{apply:true,authorization:'fixture'}));
+ store.put=original;assert.deepEqual(store.list('publication'),before);assert.equal(store.alias('timeline','catalog_'+catalog.entries[4].id),null);
+});
+test('timeline filtering sorts, paginates, groups and returns only supplied public records',()=>{
+ const items=validateTimelineCatalog(catalog).entries.map((e,i)=>({...e,contentId:'fixture_'+i}));
+ const all=queryTimeline(items,new URLSearchParams('page=1'));assert.equal(all.items.length,12);assert.equal(all.total,items.length);assert.ok(all.items[0].eventDate>=all.items[11].eventDate);
+ const q=queryTimeline(items,new URLSearchParams('category=model&organization=DeepSeek&q=R1&page=1'));assert.equal(q.total,1);assert.ok(q.items[0].displayTitle.includes('R1'));
+ const first=queryTimeline(items,new URLSearchParams('sort=asc'));assert.equal(first.items.length,items.length);assert.equal(first.items[0].eventDate,'1943-12');
+ for(const params of ['year=20','category=PRIVATE','sort=bad','page=0','page=1.2'])assert.throws(()=>queryTimeline(items,new URLSearchParams(params)));
+});

@@ -1,3 +1,7 @@
+# 0.17.0-dev.8 (unreleased)
+
+Add 78 primary-source popular-science timeline entries across key technologies, AI concepts and company models. Each card explains use and limits with a labeled teaching diagram; date precision, source links, category/company/year/search filters and pagination remain shareable. Explicit local-only catalog import is backed up, idempotent and preserves withdrawals and manual work; no synthetic staff approval and no production migration.
+
 # 0.17.0-dev.7 (unreleased)
 
 Fix desktop navigation inheriting the legacy sidebar icon grid and overflowing labels; consolidate header breakpoints, bound desktop search width, preserve mobile bottom navigation. Verify real text bounds, control separation and route clicks across nine viewport/DPI scenarios. Local preview only; no production deployment.
