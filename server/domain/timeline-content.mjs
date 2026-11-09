@@ -1,6 +1,6 @@
 // Curated timeline metadata. Dates retain the precision of the cited source.
 export const timelineCategories={tech:'关键技术',concept:'AI 概念',model:'公司与模型'};
-export const visualKinds=['network','vision','retrieval','diffusion','multimodal','agent','dialogue','writing','code','protein','video'];
+export const visualKinds=['network','vision','retrieval','diffusion','multimodal','agent','dialogue','writing','code','protein','video','chess','go','quiz','phone'];
 const invalid=message=>Object.assign(Error(message),{status:400});
 export function timelineDate(value){
  if(typeof value!=='string'||!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value))throw invalid('请核对事件真实日期（年、年月或年月日）');
@@ -9,7 +9,7 @@ export function timelineDate(value){
  return {value,precision:day!==undefined?'day':month!==undefined?'month':'year'};
 }
 function https(value){try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href;}catch{}throw invalid('来源需为有效 HTTPS 地址');}
-const texts={organization:100,significance:800,limitations:800,dateNote:500,sourceTitle:300,sourcePublisher:120,verifiedAt:10};
+const texts={organization:100,significance:800,publicMeaning:800,milestoneTag:30,limitations:800,dateNote:500,sourceTitle:300,sourcePublisher:120,coverageTitle:300,coveragePublisher:120,verifiedAt:10};
 export function timelineMetadata(patch){
  const out={};
  for(const [key,max] of Object.entries(texts))if(key in patch){if(typeof patch[key]!=='string'||patch[key].length>max)throw invalid('大事记字段无效');out[key]=patch[key].trim();}
@@ -18,6 +18,7 @@ export function timelineMetadata(patch){
  if('visualKind'in patch){if(!visualKinds.includes(patch.visualKind))throw invalid('示意图类别无效');out.visualKind=patch.visualKind;}
  if('visualSteps'in patch){if(!Array.isArray(patch.visualSteps)||patch.visualSteps.length!==3||patch.visualSteps.some(s=>typeof s!=='string'||!s.trim()||s.length>20))throw invalid('示意图需要三个20字以内的说明');out.visualSteps=patch.visualSteps.map(s=>s.trim());}
  if(out.verifiedAt)timelineDate(out.verifiedAt);
+ if('coverageUrl'in patch){if(typeof patch.coverageUrl!=='string'||patch.coverageUrl.length>1000)throw invalid('报道链接无效');out.coverageUrl=patch.coverageUrl?https(patch.coverageUrl):'';}
  return out;
 }
 export function validateTimelineCatalog(catalog,{today=new Date().toISOString().slice(0,10)}={}){
@@ -31,14 +32,16 @@ export function validateTimelineCatalog(catalog,{today=new Date().toISOString().
   const metadata=timelineMetadata({...entry,timelineCategory:entry.category,dateRole:entry.dateRole||'event',verifiedAt:catalog.verifiedThrough});
   if(metadata.timelineCategory==='concept'&&metadata.dateRole!=='reference')throw invalid('概念日期须注明参考资料');
   if(!metadata.visualKind||!metadata.visualSteps)throw invalid('目录缺少示意说明');
+  if(catalog.curation==='public-milestones-v1'&&(entry.eventDate<'1990'||entry.category==='concept'||!metadata.coverageUrl||!metadata.coverageTitle||!metadata.coveragePublisher||!metadata.publicMeaning||!metadata.milestoneTag))throw invalid('大众里程碑须在1990年起，并提供公众传播资料与意义说明');
   return {...metadata,id:entry.id,eventDate:entry.eventDate,displayTitle:entry.displayTitle,summary:entry.summary,evidenceUrl:https(entry.evidenceUrl)};
  });
  return {...catalog,entries};
 }
 // This explicit, user-authorized import never impersonates a human CMS reviewer.
 // Existing identities are skipped, including withdrawn records and manual drafts.
-export function importTimelineCatalog(store,catalog,{apply=false,authorization,now=new Date().toISOString()}={}){
+export function importTimelineCatalog(store,catalog,{apply=false,replaceCurated=false,authorization,now=new Date().toISOString()}={}){
  const validated=validateTimelineCatalog(catalog),result={created:0,skipped:0,apply};
+ if(replaceCurated){result.retired=0;result.preservedEdited=0;}
  if(apply&&(!authorization||typeof authorization!=='string'))throw invalid('显式导入须记录用户授权依据');
  const run=()=>{
   for(const entry of validated.entries){
@@ -50,6 +53,20 @@ export function importTimelineCatalog(store,catalog,{apply=false,authorization,n
    const row={id:ident.contentId,legacyId,kind:'timeline',sourceKind:'curated_catalog',source:null,authorId:null,lastEditorId:null,reviewedBy:null,reviewedRevision:null,revision:1,publishedRevision:1,status:'published',classificationRevision:0,workingBody:body,provenance,createdAt:now,updatedAt:now,publishedAt:now};
    store.put('editorial',row.id,row);store.put('editorialRevision',row.id+':1',{...row,action:'catalog_import',actorId:null});
    store.put('publication',row.id,{id:row.id,status:'published',origin:'user_authorized_catalog',revision:1,publishedRevision:1,publishedBody:{...body,id:legacyId,publishedAt:now,provenance}});
+  }
+  if(replaceCurated){
+   const active=new Set(validated.entries.map(e=>e.id));
+   for(const row of store.list('editorial')){
+    if(row.kind!=='timeline'||row.sourceKind!=='curated_catalog'||row.provenance?.mode!=='user_authorized_catalog'||active.has(row.provenance.catalogId))continue;
+    const state=store.get('publication',row.id);if(state?.status!=='published')continue;
+    // A precise guard protects all manual drafts, edits, approvals and withdrawals.
+    const untouched=row.status==='published'&&row.revision===1&&row.publishedRevision===1&&!row.authorId&&!row.lastEditorId&&!row.reviewedBy&&!store.get('classification',row.id)&&state.origin==='user_authorized_catalog'&&state.revision===1&&state.publishedRevision===1&&store.get('editorialRevision',row.id+':1')?.action==='catalog_import';
+    if(!untouched){result.preservedEdited++;continue;}
+    result.retired++;if(!apply)continue;
+    const retired={...row,status:'withdrawn',revision:2,updatedAt:now,retirement:{reason:'user_requested_editorial_reselection',authorization,at:now}};
+    store.put('editorial',row.id,retired);store.put('editorialRevision',row.id+':2',{...retired,action:'catalog_reselection_withdraw',actorId:null});
+    store.put('publication',row.id,{...state,status:'withdrawn',revision:state.revision+1});
+   }
   }return result;
  };
  return apply?store.tx(run):run();

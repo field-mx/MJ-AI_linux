@@ -1,4 +1,6 @@
-# AI 大事记交接
+# AI 大事记交接（dev.8历史记录）
+
+用户随后要求从1990年代起贵精不贵多、只选大众关注的突破；当前选择已由[新的交接](../timeline-milestones/handoff.md)接替。本文78条记录及当时证据属于历史版本，不代表当前公开清单。
 
 状态：Implemented / Verified / Independent Review Passed；提交记录以本文件所在Git历史及远程分支为准。承接用户新增公开资料内容授权，不改变总方案，不部署生产。
 

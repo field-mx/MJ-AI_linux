@@ -20,3 +20,14 @@ test('catalog API exposes only published metadata; authorized edits need indepen
  data=await list('');assert.equal(data.total,catalog.entries.length-1);assert.ok(!JSON.stringify(data).includes('PRIVATE GROUP'));assert.ok(!data.items.some(x=>x.contentId===row.contentId));
  assert.equal((await list('?category=model&organization=DeepSeek&q=R1')).total,1);
 });
+test('real operator classification corrections and cleared overrides protect old timeline imports from reselection',async t=>{
+ const s=await startTestServer({businessFixture:businessFixture()}),store=createPublicationStore(join(s.paths.dir,'publishing.sqlite'));t.after(async()=>{store.close();await s.stop();});
+ const old=JSON.parse(readFileSync(new URL('../../docs/archive/ai-timeline-technical-2026-11-09.json',import.meta.url)));old.entries=old.entries.slice(0,3);
+ importTimelineCatalog(store,old,{apply:true,authorization:'previous isolated request'});const ids=old.entries.map(e=>store.alias('timeline','catalog_'+e.id).contentId),headers=await login(s);
+ const classify=(id,revision,clear=false)=>fetch(s.baseUrl+'/api/admin/content-classifications',{method:'PUT',headers,body:JSON.stringify({contentId:id,expectedRevision:revision,clear,reason:'real operator correction fixture',value:{applicationDirections:['office'],contentType:'news',topic:'industry'}})});
+ assert.equal((await classify(ids[0],0)).status,200);assert.equal((await classify(ids[1],0)).status,200);assert.equal((await classify(ids[1],1,true)).status,200);
+ assert.equal(store.get('classification',ids[1]).value,null);assert.equal(store.get('editorial',ids[0]).revision,1);
+ const result=importTimelineCatalog(store,catalog,{apply:true,replaceCurated:true,authorization:'new isolated explicit public-milestone request'});assert.equal(result.preservedEdited,2);assert.equal(result.retired,1);
+ const shown=(await (await fetch(s.baseUrl+'/api/public/timeline')).json()).items;
+ for(const id of ids.slice(0,2))assert.ok(shown.some(x=>x.contentId===id));assert.ok(!shown.some(x=>x.contentId===ids[2]));
+});

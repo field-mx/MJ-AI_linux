@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='mijie-timeline-') as folder:
             cdp('Page.enable');navigate('')
             assert js("document.querySelectorAll('.tl-card').length")==12
             assert js("document.querySelectorAll('.tl-card .tl-visual svg').length")==12
-            assert js("document.querySelector('.tl-results').textContent.includes('78')")
+            assert js("document.querySelector('.tl-results').textContent.includes('12')")
             for width in [360,390,768,1280,1920]:
                 cdp('Emulation.setDeviceMetricsOverride',{'width':width,'height':1100,'deviceScaleFactor':1,'mobile':width<768});time.sleep(.15)
                 assert js('document.documentElement.scrollWidth<=innerWidth+2'),('overflow',width)
@@ -64,32 +64,37 @@ with tempfile.TemporaryDirectory(prefix='mijie-timeline-') as folder:
                 if width in [390,1280]:OUT.joinpath(f'timeline-{width}.png').write_bytes(base64.b64decode(cdp('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})['data']))
                 print(f'PASS timeline layout width={width}',flush=True)
             cdp('Emulation.setDeviceMetricsOverride',{'width':1280,'height':1100,'deviceScaleFactor':1,'mobile':False})
-            js("document.querySelector('[data-action=page][data-page=\"2\"]').click()")
-            wait(lambda:ready() and js("new URLSearchParams(location.search).get('page')==='2'"));assert js("document.querySelector('.rd-pagination').textContent.includes('第 2 页')")
-            js("document.querySelector('.tl-tabs a[href*=concept]').click()")
-            wait(lambda:ready() and js("new URLSearchParams(location.search).get('category')==='concept'"));assert js("[...document.querySelectorAll('.tl-card .tl-date')].every(e=>e.textContent.includes('参考资料'))")
+            navigate('&q=%E9%98%BF%E5%B0%94%E6%B3%95%E7%8B%97')
+            assert js("document.querySelectorAll('.tl-card').length")==1
+            assert js("document.querySelector('.tl-date').textContent.includes('2016年3月15日')")
             js("document.querySelector('.tl-sources summary').click()")
             assert js("document.querySelector('.tl-sources details').open")
+            assert js("document.querySelector('.tl-card').textContent.includes('为什么轰动')")
+            navigate('&q=Seedance')
+            assert js("document.querySelectorAll('.tl-card').length")==1
+            assert js("document.querySelector('.tl-sources a:nth-of-type(1)').href.includes('seed.bytedance.com')")
+            assert js("[...document.querySelectorAll('.tl-sources a')].some(a=>a.href.includes('apnews.com'))")
             navigate('&category=model&organization=DeepSeek&q=R1')
             assert js("document.querySelectorAll('.tl-card').length")==1
             assert js("document.querySelector('.tl-card h2').textContent.includes('R1')")
-            source=js("document.querySelector('.tl-card .tl-sources a').href");assert source=='https://arxiv.org/abs/2501.12948',source
+            source=js("document.querySelector('.tl-card .tl-sources a').href");assert source=='https://deepseek.com/en/news/deepseek-r1/',source
             js("document.querySelector('[name=q]').value='not-a-real-term-67890';document.querySelector('#timeline-filters').requestSubmit()")
             wait(lambda:ready() and js("!!document.querySelector('.tl-grid .rd-empty')"));assert js("new URLSearchParams(location.search).get('organization')==='DeepSeek'&&new URLSearchParams(location.search).get('category')==='model'")
             cdp('Page.reload');wait(lambda:ready() and js("!!document.querySelector('.tl-grid .rd-empty')"))
-            navigate('&category=tech&sort=asc');assert js("document.querySelector('.tl-date').textContent.includes('1943年12月')")
+            navigate('');assert js("document.querySelector('.tl-date').textContent.includes('1997年5月')")
+            assert js("!document.querySelector('.tl-tabs')")
             assert js("document.querySelector('#global-nav [aria-current=page]').textContent.includes('AI是什么')")
-            print('PASS pagination, category, source, company/search, refresh and date precision',flush=True)
+            print('PASS public milestones, AlphaGo match date, Seedance reporting, source, company/search and refresh',flush=True)
             content_id=js("document.querySelector('.tl-card').id")
             assert js("fetch('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'timeline@example.test',password:'Test123456'})}).then(r=>r.status)")==200
             cdp('Page.navigate',{'url':f'http://127.0.0.1:{http}/?view=editorial&id={content_id}&kind=timeline'})
             wait(lambda:js("!!document.querySelector('#editorial-form')"))
             assert js("document.querySelector('[name=eventDate]').type")=='text'
-            assert js("document.querySelector('[name=eventDate]').value")=='1943-12'
+            assert js("document.querySelector('[name=eventDate]').value")=='1997-05'
             assert js("document.querySelector('[name=visualSteps]').value.split('\\n').length")==3
-            js("document.querySelector('[name=eventDate]').value='1943';document.querySelector('[name=significance]').value='PRIVATE browser working revision';document.querySelector('#editorial-form').requestSubmit()")
+            js("document.querySelector('[name=eventDate]').value='1997';document.querySelector('[name=significance]').value='PRIVATE browser working revision';document.querySelector('#editorial-form').requestSubmit()")
             wait(lambda:js("document.querySelector('#editorial-form')?.dataset.revision==='2'"))
-            assert js("fetch('/api/public/timeline').then(r=>r.json()).then(d=>d.items.find(x=>x.contentId==='"+content_id+"').eventDate)")=='1943-12'
+            assert js("fetch('/api/public/timeline').then(r=>r.json()).then(d=>d.items.find(x=>x.contentId==='"+content_id+"').eventDate)")=='1997-05'
             print('PASS operator edits month/year precision and diagram fields; unpublished revision stays private',flush=True)
         finally:
             if ws:ws.close()

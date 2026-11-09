@@ -8,7 +8,7 @@ test('timeline preserves honest year/month/day precision and rejects impossible 
  for(const s of ['2023-02-29','2024-02-30','2024-13','2024-00','2024-2-3','2024-01-00','0000','today','2025-01-01T00:00:00Z'])assert.throws(()=>timelineDate(s));
 });
 test('curated catalog has unique identities, primary HTTPS evidence, date and visual metadata',()=>{
- const checked=validateTimelineCatalog(catalog);assert.ok(checked.entries.length>=75);assert.deepEqual([...new Set(checked.entries.map(x=>x.timelineCategory))].sort(),['concept','model','tech']);
+ const checked=validateTimelineCatalog(catalog);assert.equal(checked.entries.length,12);assert.ok(checked.entries.every(x=>x.eventDate>='1990'&&x.coverageUrl&&x.publicMeaning&&x.milestoneTag));assert.ok(checked.entries.some(x=>x.id==='milestone-seedance2'));assert.ok(checked.entries.some(x=>x.id==='milestone-alphago'&&x.eventDate==='2016-03-15'));
  const mutate=fn=>{const c=structuredClone(catalog);fn(c);return c;};
  assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries.push(c.entries[0]))));
  assert.throws(()=>validateTimelineCatalog(mutate(c=>c.entries[0].evidenceUrl='javascript:alert(1)')));
@@ -36,6 +36,28 @@ test('timeline filtering sorts, paginates, groups and returns only supplied publ
  const items=validateTimelineCatalog(catalog).entries.map((e,i)=>({...e,contentId:'fixture_'+i}));
  const all=queryTimeline(items,new URLSearchParams('page=1'));assert.equal(all.items.length,12);assert.equal(all.total,items.length);assert.ok(all.items[0].eventDate>=all.items[11].eventDate);
  const q=queryTimeline(items,new URLSearchParams('category=model&organization=DeepSeek&q=R1&page=1'));assert.equal(q.total,1);assert.ok(q.items[0].displayTitle.includes('R1'));
- const first=queryTimeline(items,new URLSearchParams('sort=asc'));assert.equal(first.items.length,items.length);assert.equal(first.items[0].eventDate,'1943-12');
+ const first=queryTimeline(items,new URLSearchParams('sort=asc'));assert.equal(first.items.length,items.length);assert.equal(first.items[0].eventDate,'1997-05');
  for(const params of ['year=20','category=PRIVATE','sort=bad','page=0','page=1.2'])assert.throws(()=>queryTimeline(items,new URLSearchParams(params)));
+});
+test('explicit editorial reselection retires only untouched imported records and preserves drafts, history and withdrawals',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'milestone-reselection-')),store=createPublicationStore(join(dir,'db.sqlite'));t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+ const old=JSON.parse(readFileSync(new URL('../../docs/archive/ai-timeline-technical-2026-11-09.json',import.meta.url)));
+ importTimelineCatalog(store,old,{apply:true,authorization:'previous isolated user request'});
+ const withdrawn=store.alias('timeline','catalog_'+old.entries[0].id).contentId,edited=store.alias('timeline','catalog_'+old.entries[1].id).contentId,retired=store.alias('timeline','catalog_'+old.entries[2].id).contentId;
+ store.put('publication',withdrawn,{...store.get('publication',withdrawn),status:'withdrawn'});
+ store.put('editorial',edited,{...store.get('editorial',edited),revision:2,status:'draft',lastEditorId:'real-editor-fixture'});
+ const before=store.list('publication');const dry=importTimelineCatalog(store,catalog,{replaceCurated:true});assert.equal(dry.retired,76);assert.equal(dry.preservedEdited,1);assert.deepEqual(store.list('publication'),before);
+ const result=importTimelineCatalog(store,catalog,{apply:true,replaceCurated:true,authorization:'user explicitly selects public milestones'});assert.equal(result.created,12);assert.equal(result.retired,76);assert.equal(result.preservedEdited,1);
+ assert.equal(store.get('publication',withdrawn).status,'withdrawn');assert.equal(store.get('publication',edited).status,'published');assert.equal(store.get('editorial',edited).status,'draft');
+ assert.equal(store.get('publication',retired).status,'withdrawn');assert.equal(store.get('editorialRevision',retired+':2').action,'catalog_reselection_withdraw');assert.equal(store.get('editorialRevision',retired+':1').status,'published');
+ assert.equal(importTimelineCatalog(store,catalog,{apply:true,replaceCurated:true,authorization:'repeat'}).retired,0);
+ assert.equal(importTimelineCatalog(store,old,{apply:true,authorization:'old catalog cannot revive'}).created,0);assert.equal(store.get('publication',retired).status,'withdrawn');
+});
+test('reselection is atomic across insertion, withdrawal and audit on storage failure',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'milestone-atomic-')),store=createPublicationStore(join(dir,'db.sqlite'));t.after(()=>{store.close();rmSync(dir,{recursive:true,force:true});});
+ const old=JSON.parse(readFileSync(new URL('../../docs/archive/ai-timeline-technical-2026-11-09.json',import.meta.url)));old.entries=old.entries.slice(0,2);
+ importTimelineCatalog(store,old,{apply:true,authorization:'previous isolated fixture'});const before=store.list('publication'),put=store.put;
+ store.put=(ns,id,row)=>{if(ns==='editorialRevision'&&row.action==='catalog_reselection_withdraw')throw Error('isolated audit write failure');return put(ns,id,row);};
+ assert.throws(()=>importTimelineCatalog(store,catalog,{apply:true,replaceCurated:true,authorization:'isolated new request'}));store.put=put;
+ assert.deepEqual(store.list('publication'),before);assert.equal(store.alias('timeline','catalog_'+catalog.entries[0].id),null);
 });

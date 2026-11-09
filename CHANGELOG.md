@@ -1,3 +1,7 @@
+# 0.17.0-dev.9 (unreleased)
+
+Refocus AI timeline on 12 public-facing breakthrough stories since the 1990s, including the AlphaGo match, Sora and Seedance 2.0. Explain what happened, why it mattered and the everyday relevance, with public reporting and event-specific diagrams. Archive the prior technical catalog; explicit backed-up local reselection withdraws only untouched imports and preserves manual work/history. No production deployment.
+
 # 0.17.0-dev.8 (unreleased)
 
 Add 78 primary-source popular-science timeline entries across key technologies, AI concepts and company models. Each card explains use and limits with a labeled teaching diagram; date precision, source links, category/company/year/search filters and pagination remain shareable. Explicit local-only catalog import is backed up, idempotent and preserves withdrawals and manual work; no synthetic staff approval and no production migration.

@@ -18,6 +18,7 @@
 - E实现、Verify、独立Review通过；最终180 Node + 6 Python、dist/dist-staging构建，以及含投稿登录过期恢复的桌面/390px真实隔离浏览器流程均通过。候选0.17.0-dev.6。
 - 2026-11-06根据用户Edge截图修复主导航文字挤压和顶部布局，候选0.17.0-dev.7；Chrome/Edge各13组真实布局/点击检查、6项前端测试、构建及独立Review通过。见../header-layout/review.md。本地预览运行于localhost:4173，未生产部署。
 - 2026-11-09按用户要求新增78条科普图文大事记，候选0.17.0-dev.8；188 Node + 6 Python、双构建、Chrome/Edge五视口和运营表单检查、独立Review通过。已导入本地预览，未生产部署；详见../timeline-content/handoff.md。
+- 同日按用户最新定位重选为12个1990年代起的大众突破时刻，候选0.17.0-dev.9；原78条归档并从当前预览撤下，191 Node、双构建/双浏览器与独立Review通过，见../timeline-milestones/handoff.md。
 
 ## 已做核查
 
