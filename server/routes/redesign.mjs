@@ -3,6 +3,7 @@ import {resolvePurposeRankings} from '../domain/purpose-rankings.mjs';
 import {publicContentStatus} from '../content/source-sync.mjs';
 import {publicTimeline} from '../content/timeline.mjs';
 import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
+import {publicCompanyDirections} from '../domain/company-directions.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -40,6 +41,7 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/content/status')return send(publicContentStatus(rawContent));
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status()));
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
+  if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
   if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}
@@ -56,6 +58,15 @@ export async function handleRedesign(req,res,url,c){
   if(path.startsWith('/api/public/tasks/')){const task=store.demands.find(t=>t.id===decodeURIComponent(path.slice(18)));if(!task)throw invalid('任务不存在',404);return send({item:toPublicTask(task,store.users.find(u=>u.id===task.buyerId)),meta});}
   if(path.startsWith('/api/public/avatar/')){const id=path.slice(19);if(!/^[\w-]{1,64}$/.test(id)||!store.demands.some(t=>t.buyerId===id))throw invalid('头像不存在',404);const file=join(c.avatarsDir,id+'.jpg');if(!existsSync(file))throw invalid('头像不存在',404);res.writeHead(200,{'content-type':'image/jpeg','x-content-type-options':'nosniff'});createReadStream(file).pipe(res);return true;}
   throw invalid('公开接口不存在',404);
+ }
+ if(path==='/api/admin/company-directions'){
+  const operator=c.requireOperator(req);
+  if(req.method==='GET')return send(c.directionsRefresh.listCandidates({state:q.state==='all'?'all':'pending'}));
+  if(req.method!=='POST')throw invalid('不支持的方向处理操作',405);
+  let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw invalid('处理操作需要来自本站',403);}
+  if(origin!==(c.siteOrigin||url.origin)||req.headers['sec-fetch-site']==='cross-site')throw invalid('处理操作需要来自本站',403);
+  if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw invalid('请使用JSON请求',415);
+  const body=await c.readBody(req);return send(await c.directionsRefresh.reviewCandidate(body,c.requireOperator(req)));
  }
  const matches=path.match(/^\/api\/demands\/([^/]+)\/status$/);
  if(path==='/api/me/tasks'||path==='/api/me/orders'||(path==='/api/demands'&&req.method==='POST')||matches){

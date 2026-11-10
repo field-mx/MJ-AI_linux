@@ -1,8 +1,10 @@
 import {existsSync,readFileSync,writeFileSync,renameSync,openSync,closeSync,unlinkSync,mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {industries,scenarios} from '../domain/industries.mjs';
+import {validateDirections} from '../domain/company-directions.mjs';
 export function emptyContent(){return {contentSchemaVersion:1,revision:0,generatedAt:null,sources:[],news:[],models:[],modelAliases:[],priceOffers:[],rankings:[],industries:industries.map(({application,...x})=>x),applications:industries.map(x=>x.application),scenarios};}
 export function validateContent(data){
+  validateDirections(data);
   if(data.contentSchemaVersion!==1)throw Error('Unsupported content schema');
   for(const key of ['sources','news','models','priceOffers','rankings'])if(!Array.isArray(data[key]))throw Error('Missing content collection '+key);
   for(const key of ['timeline','timelineSources','companies','companySources'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);

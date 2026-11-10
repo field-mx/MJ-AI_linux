@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-export async function startTestServer({businessFixture,contentFixture,production=false,staticRoot,sourcesFixture,newsRefreshEnabled=false,extraCaCerts,timelineFixture,timelineRefreshEnabled=false,companyFixture,companyRefreshEnabled=false}={}) {
+export async function startTestServer({businessFixture,contentFixture,production=false,staticRoot,sourcesFixture,newsRefreshEnabled=false,extraCaCerts,timelineFixture,timelineRefreshEnabled=false,companyFixture,companyRefreshEnabled=false,directionsRefreshEnabled=false}={}) {
   const root=resolve(import.meta.dirname,'../..');
   const dir=mkdtempSync(join(tmpdir(),'mijie-test-'));
   const business=join(dir,'store.json'),content=join(dir,'content-store.json');
@@ -12,7 +12,7 @@ export async function startTestServer({businessFixture,contentFixture,production
   const sources=join(dir,'content-sources.json');if(sourcesFixture)writeFileSync(sources,JSON.stringify(sourcesFixture));
   const timeline=join(dir,'ai-timeline.json');if(timelineFixture)writeFileSync(timeline,JSON.stringify(timelineFixture));
   const companies=join(dir,'ai-companies.json');if(companyFixture)writeFileSync(companies,JSON.stringify(companyFixture));
-  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:newsRefreshEnabled?'1':'0',CONTENT_SOURCES_PATH:sourcesFixture?sources:'',TIMELINE_REFRESH_ENABLED:timelineRefreshEnabled?'1':'0',TIMELINE_CONFIG_PATH:timelineFixture?timeline:'',COMPANY_REFRESH_ENABLED:companyRefreshEnabled?'1':'0',COMPANY_CONFIG_PATH:companyFixture?companies:'',PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{}),...(extraCaCerts?{NODE_EXTRA_CA_CERTS:resolve(extraCaCerts)}:{})},stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:newsRefreshEnabled?'1':'0',DIRECTIONS_REFRESH_ENABLED:directionsRefreshEnabled?'1':'0',CONTENT_SOURCES_PATH:sourcesFixture?sources:'',TIMELINE_REFRESH_ENABLED:timelineRefreshEnabled?'1':'0',TIMELINE_CONFIG_PATH:timelineFixture?timeline:'',COMPANY_REFRESH_ENABLED:companyRefreshEnabled?'1':'0',COMPANY_CONFIG_PATH:companyFixture?companies:'',PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{}),...(extraCaCerts?{NODE_EXTRA_CA_CERTS:resolve(extraCaCerts)}:{})},stdio:['ignore','pipe','pipe']});
   let logs='';child.stdout.on('data',x=>logs+=x);child.stderr.on('data',x=>logs+=x);
   const stop=async()=>{if(child.exitCode===null){child.kill();await once(child,'exit');}rmSync(dir,{recursive:true,force:true});};
   try {

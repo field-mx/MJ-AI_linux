@@ -1,6 +1,6 @@
 # 接续记录
 
-更新日期：2026-11-10（Asia/Shanghai）。当前阶段：T01–T04均通过工程、独立代码Review和独立用户验收，保存T04稳定Commit后进入T05。T05–T12尚未实施；未上线、未推送。
+更新日期：2026-11-10（Asia/Shanghai）。当前阶段：T01–T05已通过工程、独立代码Review和独立用户目标验收；T04稳定Commit为`5a5c30e5d0515076db7889abe27f9a77fdd9b15b`，T05最终检查点将稳定提交并记录实际SHA于git log及工作区commit-result.json。下一项T06，T06–T12仍须完整闭环；未上线、未推送。
 
 ## 已完成
 
@@ -22,6 +22,8 @@
 
 ## 执行条件
 
+- T05候选0.17.4同一12公司/CN6，官方自述/编辑概括/未知与创办语境分离；每日保守核对、正常确定变化自动更新、原日期/编辑/撤回保护、可实际处理的正式运营异常入口与权限，普通读者无管理能力。最终全量208/208、构建、独立26文件SHA一致、用户完整轮及U1状态辨识增量通过；原失败与各轮审查证据保留。实际原文8捕获体完整离线collector重放无误报、4家无成功直连正文未测定位器，不能说实时全源已通。用户实际忽略并验证审计/重复，因隔离原文浏览器错误未采用，采用工程GUI/API/独立测试与用户范围分开。详见specs/t05-company-directions/review.md/handoff.md及工作区.artifacts/mijie1109/t05/engineering-manifest.json、user/report.md。
+
 - `extract-design-system` 已用系统 skill-installer 从 arvindrk/extract-design-system 安装到 C:/Users/jun/.codex/skills/extract-design-system（含 references）；可在下一轮自动识别，本轮已直接读取并实际执行。
 - 引用报告已在 提示词/ 提供，但 references/xiaohongshu 原始证据目录缺失，不能把报告冒充本次实测。
 - Node 24.13.0、Python 3.9.13 未升级。CLI/Playwright/Chromium 只安装在工作区 .tools/design-extraction；产品无新增运行依赖。指定提取退出 0，但落地 rednote 且结果局部，证据与局限见 .tools/design-extraction/evidence/2026-11-10-xiaohongshu/README.md。
@@ -31,4 +33,6 @@
 
 ## 下一步
 
-保存T04稳定提交，再自动进入T05公司理念/特点/目标；复用同一公司ID，区分官方自述/编辑概括/实际能力，接真实自动核对与保守变更。总审批已通过，子任务无默认人工审批；每项仍必须工程验证、独立代码Review与独立用户使用及问题复验。生产连接未具备时如实区分候选与上线。
+保存T05稳定Commit后自动进入T06行业筛选与案例任务/输入/方法/结果/证据/限制，接保守自动更新；按总审批范围编写子Spec/Plan、自检后推进，无子任务默认人工审批。每项仍须工程、独立代码及独立用户闭环；生产连接未具备时如实区分候选与上线。
+
+T12待复核观察：既有榜单更新通知使用全局内容revision，需要实测不相关模块仅检查是否造成榜单变化误提示；目前只是调用链观察，尚未作为已复现缺陷，不在T05临时改动成熟模块。

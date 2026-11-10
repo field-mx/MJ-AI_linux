@@ -2,6 +2,8 @@ import{renderTradeCentre,renderTradeWorkspace,renderTradeAdmin,handleTradeAction
 import {renderLearn} from '../pages/learn.js';
 import {mountTimelineControls} from './timeline-controls.js';
 import {mountCompanyControls} from './company-controls.js';
+import {mountDirectionControls} from './direction-controls.js';
+import {handleDirectionReview} from '../pages/direction-editor.js';
 import {renderCommunity} from '../pages/community.js';
 import {sectionFor,routeTitle,renderSectionNavigation} from './section-navigation.js';
 import {showRankingPointDetails} from './ranking-point-details.js';
@@ -31,7 +33,7 @@ export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const renderers={learn:renderLearn,community:renderCommunity,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
- let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null;
+ let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null;
  c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
  c.isFavorite=(kind,id)=>c.user&&readLocal(favKey(kind),[]).includes(id);
@@ -50,7 +52,7 @@ export function createRedesign(bridge){
   $('#identity-button').setAttribute('aria-label',c.user?'账户菜单：'+(c.user.name||'当前用户'):'登录或注册');
   if(!c.user){$('#identity-avatar').textContent='登录';$('#identity-avatar').classList.remove('has-img');}
   else if(!$('#identity-avatar').classList.contains('has-img'))$('#identity-avatar').textContent=c.user.name?.slice(0,1)||'我';
-  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){if(!$('#operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="operator-entry" data-route href="?view=editorial">内容管理</a>');}else $('#operator-entry')?.remove();
+  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){if(!$('#operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="operator-entry" data-route href="?view=editorial&tab=company-directions">内容管理</a>');}else $('#operator-entry')?.remove();
   if(c.user?.isAdmin&&!c.user.isDemo){if(!$('#trade-operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="trade-operator-entry" data-route href="?view=trade-admin">交易协调</a>');}else $('#trade-operator-entry')?.remove();
   const float=['info','article','industry','rankings','models','model','compare','market','task','publish'].includes(c.route.view);
   $('#floating-actions').classList.toggle('is-hidden',!float);$('.main').classList.toggle('has-floating-actions',float);
@@ -87,7 +89,7 @@ export function createRedesign(bridge){
   if(!isPublic(route)&&!bridge.getUser()){if(route.view==='publish'){c.draft=c.draft||readLocal('mijie.guestDraft.v1',null,true)||createDraftFromContext();}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   if(!fromHistory){history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);history[replace?'replaceState':'pushState']({},'',routeUrl(route));}
   c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
-  clearInterval(rankingTimer);unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;if(!preservingNews){unmountNews?.();unmountNews=null;}
+  clearInterval(rankingTimer);unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence)shell();}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
@@ -120,7 +122,7 @@ export function createRedesign(bridge){
    for(const [id,open]of openBefore){const card=document.querySelector('[data-source-card="'+CSS.escape(id)+'"]');if(card)card.open=open;}
    window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
-   if(route.view==='learn'){unmountTimeline=mountTimelineControls(content);unmountCompanies=mountCompanyControls(content,route);}
+   if(route.view==='learn'){unmountTimeline=mountTimelineControls(content);unmountCompanies=mountCompanyControls(content,route);unmountDirections=mountDirectionControls(content,route);}
    if(route.view==='rankings'){
     unmountRankings=mountRankingControls(content);rankingTimer=setInterval(async()=>{
      if(document.hidden||c.route.view!=='rankings')return;
@@ -225,7 +227,7 @@ export function createRedesign(bridge){
   document.addEventListener('error',event=>{const image=event.target;if(image.matches?.('[data-news-image],[data-news-cover]')&&!image.dataset.fallback){image.dataset.fallback='1';image.hidden=true;const container=image.closest('.news-cover');if(container){container.classList.add('image-unavailable');const note=document.createElement('span');note.className='image-unavailable-note';note.textContent='原文图片暂时无法加载，点击阅读报道';container.append(note);}const label=container?.querySelector('.cover-credit,figcaption');if(label)label.textContent='原文配图暂不可用';}else if(image.matches?.('[data-ai-logo]'))image.hidden=true;},true);
   document.addEventListener('click',event=>{Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
   $('#global-search').addEventListener('submit',event=>{event.preventDefault();const view={news:'info',tasks:'market',models:'models',rankings:'rankings'}[$('#search-scope').value];navigate({...(view===c.route.view?c.route:{}),view,q:$('#site-search').value.trim(),page:1});});
-  document.addEventListener('submit',async event=>{const form=event.target;if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(!['model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','provider-form','provider-invite-form','case-editor-form'].includes(form.id))return;event.preventDefault();try{
+  document.addEventListener('submit',async event=>{const form=event.target;if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','provider-form','provider-invite-form','case-editor-form'].includes(form.id))return;event.preventDefault();try{
     if(await handleProviderSubmit(form,c)||await handleCaseEditorSubmit(form,c)||await handleEditorialSubmit(form,c)||await handleGuideSubmit(form,c)||handleComparisonSubmit(form,c))return;
     if(form.id==='ranking-compare-search'){const f=new FormData(form);await navigate({...c.route,compareQ:f.get('compareQ'),comparePage:1},{replace:true,preserveScroll:true});return;}
     if(form.id==='purpose-ranking-filters'){await updatePurposeRankingFilters(form);return;}
