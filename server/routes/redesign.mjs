@@ -5,6 +5,7 @@ import {publicTimeline} from '../content/timeline.mjs';
 import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
 import {publicCompanyDirections} from '../domain/company-directions.mjs';
 import {publicApplications,resolveApplications} from '../domain/applications.mjs';
+import {searchApplications} from '../domain/application-search.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -43,6 +44,7 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status()));
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
+  if(path==='/api/public/application-search')return send(searchApplications(rawContent,{applicationConfig,newsConfig:newsPresentation,sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q));
   if(path==='/api/public/applications')return send(publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),q));
   if(path.startsWith('/api/public/applications/')){let id;try{id=decodeURIComponent(path.slice('/api/public/applications/'.length));}catch{throw invalid('应用地址格式无效');}const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}

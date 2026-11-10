@@ -1,4 +1,5 @@
 import {h,link,button,external,date} from '../modules/shared-ui.js';
+import {applicationSearchReturn} from '../modules/application-search-context.js';
 
 const missing='尚未提供，保持未知';
 const shownDate=value=>value?/^\d{4}-\d{2}-\d{2}$/.test(value)?h(value):h(date(value)):'来源未提供';
@@ -21,6 +22,7 @@ function detailRoute(item,route,meta){
  return id?{view:'industry',id,applicationId:item.id,...(activeTask(route,meta)&&activeTask(route,meta)!=='all'?{task:activeTask(route,meta)}:{}),industry:industry&&industry!=='all'?industry:'all'}:null;
 }
 export function applicationListRoute(route={},meta={}){
+ const search=applicationSearchReturn(route);if(search)return search;
  const industry=route.view==='industry'?(route.industry??route.id??meta.industry):activeIndustry(route,meta),task=activeTask(route,meta);
  return{view:'info',...(industry&&industry!=='all'?{industry}:{}),...(task&&task!=='all'?{task}:{})};
 }

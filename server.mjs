@@ -40,6 +40,7 @@ const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||joi
 const companyRefresh=createCompanyRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const directionsRefresh=createDirectionsRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const applicationConfig=JSON.parse(readFileSync(process.env.APPLICATIONS_CONFIG_PATH||join(root,'config/ai-applications.json'),'utf8'));
+const applicationSearchConfig=JSON.parse(readFileSync(process.env.APPLICATION_SEARCH_CONFIG_PATH||join(root,'config/application-search.json'),'utf8'));
 const applicationsRefresh=createApplicationsRefresh({config:applicationConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
@@ -1154,7 +1155,7 @@ async function handleApi(req, res, url) {
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, directionsRefresh, applicationConfig, applicationsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
