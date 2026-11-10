@@ -5,6 +5,7 @@ import {mountCompanyControls} from './company-controls.js';
 import {mountDirectionControls} from './direction-controls.js';
 import {mountApplicationControls} from './application-controls.js';
 import {mountApplicationSearch} from './application-search-controls.js';
+import {mountTaskMarket} from './task-market-controls.js';
 import {applicationSearchRoute,applicationSearchReturn} from './application-search-context.js';
 import {createApplicationSearchState} from './application-search-state.js';
 import {handleDirectionReview} from '../pages/direction-editor.js';
@@ -16,7 +17,7 @@ import {renderExamples,handleExampleAction} from '../pages/examples.js';
 import {parseRoute,routeUrl,isPublic} from './router.js';
 import {request,queryPath} from './api-client.js';
 import {readLocal,writeLocal,removeLocal} from './client-storage.js';
-import {createDraftFromContext,validateTaskDraft} from './task-drafts.js';
+import {createDraftFromContext,validateTaskDraft,restoreTaskDraft,mergeLoginTaskDraft,removeDraftSource,draftSourceReferences} from './task-drafts.js';
 import {h,link,button,empty,capabilityLabels} from './shared-ui.js';
 import {renderInfo,renderArticle,renderIndustry} from '../pages/info.js';
 import {mountNewsFeedControls} from './news-feed-controls.js';
@@ -37,7 +38,7 @@ export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const renderers={learn:renderLearn,community:renderCommunity,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
- let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null;
+ let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null;
  const searchState=createApplicationSearchState();
  c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
@@ -67,15 +68,15 @@ export function createRedesign(bridge){
   $('#comparison-bar').innerHTML=c.comparison.length?`<span>已选 ${c.comparison.length}/4 个模型</span>${button('去对比','compare-open',c.comparison.length<2?'disabled':'','primary-button')}${button('清空','compare-clear')}`:'';
   $('#comparison-bar').classList.toggle('is-hidden',!c.comparison.length||!['rankings','models','model','compare'].includes(c.route.view));
  }
- function storeDraft(){if(!c.draft)return;c.draft.updatedAt=new Date().toISOString();if(c.user)c.draft.ownerId=c.user.id;const saved=writeLocal(c.user?`mijie.taskDrafts.${c.user.id}.v1`:'mijie.guestDraft.v1',c.draft,!c.user);if(!saved){if(!c.warnedStorage)bridge.toast('浏览器不允许保存草稿，当前内容仅在本次页面中保留，请先复制备份');c.warnedStorage=true;if($('#draft-save-status'))$('#draft-save-status').textContent='浏览器未能保存草稿，刷新可能丢失，请复制备份。';}}
+ function storeDraft(){if(!c.draft)return false;c.draft.updatedAt=new Date().toISOString();if(c.user)c.draft.ownerId=c.user.id;const saved=writeLocal(c.user?`mijie.taskDrafts.${c.user.id}.v1`:'mijie.guestDraft.v1',c.draft,!c.user);c.draftSaveFailed=!saved;if(!saved){if(!c.warnedStorage)bridge.toast('浏览器不允许保存草稿，当前内容仅在本次页面中保留，请先复制备份');c.warnedStorage=true;if($('#draft-save-status'))$('#draft-save-status').textContent='浏览器未能保存草稿，刷新可能丢失，请复制备份。';}else{c.warnedStorage=false;if($('#draft-save-status'))$('#draft-save-status').textContent='草稿按账号保存在当前设备，有效期7天；不会自动发布。';}return saved;}
+ function currentTaskDraft(ownerId=c.user?.id||null){const key=ownerId?`mijie.taskDrafts.${ownerId}.v1`:'mijie.guestDraft.v1',stored=readLocal(key,null,!ownerId),anonymous=ownerId?restoreTaskDraft(c.draft):null;if(anonymous){if(restoreTaskDraft(stored,{ownerId}))c.draftNotice='已保留账号草稿文字，并合并本次选择的资料背景。';return mergeLoginTaskDraft(stored,anonymous,ownerId);}const current=!ownerId||c.draft?.ownerId===ownerId?restoreTaskDraft(c.draft,{ownerId}):null,valid=current||restoreTaskDraft(stored,{ownerId});if(valid)return valid;if(stored){removeLocal(key,!ownerId);c.draftNotice='原草稿已过期或无法恢复，已新建草稿。不会自动发布。';}return createDraftFromContext();}
  function draftFromForm(){const form=$('#publish-form');if(!form||!c.draft)return;const f=new FormData(form);Object.assign(c.draft,{title:String(f.get('title')||''),description:String(f.get('description')||''),budget:f.get('budget'),category:f.get('category'),industryId:f.get('industryId')||null,deadline:f.get('deadline'),tags:String(f.get('tags')||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});if(c.draft.journeyContext){c.draft.journeyContext.goal=String(f.get('journeyGoal')||'');c.draft.journeyContext.deliverables=String(f.get('journeyDeliverables')||'').split('\n').map(s=>s.trim()).filter(Boolean);c.draft.journeyContext.constraints={...c.draft.journeyContext.constraints,budgetNote:String(f.get('journeyBudgetNote')||'')};}c.dirty=true;storeDraft();}
  async function publish(context=c.context){
   c.user=bridge.getUser();
-  const stored=readLocal(c.user?`mijie.taskDrafts.${c.user.id}.v1`:'mijie.guestDraft.v1',null,!c.user);
-  const existing=c.draft||stored;
+  const existing=currentTaskDraft();
   if(context)context={...context,journeyContext:mergeJourneyContext(c.journey||{},context.journeyContext||{})};
-  c.draft=context?createDraftFromContext({...context,existingDraft:existing&&Date.parse(existing.expiresAt)>Date.now()?existing:{}}):existing||createDraftFromContext();
-  if(Date.parse(c.draft.expiresAt)<Date.now()){c.draft=createDraftFromContext();bridge.toast('原草稿已过期，已新建草稿');}
+  c.draft=context?createDraftFromContext({...context,existingDraft:existing}):existing;
+  if(context&&existing.title)c.draftNotice='已保留已有草稿文字，并加入本次选择的资料背景。请逐项核对，可修改文字或移除引用。';
   storeDraft();return requireLogin({kind:'publish'},()=>navigate({view:'publish',draft:c.draft.id}));
  }
  async function contact(id){return requireLogin({kind:'contact',id},()=>bridge.contact(id));}
@@ -119,16 +120,16 @@ export function createRedesign(bridge){
   if(route.view==='compare'){c.comparison=[...new Set(String(route.ids||'').split(',').filter(Boolean))].slice(0,4);writeLocal('mijie.compare.v1',c.comparison,true);}
   if(route.view==='orders')ordersRoute={...route};
   if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>草稿已保存在当前设备。你可以继续编辑，或保存草稿并离开。</p>${button('继续编辑','close-dialog')}${button('保存并离开','leave-publish','','primary-button')}`);return;}
-  if(!isPublic(route)&&!bridge.getUser()){if(route.view==='publish'){c.draft=c.draft||readLocal('mijie.guestDraft.v1',null,true)||createDraftFromContext();}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
+  if(!isPublic(route)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   if(!fromHistory){history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);history[replace?'replaceState':'pushState']({},'',routeUrl(route));}
   c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
-  clearInterval(rankingTimer);unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
+  clearInterval(rankingTimer);unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence)shell();}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
   const content=$('#redesign-content');content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
-  if(route.view==='publish'){c.draft=c.draft||readLocal(`mijie.taskDrafts.${c.user.id}.v1`,null)||createDraftFromContext();c.dirty=false;}
+  if(route.view==='publish'){c.draft=currentTaskDraft();c.dirty=false;}
   try{
    let html=await renderers[route.view](route,c);if(seq!==c.sequence)return;
    let deferred=false;
@@ -163,6 +164,7 @@ export function createRedesign(bridge){
    if(route.view==='learn'){unmountTimeline=mountTimelineControls(content);unmountCompanies=mountCompanyControls(content,route);unmountDirections=mountDirectionControls(content,route);}
    if(['info','industry'].includes(route.view))unmountApplications=mountApplicationControls(content,route);
    if(route.view==='info'&&route.mode==='search')unmountSearch=mountApplicationSearch(content,route);
+   if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c);
    if(route.view==='rankings'){
     unmountRankings=mountRankingControls(content);rankingTimer=setInterval(async()=>{
      if(document.hidden||c.route.view!=='rankings')return;
@@ -203,9 +205,14 @@ export function createRedesign(bridge){
   if(version!==favoriteRender||bridge.getState().profileSection!=='favorites'||favoriteType!==kind)return;
   if(items.length)$('#profile-content-list').innerHTML=items.map(({id,item})=>`<div class="rd-card">${item?link(item.displayTitle||item.displayName,{view:kind==='article'?'article':'model',id}):'<b>条目已下架或暂时不可用</b>'}${button('移除收藏','favorite',`data-kind="${kind}" data-id="${h(id)}"`,'text-button')}</div>`).join('');
  }
- async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'){
-  const guest=c.draft||readLocal('mijie.guestDraft.v1',null,true),saved=readLocal(`mijie.taskDrafts.${c.user.id}.v1`,null);
-  c.draft=saved&&Date.parse(saved.expiresAt)>Date.now()?{...saved,...(guest?.context?{context:guest.context}:{})}:guest;
+ function absorbLoginDraft(){
+  const before=c.draft,guestStored=readLocal('mijie.guestDraft.v1',null,true),saved=readLocal(`mijie.taskDrafts.${c.user.id}.v1`,null),anonymous=restoreTaskDraft(before),backup=restoreTaskDraft(guestStored),backupTime=Date.parse(guestStored?.updatedAt||guestStored?.createdAt),ownedTime=Date.parse(saved?.updatedAt||saved?.createdAt),staleBackup=Boolean(restoreTaskDraft(saved,{ownerId:c.user.id}))&&Number.isFinite(backupTime)&&Number.isFinite(ownedTime)&&backupTime<=ownedTime,guest=anonymous||(!before?.ownerId&&!staleBackup?backup:null);c.draftNotice=null;
+  if(!before&&!guest&&!saved)return;
+  const current=before?.ownerId===c.user.id?restoreTaskDraft(before,{ownerId:c.user.id}):null,own=current||restoreTaskDraft(saved,{ownerId:c.user.id});c.draft=mergeLoginTaskDraft(saved,guest,c.user.id,Date.now(),before);
+  if(current)c.draftNotice='已保留当前页面的最新草稿，尚未发布。';else if(own&&guest&&draftSourceReferences(guest).length)c.draftNotice='已保留账号草稿的手工文字，并合并登录前选择的资料。请核对具体引用和需求后再发布。';else if(saved&&!own)c.draftNotice='原账号草稿已过期或无法恢复，已使用有效草稿或新建草稿。不会自动发布。';
+  storeDraft();if(guestStored||guest)removeLocal('mijie.guestDraft.v1',true);
+ }
+ async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);absorbLoginDraft();if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'||intent?.kind==='navigate'&&intent.route?.view==='publish'){
   return publish(null);
  }if(intent?.kind==='favorite')return favorite(intent.favoriteKind,intent.id);if(intent?.kind==='navigate')return navigate(intent.route,{replace:true,force:true});return navigate(c.route,{replace:true,force:true});}
  async function closeAuth(){bridge.dismissAuth();setPending(null);await navigate(isPublic(c.route)?c.route:{view:'learn'},{replace:true,force:true});}
@@ -247,9 +254,9 @@ export function createRedesign(bridge){
    case 'duplicate-task':c.draft=createDraftFromContext({existingDraft:{...c.task,id:undefined,requestId:undefined}});c.draft.requestId=clientId();c.draft.context=null;await publish(null);break;
    case 'task-rooms':await requireLogin({kind:'navigate',route:{view:'rooms'}},()=>bridge.taskRooms(a.dataset.taskId));break;
    case 'close-task':if(confirm('关闭招募后不再建立新的任务会话，已有会话和订单仍会保留。确定关闭？')){await request(`/api/demands/${encodeURIComponent(a.dataset.taskId)}/status`,{method:'PATCH',body:JSON.stringify({status:'closed'})});await navigate(c.route,{replace:true});}break;
-   case 'save-draft':draftFromForm();bridge.toast('草稿已保存到当前设备');break;
-   case 'remove-journey-refs':draftFromForm();c.draft.context=null;if(c.draft.journeyContext)Object.assign(c.draft.journeyContext,{articleIds:[],modelIds:[],industryId:null,applicationId:null,preferredExpertId:null});storeDraft();await navigate(c.route,{replace:true,force:true});break;
-   case 'remove-context':draftFromForm();c.draft.context=null;storeDraft();await navigate(c.route,{replace:true,force:true});break;
+   case 'save-draft':draftFromForm();bridge.toast(c.draftSaveFailed?'当前草稿仅在本次页面中保留，请复制备份。':'草稿已保存到当前设备');break;
+   case 'remove-journey-refs':case 'remove-context':case 'remove-draft-source':draftFromForm();c.draft=removeDraftSource(c.draft,a.dataset.action==='remove-draft-source'?a.dataset.sourceKind:undefined,a.dataset.sourceId);c.draftNotice='已移除所选引用，手工需求文字和任务分类保持。';storeDraft();await navigate(c.route,{replace:true,force:true});break;
+   case 'recheck-draft-sources':draftFromForm();await navigate(c.route,{replace:true,force:true});break;
    case 'cancel-publish':await navigate({view:'market',mode:'publish'});break;
   }
  }
@@ -274,7 +281,7 @@ export function createRedesign(bridge){
     if(form.id==='purpose-ranking-filters'){await updatePurposeRankingFilters(form);return;}
     if(form.id==='leaderboard-filters'){await updateLeaderboardFilters(form);return;}
     if(form.id==='ranking-filters'){await updateRankingFilters(form);return;}
-    if(form.id==='publish-form'){draftFromForm();const check=validateTaskDraft(c.draft);if(!check.valid){$('#publish-errors').textContent=Object.values(check.fieldErrors).join('；');return;}const submit=$('#publish-submit');submit.disabled=true;try{const task=await request('/api/demands',{method:'POST',body:JSON.stringify(c.draft)});removeLocal(`mijie.taskDrafts.${c.user.id}.v1`);removeLocal('mijie.guestDraft.v1',true);c.inviteAfterPublish={taskId:task.id,profileId:c.draft?.journeyContext?.preferredExpertId};c.dirty=false;c.draft=null;await navigate({view:'task',id:task.id},{force:true});bridge.toast('任务已发布');}catch(e){$('#publish-errors').textContent=e.message;submit.disabled=false;}return;}
+    if(form.id==='publish-form'){draftFromForm();const check=validateTaskDraft(c.draft);if(!check.valid){$('#publish-errors').textContent=Object.values(check.fieldErrors).join('；');return;}const submit=$('#publish-submit');submit.disabled=true;try{const task=await request('/api/demands',{method:'POST',body:JSON.stringify(c.draft)});removeLocal(`mijie.taskDrafts.${c.user.id}.v1`);removeLocal('mijie.guestDraft.v1',true);c.inviteAfterPublish={taskId:task.id,profileId:c.draft?.journeyContext?.preferredExpertId};c.dirty=false;c.draft=null;await navigate({view:'task',id:task.id},{force:true});bridge.toast('任务已发布');}catch(e){$('#publish-errors').textContent=e.message;submit.disabled=false;if(e.status===401){setPending({kind:'publish'});bridge.showAuth();}}return;}
     if(form.id==='application-search-filters'){const f=new FormData(form),query=Object.fromEntries(f);query.q=String(f.get('q')||'').trim();query.sort=form.querySelector('[name=sort]').value;await navigate(applicationSearchRoute({}, {...query,page:1,...(c.route.limit?{limit:c.route.limit}:{})}),{replace:true,preserveScroll:true,deferForInput:false,syncAppliedGlobal:true});return;}
     if(form.id==='application-filters'){const f=new FormData(form),next={...c.route,view:'info',industry:f.get('industry')||undefined,task:f.get('task')||undefined,id:undefined,applicationId:undefined,page:1};await navigate(next,{replace:true,preserveScroll:c.route.view==='info',deferForInput:false});return;}const f=new FormData(form),query=Object.fromEntries(f);if(form.id==='model-filters'){query.capability=f.getAll('capability').join(',');query.currency=query.currency||'USD';}await navigate({view:form.id==='order-filters'?'orders':c.route.view,...(c.route.mode?{mode:c.route.mode,category:c.route.category}:{}),...(form.id==='news-filters'?{scope:c.route.scope,category:c.route.category,task:c.route.task}:{}),...query,page:1},{replace:true});
    }catch(e){bridge.toast(e.message,'error');}});
@@ -294,5 +301,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,loggedOut:()=>{setPending(null);c.user=null;c.draft=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,loggedOut:()=>{if(c.route.view==='publish')draftFromForm();setPending(null);c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }

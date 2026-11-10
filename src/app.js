@@ -288,7 +288,8 @@ function saveFavorites() {
 }
 
 function saveReadRooms() {
-  localStorage.setItem(localStateKey("readRooms"), JSON.stringify(state.readRooms));
+  try { localStorage.setItem(localStateKey("readRooms"), JSON.stringify(state.readRooms)); }
+  catch { if(!state.readStorageWarning){state.readStorageWarning=true;toast('浏览器未能保存本机阅读状态，本页沟通仍可继续。');} }
 }
 
 function saveLocalPortfolio() {
@@ -403,7 +404,7 @@ function markAllRoomsRead() {
 }
 
 function e2eeAvailable() {
-  return Boolean(window.crypto?.subtle && window.isSecureContext);
+  return Boolean(window.crypto?.subtle && window.isSecureContext && !state.identitySetupFailed);
 }
 
 function selectedDemand() {
@@ -1323,6 +1324,17 @@ async function ensureIdentityKey() {
   return true;
 }
 
+async function prepareChatIdentity() {
+  state.identitySetupFailed=false;
+  if(!e2eeAvailable())return;
+  try { await ensureIdentityKey(); }
+  catch(error) {
+    if(error.status===401||error.status===403)throw error;
+    state.identitySetupFailed=true;
+    toast('加密身份暂未准备完成，本页加密会话已停用；可选择普通会话继续沟通。','error');
+  }
+}
+
 async function sharedRoomMaterial(roomId) {
   const peer = await api(`/api/rooms/${roomId}/peer-key`);
   if (!peer.publicKey) return null;
@@ -1478,10 +1490,10 @@ async function renderMessages() {
     elements.messageForm.classList.toggle("is-hidden", waitingForCrypto);
 
     if (waitingForCrypto) {
-      elements.cryptoWait.querySelector("b").textContent = cryptoSupported ? "等待对方建立加密身份" : "当前连接不能启用端到端加密";
+      elements.cryptoWait.querySelector("b").textContent = cryptoSupported ? "等待对方建立加密身份" : state.identitySetupFailed ? "本页加密身份暂不可用" : "当前连接不能启用端到端加密";
       elements.cryptoWait.querySelector("small").textContent = cryptoSupported
         ? "对方登录支持安全加密的浏览器后即可发送"
-        : "请通过 localhost 或配置 HTTPS 后打开此会话";
+        : state.identitySetupFailed ? "请检查浏览器存储或连接后重新登录，原会话保持加密模式。" : "请通过 localhost 或配置 HTTPS 后打开此会话";
     }
 
     $("#cipher-status").textContent = standard ? "云端保存 · 跨设备同步" : material ? "发送前本地加密" : "等待密钥交换";
@@ -1571,7 +1583,7 @@ function setAuthTab(tab) {
 
 async function completeAuth() {
   await loadData();
-  if (e2eeAvailable()) await ensureIdentityKey();
+  await prepareChatIdentity();
   await loadData();
   elements.authModal.close();
   document.body.classList.remove("auth-pending");
@@ -1598,7 +1610,7 @@ function openConversationChoice(pending) {
 
   const privateButton = $('[data-chat-mode="e2ee"]');
   privateButton.disabled = !e2eeAvailable();
-  privateButton.title = e2eeAvailable() ? "" : "端到端加密需要 localhost 或 HTTPS";
+  privateButton.title = e2eeAvailable() ? "" : state.identitySetupFailed ? "加密身份暂不可用，请检查浏览器存储或连接后重新登录" : "端到端加密需要 localhost 或 HTTPS";
   setConversationMode("standard");
   elements.conversationModal.showModal();
 }
@@ -2065,11 +2077,8 @@ $("#register-form").addEventListener("submit", async (event) => {
       name: form.get("name"), company: form.get("company"), email,
       password: form.get("password"), code
     }) });
-    if ($("#register-remember").checked) {
-      localStorage.setItem(SAVED_EMAIL_KEY, email);
-    } else {
-      localStorage.removeItem(SAVED_EMAIL_KEY);
-    }
+    try { if ($("#register-remember").checked) localStorage.setItem(SAVED_EMAIL_KEY, email);else localStorage.removeItem(SAVED_EMAIL_KEY); }
+    catch { toast('浏览器未能记住邮箱，请自行保留登录信息。'); }
     await completeAuth();
     toast("注册成功，已自动登录");
   } catch (error) {
@@ -2495,14 +2504,14 @@ async function init() {
       if (route.view === 'orders') { state.mobileStage = 'demand'; state.selectedRoomId = null; }
       render(); startNotificationPolling();
     },
-    contact: async (id) => { await loadData(); const demand = state.data.demands.find(d => d.id === id); if (!demand) throw new Error('任务不存在'); state.selectedDemandId = id; openConversationChoice({ kind: 'accept', peerId: demand.buyerId, demandId: id }); },
+    contact: async (id) => { await loadData(); const demand = state.data.demands.find(d => d.id === id); if (!demand) throw new Error('任务不存在'); state.selectedDemandId = id;if(demand.status!=='matching'){const room=state.data.rooms.find(r=>r.demandId===id);if(room)return redesign.navigate({view:'rooms',room:room.id});throw new Error('该任务已关闭招募，你没有可继续的任务会话。可返回任务广场查看其他机会。');}openConversationChoice({ kind: 'accept', peerId: demand.buyerId, demandId: id }); },
     taskRooms: async (id) => { await loadData(); const room = state.data.rooms.find(r => r.demandId === id); await redesign.navigate({ view: 'rooms', ...(room ? { room: room.id } : {}) }); }
   });
   connectDeviceMonitor();
   try {
     await api("/api/auth/me");
     await loadData();
-    if (e2eeAvailable()) await ensureIdentityKey();
+    await prepareChatIdentity();
   } catch (error) {
     if (error.status !== 401) toast(`加载账号失败：${error.message}`, "error");
   }

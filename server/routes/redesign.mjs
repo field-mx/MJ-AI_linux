@@ -7,7 +7,7 @@ import {publicCompanyDirections} from '../domain/company-directions.mjs';
 import {publicApplications,resolveApplications} from '../domain/applications.mjs';
 import {searchApplications} from '../domain/application-search.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
-import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
+import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContextRefs,validateTaskSourceContextRefs,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
 import {readFileSync} from 'node:fs';
 import {presentNews} from '../content/news-media.mjs';
@@ -80,13 +80,13 @@ export async function handleRedesign(req,res,url,c){
   if(req.method==='GET'&&path==='/api/me/orders')return send(paged(store.orders.filter(o=>[o.buyerId,o.sellerId].includes(user.id)&&(!q.status||q.status==='all'||o.status===q.status)),p,meta));
   if(req.method==='POST'&&path==='/api/demands'){
    const body=await c.readBody(req),validated=validateTask(body);
-   const context=body.context||null;
-   if(context){if(!['article','model','industry','compare'].includes(context.kind)||!Array.isArray(context.modelIds||[])||(context.modelIds||[]).length>4)throw invalid('任务来源格式无效');if((context.modelIds||[]).some(id=>!content.models.some(m=>m.id===id))||context.articleId&&!content.news.some(n=>n.id===context.articleId)||context.industryId&&!content.industries.some(i=>i.id===context.industryId))throw invalid('来源已下架，请移除或重新选择来源');if(context.applicationId&&!content.applications.some(a=>a.id===context.applicationId))throw invalid('应用资料已撤回，请重新选择；填写的需求仍保留在草稿中',409);}
-   const safeContext=context?{kind:context.kind,articleId:context.articleId||null,industryId:context.industryId||null,applicationId:context.applicationId||null,modelIds:context.modelIds||[]}:null;
-   rejectExampleReferences(body);const journeyContext=validateJourneyContext(body.journeyContext,content,store);
+   const safeContext=normalizeTaskSourceContext(body.context||null);
+   rejectExampleReferences(body);const journeyContext=normalizeJourneyContext(body.journeyContext);
    const fingerprint=JSON.stringify({...validated,context:safeContext,...(journeyContext?{journeyContext}:{})});
-   const task=c.mutateBusinessStore(fresh=>{const old=body.requestId&&fresh.demands.find(t=>t.buyerId===user.id&&t.requestId===body.requestId);if(old){if(old.requestFingerprint!==fingerprint)throw invalid('同一发布标识对应的内容已改变，请重新发布',409);return old;}
-     const created={...validated,id:randomUUID(),buyerId:user.id,status:'matching',createdAt:new Date().toISOString(),context:safeContext,journeyContext,...(body.requestId?{requestId:body.requestId,requestFingerprint:fingerprint}:{})};fresh.demands.unshift(created);return created;});
+   const task=c.mutateBusinessStore(fresh=>{const actor=c.requireAuth(req,fresh);if(body.ownerId&&body.ownerId!==actor.id)throw invalid('当前账号与草稿所属账号不一致，请返回原账号继续编辑',403);const old=body.requestId&&fresh.demands.find(t=>t.buyerId===actor.id&&t.requestId===body.requestId);if(old){if(old.requestFingerprint!==fingerprint)throw invalid('同一发布标识对应的内容已改变，请重新发布',409);return old;}
+     const latest=c.readContent(),referenceContent={...latest,applications:resolveApplications(latest,applicationConfig).filter(a=>a.published!==false)};
+     validateTaskSourceContextRefs(safeContext,referenceContent);validateJourneyContextRefs(journeyContext,referenceContent,fresh);
+     const created={...validated,id:randomUUID(),buyerId:actor.id,status:'matching',createdAt:new Date().toISOString(),context:safeContext,journeyContext,...(body.requestId?{requestId:body.requestId,requestFingerprint:fingerprint}:{})};fresh.demands.unshift(created);return created;});
    c.sendJson(res,201,task);return true;
   }
   if(matches&&req.method==='PATCH'){const body=await c.readBody(req);if(body.status!=='closed')throw invalid('仅支持关闭招募');const task=c.mutateBusinessStore(fresh=>{const t=fresh.demands.find(t=>t.id===matches[1]);if(!t)throw invalid('任务不存在',404);if(t.buyerId!==user.id)throw invalid('只能管理自己的任务',403);t.status='closed';return t;});return send(task);}
