@@ -1,0 +1,66 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {renderApplications,applicationListRoute} from '../../src/pages/applications.js';
+import {mountApplicationControls} from '../../src/modules/application-controls.js';
+const original='Unique source-original short excerpt.';
+function item(extra={}){return{id:'app-source-a',kind:'source_case',title:'研究资料 <A>',industryId:'research',industryIds:['research','software'],taskIds:['research'],task:'Compare scoped research inputs',inputExample:'Public input files',aiAssistedSteps:['Read source','Run in an appropriate environment'],outputExample:'An author-reported result',limitations:'Not our independent experiment',resultScope:'The stated data and metric only',classificationNote:'Research and software are editorial backgrounds',sourceNature:'Author benchmark, not a customer delivery',curatedAt:'2026-11-10',publishedAt:null,sourceUpdatedAt:null,source:{url:'https://example.org/source',title:'Short source title',excerpt:original,check:{status:'ready',lastCheckOutcome:'ready',needsCheck:false}},evidenceUrls:['https://example.org/source'],taskTemplate:{title:'Draft a scoped request'},...extra};}
+const payload=items=>({items,total:items.length,industries:[{id:'research',name:'科研辅助'},{id:'software',name:'软件开发'}],taskTypes:[{id:'research',name:'科研评测'}],meta:{applicationRevision:'application-v1',revision:1,industry:'research',task:'research',scheduled:true}});
+
+test('source cases precede a separate collapsible editorial-guide group without fake effects or images',()=>{
+ const guide=item({id:'app-research',kind:'editorial_guide',title:'编辑起步指南',source:null}),html=renderApplications(payload([guide,item()]),{view:'info',industry:'research',task:'research'});
+ assert.ok(html.indexOf('data-application-kind="source_case"')<html.indexOf('data-application-kind="editorial_guide"'));assert.match(html,/data-application-source="editorial-guides"/);assert.match(html,/期望输出示例/);assert.match(html,/非本站实测/);assert.match(html,/不是实测效果或真实交付/);assert.equal(html.split(original).length-1,1);assert.doesNotMatch(html,/<img\b|industry-publish|注册后|保证.*收益/);
+});
+
+test('cross filters, detail deep links and back links retain real context and offer an explicit clear action',()=>{
+ const globalPayload=payload([item()]);globalPayload.meta.industry='';const allIndustries=renderApplications(globalPayload,{view:'info',task:'research'});assert.match(allIndustries,/applicationId=app-source-a&amp;task=research&amp;industry=all/);
+ assert.deepEqual(applicationListRoute({view:'industry',id:'research',industry:'all',task:'research'}),{view:'info',task:'research'});
+ assert.deepEqual(applicationListRoute({view:'industry',id:'research',task:'research'}),{view:'info',industry:'research',task:'research'});
+ const globalDetail=renderApplications(payload([item()]),{view:'industry',id:'research',applicationId:'app-source-a',industry:'all',task:'research'},{detailed:true});assert.match(globalDetail,/href="\?view=info&amp;task=research"[^>]*>返回应用筛选结果/);
+ const html=renderApplications(payload([item()]),{view:'info',industry:'software',task:'research'});assert.match(html,/id="application-filters"/);assert.match(html,/id="application-industry" name="industry"/);assert.match(html,/value="software" selected/);assert.match(html,/name="task"/);assert.match(html,/data-action="applications-clear"/);assert.match(html,/view=industry&amp;id=software&amp;applicationId=app-source-a&amp;task=research/);
+ const detailed=renderApplications(payload([item()]),{view:'industry',id:'software',applicationId:'app-source-a',task:'research'},{detailed:true});assert.match(detailed,/view=info&amp;industry=software&amp;task=research/);assert.match(detailed,/data-action="industry-publish"/);assert.match(detailed,/href="\?view=models"/);assert.doesNotMatch(detailed,/view=models&amp;industry=/);
+});
+
+test('a detailed case distinguishes task/input/method/output/scope/limits, unknown dates and stale annotations',()=>{
+ const html=renderApplications(payload([item({annotationMayBeOutdated:true,needsCheck:true})]),{view:'industry',id:'research',applicationId:'app-source-a'},{detailed:true,heading:false});
+ for(const label of['任务','输入资料','方法 · 作者说明','作者展示的产出','结果尺度与前提','限制与人工复核','原始发表','原文修订','本站整理','最近检查','站内内容变化'])assert.ok(html.includes(label),label);
+ assert.match(html,/中文整理对应旧版/);assert.match(html,/来源未提供/);assert.match(html,/本站整理/);assert.match(html,/data-applications-heading="false"/);assert.doesNotMatch(html,/<h2>可参考/);assert.match(html,/研究资料 &lt;A&gt;/);
+ const unknown=renderApplications(payload([item({task:null,inputExample:null,outputExample:null,limitations:null,resultScope:null,aiAssistedSteps:[]})]),{view:'industry',id:'research'},{detailed:true});assert.ok((unknown.match(/尚未提供，保持未知/g)||[]).length>=6);
+});
+
+test('source fetch failures, evidence uncertainty and legacy records never claim the same failure cause',()=>{
+ const show=lastCheckOutcome=>renderApplications(payload([item({source:{url:'https://example.org/source',excerpt:original,check:{status:'stale',needsCheck:true,lastCheckOutcome}}})]),{view:'info'});
+ assert.match(show('fetch_error'),/本次未能读取来源/);assert.doesNotMatch(show('content_issue'),/本次未能读取来源/);assert.match(show('content_issue'),/原文证据待核对/);assert.match(show(null),/核对结果未完整分类/);assert.doesNotMatch(show(null),/网络|HTTP|读取失败/);assert.ok(show('fetch_error').includes(original));
+});
+
+test('empty, removed and malformed-link data stays honest and escaped instead of silently showing another case',()=>{
+ const failed=renderApplications({...payload([]),meta:{hasError:true,applicationRevision:'unavailable'}},{view:'info'});assert.match(failed,/暂时无法读取应用资料/);assert.doesNotMatch(failed,/组合暂无已收录资料|研究与示例 · 0 份|保留当前可读内容/);assert.match(failed,/data-applications-retry/);
+ const failedScope=renderApplications({items:[],industries:[],taskTypes:[],meta:{hasError:true}},{view:'info',industry:'software',task:'programming'});assert.match(failedScope,/value="software" selected>当前行业筛选（分类暂未读取）/);assert.match(failedScope,/value="programming" selected>当前任务筛选（分类暂未读取）/);
+ const empty=renderApplications(payload([]),{view:'info',industry:'research',task:'research'});assert.match(empty,/组合暂无已收录资料/);assert.match(empty,/不表示 AI 没有这项能力/);assert.match(empty,/applications-clear/);
+ const missing=renderApplications(payload([item()]),{view:'industry',id:'research',applicationId:'withdrawn'},{detailed:true});assert.match(missing,/未收录或已撤回/);assert.doesNotMatch(missing,/data-application-id="app-source-a"/);
+ const hostile=renderApplications(payload([item({title:'<script>unsafe()</script>',source:{url:'javascript:unsafe()',title:'<img src=x>',excerpt:'<svg onload=unsafe()>'},evidenceUrls:['javascript:unsafe()']})]),{});assert.doesNotMatch(hostile,/<script>|<img\b|<svg\b|href="javascript:/);assert.match(hostile,/&lt;script&gt;/);
+});
+
+test('local controls use only the application semantic revision, defer on input and clean up read-only requests',async t=>{
+ const rootListeners=new Map(),docListeners=new Map(),selects=[{name:'industry',value:'software'},{name:'task',value:'research'}],draft={hidden:true},notice={dataset:{},textContent:''};let intervalCallback,cleared=0,replacements=0,calls=0,signal,requested='';
+ const region={isConnected:true,dataset:{applicationsRevision:'same-application',applicationsIndustry:'research',applicationsTask:'research'},querySelector(selector){if(selector==='#application-filters')return{querySelectorAll:()=>selects};if(selector==='[data-applications-filter-draft]')return draft;if(selector==='[data-applications-notice]')return notice;return null;}};Object.defineProperty(region,'outerHTML',{set(){replacements++;throw Error('Unrelated revision must not repaint applications')}});
+ const doc={hidden:false,activeElement:{matches:()=>true},querySelector:()=>null,defaultView:{scrollY:0,scrollTo(){}},addEventListener:(event,fn)=>docListeners.set(event,fn),removeEventListener:event=>docListeners.delete(event)};
+ const root={ownerDocument:doc,matches:()=>false,querySelector:()=>region,addEventListener:(event,fn)=>rootListeners.set(event,fn),removeEventListener:event=>rootListeners.delete(event)};
+ t.mock.method(globalThis,'setInterval',fn=>{intervalCallback=fn;return 123});t.mock.method(globalThis,'clearInterval',()=>cleared++);t.mock.method(globalThis,'fetch',async(url,options)=>{calls++;requested=String(url);signal=options.signal;return new Response(JSON.stringify({items:[],meta:{applicationRevision:'same-application',revision:99999}}))});
+ const cleanup=mountApplicationControls(root,{view:'industry',id:'research',task:'research',applicationId:'app-source-a'});t.after(cleanup);assert.equal(draft.hidden,false);await docListeners.get('visibilitychange')();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,0);
+ rootListeners.get('change')({target:{closest:()=>true}});assert.equal(draft.hidden,false);doc.activeElement={matches:()=>false};docListeners.get('visibilitychange')();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);assert.match(requested,/industry=research/);assert.match(requested,/task=research/);assert.match(requested,/id=app-source-a/);assert.equal(replacements,0);assert.equal(selects[0].value,'software');
+ cleanup();assert.equal(signal.aborted,true);assert.equal(cleared,1);assert.equal(rootListeners.size,0);assert.equal(docListeners.size,0);intervalCallback();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);
+});
+
+test('a local refresh preserves draft filters, source expansion, link focus and scroll, and retains content on read failure',async t=>{
+ const rootListeners=new Map(),docListeners=new Map(),body={},sourceLink={getAttribute:()=>'?view=industry&id=research',matches:selector=>selector==='a',closest:()=>({dataset:{applicationId:'app-source-a'}})};let element,calls=0,replacements=0,rendered='',restored=false,scroll;
+ const doc={hidden:false,body,activeElement:sourceLink,querySelector:()=>null,defaultView:{scrollY:415,scrollTo:value=>scroll=value},addEventListener:(key,fn)=>docListeners.set(key,fn),removeEventListener:key=>docListeners.delete(key)};
+ function region(next=false){
+  const selects=[{name:'industry',value:next?'research':'software',options:[{value:'research'},{value:'software'}]},{name:'task',value:'research',options:[{value:'research'}]}],details={dataset:{applicationSource:'app-source-a'},open:!next},draft={hidden:true},notice={dataset:{},textContent:''},focusedLink={getAttribute:()=>'?view=industry&id=research',matches:selector=>selector==='a',closest:()=>({dataset:{applicationId:'app-source-a'}}),focus:()=>{restored=true;doc.activeElement=focusedLink}};
+  const result={isConnected:true,dataset:{applicationsRevision:next?'application-v2':'application-v1',applicationsIndustry:'research',applicationsTask:'research',applicationsDetailed:'false',applicationsHeading:'true'},contains:node=>node===sourceLink,querySelector(selector){if(selector==='#application-filters')return{querySelectorAll:()=>selects};if(selector==='[data-applications-filter-draft]')return draft;if(selector==='[data-applications-notice]')return notice;if(selector==='[data-applications-read-error]')return notice.dataset.applicationsReadError?notice:null;return null;},querySelectorAll(selector){if(selector==='details[data-application-source]')return[details];if(selector==='[data-application-id]')return[{dataset:{applicationId:'app-source-a'},querySelectorAll:()=>[focusedLink]}];return[];},selects,details,draft,notice};
+  Object.defineProperty(result,'outerHTML',{set(value){rendered=value;replacements++;result.isConnected=false;element=region(true);doc.activeElement=body;}});return result;
+ }
+ element=region();const root={ownerDocument:doc,matches:()=>false,querySelector:()=>element,addEventListener:(key,fn)=>rootListeners.set(key,fn),removeEventListener:key=>rootListeners.delete(key)};
+ t.mock.method(globalThis,'setInterval',()=>7);t.mock.method(globalThis,'clearInterval',()=>{});t.mock.method(globalThis,'fetch',async()=>{calls++;if(calls===2)throw Error('private transport diagnostic');return new Response(JSON.stringify({...payload([item()]),meta:{...payload([]).meta,applicationRevision:'application-v2'}}));});
+ const cleanup=mountApplicationControls(root,{view:'info',industry:'research',task:'research'});t.after(cleanup);docListeners.get('visibilitychange')();await new Promise(resolve=>setImmediate(resolve));assert.equal(replacements,1);assert.ok(rendered.includes('data-applications-revision="application-v2"'));assert.equal(element.selects[0].value,'software');assert.equal(element.details.open,true);assert.equal(element.draft.hidden,false);assert.equal(restored,true);assert.deepEqual(scroll,{top:415,behavior:'instant'});
+ docListeners.get('visibilitychange')();await new Promise(resolve=>setImmediate(resolve));assert.equal(replacements,1);assert.equal(element.isConnected,true);assert.equal(element.notice.dataset.applicationsReadError,'true');assert.doesNotMatch(element.notice.textContent,/private transport/);
+ rootListeners.get('click')({target:{closest:()=>true},preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,3);assert.equal(replacements,2);assert.equal(element.notice.textContent,'');
+});

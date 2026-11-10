@@ -4,6 +4,7 @@ import {publicContentStatus} from '../content/source-sync.mjs';
 import {publicTimeline} from '../content/timeline.mjs';
 import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
 import {publicCompanyDirections} from '../domain/company-directions.mjs';
+import {publicApplications,resolveApplications} from '../domain/applications.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -29,7 +30,7 @@ function publicTasks(store,params,ownId){
   return store.demands.filter(t=>(ownId?t.buyerId===ownId&&(status==='all'||t.status===status):t.status==='matching')&&(industry==='all'||taskIndustry(t)===industry)&&(category==='all'||taskCategory(t)===category)&&t.budget>=min&&t.budget<=max&&q.split(/\s+/).every(word=>`${t.title} ${t.description} ${(t.tags||[]).join(' ')}`.toLowerCase().includes(word))).sort((a,b)=>sort==='newest'?String(b.createdAt||'').localeCompare(a.createdAt||''):(a.budget-b.budget)*(sort==='budget_desc'?-1:1)).map(t=>toPublicTask(t,store.users.find(u=>u.id===t.buyerId)));
 }
 export async function handleRedesign(req,res,url,c){
- const path=url.pathname,p=url.searchParams,q=Object.fromEntries(p),rawContent=c.readContent(),companyConfig=c.companyConfig||{companies:[],sources:[]},content={...rawContent,models:rawContent.models.map(m=>({...m,...companyAttribution(m,companyConfig,rawContent),entityId:newsPresentation.creatorEntityMap?.[m.creatorName]||m.entityId||null})),mediaAssets:newsPresentation.mediaAssets,productEntities:newsPresentation.productEntities};
+ const path=url.pathname,p=url.searchParams,q=Object.fromEntries(p),rawContent=c.readContent(),companyConfig=c.companyConfig||{companies:[],sources:[]},applicationConfig=c.applicationConfig||{cases:[],sources:[]},content={...rawContent,applications:resolveApplications(rawContent,applicationConfig).filter(a=>a.published!==false),models:rawContent.models.map(m=>({...m,...companyAttribution(m,companyConfig,rawContent),entityId:newsPresentation.creatorEntityMap?.[m.creatorName]||m.entityId||null})),mediaAssets:newsPresentation.mediaAssets,productEntities:newsPresentation.productEntities};
  // Public information must survive faults in the unrelated private business store.
  const needsBusiness=!path.startsWith('/api/public/')||/^\/api\/public\/(tasks|avatar)(\/|$)/.test(path);
  const store=needsBusiness?c.readStore():null;
@@ -42,6 +43,8 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status()));
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
+  if(path==='/api/public/applications')return send(publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),q));
+  if(path.startsWith('/api/public/applications/')){let id;try{id=decodeURIComponent(path.slice('/api/public/applications/'.length));}catch{throw invalid('应用地址格式无效');}const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
   if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}
@@ -51,8 +54,8 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/rankings/purposes')return send({...resolvePurposeRankings(content,q),revision:content.revision,meta});
   if(path==='/api/public/rankings/status')return send({revision:content.revision,generatedAt:content.generatedAt});
   if(path==='/api/public/rankings')return send({...((q.dashboard==='1'||q.sources!==undefined)?resolveRankingDashboard(content,q):resolveRankingSnapshot(content,q)),revision:content.revision,scenarios:content.scenarios,meta});
-  if(path==='/api/public/industries')return send({items:content.industries,meta});
-  if(path.startsWith('/api/public/industries/')){const id=decodeURIComponent(path.slice(23)),industry=content.industries.find(x=>x.id===id);if(!industry)throw invalid('行业不存在',404);return send({item:{...industry,applications:content.applications.filter(x=>x.industryId===id)},meta});}
+  if(path==='/api/public/industries')return send({items:content.industries.map(({id,name,description})=>({id,name,description})),meta:{revision:content.revision,hasError:Boolean(rawContent.readError)}});
+  if(path.startsWith('/api/public/industries/')){const id=decodeURIComponent(path.slice(23)),industry=content.industries.find(x=>x.id===id);if(!industry)throw invalid('行业不存在',404);const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{industry:id,task:q.task,id:q.applicationId});return send({item:{id:industry.id,name:industry.name,description:industry.description,applications:data.items},meta:{...data.meta,sourceStates:publicContentStatus(rawContent).sources},industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/tasks/recommended'){const items=publicTasks(store,p);return send({items:items.slice(0,6),total:items.length,meta});}
   if(path==='/api/public/tasks')return send(paged(publicTasks(store,p),p,meta));
   if(path.startsWith('/api/public/tasks/')){const task=store.demands.find(t=>t.id===decodeURIComponent(path.slice(18)));if(!task)throw invalid('任务不存在',404);return send({item:toPublicTask(task,store.users.find(u=>u.id===task.buyerId)),meta});}
@@ -76,7 +79,7 @@ export async function handleRedesign(req,res,url,c){
   if(req.method==='POST'&&path==='/api/demands'){
    const body=await c.readBody(req),validated=validateTask(body);
    const context=body.context||null;
-   if(context){if(!['article','model','industry','compare'].includes(context.kind)||!Array.isArray(context.modelIds||[])||(context.modelIds||[]).length>4)throw invalid('任务来源格式无效');if((context.modelIds||[]).some(id=>!content.models.some(m=>m.id===id))||context.articleId&&!content.news.some(n=>n.id===context.articleId)||context.industryId&&!content.industries.some(i=>i.id===context.industryId))throw invalid('来源已下架，请移除或重新选择来源');}
+   if(context){if(!['article','model','industry','compare'].includes(context.kind)||!Array.isArray(context.modelIds||[])||(context.modelIds||[]).length>4)throw invalid('任务来源格式无效');if((context.modelIds||[]).some(id=>!content.models.some(m=>m.id===id))||context.articleId&&!content.news.some(n=>n.id===context.articleId)||context.industryId&&!content.industries.some(i=>i.id===context.industryId))throw invalid('来源已下架，请移除或重新选择来源');if(context.applicationId&&!content.applications.some(a=>a.id===context.applicationId))throw invalid('应用资料已撤回，请重新选择；填写的需求仍保留在草稿中',409);}
    const safeContext=context?{kind:context.kind,articleId:context.articleId||null,industryId:context.industryId||null,applicationId:context.applicationId||null,modelIds:context.modelIds||[]}:null;
    rejectExampleReferences(body);const journeyContext=validateJourneyContext(body.journeyContext,content,store);
    const fingerprint=JSON.stringify({...validated,context:safeContext,...(journeyContext?{journeyContext}:{})});

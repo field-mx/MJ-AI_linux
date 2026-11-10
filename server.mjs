@@ -20,6 +20,7 @@ import {createNewsRefresh} from './server/content/news-refresh.mjs';
 import {createTimelineRefresh} from './server/content/timeline.mjs';
 import {createCompanyRefresh} from './server/content/company-refresh.mjs';
 import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
+import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 
 const root = resolve(import.meta.dirname);
@@ -38,6 +39,8 @@ const timelineRefresh=createTimelineRefresh({config:timelineConfig,outputPath:pr
 const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||join(root,'config/ai-companies.json'),'utf8'));
 const companyRefresh=createCompanyRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const directionsRefresh=createDirectionsRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
+const applicationConfig=JSON.parse(readFileSync(process.env.APPLICATIONS_CONFIG_PATH||join(root,'config/ai-applications.json'),'utf8'));
+const applicationsRefresh=createApplicationsRefresh({config:applicationConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
@@ -1151,7 +1154,7 @@ async function handleApi(req, res, url) {
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, directionsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, directionsRefresh, applicationConfig, applicationsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1744,6 +1747,7 @@ server.listen(port, "0.0.0.0", () => {
   if((production||process.env.TIMELINE_REFRESH_ENABLED==='1')&&process.env.TIMELINE_REFRESH_ENABLED!=='0')timelineRefresh.start();
   if((production||process.env.COMPANY_REFRESH_ENABLED==='1')&&process.env.COMPANY_REFRESH_ENABLED!=='0')companyRefresh.start();
   if((production||process.env.DIRECTIONS_REFRESH_ENABLED==='1')&&process.env.DIRECTIONS_REFRESH_ENABLED!=='0')directionsRefresh.start();
+  if((production||process.env.APPLICATIONS_REFRESH_ENABLED==='1')&&process.env.APPLICATIONS_REFRESH_ENABLED!=='0')applicationsRefresh.start();
   console.log("AI 需求对接 Demo 已启动");
   console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {
