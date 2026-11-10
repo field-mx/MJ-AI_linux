@@ -2,6 +2,7 @@ import {taskIndustry,taskIndustryIds} from '../domain/task-industry.mjs';
 import {resolvePurposeRankings} from '../domain/purpose-rankings.mjs';
 import {publicContentStatus} from '../content/source-sync.mjs';
 import {publicTimeline} from '../content/timeline.mjs';
+import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -27,16 +28,18 @@ function publicTasks(store,params,ownId){
   return store.demands.filter(t=>(ownId?t.buyerId===ownId&&(status==='all'||t.status===status):t.status==='matching')&&(industry==='all'||taskIndustry(t)===industry)&&(category==='all'||taskCategory(t)===category)&&t.budget>=min&&t.budget<=max&&q.split(/\s+/).every(word=>`${t.title} ${t.description} ${(t.tags||[]).join(' ')}`.toLowerCase().includes(word))).sort((a,b)=>sort==='newest'?String(b.createdAt||'').localeCompare(a.createdAt||''):(a.budget-b.budget)*(sort==='budget_desc'?-1:1)).map(t=>toPublicTask(t,store.users.find(u=>u.id===t.buyerId)));
 }
 export async function handleRedesign(req,res,url,c){
- const path=url.pathname,p=url.searchParams,q=Object.fromEntries(p),rawContent=c.readContent(),content={...rawContent,models:rawContent.models.map(m=>({...m,entityId:newsPresentation.creatorEntityMap?.[m.creatorName]||m.entityId||null})),mediaAssets:newsPresentation.mediaAssets,productEntities:newsPresentation.productEntities};
+ const path=url.pathname,p=url.searchParams,q=Object.fromEntries(p),rawContent=c.readContent(),companyConfig=c.companyConfig||{companies:[],sources:[]},content={...rawContent,models:rawContent.models.map(m=>({...m,...companyAttribution(m,companyConfig,rawContent),entityId:newsPresentation.creatorEntityMap?.[m.creatorName]||m.entityId||null})),mediaAssets:newsPresentation.mediaAssets,productEntities:newsPresentation.productEntities};
  // Public information must survive faults in the unrelated private business store.
  const needsBusiness=!path.startsWith('/api/public/')||/^\/api\/public\/(tasks|avatar)(\/|$)/.test(path);
  const store=needsBusiness?c.readStore():null;
  const visibleNews=path.startsWith('/api/public/news')?content.news.map(n=>presentNews(n,newsPresentation)):content.news;
- const meta={revision:content.revision,newsRefresh:c.newsRefresh?.status(),generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null};
+ const selectedCompany=q.companyId?publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),{company:q.companyId}).items[0]:null;
+ const meta={revision:content.revision,newsRefresh:c.newsRefresh?.status(),generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null,...(q.companyId?{companyFilter:{id:q.companyId,name:selectedCompany?.name||null,known:Boolean(selectedCompany)}}:{})};
  const send=data=>{c.sendJson(res,200,data,{'cache-control':'private, no-store'});return true;};
  if(path.startsWith('/api/public/')&&req.method==='GET'){
   if(path==='/api/public/content/status')return send(publicContentStatus(rawContent));
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status()));
+  if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
   if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}

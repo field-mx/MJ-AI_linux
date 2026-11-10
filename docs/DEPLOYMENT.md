@@ -30,6 +30,8 @@ npm start
 | `NEWS_REFRESH_ENABLED` | 设为 `0` 关闭应用内资讯自动调度，主要用于隔离测试；不影响手动刷新 |
 | `TIMELINE_REFRESH_ENABLED` | 生产默认启用时间线核对；`0`关闭，`1`可在本地显式启用；默认测试关闭 |
 | `TIMELINE_CONFIG_PATH` | 可选可信进程配置文件，默认`config/ai-timeline.json`；隔离验收不更改生产源或系统信任 |
+| `COMPANY_REFRESH_ENABLED` | 生产默认启用公司资料自动核对；`0`关闭，`1`本地显式启用，自动测试默认关闭 |
+| `COMPANY_CONFIG_PATH` | 可选可信进程公司配置文件，默认`config/ai-companies.json`；不由浏览器请求修改 |
 | `IMAGE_RETENTION_DAYS` | 图片高清版保留天数，默认 7 |
 | `FILE_MAX_BYTES` | 单文件上限，默认 200 MiB |
 | `FILE_LARGE_THRESHOLD_BYTES` | 大文件分界，默认 50 MiB |

@@ -5,7 +5,18 @@ export function emptyContent(){return {contentSchemaVersion:1,revision:0,generat
 export function validateContent(data){
   if(data.contentSchemaVersion!==1)throw Error('Unsupported content schema');
   for(const key of ['sources','news','models','priceOffers','rankings'])if(!Array.isArray(data[key]))throw Error('Missing content collection '+key);
-  for(const key of ['timeline','timelineSources'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);
+  for(const key of ['timeline','timelineSources','companies','companySources'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);
+  const textOrNull=value=>value===undefined||value===null||typeof value==='string';
+  const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
+  for(const company of data.companies||[]){
+   if(!company||typeof company!=='object'||Array.isArray(company)||typeof company.id!=='string'||!company.id||typeof company.name!=='string'||!company.name)throw Error('Invalid company');
+   for(const key of ['region','regionNote','summary','officialUrl','curatedAt','officialTitle','officialDescription','officialSourceUrl','originalUpdatedAt','firstSeenAt','lastChangedAt','sourceId'])if(!textOrNull(company[key]))throw Error('Invalid company field '+key);
+   if(company.published!==undefined&&typeof company.published!=='boolean')throw Error('Invalid company publication status');
+   if(company.features!=null&&(!Array.isArray(company.features)||company.features.some(x=>typeof x!=='string')))throw Error('Invalid company features');
+   if(company.evidenceUrls!=null&&(!Array.isArray(company.evidenceUrls)||company.evidenceUrls.some(x=>typeof x!=='string'||!https(x))))throw Error('Invalid company evidence');
+   if(company.products!=null&&(!Array.isArray(company.products)||company.products.some(p=>!p||!['product','model-family'].includes(p.kind)||typeof p.name!=='string'||!p.name||typeof p.url!=='string'||!https(p.url))))throw Error('Invalid company products');
+  }
+  for(const source of data.companySources||[]){if(!source||typeof source!=='object'||Array.isArray(source)||typeof source.id!=='string'||typeof source.name!=='string')throw Error('Invalid company source');for(const key of ['status','lastAttemptAt','lastSuccessAt','lastContentChangeAt'])if(!textOrNull(source[key]))throw Error('Invalid company source field');}
   for(const item of data.timeline||[])if(!item.id||!item.sourceId||!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(item.eventDate||'')||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid timeline event');
   for(const item of data.news)if(!item.id||!item.sourceId||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid news item');
   return {...emptyContent(),...data};

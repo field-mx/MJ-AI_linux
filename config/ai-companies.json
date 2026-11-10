@@ -1,0 +1,624 @@
+{
+  "version": 1,
+  "companies": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 GPT 等模型，并提供 ChatGPT、Codex 和开发者 API 的 AI 机构。",
+      "features": [
+        "对话产品与开发者 API",
+        "模型研发和应用部署同时开展"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "ChatGPT",
+          "url": "https://chatgpt.com/"
+        },
+        {
+          "kind": "product",
+          "name": "Codex",
+          "url": "https://chatgpt.com/codex"
+        },
+        {
+          "kind": "model-family",
+          "name": "GPT",
+          "url": "https://openai.com/research/"
+        }
+      ],
+      "officialUrl": "https://openai.com/",
+      "evidenceUrls": [
+        "https://openai.com/about/",
+        "https://api.github.com/orgs/openai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "OpenAI"
+      ],
+      "sourceId": "company-openai-organization-profile"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Claude 模型，并向个人与企业提供 Claude 对话产品和 API 的 AI 公司。",
+      "features": [
+        "Claude 产品与同名模型家族",
+        "提供开发者接口和研究资料"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Claude（应用）",
+          "url": "https://claude.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Claude 模型家族",
+          "url": "https://www.anthropic.com/claude"
+        }
+      ],
+      "officialUrl": "https://www.anthropic.com/",
+      "evidenceUrls": [
+        "https://www.anthropic.com/company",
+        "https://www.anthropic.com/transparency/voluntary-commitments",
+        "https://api.github.com/orgs/anthropics"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Anthropic"
+      ],
+      "sourceId": "company-anthropic-official-html"
+    },
+    {
+      "id": "google",
+      "name": "Google / Google DeepMind",
+      "region": "global",
+      "regionNote": "Google与Google DeepMind按公司体系和研究团队关系整理；Gemini、Gemma另列为模型家族。",
+      "summary": "Google 体系开展 AI 研究与产品开发，Google DeepMind 是相关研究团队，研发 Gemini、Gemma 等模型。",
+      "features": [
+        "研究团队、模型与用户应用分开理解",
+        "覆盖语言、多模态及科学研究项目"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Gemini（应用）",
+          "url": "https://gemini.google.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Gemini 模型家族",
+          "url": "https://deepmind.google/models/gemini/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Gemma",
+          "url": "https://deepmind.google/models/gemma/"
+        }
+      ],
+      "officialUrl": "https://deepmind.google/",
+      "evidenceUrls": [
+        "https://deepmind.google/about/",
+        "https://api.github.com/orgs/google-deepmind"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Google",
+        "Google DeepMind",
+        "DeepMind"
+      ],
+      "sourceId": "company-google-organization-profile"
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Llama 模型家族，并在 Meta AI 等产品中应用 AI 技术的科技公司。",
+      "features": [
+        "模型家族与面向用户的助手分开",
+        "部分模型以公开权重形式提供，许可按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Meta AI",
+          "url": "https://www.meta.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Llama",
+          "url": "https://www.llama.com/"
+        }
+      ],
+      "officialUrl": "https://www.meta.com/about/company-info/",
+      "evidenceUrls": [
+        "https://www.meta.com/about/company-info/",
+        "https://about.fb.com/news/2024/04/meta-ai-assistant-built-with-llama-3/",
+        "https://api.github.com/orgs/meta-llama"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Meta",
+        "Meta AI",
+        "Meta Llama",
+        "meta-llama"
+      ],
+      "sourceId": "company-meta-organization-profile"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "提供 Mistral 模型、Le Chat 应用与开发者工具的法国 AI 公司。",
+      "features": [
+        "模型、应用与开发工具并行",
+        "部分模型权重公开，另有托管服务和商业接口"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Le Chat",
+          "url": "https://chat.mistral.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Mistral 系列模型",
+          "url": "https://mistral.ai/models/"
+        }
+      ],
+      "officialUrl": "https://mistral.ai/",
+      "evidenceUrls": [
+        "https://mistral.ai/about/",
+        "https://mistral.ai/legal/",
+        "https://api.github.com/orgs/mistralai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Mistral",
+        "Mistral AI",
+        "mistralai"
+      ],
+      "sourceId": "company-mistral-organization-profile"
+    },
+    {
+      "id": "xai",
+      "name": "xAI（Grok）",
+      "region": "global",
+      "regionNote": "官网当前使用SpaceXSI名称；历史模型和榜单继续保留各自原机构标注。",
+      "summary": "提供 Grok 对话产品和模型 API 的机构与品牌体系；本次官方页面和组织资料使用 SpaceXSI 名称。",
+      "features": [
+        "Grok 网页/移动产品与开发者接口",
+        "模型家族与应用品牌分别记录"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Grok（应用）",
+          "url": "https://grok.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Grok 模型家族",
+          "url": "https://docs.x.ai/"
+        }
+      ],
+      "officialUrl": "https://x.ai/",
+      "evidenceUrls": [
+        "https://x.ai/legal/faq",
+        "https://api.github.com/orgs/xai-org",
+        "https://x.ai/"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "xAI",
+        "X.AI",
+        "SpaceXSI",
+        "x-ai"
+      ],
+      "sourceId": "company-xai-organization-profile"
+    },
+    {
+      "id": "alibaba",
+      "name": "阿里巴巴 / Qwen 团队",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "阿里巴巴旗下团队研发 Qwen（通义千问）语言与多模态模型，并面向开发者和企业提供相关服务。",
+      "features": [
+        "语言及多模态模型家族",
+        "模型公开发布与云端服务入口，具体许可按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Qwen / 通义千问",
+          "url": "https://qwen.ai/"
+        }
+      ],
+      "officialUrl": "https://www.alibabagroup.com/",
+      "evidenceUrls": [
+        "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+        "https://qwenlm.github.io/about/",
+        "https://api.github.com/orgs/QwenLM"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Alibaba",
+        "Alibaba Cloud",
+        "Qwen",
+        "Qwen Team",
+        "阿里巴巴",
+        "阿里云",
+        "Alibaba / Qwen"
+      ],
+      "sourceId": "company-alibaba-official-html"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek / 深度求索",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 DeepSeek 模型家族，并提供对话应用、开发者 API 和部分公开权重的 AI 公司。",
+      "features": [
+        "模型、对话应用及API入口",
+        "公开权重与技术报告，具体版本的使用条件需分别核对"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "DeepSeek（对话应用）",
+          "url": "https://chat.deepseek.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "DeepSeek 模型家族",
+          "url": "https://www.deepseek.com/"
+        }
+      ],
+      "officialUrl": "https://www.deepseek.com/",
+      "evidenceUrls": [
+        "https://www.deepseek.com/",
+        "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+        "https://api.github.com/orgs/deepseek-ai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "DeepSeek",
+        "DeepSeek AI",
+        "deepseek-ai",
+        "深度求索"
+      ],
+      "sourceId": "company-deepseek-official-html"
+    },
+    {
+      "id": "moonshot",
+      "name": "Moonshot AI / 月之暗面",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Kimi 模型并提供 Kimi 助手与开发者接口的 AI 公司。",
+      "features": [
+        "Kimi 用户应用与模型家族分开",
+        "提供面向开发者的模型调用入口"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Kimi（应用）",
+          "url": "https://www.kimi.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Kimi 模型家族",
+          "url": "https://platform.kimi.ai/"
+        }
+      ],
+      "officialUrl": "https://www.moonshot.ai/",
+      "evidenceUrls": [
+        "https://www.moonshot.ai/about",
+        "https://www.moonshot.ai/en",
+        "https://api.github.com/orgs/MoonshotAI"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Moonshot AI",
+        "Moonshot",
+        "MoonshotAI",
+        "月之暗面",
+        "Kimi"
+      ],
+      "sourceId": "company-moonshot-official-html"
+    },
+    {
+      "id": "zhipu",
+      "name": "智谱 / Z.ai",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 GLM 等模型，并通过 Z.ai 相关平台提供模型服务的 AI 公司。",
+      "features": [
+        "GLM 语言与多模态模型家族",
+        "公开模型项目与API平台并行"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "GLM / ChatGLM 模型家族",
+          "url": "https://z.ai/"
+        }
+      ],
+      "officialUrl": "https://z.ai/",
+      "evidenceUrls": [
+        "https://z.ai/company",
+        "https://www.zhipuai.cn/",
+        "https://api.github.com/orgs/zai-org"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Zhipu",
+        "Zhipu AI",
+        "Z.ai",
+        "ZhipuAI",
+        "智谱",
+        "智谱AI",
+        "z-ai",
+        "Z AI"
+      ],
+      "sourceId": "company-zhipu-official-html"
+    },
+    {
+      "id": "baidu",
+      "name": "百度 / Baidu",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 ERNIE（文心）模型家族，并通过相关应用及千帆服务提供 AI 能力的科技公司。",
+      "features": [
+        "文心模型与模型服务平台分开",
+        "语言及多模态模型，具体功能按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "ERNIE / 文心模型家族",
+          "url": "https://ernie.baidu.com/zh/"
+        },
+        {
+          "kind": "product",
+          "name": "百度智能云千帆（模型服务平台）",
+          "url": "https://cloud.baidu.com/product-s/qianfan_home#modelsService"
+        }
+      ],
+      "officialUrl": "https://home.baidu.com/",
+      "evidenceUrls": [
+        "https://ernie.baidu.com/zh/",
+        "https://home.baidu.com/home/index/contact_us",
+        "https://api.github.com/orgs/PaddlePaddle"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Baidu",
+        "百度",
+        "Baidu AI"
+      ],
+      "sourceId": "company-baidu-official-html"
+    },
+    {
+      "id": "bytedance",
+      "name": "字节跳动 / ByteDance",
+      "region": "CN",
+      "regionNote": "国内视角按公司与Seed研发背景整理；Seed团队和豆包产品分别列示。",
+      "summary": "字节跳动的 Seed 团队开展模型研究，豆包是其面向用户的 AI 应用，模型服务另有相应平台入口。",
+      "features": [
+        "Seed 模型研发与豆包应用分开",
+        "语言、语音和视觉等研究方向"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "豆包（应用）",
+          "url": "https://www.doubao.com/chat/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Seed / 豆包模型家族",
+          "url": "https://seed.bytedance.com/zh/models"
+        }
+      ],
+      "officialUrl": "https://www.bytedance.com/",
+      "evidenceUrls": [
+        "https://seed.bytedance.com/zh/",
+        "https://www.bytedance.com/en/",
+        "https://api.github.com/orgs/bytedance"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "ByteDance",
+        "Bytedance",
+        "ByteDance Seed",
+        "字节跳动",
+        "Doubao",
+        "bytedance-seed"
+      ],
+      "sourceId": "company-bytedance-official-html"
+    }
+  ],
+  "sources": [
+    {
+      "id": "company-openai-organization-profile",
+      "name": "OpenAI 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/openai",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "openai",
+      "expectedOrganizationId": 14957082,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-anthropic-official-html",
+      "name": "Anthropic 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.anthropic.com/company",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Anthropic"
+      ],
+      "titleIncludes": [
+        "Anthropic"
+      ]
+    },
+    {
+      "id": "company-google-organization-profile",
+      "name": "Google / Google DeepMind 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/google-deepmind",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "google-deepmind",
+      "expectedOrganizationId": 8596759,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-meta-organization-profile",
+      "name": "Meta 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/meta-llama",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "meta-llama",
+      "expectedOrganizationId": 153379578,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-mistral-organization-profile",
+      "name": "Mistral AI 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/mistralai",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "mistralai",
+      "expectedOrganizationId": 132372032,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-xai-organization-profile",
+      "name": "xAI（Grok） 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/xai-org",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "xai-org",
+      "expectedOrganizationId": 130314967,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-alibaba-official-html",
+      "name": "阿里巴巴 / Qwen 团队 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+      "allowedHosts": [
+        "www.alibabagroup.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Qwen",
+        "Alibaba"
+      ],
+      "titleIncludes": [
+        "Qwen"
+      ]
+    },
+    {
+      "id": "company-deepseek-official-html",
+      "name": "DeepSeek / 深度求索 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.deepseek.com/",
+      "allowedHosts": [
+        "www.deepseek.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "DeepSeek"
+      ],
+      "titleIncludes": [
+        "DeepSeek"
+      ]
+    },
+    {
+      "id": "company-moonshot-official-html",
+      "name": "Moonshot AI / 月之暗面 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.moonshot.ai/about",
+      "allowedHosts": [
+        "www.moonshot.ai"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Moonshot"
+      ],
+      "titleIncludes": [
+        "Moonshot"
+      ]
+    },
+    {
+      "id": "company-zhipu-official-html",
+      "name": "智谱 / Z.ai 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://z.ai/company",
+      "allowedHosts": [
+        "z.ai"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Z.ai"
+      ],
+      "titleIncludes": [
+        "Z.ai"
+      ]
+    },
+    {
+      "id": "company-baidu-official-html",
+      "name": "百度 / Baidu 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://ernie.baidu.com/zh/",
+      "allowedHosts": [
+        "ernie.baidu.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "百度",
+        "文心"
+      ],
+      "titleIncludes": [
+        "百度"
+      ]
+    },
+    {
+      "id": "company-bytedance-official-html",
+      "name": "字节跳动 / ByteDance 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://seed.bytedance.com/zh/",
+      "allowedHosts": [
+        "seed.bytedance.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Seed"
+      ],
+      "titleIncludes": [
+        "Seed"
+      ]
+    }
+  ]
+}
