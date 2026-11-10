@@ -1,7 +1,8 @@
-export const publicViews=new Set(['info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
+export const publicViews=new Set(['learn','community','info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
 const views=new Set([...publicViews,'publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin']);
 export function parseRoute(search=''){
- const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'info';
+ const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'learn';
+ if(r.view==='learn'&&!['past','present','future'].includes(r.section))delete r.section;
  if(r.view==='market'){delete r.mode;delete r.tab;r.category=r.category||({quick:'quick',expert:'project',all:'all'}[r.lane])||'all';delete r.lane;}
  return r;
 }

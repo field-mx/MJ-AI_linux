@@ -1,11 +1,11 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import {validateBuildDirectory} from './build-path.mjs';
 
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
-const dist = process.env.BUILD_DIR ? resolve(process.env.BUILD_DIR) : join(root, "dist");
-if (dist === src || dist === root || !dist.startsWith(root + '/dist')) throw new Error('Build output must be a dist directory inside the project');
+const dist = validateBuildDirectory(root,process.env.BUILD_DIR ? resolve(process.env.BUILD_DIR) : join(root, "dist"));
 
 if (!existsSync(src)) {
   throw new Error("src directory does not exist.");
@@ -13,7 +13,17 @@ if (!existsSync(src)) {
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
-cpSync(src, dist, { recursive: true });
+// Keep copying portable: fs.cpSync fails on this Windows execution environment.
+function copySource(from,to){
+  mkdirSync(to,{recursive:true});
+  for(const entry of readdirSync(from,{withFileTypes:true})){
+    const source=join(from,entry.name),target=join(to,entry.name);
+    if(entry.isDirectory())copySource(source,target);
+    else if(entry.isFile())copyFileSync(source,target);
+    else throw new Error('Build source must contain ordinary files and directories: '+source);
+  }
+}
+copySource(src,dist);
 
 const required = [
   "index.html",

@@ -8,7 +8,7 @@ import {validateExamples,rejectExampleReferences} from './server/domain/portal-e
 import {requireRealOperator} from './server/security/production-policy.mjs';
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
@@ -1690,7 +1690,8 @@ async function handleApi(req, res, url) {
 function serveStatic(res, url) {
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const candidate = resolve(publicRoot, clean || "index.html");
-  const safe = candidate.startsWith(publicRoot + "/") && existsSync(candidate) && statSync(candidate).isFile();
+  const relativePath = relative(publicRoot,candidate);
+  const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
   const file = safe ? candidate : join(publicRoot, "index.html");
   const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
   if ([".html",".js",".css"].includes(extname(file))) headers["cache-control"] = "no-cache"; // html 入口不缓存，资产靠 ?v= 版本号

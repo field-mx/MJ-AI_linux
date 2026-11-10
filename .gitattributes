@@ -1,0 +1,2 @@
+# Registered source media are verified by SHA-256; preserve their original bytes.
+/src/assets/portal/source-images/* -text

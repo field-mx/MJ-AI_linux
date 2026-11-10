@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseRoute,isPublic,routeUrl} from '../../src/modules/router.js';
+import {sectionFor,renderSectionNavigation} from '../../src/modules/section-navigation.js';
+import {renderLearn} from '../../src/pages/learn.js';
+import {renderCommunity} from '../../src/pages/community.js';
+
+test('only missing or invalid views use the public knowledge landing',()=>{
+ for(const query of ['', '?q=AI', '?view=unknown', '?view=learn&section=unknown']){
+  const route=parseRoute(query);assert.equal(route.view,'learn');assert.equal(isPublic(route),true);assert.equal(route.section,undefined);
+ }
+ for(const section of ['past','present','future'])assert.equal(parseRoute('?view=learn&section='+section).section,section);
+ const legacy=['info','article','industry','rankings','models','model','compare','market','task','publish','guide','expert','case','examples','rooms','orders','order','profile','editorial','provider-edit','trade-admin'];
+ for(const view of legacy){const original={view,id:'existing/item',q:'模型 与行业',industry:'research',page:'2'};assert.deepEqual(parseRoute(routeUrl(original)),view==='market'?{...original,category:'all'}:original);}
+ for(const view of ['publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin'])assert.equal(isPublic(parseRoute('?view='+view)),false);
+});
+
+test('old pages retain their correct primary and secondary location',()=>{
+ for(const view of ['learn','rankings','models','model','compare'])assert.equal(sectionFor({view}),'learn');
+ for(const view of ['info','article','industry','guide','examples'])assert.equal(sectionFor({view}),'info');
+ for(const view of ['community','market','task','publish','expert','case','provider-edit'])assert.equal(sectionFor({view}),'community');
+ for(const view of ['rooms','orders','profile','trade-admin'])assert.equal(renderSectionNavigation({view}),'');
+ const rankings=renderSectionNavigation({view:'rankings'});assert.match(rankings,/现在 · 公司与榜单/);assert.match(rankings,/AI榜单/);
+ assert.match(renderSectionNavigation({view:'task'}),/任务广场/);
+});
+
+test('new public landing pages need no private data and expose honest working destinations',async()=>{
+ const fail=()=>{throw Error('Public landing must not fetch private data');};
+ const overview=await renderLearn({view:'learn'},{get:fail});
+ for(const target of ['view=learn','view=info','view=community','view=rankings','view=models','view=compare'])assert.ok(overview.includes(target));
+ for(const section of ['past','present','future'])assert.ok((await renderLearn({view:'learn',section},{get:fail})).includes('返回认知概览'));
+ const community=await renderCommunity({}, {get:fail});assert.match(community,/发帖和回复尚未开放/);assert.match(community,/view=market/);assert.doesNotMatch(community,/<button/);
+});

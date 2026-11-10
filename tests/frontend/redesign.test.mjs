@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 test('routes preserve legacy categories and reject unknown views',async()=>{
  const {parseRoute,routeUrl}=await import('../../src/modules/router.js');
- assert.equal(parseRoute('').view,'info');assert.equal(parseRoute('?view=market&lane=expert').category,'project');
- assert.equal(parseRoute('?view=bad').view,'info');
+ assert.equal(parseRoute('').view,'learn');assert.equal(parseRoute('?view=market&lane=expert').category,'project');
+ assert.equal(parseRoute('?view=bad').view,'learn');
  assert.ok(routeUrl({view:'task',id:'one'}).includes('id=one'));
 });
 test('draft templates never overwrite manually edited fields',async()=>{
