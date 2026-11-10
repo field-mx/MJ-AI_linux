@@ -1980,6 +1980,7 @@ document.querySelectorAll("[data-service-action]").forEach((button) => button.ad
     state.notificationsEnabled = !state.notificationsEnabled;
     localStorage.setItem(localStateKey("notifications"), state.notificationsEnabled ? "on" : "off");
     renderUnreadIndicator();
+    document.dispatchEvent(new CustomEvent("mijie-notification-preference",{detail:{enabled:state.notificationsEnabled}}));
     $("#notification-setting-value").textContent = state.notificationsEnabled ? "已开启" : "已关闭";
     toast(`站内提醒已${state.notificationsEnabled ? "开启" : "关闭"}`);
   } else if (action === "help") {

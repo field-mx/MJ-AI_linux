@@ -31,18 +31,23 @@ test('initial failed, malformed, private/missing and empty reads remain distinct
  const html=await renderPost({view:'post',id:'missing'},{get:async()=>{throw Object.assign(Error('SECRET'),{status:404});}});assert.match(html,/尚未公开、已撤回/);assert.doesNotMatch(html,/SECRET/);
  assert.match(await renderPost({id:'post-a'},{get:async()=>({item:item(),revision:'one'})}),/讨论/);
 });
-function harness(t,{detail=false,fetchImpl,initial=list(),cards=[]}={}){
+function harness(t,{detail=false,fetchImpl,initial=list(),cards=[],composer=false}={}){
  const dl=new Map(),wl=new Map(),rl=new Map(),body={matches:()=>false};let interval,signal,html='',writes=0,noticeHtml='';
- const notice={contains:()=>false,focus(){doc.activeElement=this;},scrollIntoView(){}};Object.defineProperty(notice,'innerHTML',{get:()=>noticeHtml,set:v=>noticeHtml=v});
- const region={isConnected:true,contains:()=>false,querySelectorAll:s=>s==='[data-post-id]'?cards:[]};Object.defineProperty(region,'innerHTML',{set:v=>{html=v;writes++;}});
- const view={scrollY:100,scrollTo(){},addEventListener:(k,f)=>wl.set(k,f),removeEventListener:k=>wl.delete(k)};
- const root={querySelector:s=>s==='[data-community-content]'?region:s==='[data-community-notice]'?notice:null,addEventListener:(k,f)=>rl.set(k,f),removeEventListener:k=>rl.delete(k)};
+ const notice={contains:()=>false,focus(){doc.activeElement=this;},scrollIntoView(){}};Object.defineProperty(notice,'innerHTML',{get:()=>noticeHtml,set:v=>noticeHtml=v});Object.defineProperty(notice,'textContent',{get:()=>noticeHtml,set:v=>noticeHtml=v});
+ let formDocumentY=300;
+ const region={isConnected:true,contains:()=>false,getBoundingClientRect:()=>({top:100}),querySelectorAll:s=>s==='[data-post-id]'?cards:s==='[data-community-image-id]'?cards.flatMap(c=>c.querySelectorAll(s)):[]};Object.defineProperty(region,'innerHTML',{set:v=>{html=v;writes++;if(composer==='reading')formDocumentY+=300;}});
+ const replies={isConnected:true,contains:()=>false,getBoundingClientRect:()=>({top:200}),querySelectorAll:()=>[]};
+ const view={scrollY:100,innerHeight:844,scrollTo:o=>view.scrollY=o.top,addEventListener:(k,f)=>wl.set(k,f),removeEventListener:k=>wl.delete(k)};
+ const publishButton={matches:()=>false},form={isConnected:true,contains:node=>node===publishButton,getBoundingClientRect:()=>({top:formDocumentY-view.scrollY,bottom:formDocumentY-view.scrollY+600})};
+ const root={isConnected:true,querySelectorAll:()=>[],querySelector:s=>s==='[data-community-content]'?region:s==='[data-discussion-replies]'?replies:s==='[data-community-notice]'?notice:s==='#community-reply-form'&&composer?form:null,addEventListener:(k,f)=>rl.set(k,f),removeEventListener:k=>rl.delete(k)};
  const doc={body,documentElement:{},activeElement:body,hidden:false,defaultView:view,querySelector:s=>s==='#redesign-content'?root:null,addEventListener:(k,f)=>dl.set(k,f),removeEventListener:k=>dl.delete(k)};
+ region.ownerDocument=doc;replies.ownerDocument=doc;
  const old=Object.getOwnPropertyDescriptor(globalThis,'document');Object.defineProperty(globalThis,'document',{configurable:true,value:doc});t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
- t.mock.method(globalThis,'setInterval',(f,ms)=>{assert.equal(ms,60000);interval=f;return 2;});t.mock.method(globalThis,'clearInterval',()=>{});
- let calls=0;t.mock.method(globalThis,'fetch',async(url,o)=>{calls++;signal=o.signal;return fetchImpl(url,o);});
- const c={route:detail?{view:'post',id:'post-a'}:{view:'community',q:'AI',topic:'tools'},communitySnapshot:{payload:initial}};const close=mountCommunity(c);
- return {c,doc,dl,wl,rl,region,body,close,fire:()=>interval(),get calls(){return calls;},get signal(){return signal;},get html(){return html;},get notice(){return noticeHtml;},get writes(){return writes;}};
+ t.mock.method(globalThis,'setInterval',(f,ms)=>{assert.equal(ms,detail?20000:60000);interval=f;return 2;});t.mock.method(globalThis,'clearInterval',()=>{});
+ const bundle=data=>detail&&data.item?{...data,replies:{items:[],total:0,page:1,pageSize:30,selectedReplyId:null,selectedReplyMissing:false}}:data;
+ let calls=0;t.mock.method(globalThis,'fetch',async(url,o)=>{calls++;signal=o.signal;const res=await fetchImpl(url,o);return detail?response(bundle(await res.json()),res.status):res;});
+ const c={route:detail?{view:'post',id:'post-a'}:{view:'community',q:'AI',topic:'tools'},communitySnapshot:{payload:initial}};if(detail)c.discussionSnapshot={route:c.route,payload:bundle(initial)};const close=mountCommunity(c);
+ return {c,doc,dl,wl,rl,region,body,close,publishButton,form,fire:()=>interval(),get calls(){return calls;},get signal(){return signal;},get html(){return html;},get notice(){return noticeHtml;},get writes(){return writes;}};
 }
 test('public reading retains reliable content on malformed/error responses, applies true empty recovery and cancels on exit',async t=>{
  let next=response({});const f=harness(t,{fetchImpl:async()=>next.clone()});await f.fire();assert.equal(f.writes,0);assert.match(f.notice,/尚未重新核验/);
@@ -57,6 +62,13 @@ test('a known private/withdrawn detail is removed even while the visitor types i
 test('ordinary updates wait for interaction to end and re-read instead of painting a queued body',async t=>{
  let next=response({item:item({body:'Queued older body'}),revision:'queued'});const f=harness(t,{detail:true,initial:{item:item(),revision:'old'},fetchImpl:async()=>next.clone()});
  f.doc.activeElement={matches:()=>true};await f.fire();assert.equal(f.writes,0);next=response({item:item({body:'Fresh after blur'}),revision:'fresh'});f.doc.activeElement=f.body;f.dl.get('focusout')();await new Promise(r=>setTimeout(r,12));assert.equal(f.calls,2);assert.match(f.html,/Fresh after blur/);assert.doesNotMatch(f.html,/Queued older body/);f.close();
+});
+test('Tab to the composer publish action still protects its position until the user leaves the whole form',async t=>{
+ let next=response({item:item({body:'Update while preparing to publish'}),revision:'new'});const f=harness(t,{detail:true,composer:true,initial:{item:item(),revision:'old'},fetchImpl:async()=>next.clone()});f.doc.activeElement=f.publishButton;await f.fire();assert.equal(f.writes,0);assert.equal(f.doc.activeElement,f.publishButton);assert.match(f.notice,/输入保持/);
+ next=response({item:item({body:'Fresh after leaving the whole composer'}),revision:'latest'});f.doc.activeElement=f.body;f.dl.get('focusout')();await new Promise(resolve=>setTimeout(resolve,12));assert.equal(f.writes,1);assert.match(f.html,/Fresh after leaving the whole composer/);assert.doesNotMatch(f.html,/Update while preparing/);f.close();
+});
+test('while reading an unfocused saved composer, growth above it updates content and preserves its viewport position',async t=>{
+ const f=harness(t,{detail:true,composer:'reading',initial:{item:item(),revision:'old'},fetchImpl:async()=>response({item:item({body:'New longer public content above the saved composer'}),revision:'new'})});const top=f.form.getBoundingClientRect().top;await f.fire();assert.equal(f.writes,1);assert.match(f.html,/New longer public content/);assert.equal(f.doc.activeElement,f.body);assert.equal(f.form.getBoundingClientRect().top,top);assert.equal(f.doc.defaultView.scrollY,400);f.close();
 });
 for(const detail of [false,true])test(`a known withdrawn image is removed during input in ${detail?'detail':'feed'} without repainting body or adding new media`,async t=>{
  let removed=false;const image={dataset:{communityImageId:'old-image'},remove(){removed=true;}},card={dataset:{postId:'post-a'},contains:()=>false,querySelectorAll:()=>[image]};

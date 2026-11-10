@@ -2,8 +2,10 @@ import {request,queryPath} from './api-client.js';
 import {h} from './shared-ui.js';
 import {communityQuery,validateCommunityPayload,communitySignature} from './community-data.js';
 import {renderCommunityResults,renderCommunityPost,communityUnavailable} from '../pages/community.js';
+import {mountCommunityDiscussion} from './community-discussion.js';
 
 export function mountCommunity(c){
+ if(c.route?.view==='post')return mountCommunityDiscussion(c);
  const doc=globalThis.document,root=doc?.querySelector('#redesign-content'),route=c.route;
  if(!root||!['community','post'].includes(route?.view))return()=>{};
  const region=root.querySelector('[data-community-content]'),notice=root.querySelector('[data-community-notice]');if(!region||!notice)return()=>{};

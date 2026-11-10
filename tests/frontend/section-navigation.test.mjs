@@ -31,6 +31,6 @@ test('new public landing pages need no private data and expose honest working de
  for(const target of ['view=learn','view=info','view=community','view=rankings','view=models','view=compare'])assert.ok(overview.includes(target));
  for(const section of ['past','present','future'])assert.ok((await renderLearn({view:'learn',section},{get:publicGet})).includes('返回认知概览'));
  assert.ok(called.includes('/api/public/companies'));assert.ok(called.every(path=>['/api/public/timeline','/api/public/companies','/api/public/companies/directions'].includes(path)));
- const community=await renderCommunity({}, {get:async path=>{assert.equal(path,'/api/public/community/posts');return {items:[],total:0,page:1,pageSize:12,topics:[],revision:'empty'};}});assert.match(community,/公开回复尚未开放/);assert.match(community,/view=post-edit/);assert.match(community,/view=market/);assert.match(community,/暂时没有符合条件/);
+ const community=await renderCommunity({}, {get:async path=>{assert.equal(path,'/api/public/community/posts');return {items:[],total:0,page:1,pageSize:12,topics:[],revision:'empty'};}});assert.match(community,/登录后可发帖与回复/);assert.match(community,/view=post-edit/);assert.match(community,/view=market/);assert.match(community,/暂时没有符合条件/);
  const offline=await renderLearn({view:'learn'},{get:fail});assert.match(offline,/AI是什么/);assert.match(offline,/view=info/);assert.match(offline,/data-timeline-retry/);
 });

@@ -1,0 +1,77 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {publicCommunityPost} from './community.mjs';
+import {communityReplyRows,communityReplyNameValid,publicCommunityReply,publicCommunityReplyReference,discussionPage,communityReplyDateValid} from './community-discussion-public.mjs';
+import {communityError,enabledCommunityActor,requireCommunityRequestActor,previousCommunityOperation,checkCommunityQuota,recordCommunityOperation} from './community-authoring.mjs';
+
+const ids=/^[a-zA-Z0-9_-]{1,80}$/,randomIds=/^[a-zA-Z0-9_-]{16,80}$/;
+const fail=(message,status=400)=>{throw communityError(message,status);};
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function identity(value,high=false){if(typeof value!=='string'||!(high?randomIds:ids).test(value))fail('回复或通知标识无效。');return value;}
+function shape(input,allowed){if(!object(input)||Object.keys(input).some(k=>!allowed.includes(k)))fail('回复或通知字段无效。');}
+function version(value){if(!Number.isSafeInteger(value)||value<0)fail('回复版本无效。');return value;}
+function time(now){const n=typeof now==='string'?Date.parse(now):Number(now);if(!Number.isFinite(n))fail('社区时间暂时不可用。',503);return new Date(n).toISOString();}
+function notificationRows(store){const rows=store.communityNotifications;if(rows===undefined)return[];if(!Array.isArray(rows)||rows.some(x=>!object(x)))fail('社区通知暂时不可读取。',503);const seen=new Set();for(const row of rows){if(typeof row.id==='string'&&seen.has(row.id))fail('社区通知暂时不可读取。',503);seen.add(row.id);}return rows;}
+function ownReply(store,actorId,replyId){identity(replyId);const row=communityReplyRows(store).find(x=>x.id===replyId);if(!row)fail('本人回复不存在。',404);if(row.authorId!==actorId)fail('只能管理本人的回复。',403);return row;}
+function parentOrNull(store,postId){try{return publicCommunityPost(store,postId).item;}catch(error){if(error.status===404)return null;throw error;}}
+export function ownCommunityReplyDTO(store,row){
+ const parent=parentOrNull(store,row.postId),users=Array.isArray(store.users)?store.users:[],authors=users.filter(x=>x.id===row.authorId),author=authors.length===1?authors[0]:null,nameValid=author&&!author.disabledAt&&!author.isDemo&&communityReplyNameValid(author.name);
+ const parentAvailable=!!parent,canPublish=parentAvailable&&!row.moderationHidden&&!!nameValid;
+ return {id:row.id,postId:row.postId,authorId:row.authorId,body:row.body,replyToId:row.replyToId||null,replyTo:publicCommunityReplyReference(store,row.postId,row.replyToId),status:row.status,version:row.version,createdAt:row.createdAt,publishedAt:row.publishedAt,updatedAt:row.updatedAt,moderationHidden:row.moderationHidden===true,moderationNote:typeof row.moderationNote==='string'?row.moderationNote:null,parentAvailable,canPublish,isPublic:canPublish&&row.status==='published'};
+}
+export function ownCommunityReplies(store,actorId,query={},replyId){
+ enabledCommunityActor(store,actorId);if(replyId)return {item:ownCommunityReplyDTO(store,ownReply(store,actorId,replyId))};
+ const status=query.status||'all';if(!['all','published','withdrawn'].includes(status))fail('回复状态无效。');if(query.postId!==undefined)identity(query.postId);
+ const {page,pageSize}=discussionPage(query,20),rows=communityReplyRows(store).filter(x=>x.authorId===actorId&&(status==='all'||x.status===status)&&(!query.postId||x.postId===query.postId)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))||b.id.localeCompare(a.id));
+ return {items:rows.slice((page-1)*pageSize,page*pageSize).map(x=>ownCommunityReplyDTO(store,x)),total:rows.length,page,pageSize,limits:{body:5000}};
+}
+function notifyFirstPublication(store,reply,parent,replyTo,at){
+ const recipients=new Set([parent.author.id,replyTo?.author.id].filter(Boolean)),users=store.users||[],existing=notificationRows(store),created=[];
+ for(const recipientId of recipients){if(recipientId===reply.authorId)continue;const matches=users.filter(x=>x.id===recipientId),recipient=matches.length===1?matches[0]:null;if(!recipient||recipient.disabledAt||recipient.isDemo)continue;if(existing.some(x=>x.type==='community_reply'&&x.replyId===reply.id&&x.recipientId===recipientId))continue;
+  created.push({id:randomUUID(),type:'community_reply',recipientId,actorId:reply.authorId,postId:reply.postId,replyId:reply.id,createdAt:at,readAt:null});
+ }
+ store.communityNotifications=[...existing,...created];
+}
+export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
+ shape(input,['actorId','requestId','expectedVersion','postId','body','replyToId','status']);const actor=requireCommunityRequestActor(store,actorId,input),at=time(now);identity(replyId);version(input.expectedVersion);
+ if(!['published','withdrawn'].includes(input.status))fail('仅支持明确发布或撤回回复。');
+ const existing=communityReplyRows(store).find(x=>x.id===replyId);if(existing&&existing.authorId!==actor.id)fail('只能管理本人的回复。',403);
+ const postId=identity(input.postId??existing?.postId),replyToId=input.replyToId===undefined?existing?.replyToId||null:input.replyToId===null?null:identity(input.replyToId);
+ if(replyToId===replyId)fail('不能回复自身。');if(existing&&(existing.postId!==postId||(existing.replyToId||null)!==replyToId))fail('已建立的回复关系不可修改。');
+ const patch={};if('body'in input){if(typeof input.body!=='string'||!input.body.trim()||input.body.length>5000)fail('回复正文须为1至5000字。');patch.body=input.body.trim();}
+ if(input.status==='published'&&(!communityReplyNameValid(actor.name)||!patch.body))fail('请填写有效回复，并先完善非空且不超过80字的公开称呼。');
+ const fingerprint=hash({actorId,action:'reply',replyId,postId,replyToId,expectedVersion:input.expectedVersion,status:input.status,...patch}),previous=previousCommunityOperation(store,actorId,input.requestId,fingerprint,at);
+ if(previous)return {item:ownCommunityReplyDTO(store,ownReply(store,actorId,previous.targetId)),changed:false,replayed:true};
+ if((existing?.version||0)!==input.expectedVersion)fail('回复版本已变化，请保留输入并重新读取。',409);
+ if(!existing){identity(replyId,true);if(input.status!=='published')fail('新回复须明确发布。');}
+ let parent,replyTo=null;
+ if(input.status==='published'){
+  try{parent=publicCommunityPost(store,postId).item;}catch(error){if(error.status===404)fail('父帖已不可公开读取，不能发布回复。',409);throw error;}
+  if(existing?.moderationHidden)fail('回复已被管理隐藏，不能重新公开。',409);
+  if(!existing&&replyToId){try{replyTo=publicCommunityReply(store,postId,replyToId).item;}catch(error){if(error.status===404)fail('只能回复当前同帖可见的回复。',409);throw error;}}
+ }
+ const changed=!existing||existing.status!==input.status||'body'in patch&&patch.body!==existing.body;
+ const costs=['replyWrite',...(changed&&input.status==='published'&&existing?.status!=='published'?['replyPublish']:[])];checkCommunityQuota(store,actorId,costs,at);
+ if(!changed){recordCommunityOperation(store,actorId,input.requestId,'reply',replyId,fingerprint,costs,at);return {item:ownCommunityReplyDTO(store,existing),changed:false,replayed:false};}
+ const next={...(existing||{}),...patch,id:replyId,postId,replyToId,authorId:actor.id,status:input.status,version:(existing?.version||0)+1,createdAt:existing?.createdAt||at,publishedAt:existing?.publishedAt||at,updatedAt:at,isTest:false};
+ if(existing)Object.assign(existing,next);else store.communityReplies=[...communityReplyRows(store),next];
+ if(!existing)notifyFirstPublication(store,next,parent,replyTo,at);
+ recordCommunityOperation(store,actorId,input.requestId,'reply',replyId,fingerprint,costs,at);return {item:ownCommunityReplyDTO(store,next),changed:true,replayed:false};
+}
+
+function validateNotification(row){if(typeof row.id!=='string'||!ids.test(row.id)||row.type!=='community_reply'||['recipientId','actorId','postId','replyId'].some(k=>typeof row[k]!=='string'||!ids.test(row[k]))||!communityReplyDateValid(row.createdAt)||row.readAt!==null&&!communityReplyDateValid(row.readAt))fail('社区通知记录暂时不可读取。',503);}
+function ownNotification(store,actorId,notificationId){identity(notificationId);const row=notificationRows(store).find(x=>x.id===notificationId);if(!row||row.recipientId!==actorId)fail('通知不存在或不属于当前账号。',404);validateNotification(row);return row;}
+export function communityNotificationDTO(store,row){
+ validateNotification(row);let current=null;try{current=publicCommunityReply(store,row.postId,row.replyId);}catch(error){if(error.status!==404)throw error;}
+ return {id:row.id,type:'community_reply',postId:row.postId,replyId:row.replyId,createdAt:row.createdAt,readAt:row.readAt,available:!!current,actor:current?{...current.item.author}:null,postTitle:current?current.parent.title:null,excerpt:current?Array.from(current.item.body.replace(/\s+/g,' ').trim()).slice(0,160).join(''):null};
+}
+export function communityNotifications(store,actorId,query={}){
+ enabledCommunityActor(store,actorId);const {page,pageSize}=discussionPage(query,20),rows=notificationRows(store).filter(x=>x.recipientId===actorId);rows.forEach(validateNotification);rows.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id.localeCompare(a.id));
+ const data={items:rows.slice((page-1)*pageSize,page*pageSize).map(x=>communityNotificationDTO(store,x)),total:rows.length,page,pageSize,unreadCount:rows.filter(x=>x.readAt===null).length};return {...data,revision:hash(data)};
+}
+export function communityNotification(store,actorId,notificationId){enabledCommunityActor(store,actorId);return {item:communityNotificationDTO(store,ownNotification(store,actorId,notificationId))};}
+export function readCommunityNotification(store,actorId,notificationId,input,now=Date.now()){
+ shape(input,['actorId','requestId']);requireCommunityRequestActor(store,actorId,input);const row=ownNotification(store,actorId,notificationId),at=time(now),fingerprint=hash({actorId,action:'notificationRead',notificationId}),previous=previousCommunityOperation(store,actorId,input.requestId,fingerprint,at);
+ if(previous)return {item:communityNotificationDTO(store,ownNotification(store,actorId,previous.targetId)),changed:false,replayed:true};
+ checkCommunityQuota(store,actorId,['notificationRead'],at);const changed=row.readAt===null;if(changed)row.readAt=at;recordCommunityOperation(store,actorId,input.requestId,'notificationRead',notificationId,fingerprint,['notificationRead'],at);return {item:communityNotificationDTO(store,row),changed,replayed:false};
+}

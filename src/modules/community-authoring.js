@@ -10,7 +10,7 @@ const formFor=root=>root?.querySelector('#community-editor');
 function writerMessage(root,text,error=false){const node=root?.querySelector(error?'[data-community-writer-error]':'[data-community-writer-status]');if(node)node.textContent=text;}
 export function captureCommunityEditor(c,root=globalThis.document?.querySelector('#redesign-content'),{force=false}={}){
  c.communityFormDrafts??=new Map();
- for(const [selector,kind]of [['#community-report-form','report'],['#community-admin-form','admin']]){const other=root?.querySelector(selector);if(other?.dataset.ownerId){const fields=new FormData(other);c.communityFormDrafts.set(`${kind}:${other.dataset.ownerId}:${other.dataset.id}`,Object.fromEntries(fields));}}
+ for(const [selector,kind]of [['#community-report-form','report'],['#community-admin-form','admin']]){const other=root?.querySelector(selector);if(other?.dataset.ownerId){const fields=new FormData(other);c.communityFormDrafts.set(`${kind}:${other.dataset.ownerId}:${other.dataset.id}${kind==='report'?':'+(other.dataset.replyId||'post'):''}`,Object.fromEntries(fields));}}
  const form=formFor(root),writer=c.communityWriter;if(!form||!writer||writer.completed||form.dataset.postId!==writer.id)return null;
  writer.draft={...writer.draft,title:form.elements.title.value,body:form.elements.body.value,topic:form.elements.topic.value};
  if(!force&&writer.item&&writer.draft.baseVersion===writer.item.version&&!c.communityDrafts.get(writer.ownerId,writer.id)&&communityDraftContent(writer.draft)===communityDraftContent(draftFromOwnedPost(writer.item,writer.ownerId))){writer.storageFailed=false;return writer.draft;}
@@ -45,7 +45,7 @@ export function mountCommunityAuthoring(c){
     const item=data.item;root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('[data-community-publish]').disabled=Boolean(item.moderationHidden);
     if(item.version!==writer.draft.baseVersion)showConflict(item);else writer.latest=item;
    }else if(route.view==='community-admin'&&route.id){
-    const {item}=await request('/api/admin/community/reports/'+encodeURIComponent(route.id),{signal:controller.signal});if(!current())return;validateCommunityReportItem(item);const previous=c.communityAdminReport;if(item.version!==previous?.version||item.currentPost?.version!==previous?.currentPost?.version){const note=root.querySelector('[data-community-admin-result]');if(note)note.textContent='举报或目标状态已有变化，当前说明保持；请返回列表重新打开最新记录后再处理。';}
+    const {item}=await request('/api/admin/community/reports/'+encodeURIComponent(route.id),{signal:controller.signal});if(!current())return;validateCommunityReportItem(item);const previous=c.communityAdminReport;if(item.version!==previous?.version||item.currentPost?.version!==previous?.currentPost?.version||item.currentReply?.version!==previous?.currentReply?.version){const note=root.querySelector('[data-community-admin-result]');if(note)note.textContent='举报或目标状态已有变化，当前说明保持；请返回列表重新打开最新记录后再处理。';}
    }else if(route.view==='my-posts'||route.view==='community-admin'&&!route.id){
     const own=route.view==='my-posts',path=own?'/api/me/community/posts':'/api/admin/community/reports',data=await request(queryPath(path,{status:route.status||(own?'all':'pending'),page:route.page||1,limit:20}),{signal:controller.signal});if(!current())return;
     if(own)validateOwnedCommunityList(data,ownerId);else validateCommunityReportList(data);
@@ -112,11 +112,11 @@ export function mountCommunityAuthoring(c){
   const values=new FormData(target),buttons=[...target.querySelectorAll('button')],result=target.querySelector('[role=status],[role=alert]');buttons.forEach(b=>b.disabled=true);
   try{
    if(target.id==='community-report-form'){
-    const payload={actorId:ownerId,postId:target.dataset.id,reason:values.get('reason'),detail:values.get('detail')},fingerprint=JSON.stringify(payload);if(reportFingerprint!==null&&reportFingerprint!==fingerprint)reportRequestId=clientId();reportFingerprint=fingerprint;
+    const payload={actorId:ownerId,postId:target.dataset.id,...(target.dataset.replyId?{targetType:'reply',replyId:target.dataset.replyId}:{}),reason:values.get('reason'),detail:values.get('detail')},fingerprint=JSON.stringify(payload);if(reportFingerprint!==null&&reportFingerprint!==fingerprint)reportRequestId=clientId();reportFingerprint=fingerprint;
     const data=await request('/api/me/community/reports',{method:'POST',body:JSON.stringify({...payload,requestId:reportRequestId}),signal:controller.signal});if(current())result.textContent=data.changed===false?'此帖子已有你的举报记录，本次未重复新增。':'举报已收到，由授权运营者核对；不会因一次举报自动隐藏内容。';
    }else{
     const item=c.communityAdminReport,action=event.submitter?.value;if(!['dismiss','hide','restore'].includes(action))return;
-    const payload={actorId:ownerId,expectedReportVersion:item.version,expectedPostVersion:item.currentPost?.version??0,action,note:values.get('note')},fingerprint=JSON.stringify(payload);if(!adminRequest||adminRequest.fingerprint!==fingerprint)adminRequest={fingerprint,requestId:clientId()};
+    const payload={actorId:ownerId,expectedReportVersion:item.version,expectedPostVersion:item.currentPost?.version??0,...(item.targetType==='reply'?{expectedReplyVersion:item.currentReply?.version??0}:{}),action,note:values.get('note')},fingerprint=JSON.stringify(payload);if(!adminRequest||adminRequest.fingerprint!==fingerprint)adminRequest={fingerprint,requestId:clientId()};
     await request('/api/admin/community/reports/'+encodeURIComponent(item.id),{method:'POST',body:JSON.stringify({...payload,requestId:adminRequest.requestId}),signal:controller.signal});if(current()){if(target.elements.note.value===payload.note)target.elements.note.value='';captureCommunityEditor(c,root);c.toast('处理结果已保存');await c.navigate(route,{replace:true,force:true});}
    }
   }catch(error){if(current()&&error.name!=='AbortError'){result.textContent=error.message+(error.status===409?' 当前输入保持，请重新打开核对最新版本后再处理。':'');captureCommunityEditor(c,root);if(error.status===401)c.communityAuthenticate(route,ownerId);if(error.status===403&&target.id==='community-admin-form')root.innerHTML='<div class="rd-empty"><strong>当前账号已没有正式运营权限</strong><p>原举报内容与操作已移除，未提交说明仅在原账号本页内存中保留。</p></div>';}}

@@ -24,6 +24,7 @@ import {createApplicationsRefresh} from './server/content/applications-refresh.m
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCommunity} from './server/routes/community.mjs';
 import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs';
+import {handleCommunityDiscussion} from './server/routes/community-discussion.mjs';
 
 const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
@@ -1142,6 +1143,7 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityAuthoring(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunity(req,res,url,{readStore,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
