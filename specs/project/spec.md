@@ -54,7 +54,7 @@
 
 ## 已核对事实
 
-- 本次唯一工作副本：`E:\Desktop\AI创业\MJ-AI_linux1109`；分支 `main`；HEAD `fd9e7ad23b7fc652ebc3893b5e484f2943acf945`；package 0.16.0；整理本文前工作区干净。
+- 本次唯一工作副本：`E:\Desktop\AI创业\MJ-AI_linux1109`；初始接手基线分支 `main`、HEAD `fd9e7ad23b7fc652ebc3893b5e484f2943acf945`、package 0.16.0；整理本文前工作区干净。后续候选、提交和实际验证进展以handoff及各任务review为准，不将初始状态永久当作当前状态。
 - 本机 Node 24.13.0，Python 3.9.13。没有更改运行时或安装依赖。
 - 当前默认 `info`；现有导航为发现 AI、AI榜单、找人落地。已有新闻、模型、任务、聊天、合同代码。
 - `server/trades/payments.mjs` 返回支付不可用；存在资金模型不表示真实资金服务已接通。

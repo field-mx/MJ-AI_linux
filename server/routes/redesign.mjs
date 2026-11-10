@@ -1,5 +1,6 @@
 import {taskIndustry,taskIndustryIds} from '../domain/task-industry.mjs';
 import {resolvePurposeRankings} from '../domain/purpose-rankings.mjs';
+import {publicContentStatus} from '../content/source-sync.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {validateJourneyContext,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -33,6 +34,7 @@ export async function handleRedesign(req,res,url,c){
  const meta={revision:content.revision,newsRefresh:c.newsRefresh?.status(),generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null};
  const send=data=>{c.sendJson(res,200,data,{'cache-control':'private, no-store'});return true;};
  if(path.startsWith('/api/public/')&&req.method==='GET'){
+  if(path==='/api/public/content/status')return send(publicContentStatus(rawContent));
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
   if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}

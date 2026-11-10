@@ -18,7 +18,7 @@ function lens(text){
  if(/提示词|Prompt/i.test(text))return '学会描述需求，让 AI 更懂你想做什么';
  return '了解 AI 的新进展，找到与你工作有关的机会';
 }
-export function normalizePublicFeed(xml,source,now){
+export function normalizePublicFeed(xml,source,now,{onRejected=()=>{}}={}){
  if(typeof xml!=='string'||/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<rss[\s>]/i.test(xml)||!/<\/rss>\s*$/i.test(xml.trim()))throw Error('Invalid public RSS feed');
  const seen=new Set(),news=[];
  for(const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)){
@@ -30,6 +30,7 @@ export function normalizePublicFeed(xml,source,now){
   const canonicalUrl=url.href;if(seen.has(canonicalUrl))continue;seen.add(canonicalUrl);
   const excerpt=/[\u4e00-\u9fff]/.test(description)&&description.length>20&&!/^点击查看原文/.test(description)?description.replace(/查看全文.*$/,'').slice(0,150):`这篇报道围绕“${title}”介绍相关进展。可结合原文了解具体方法、适用场景和使用条件。`;
   const published=field(item,'pubDate'),publishedAt=published&&!Number.isNaN(Date.parse(published))?new Date(published).toISOString():null;
+  if(publishedAt&&Number.isFinite(Date.parse(now))&&Date.parse(publishedAt)>Date.parse(now)+5*60*1000){onRejected({reason:'future_date',canonicalUrl,publishedAt});continue;}
   news.push({id:'feed_'+createHash('sha256').update(canonicalUrl).digest('hex').slice(0,20),displayTitle:title,originalTitle:title,summary:excerpt,capabilityHeadline:lens(text),editorialInsight:'应用看点由平台按原文主题整理，不代表已验证所有宣传效果。落地前请核对原文的版本、使用条件与交付要求。',sourceId:source.id,canonicalUrl,authorName:field(item,'dc:creator')||field(item,'author')||source.name,category:'AI资讯',industryIds:/电商|商品/.test(text)?['commerce']:/代码|编程|开发|网页/.test(text)?['software']:[],entityIds:brands.filter(([,re])=>re.test(text)).map(([id])=>id),publishedAt,fetchedAt:now,published:true,locale:'zh-CN',originalLanguage:'zh',dataMode:'live_cache',contentKind:'source_excerpt'});
   if(news.length>=24)break;
  }

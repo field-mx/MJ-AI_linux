@@ -1,6 +1,6 @@
 # 部署与运行
 
-适用于当前 0.16.0。应用为 Node.js HTTP 服务和原生前端，业务数据、合同交易库、内容缓存与静态构建相互独立。
+适用于 0.17.1 候选。生产实际版本须连接运行环境核对；本地候选通过不代表生产已更新。应用为 Node.js HTTP 服务和原生前端，业务数据、合同交易库、内容缓存与静态构建相互独立。
 
 ## 首次部署
 
@@ -23,6 +23,7 @@ npm start
 | `PORT` | HTTP 端口，默认 `4173` |
 | `DATA_PATH` | 业务库绝对路径，默认 `data/store.json` |
 | `CONTENT_DATA_PATH` | 内容缓存路径，默认业务库同目录的 `content-store.json` |
+| `CONTENT_SOURCES_PATH` | 可选来源配置路径，默认 `config/content-sources.json`；用于明确的部署配置或隔离来源验收，浏览器请求不能修改。HTTPS、来源白名单与图片端口约束仍生效 |
 | `STATIC_ROOT` | 生产模式自定义静态目录，默认 `dist/` |
 | `COOKIE_SECURE` | 设为 `1` 后使用 Secure Cookie；应通过 HTTPS 访问 |
 | `PUBLIC_SITE_URL` | HTTPS 反向代理后的可信站点 Origin，例如 `https://mijie.example.com`；用于交易写操作同源校验 |

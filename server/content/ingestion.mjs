@@ -6,6 +6,7 @@ import {normalizeAAPublicPage} from './aa-public-page.mjs';
 import {collectRankingSource} from './ranking-sources.mjs';
 import {withContentJobLock} from '../storage/content-job-lock.mjs';
 import {normalizePublicFeed} from './public-news.mjs';
+import {contentHash,mergeSourceNews,sourceContentHash} from './source-sync.mjs';
 const rankingNormalizerVersion=2;
 export async function runIngestion(options){if(!options.outputPath)throw Error('Explicit --output path required');return withContentJobLock(options.outputPath,()=>ingest(options));}
 async function ingest({sources,outputPath,dryRun=false,fetchImpl,manualSnapshot,clock=()=>new Date().toISOString()}){
@@ -30,7 +31,8 @@ async function ingest({sources,outputPath,dryRun=false,fetchImpl,manualSnapshot,
     batch=collected.batch;state.sourceUpdatedAt=collected.updatedAt;
    }else{
     const raw=await fetchSource(source,{fetchImpl});
-    batch=source.adapter==='openrouter'?normalizeOpenRouter(raw,source,now):source.adapter==='huggingface'?normalizeHuggingFace(raw,source,now):source.adapter==='rss'?normalizeFeed(raw,source,now):source.adapter==='public-rss'?normalizePublicFeed(raw,source,now):null;
+    const rejectedReasons={};batch=source.adapter==='openrouter'?normalizeOpenRouter(raw,source,now):source.adapter==='huggingface'?normalizeHuggingFace(raw,source,now):source.adapter==='rss'?normalizeFeed(raw,source,now):source.adapter==='public-rss'?normalizePublicFeed(raw,source,now,{onRejected:({reason})=>rejectedReasons[reason]=(rejectedReasons[reason]||0)+1}):null;
+    if(source.adapter==='public-rss'){state.rejectedReasons=rejectedReasons;state.rejectedCount=Object.values(rejectedReasons).reduce((a,b)=>a+b,0);}
     if(!batch)throw Error('Unsupported adapter');state.lastSuccessAt=now;state.status='ready';
    }
    if(source.adapter==='openrouter'){const currentIds=new Set(batch.models.map(m=>m.id));for(const m of next.models)if(m.sourceRefs?.includes(source.id)&&!currentIds.has(m.id))m.active=false;next.priceOffers=next.priceOffers.filter(o=>o.sourceId!==source.id||!currentIds.has(o.modelId));}
@@ -38,12 +40,14 @@ async function ingest({sources,outputPath,dryRun=false,fetchImpl,manualSnapshot,
    for(const [collection,items] of Object.entries(batch)){
     if(!Array.isArray(items))throw Error('Invalid collection '+collection);
     // Catalog revisions replace only this source; old version IDs stay available for links.
-    const byId=new Map(next[collection].map(x=>[x.id,x]));for(const item of items)byId.set(item.id,item);next[collection]=[...byId.values()];
+    const byId=new Map(next[collection].map(x=>[x.id,x]));for(const item of items)byId.set(item.id,collection==='news'?mergeSourceNews(byId.get(item.id),item,now):item);next[collection]=[...byId.values()];
    }
-   delete state.lastError;reports.push({sourceId:source.id,ok:true,counts:Object.fromEntries(Object.entries(batch).map(([k,v])=>[k,v.length]))});
+   if(sourceContentHash(previous,source.id)!==sourceContentHash(next,source.id))state.lastContentChangeAt=now;
+   delete state.lastError;reports.push({sourceId:source.id,ok:true,contentChanged:state.lastContentChangeAt===now,counts:Object.fromEntries(Object.entries(batch).map(([k,v])=>[k,v.length]))});
   }catch(error){state.status=old?.lastSuccessAt?'stale':'unavailable';state.lastError=String(error.message).slice(0,180);reports.push({sourceId:source.id,ok:false,error:state.lastError});}
   state.lastAttemptAt=now;next.sources=next.sources.filter(s=>s.id!==source.id).concat(state);
  }
+ if(contentHash(Object.fromEntries(['news','models','rankings','priceOffers'].map(k=>[k,previous[k]])))!==contentHash(Object.fromEntries(['news','models','rankings','priceOffers'].map(k=>[k,next[k]]))))next.lastContentChangeAt=now;
  next.generatedAt=now;next.revision=previous.revision+1;validateContent(next);
  if(!dryRun)publishContentSnapshot(next,{targetPath:outputPath,expectedRevision:previous.revision});
  return {dryRun,revision:next.revision,sources:reports,counts:Object.fromEntries(['news','models','rankings','priceOffers'].map(k=>[k,next[k].length]))};

@@ -15,3 +15,12 @@ test('HTML disguised as an image, redirect targets and unavailable article image
 });
 
 test('WordPress article metadata before the body does not hide its original image',()=>{assert.deepEqual(extractArticleImages('<div class="article"><h1>AI 新闻</h1><div class="article_info">作者</div><p><img src="https://i.qbitai.com/report.jpg"></p></div><div class="content_right"><img src="https://i.qbitai.com/related.jpg"></div>',article.canonicalUrl,source),['https://i.qbitai.com/report.jpg']);});
+
+test('a real source title change rechecks exact image association without waiting for failed-image cooldown',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'news-image-title-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const bytes=readFileSync(new URL('../../src/assets/portal/source-images/granite-speech-04b703ae111c.png',import.meta.url));let calls=0;
+ const collect=createSourceImageCollector({sources:[source],cacheDir:dir,fetchImpl:async url=>{calls++;return String(url)===article.canonicalUrl?new Response(html):new Response(bytes);}});
+ const [first]=await collect([article]);assert.equal(calls,2);
+ const originalTitle='AI 视频后续进展', [updated]=await collect([{...first,originalTitle,displayTitle:originalTitle}]);
+ assert.equal(calls,4);assert.equal(updated.sourceImage.originalTitle,originalTitle);assert.equal(updated.sourceImage.articleUrl,article.canonicalUrl);assert.equal(updated.sourceImage.rightsStatus,'unverified');
+});

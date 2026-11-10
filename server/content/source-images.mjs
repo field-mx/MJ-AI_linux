@@ -33,7 +33,9 @@ export function createSourceImageCollector({sources,cacheDir,fetchImpl=fetch,now
  return async function collect(news){
   const results=[...news],queue=news.map((n,index)=>({n,index})).filter(({n})=>{
    if(!byId.has(n.sourceId)||n.published===false)return false;
-   const image=n.sourceImage;if(image?.articleUrl===n.canonicalUrl&&image.originalTitle===(n.originalTitle||n.displayTitle)&&/^\/api\/public\/news-media\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(image.src||'')){
+   const image=n.sourceImage;if(image&&(image.articleUrl!==n.canonicalUrl||image.originalTitle!==(n.originalTitle||n.displayTitle)))return true;
+   if(n.imageFetch?.originalTitle&&n.imageFetch.originalTitle!==(n.originalTitle||n.displayTitle))return true;
+   if(image?.articleUrl===n.canonicalUrl&&image.originalTitle===(n.originalTitle||n.displayTitle)&&/^\/api\/public\/news-media\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(image.src||'')){
     const file=join(cacheDir,image.src.split('/').at(-1));if(existsSync(file)&&createHash('sha256').update(readFileSync(file)).digest('hex')===image.sha256)return false;return true;
    }
    return !n.imageFetch?.checkedAt||now()-Date.parse(n.imageFetch.checkedAt)>6*3600000;
@@ -49,8 +51,8 @@ export function createSourceImageCollector({sources,cacheDir,fetchImpl=fetch,now
       image={src:'/api/public/news-media/'+file,kind:'source_image',articleUrl,originalTitle:n.originalTitle||n.displayTitle,originalImageUrl,width:info.width,height:info.height,sha256,fetchedAt:at,credit:source.name,rightsStatus:'unverified'};break;
      }catch{if(signal.aborted)break;}
     }
-    const updated={...n,imageFetch:{checkedAt:at,status:image?'ready':'unavailable'}};delete updated.sourceImage;results[index]={...updated,...(image?{sourceImage:image}:{})};
-   }catch{const updated={...n,imageFetch:{checkedAt:at,status:'unavailable'}};delete updated.sourceImage;results[index]=updated;}
+    const updated={...n,imageFetch:{checkedAt:at,originalTitle:n.originalTitle||n.displayTitle,status:image?'ready':'unavailable'}};delete updated.sourceImage;results[index]={...updated,...(image?{sourceImage:image}:{})};
+   }catch{const updated={...n,imageFetch:{checkedAt:at,originalTitle:n.originalTitle||n.displayTitle,status:'unavailable'}};delete updated.sourceImage;results[index]=updated;}
   }}));return results;
  };
 }
