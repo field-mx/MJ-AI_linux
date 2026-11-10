@@ -12,6 +12,9 @@ import {handleDirectionReview} from '../pages/direction-editor.js';
 import {renderCommunity,renderPost} from '../pages/community.js';
 import {mountCommunity} from './community-controls.js';
 import {createCommunityState} from './community-state.js';
+import {createCommunityDraftStore} from './community-drafts.js';
+import {captureCommunityEditor,communityMayLeave,stopCommunityWriter,mountCommunityAuthoring} from './community-authoring.js';
+import {renderPostEditor,renderMyPosts,renderCommunityReport,renderCommunityAdmin} from '../pages/community-authoring.js';
 import {sectionFor,routeTitle,renderSectionNavigation} from './section-navigation.js';
 import {showRankingPointDetails} from './ranking-point-details.js';
 import {clientId} from './client-id.js';
@@ -38,18 +41,20 @@ import {runContentTransition} from './portal-interactions.js';
 import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pages/editorial.js';
 export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
- const renderers={learn:renderLearn,community:renderCommunity,post:renderPost,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
+ const renderers={learn:renderLearn,community:renderCommunity,post:renderPost,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
- let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null;
+ let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
+ c.communityDrafts=createCommunityDraftStore();c.communityFormDrafts=new Map();
  c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
+ c.communityAuthenticate=(route,ownerId)=>{setPending({kind:'community-auth',route,ownerId});bridge.showAuth();};
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
  c.isFavorite=(kind,id)=>c.user&&readLocal(favKey(kind),[]).includes(id);
  const favKey=kind=>kind==='task'?`mijie.favorites.${c.user?.id}`:`mijie.${kind}Favorites.${c.user?.id}.v1`;
  function setPending(value){pending=value;value?writeLocal('mijie.pendingIntent.v1',value,true):removeLocal('mijie.pendingIntent.v1',true);}
  function requireLogin(intent,action){c.user=bridge.getUser();if(c.user)return action();setPending(intent);bridge.showAuth();return false;}
- function globalSearchScope(route){if(route.mode==='search'&&route.view==='info'||route.returnTo==='application-search')return'applications';return ['community','post'].includes(route.view)?'community':route.view==='rankings'?'rankings':['models','model','compare'].includes(route.view)?'models':sectionFor(route)==='community'?'tasks':'news';}
+ function globalSearchScope(route){if(route.mode==='search'&&route.view==='info'||route.returnTo==='application-search')return'applications';return ['community','post','post-edit','my-posts','community-report','community-admin'].includes(route.view)?'community':route.view==='rankings'?'rankings':['models','model','compare'].includes(route.view)?'models':sectionFor(route)==='community'?'tasks':'news';}
  const globalSearchText=route=>applicationSearchReturn(route)?.q??route.q??'';
  function showDialog(title,html){$('#rd-dialog').innerHTML=`<header><h2>${h(title)}</h2>${button('关闭','close-dialog','','text-button')}</header><div class="modal-body">${html}</div>`;if(!$('#rd-dialog').open)$('#rd-dialog').showModal();}
  function shell(){
@@ -112,6 +117,8 @@ export function createRedesign(bridge){
  }
  const newsInteractionActive=()=>document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]');
  async function navigate(route,{replace=false,fromHistory=false,force=false,preserveScroll=false,deferForInput=true,preserveApplicationDraft=true,resumeSearch=false,resumeCommunity=false,syncAppliedGlobal=false}={}){
+  if(!communityMayLeave(c,$('#redesign-content'))){if(fromHistory)history.replaceState(history.state,'',routeUrl(c.route));return;}
+  captureCommunityEditor(c,$('#redesign-content'));
   searchState.capture($('#redesign-content'),c.route);
   communityState.capture($('#redesign-content'),c.route);
   const preserveGlobalInputs=!syncAppliedGlobal||$('#site-search')?.value!==globalSearchText(c.route)||$('#search-scope')?.value!==globalSearchScope(c.route);
@@ -119,6 +126,7 @@ export function createRedesign(bridge){
   let applicationFocus=applicationFocusSnapshot(focused);
   let scrollBefore=window.scrollY,openBefore=preserveScroll?expandedSourceSnapshot():[];
   route=parseRoute(routeUrl(route));
+  if(route.view==='post-edit'&&!route.id){route.id=clientId();route.new='1';}
   const preservingNews=preserveScroll&&c.route.view==='info'&&route.view==='info';
   let newsInputs=preservingNews?newsInputSnapshot(preserveApplicationDraft,preserveGlobalInputs):[],contentReplaced=false;
   if(route.view==='compare'){c.comparison=[...new Set(String(route.ids||'').split(',').filter(Boolean))].slice(0,4);writeLocal('mijie.compare.v1',c.comparison,true);}
@@ -127,7 +135,7 @@ export function createRedesign(bridge){
   if(!isPublic(route)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   if(!fromHistory){history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);history[replace?'replaceState':'pushState']({},'',routeUrl(route));}
   c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
-  clearInterval(rankingTimer);unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
+  clearInterval(rankingTimer);unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence)shell();}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
@@ -170,6 +178,7 @@ export function createRedesign(bridge){
    if(route.view==='info'&&route.mode==='search')unmountSearch=mountApplicationSearch(content,route);
    if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c);
    if(['community','post'].includes(route.view))unmountCommunity=mountCommunity(c);
+   if(['post-edit','my-posts','community-report','community-admin'].includes(route.view))unmountCommunityAuthor=mountCommunityAuthoring(c);
    if(fromHistory||resumeCommunity)communityState.restore(content,route,{initialFocus:focused});
    if(route.view==='rankings'){
     unmountRankings=mountRankingControls(content);rankingTimer=setInterval(async()=>{
@@ -218,7 +227,7 @@ export function createRedesign(bridge){
   if(current)c.draftNotice='已保留当前页面的最新草稿，尚未发布。';else if(own&&guest&&draftSourceReferences(guest).length)c.draftNotice='已保留账号草稿的手工文字，并合并登录前选择的资料。请核对具体引用和需求后再发布。';else if(saved&&!own)c.draftNotice='原账号草稿已过期或无法恢复，已使用有效草稿或新建草稿。不会自动发布。';
   storeDraft();if(guestStored||guest)removeLocal('mijie.guestDraft.v1',true);
  }
- async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);absorbLoginDraft();if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'||intent?.kind==='navigate'&&intent.route?.view==='publish'){
+ async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);absorbLoginDraft();if(intent?.kind==='community-auth'){if(intent.ownerId!==c.user.id){stopCommunityWriter(c);return navigate({view:'my-posts'},{replace:true,force:true});}return navigate(intent.route,{replace:true,force:true});}if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'||intent?.kind==='navigate'&&intent.route?.view==='publish'){
   return publish(null);
  }if(intent?.kind==='favorite')return favorite(intent.favoriteKind,intent.id);if(intent?.kind==='navigate')return navigate(intent.route,{replace:true,force:true});return navigate(c.route,{replace:true,force:true});}
  async function closeAuth(){bridge.dismissAuth();setPending(null);await navigate(isPublic(c.route)?c.route:{view:'learn'},{replace:true,force:true});}
@@ -308,5 +317,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,loggedOut:()=>{if(c.route.view==='publish')draftFromForm();setPending(null);c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,loggedOut:()=>{captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }

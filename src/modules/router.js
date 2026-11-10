@@ -1,5 +1,5 @@
 export const publicViews=new Set(['learn','community','post','info','article','rankings','models','model','compare','industry','market','task','guide','expert','case','examples']);
-const views=new Set([...publicViews,'publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin']);
+const views=new Set([...publicViews,'post-edit','my-posts','community-report','community-admin','publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin']);
 export function parseRoute(search=''){
  const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'learn';
  if(r.view==='learn'&&!['past','present','future'].includes(r.section))delete r.section;

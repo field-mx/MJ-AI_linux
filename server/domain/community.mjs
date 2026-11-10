@@ -8,6 +8,7 @@ export const communityLimits=Object.freeze({query:100,title:200,body:20000,image
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
 const topics=new Map(communityTopics.map(topic=>[topic.id,topic.name]));
 const mimeExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+export const communityMediaExtension=mimeType=>Object.hasOwn(mimeExtensions,mimeType)?mimeExtensions[mimeType]:null;
 const invalid=(message='社区资料暂时无法读取，请稍后重试。',status=503)=>Object.assign(new Error(message),{status});
 const missing=()=>invalid('帖子不存在或未公开。',404);
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
@@ -19,14 +20,15 @@ function date(value){
  const [y,m,d]=value.slice(0,10).split('-').map(Number),day=new Date(0);day.setUTCFullYear(y,m-1,d);day.setUTCHours(0,0,0,0);
  return day.toISOString().slice(0,10)===value.slice(0,10);
 }
-function mediaRecord(row){
+export function communityMediaRecord(row){
  if(!object(row)||typeof row.id!=='string'||typeof row.ownerId!=='string'||!ids.test(row.id)||!ids.test(row.ownerId)||!Object.hasOwn(mimeExtensions,row.mimeType)||!Number.isSafeInteger(row.byteSize)||row.byteSize<1||row.byteSize>communityLimits.imageBytes||!Number.isSafeInteger(row.width)||!Number.isSafeInteger(row.height)||row.width<1||row.height<1||row.width>20000||row.height>20000||row.width*row.height>80000000||row.status!=='ready'||row.alt!==undefined&&(typeof row.alt!=='string'||row.alt.length>200))return null;
  return {id:row.id,ownerId:row.ownerId,mimeType:row.mimeType,byteSize:row.byteSize,width:row.width,height:row.height,status:'ready',alt:row.alt?.trim()||'帖子配图'};
 }
+const mediaRecord=communityMediaRecord;
 function published(store){
  if(!object(store))throw invalid();
  const posts=unique(collection(store,'communityPosts')),media=unique(collection(store,'communityMedia')),users=collection(store,'users');
- return posts.filter(post=>post.status==='published'&&post.visibility==='public').flatMap(post=>{
+ return posts.filter(post=>post.status==='published'&&post.visibility==='public'&&!post.moderationHidden).flatMap(post=>{
   const authors=users.filter(user=>user.id===post.authorId),author=authors.length===1?authors[0]:null;
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
   if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();

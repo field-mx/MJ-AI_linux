@@ -1,6 +1,6 @@
 # 社区阅读架构与参考映射
 
-2026-11-11，T09只读Explore记录。社区目前是src/pages/community.js筹备占位；query参数路由/原生Node HTTP可复用，post尚不在publicViews。redesign.navigate每次切页独立GET，history保存scrollY，但未保存社区未提交筛选和来源卡片焦点。任务广场是独立demands实体，不能复用为讨论帖。
+2026-11-11。T09实施前只读Explore时，社区是src/pages/community.js筹备占位、post尚未加入publicViews；以下记录区分该历史基线与已实现读取机制。T09后community/post已经公开、支持返回UI状态；T10写作/图片/举报实际实现另见community-authoring.md。任务广场始终是独立demands实体，不能复用为讨论帖。
 
 business-store.mjs使用同步JSON读改写、原子rename及旧快照三方合并；业务JSON与trades.sqlite职责独立。T09只读，不迁移或改写运行库。未来帖子适合可选communityPosts/communityMedia集合，缺失视为空；T10在现有mutateBusinessStore同一同步事务提交。账号只公开作者id/name，不透传email、密码、角色、联系方式。私聊附件是独立受保护资源，不能当社区图床。
 
@@ -24,4 +24,4 @@ community为公开主题内容流，post有独立query地址。返回参数仅�
 
 community-controls每60秒及focus/visibility核对公开GET。相同公开语义不重绘；普通更新在输入/dialog结束后重新GET，已经确定不可见的卡片、配图或404详情立即移除。输入期间旧卡从分页消失时，额外用已有公开详情GET核验；新帖挤出分页或普通编辑不等于撤回，200保留到离焦，404才剪除，失败保留并明确部分旧入口尚未核验。这些有限请求复用同一AbortController，退出不再应用结果。局部重绘恢复仍存在的焦点/锚点；移除焦点则转可见状态说明，新外部焦点优先。失败保留当前内容并说明尚未核验，不能假装已经收到撤回；离线页面无即时收回保证。退出abort、移除定时器/监听器；图片失败单独显示状态并保留文字阅读，讨论锚点用普通焦点/滚动避免触发query路由重绘。
 
-T10接续约束：使用新鲜同步mutateBusinessStore完成作者/管理权限、幂等与版本冲突、发布/编辑/撤回；JSON没有跨进程事务。图片文件与JSON非同一事务，上传需暂存/原子落盘及失败清理；不能调用私聊上传绕过公开权限。T11回复/通知须独立实体与收件人权限，T09不创造回复数、热度或未读数字。
+T10已在新鲜同步mutateBusinessStore落实作者/管理权限、幂等/版本和发布/编辑/撤回，公共投影额外排除moderationHidden，写作草稿和公开版本分开，详community-authoring.md。JSON仍无跨进程事务；图片与JSON不是一个事务，补偿不能误删已提交文件。T11回复/通知须独立实体与收件人权限，T09/T10不创造回复数、热度或未读数字。
