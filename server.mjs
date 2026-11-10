@@ -17,6 +17,7 @@ import { pipeline } from "node:stream/promises";
 import { createBusinessStore } from "./server/storage/business-store.mjs";
 import { createContentStore } from "./server/storage/content-store.mjs";
 import {createNewsRefresh} from './server/content/news-refresh.mjs';
+import {createTimelineRefresh} from './server/content/timeline.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 
 const root = resolve(import.meta.dirname);
@@ -30,6 +31,8 @@ const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CON
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
 const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
+const timelineConfig=JSON.parse(readFileSync(process.env.TIMELINE_CONFIG_PATH||join(root,'config/ai-timeline.json'),'utf8'));
+const timelineRefresh=createTimelineRefresh({config:timelineConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
@@ -1143,7 +1146,7 @@ async function handleApi(req, res, url) {
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1733,6 +1736,7 @@ server.requestTimeout = 15 * 60 * 1000;
 
 server.listen(port, "0.0.0.0", () => {
   if((production||process.env.NEWS_REFRESH_ENABLED==='1')&&process.env.NEWS_REFRESH_ENABLED!=='0')newsRefresh.start();
+  if((production||process.env.TIMELINE_REFRESH_ENABLED==='1')&&process.env.TIMELINE_REFRESH_ENABLED!=='0')timelineRefresh.start();
   console.log("AI 需求对接 Demo 已启动");
   console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {

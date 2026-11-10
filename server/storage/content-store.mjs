@@ -5,6 +5,8 @@ export function emptyContent(){return {contentSchemaVersion:1,revision:0,generat
 export function validateContent(data){
   if(data.contentSchemaVersion!==1)throw Error('Unsupported content schema');
   for(const key of ['sources','news','models','priceOffers','rankings'])if(!Array.isArray(data[key]))throw Error('Missing content collection '+key);
+  for(const key of ['timeline','timelineSources'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);
+  for(const item of data.timeline||[])if(!item.id||!item.sourceId||!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(item.eventDate||'')||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid timeline event');
   for(const item of data.news)if(!item.id||!item.sourceId||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid news item');
   return {...emptyContent(),...data};
 }

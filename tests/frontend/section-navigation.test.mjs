@@ -26,8 +26,10 @@ test('old pages retain their correct primary and secondary location',()=>{
 
 test('new public landing pages need no private data and expose honest working destinations',async()=>{
  const fail=()=>{throw Error('Public landing must not fetch private data');};
- const overview=await renderLearn({view:'learn'},{get:fail});
+ const publicGet=path=>{assert.equal(path,'/api/public/timeline');return {items:[],meta:{}};};
+ const overview=await renderLearn({view:'learn'},{get:publicGet});
  for(const target of ['view=learn','view=info','view=community','view=rankings','view=models','view=compare'])assert.ok(overview.includes(target));
- for(const section of ['past','present','future'])assert.ok((await renderLearn({view:'learn',section},{get:fail})).includes('返回认知概览'));
+ for(const section of ['past','present','future'])assert.ok((await renderLearn({view:'learn',section},{get:publicGet})).includes('返回认知概览'));
  const community=await renderCommunity({}, {get:fail});assert.match(community,/发帖和回复尚未开放/);assert.match(community,/view=market/);assert.doesNotMatch(community,/<button/);
+ const offline=await renderLearn({view:'learn'},{get:fail});assert.match(offline,/AI是什么/);assert.match(offline,/view=info/);assert.match(offline,/data-timeline-retry/);
 });

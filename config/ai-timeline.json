@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "turing-1950",
+      "eventDate": "1950-10",
+      "dateLabel": "1950年10月",
+      "title": "图灵发表关于机器智能与模仿游戏的论文",
+      "meaning": "Alan M. Turing 在 Mind 发表 Computing Machinery and Intelligence。 把关于机器是否能思考的抽象讨论转化为可讨论的行为和交流测试。 模仿对话不是证明机器有意识、理解一切或拥有通用智能。",
+      "sourceId": "history-turing-1950",
+      "sourceName": "Mind / Oxford University Press",
+      "canonicalUrl": "https://academic.oup.com/mind/article/LIX/236/433/986238"
+    },
+    {
+      "id": "dartmouth-1956",
+      "eventDate": "1956",
+      "dateLabel": "1956年夏",
+      "title": "达特茅斯夏季研究项目讨论人工智能",
+      "meaning": "一组研究者在 Dartmouth 讨论人工智能研究问题；原提案署名日期为1955-08-31，计划在1956年夏举行。 让人工智能成为有共同名称和研究议程的领域。 研究愿景不等于当时已实现机器语言、抽象推理或自我改进；不能把1955提案日期当作1956会议开始日。",
+      "sourceId": "history-dartmouth-1956",
+      "sourceName": "Dartmouth / Stanford archive",
+      "canonicalUrl": "https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html"
+    },
+    {
+      "id": "eliza-1966",
+      "eventDate": "1966-01",
+      "dateLabel": "1966年1月",
+      "title": "ELIZA 论文展示规则式人机对话",
+      "meaning": "Joseph Weizenbaum 在 Communications of the ACM 发表ELIZA论文。 显示简单语言规则就能形成看似自然的对话，也提醒读者区分对话表象与真实理解。 系统基于模式匹配和重组规则；不能把它描述成现代大语言模型或心理治疗能力证明。",
+      "sourceId": "history-eliza-1966",
+      "sourceName": "Communications of the ACM",
+      "canonicalUrl": "https://dl.acm.org/doi/10.1145/365153.365168"
+    },
+    {
+      "id": "backprop-paper-1986",
+      "eventDate": "1986-10-09",
+      "dateLabel": "1986年10月9日",
+      "title": "反向传播论文展示多层网络的表示学习",
+      "meaning": "Rumelhart、Hinton、Williams 在 Nature 发表 Learning representations by back-propagating errors。 说明误差可以用于调整多层网络权重，使隐藏单元学习任务特征。 不宣称1986年是反向传播思想唯一或最早的发明；训练仍依赖数据、任务与优化条件。",
+      "sourceId": "history-backprop-paper-1986",
+      "sourceName": "Nature",
+      "canonicalUrl": "https://www.nature.com/articles/323533a0"
+    },
+    {
+      "id": "deep-blue-1997",
+      "eventDate": "1997-05",
+      "dateLabel": "1997年5月",
+      "title": "Deep Blue 赢下与卡斯帕罗夫的六局比赛",
+      "meaning": "IBM官方历史页记录DeepBlue在1997年5月以3.5比2.5赢下标准用时的六局对抗。 专门设计的搜索、评估和算力系统可以在规则明确的任务中击败顶尖人类。 国际象棋领域的成功不代表具备通用理解、日常常识或其他领域的专家能力。",
+      "sourceId": "history-deep-blue-1997",
+      "sourceName": "IBM",
+      "canonicalUrl": "https://www.ibm.com/history/deep-blue"
+    },
+    {
+      "id": "alexnet-2012",
+      "eventDate": "2012",
+      "dateLabel": "2012年",
+      "title": "AlexNet 论文展示深度卷积网络的图像分类能力",
+      "meaning": "Krizhevsky、Sutskever、Hinton 的 ImageNet Classification with Deep Convolutional Neural Networks 收录于NIPS2012。 展示大规模数据、GPU训练与深度卷积网络结合改善特定图像分类任务的路线。 ImageNet分类结果不等于开放环境视觉理解，也不能外推为所有任务上的准确率。",
+      "sourceId": "history-alexnet-2012",
+      "sourceName": "NeurIPS 2012",
+      "canonicalUrl": "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
+    },
+    {
+      "id": "alphago-2016",
+      "eventDate": "2016-03",
+      "dateLabel": "2016年3月",
+      "title": "AlphaGo 以4比1赢下与李世石的比赛",
+      "meaning": "GoogleDeepMind官方项目页记录2016年3月在首尔以4比1战胜李世石。 展示神经网络与搜索等方法结合处理复杂棋类决策的能力。 这是围棋任务中的成绩；不等于系统能胜任任意现实决策，不能与之后的AlphaGoZero混为同一版本。",
+      "sourceId": "history-alphago-2016",
+      "sourceName": "Google DeepMind",
+      "canonicalUrl": "https://deepmind.google/research/alphago/"
+    },
+    {
+      "id": "transformer-2017",
+      "eventDate": "2017-06-12",
+      "dateLabel": "2017年6月12日",
+      "title": "Attention Is All You Need 首次提交",
+      "meaning": "Transformer论文arXiv v1提交于2017-06-12，提出基于注意力的序列转换架构。 提供更便于并行处理序列的架构，成为后续多种模型的重要基础之一。 原论文主要实验是机器翻译等任务；不把该论文发布日期称作所有生成式AI的发明日。",
+      "sourceId": "history-transformer-2017",
+      "sourceName": "arXiv authors",
+      "canonicalUrl": "https://arxiv.org/abs/1706.03762"
+    },
+    {
+      "id": "chatgpt-2022",
+      "eventDate": "2022-11-30",
+      "dateLabel": "2022年11月30日",
+      "title": "ChatGPT 作为研究预览发布",
+      "meaning": "OpenAI原始发布文日期为2022-11-30，向用户开放对话式研究预览。 让用户通过日常对话试用生成式模型，并观察其用途与限制。 发布文明确模型会产生看似合理但错误的回答；不能把2022版能力当作当前产品全部能力或事实保证。",
+      "sourceId": "history-chatgpt-2022",
+      "sourceName": "OpenAI",
+      "canonicalUrl": "https://openai.com/index/chatgpt/"
+    },
+    {
+      "id": "deepseek-r1-2025",
+      "eventDate": "2025-01-20",
+      "dateLabel": "2025年1月20日",
+      "title": "DeepSeek-R1 发布并开放模型权重",
+      "meaning": "DeepSeek官方公告日期2025-01-20，发布R1和相关权重，技术报告介绍强化学习推理路线。 展示通过后训练改善推理能力并让研究者使用开放权重进行研究的一条路线。 性能对比是发布者在具体评测条件下的报告，不视为所有任务独立复现；R1不等于只用纯RL训练的R1-Zero。",
+      "sourceId": "history-deepseek-r1-2025",
+      "sourceName": "DeepSeek",
+      "canonicalUrl": "https://www.deepseek.com/news/deepseek-r1/"
+    }
+  ],
+  "sources": [
+    {
+      "id": "history-turing-1950",
+      "name": "Mind / Oxford University Press",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1093/mind/LIX.236.433",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "I.—COMPUTING MACHINERY AND INTELLIGENCE"
+      ],
+      "expectedDOI": "10.1093/mind/LIX.236.433",
+      "expectedDatePrefix": [
+        1950,
+        10
+      ]
+    },
+    {
+      "id": "history-dartmouth-1956",
+      "name": "Dartmouth / Stanford archive",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html",
+      "allowedHosts": [
+        "www-formal.stanford.edu"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "August 31, 1955",
+        "summer of 1956"
+      ]
+    },
+    {
+      "id": "history-eliza-1966",
+      "name": "Communications of the ACM",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1145/365153.365168",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "ELIZA—A Computer Program For the Study of Natural Language Communication Between Man and Machine"
+      ],
+      "expectedDOI": "10.1145/365153.365168",
+      "expectedDatePrefix": [
+        1966,
+        1
+      ]
+    },
+    {
+      "id": "history-backprop-paper-1986",
+      "name": "Nature",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1038/323533a0",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "Learning representations by back-propagating errors"
+      ],
+      "expectedDOI": "10.1038/323533a0",
+      "expectedDatePrefix": [
+        1986,
+        10
+      ]
+    },
+    {
+      "id": "history-deep-blue-1997",
+      "name": "IBM",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://www.ibm.com/history/deep-blue",
+      "allowedHosts": [
+        "www.ibm.com"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "Deep Blue",
+        "Kasparov",
+        "May 1997",
+        "3.5"
+      ]
+    },
+    {
+      "id": "history-alexnet-2012",
+      "name": "NeurIPS 2012",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html",
+      "allowedHosts": [
+        "papers.nips.cc"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "ImageNet Classification with Deep Convolutional Neural Networks",
+        "NIPS 2012"
+      ]
+    },
+    {
+      "id": "history-alphago-2016",
+      "name": "Google DeepMind",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://deepmind.google/research/alphago/",
+      "allowedHosts": [
+        "deepmind.google"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "AlphaGo",
+        "Lee Sedol",
+        "4-1",
+        "March 2016"
+      ]
+    },
+    {
+      "id": "history-transformer-2017",
+      "name": "arXiv authors",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://arxiv.org/abs/1706.03762",
+      "allowedHosts": [
+        "arxiv.org"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "Attention Is All You Need",
+        "Submitted on 12 Jun 2017",
+        "v1"
+      ]
+    },
+    {
+      "id": "history-chatgpt-2022",
+      "name": "OpenAI",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://openai.com/index/chatgpt/",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "Introducing ChatGPT",
+        "November 30, 2022"
+      ]
+    },
+    {
+      "id": "history-deepseek-r1-2025",
+      "name": "DeepSeek",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://www.deepseek.com/news/deepseek-r1/",
+      "allowedHosts": [
+        "www.deepseek.com"
+      ],
+      "intervalSeconds": 21600,
+      "requiredText": [
+        "DeepSeek-R1",
+        "2025 年 1 月 20 日"
+      ]
+    },
+    {
+      "id": "releases-openai",
+      "name": "OpenAI official releases",
+      "type": "rss",
+      "format": "rss",
+      "endpoint": "https://openai.com/news/rss.xml",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "articleHosts": [
+        "openai.com"
+      ],
+      "articlePaths": [
+        "/index/"
+      ],
+      "releaseRule": "openai",
+      "since": "2025-01-01",
+      "intervalSeconds": 60
+    },
+    {
+      "id": "releases-deepmind",
+      "name": "Google DeepMind official releases",
+      "type": "rss",
+      "format": "rss",
+      "endpoint": "https://deepmind.google/blog/rss.xml",
+      "allowedHosts": [
+        "deepmind.google"
+      ],
+      "articleHosts": [
+        "deepmind.google"
+      ],
+      "articlePaths": [
+        "/blog/"
+      ],
+      "releaseRule": "deepmind",
+      "since": "2025-01-01",
+      "intervalSeconds": 60
+    }
+  ]
+}

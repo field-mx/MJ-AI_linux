@@ -28,6 +28,8 @@ npm start
 | `COOKIE_SECURE` | 设为 `1` 后使用 Secure Cookie；应通过 HTTPS 访问 |
 | `PUBLIC_SITE_URL` | HTTPS 反向代理后的可信站点 Origin，例如 `https://mijie.example.com`；用于交易写操作同源校验 |
 | `NEWS_REFRESH_ENABLED` | 设为 `0` 关闭应用内资讯自动调度，主要用于隔离测试；不影响手动刷新 |
+| `TIMELINE_REFRESH_ENABLED` | 生产默认启用时间线核对；`0`关闭，`1`可在本地显式启用；默认测试关闭 |
+| `TIMELINE_CONFIG_PATH` | 可选可信进程配置文件，默认`config/ai-timeline.json`；隔离验收不更改生产源或系统信任 |
 | `IMAGE_RETENTION_DAYS` | 图片高清版保留天数，默认 7 |
 | `FILE_MAX_BYTES` | 单文件上限，默认 200 MiB |
 | `FILE_LARGE_THRESHOLD_BYTES` | 大文件分界，默认 50 MiB |

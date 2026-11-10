@@ -3,14 +3,15 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-export async function startTestServer({businessFixture,contentFixture,production=false,staticRoot,sourcesFixture,newsRefreshEnabled=false,extraCaCerts}={}) {
+export async function startTestServer({businessFixture,contentFixture,production=false,staticRoot,sourcesFixture,newsRefreshEnabled=false,extraCaCerts,timelineFixture,timelineRefreshEnabled=false}={}) {
   const root=resolve(import.meta.dirname,'../..');
   const dir=mkdtempSync(join(tmpdir(),'mijie-test-'));
   const business=join(dir,'store.json'),content=join(dir,'content-store.json');
   writeFileSync(business,JSON.stringify(businessFixture??JSON.parse(readFileSync(join(root,'tests/fixtures/business-store.json')))));
   writeFileSync(content,JSON.stringify(contentFixture??{contentSchemaVersion:1,sources:[],news:[],models:[],priceOffers:[],rankings:[],industries:[],applications:[]}));
   const sources=join(dir,'content-sources.json');if(sourcesFixture)writeFileSync(sources,JSON.stringify(sourcesFixture));
-  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:newsRefreshEnabled?'1':'0',CONTENT_SOURCES_PATH:sourcesFixture?sources:'',PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{}),...(extraCaCerts?{NODE_EXTRA_CA_CERTS:resolve(extraCaCerts)}:{})},stdio:['ignore','pipe','pipe']});
+  const timeline=join(dir,'ai-timeline.json');if(timelineFixture)writeFileSync(timeline,JSON.stringify(timelineFixture));
+  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:newsRefreshEnabled?'1':'0',CONTENT_SOURCES_PATH:sourcesFixture?sources:'',TIMELINE_REFRESH_ENABLED:timelineRefreshEnabled?'1':'0',...(timelineFixture?{TIMELINE_CONFIG_PATH:timeline}:{}),PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{}),...(extraCaCerts?{NODE_EXTRA_CA_CERTS:resolve(extraCaCerts)}:{})},stdio:['ignore','pipe','pipe']});
   let logs='';child.stdout.on('data',x=>logs+=x);child.stderr.on('data',x=>logs+=x);
   const stop=async()=>{if(child.exitCode===null){child.kill();await once(child,'exit');}rmSync(dir,{recursive:true,force:true});};
   try {
