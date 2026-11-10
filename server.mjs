@@ -22,6 +22,7 @@ import {createCompanyRefresh} from './server/content/company-refresh.mjs';
 import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
+import {handleCommunity} from './server/routes/community.mjs';
 
 const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
@@ -1140,6 +1141,7 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(await handleCommunity(req,res,url,{readStore,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
   if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
   if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(),{'cache-control':'no-store'});

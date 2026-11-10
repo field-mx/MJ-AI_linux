@@ -18,7 +18,7 @@ test('only missing or invalid views use the public knowledge landing',()=>{
 test('old pages retain their correct primary and secondary location',()=>{
  for(const view of ['learn','rankings','models','model','compare'])assert.equal(sectionFor({view}),'learn');
  for(const view of ['info','article','industry','guide','examples'])assert.equal(sectionFor({view}),'info');
- for(const view of ['community','market','task','publish','expert','case','provider-edit'])assert.equal(sectionFor({view}),'community');
+ for(const view of ['community','post','market','task','publish','expert','case','provider-edit'])assert.equal(sectionFor({view}),'community');
  for(const view of ['rooms','orders','profile','trade-admin'])assert.equal(renderSectionNavigation({view}),'');
  const rankings=renderSectionNavigation({view:'rankings'});assert.match(rankings,/现在 · 公司与榜单/);assert.match(rankings,/AI榜单/);
  assert.match(renderSectionNavigation({view:'task'}),/任务广场/);
@@ -31,6 +31,6 @@ test('new public landing pages need no private data and expose honest working de
  for(const target of ['view=learn','view=info','view=community','view=rankings','view=models','view=compare'])assert.ok(overview.includes(target));
  for(const section of ['past','present','future'])assert.ok((await renderLearn({view:'learn',section},{get:publicGet})).includes('返回认知概览'));
  assert.ok(called.includes('/api/public/companies'));assert.ok(called.every(path=>['/api/public/timeline','/api/public/companies','/api/public/companies/directions'].includes(path)));
- const community=await renderCommunity({}, {get:fail});assert.match(community,/发帖和回复尚未开放/);assert.match(community,/view=market/);assert.doesNotMatch(community,/<button/);
+ const community=await renderCommunity({}, {get:async path=>{assert.equal(path,'/api/public/community/posts');return {items:[],total:0,page:1,pageSize:12,topics:[],revision:'empty'};}});assert.match(community,/发帖与回复正在准备中/);assert.match(community,/view=market/);assert.match(community,/暂时没有符合条件/);
  const offline=await renderLearn({view:'learn'},{get:fail});assert.match(offline,/AI是什么/);assert.match(offline,/view=info/);assert.match(offline,/data-timeline-retry/);
 });
