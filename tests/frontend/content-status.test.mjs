@@ -11,8 +11,7 @@ test('source checks are not described as new content and partial failures remain
  assert.match(sourceFooter({sourceStates:[{id:'rss',name:'RSS',status:'ready'}]}),/实际内容变化时间尚无记录/);
 });
 
-test('the actual info page describes only a configured running scheduler as automatic checking',async()=>{
- const render=scheduled=>renderInfo({view:'info'},{get:async path=>path.endsWith('/news')?{items:[],meta:{sourceStates:[],newsRefresh:{scheduled,sourceCount:4}}}:path.endsWith('/industries')?{items:[]}:{snapshot:null,meta:{sourceStates:[]}}});
- const stopped=await render(false);assert.match(stopped,/discover-refresh-frequency">自动检查未启用，可手动刷新/);assert.doesNotMatch(stopped,/每 1 分钟自动更新/);
- const started=await render(true);assert.match(started,/discover-refresh-frequency">每 1 分钟自动检查/);assert.doesNotMatch(started,/每 1 分钟自动更新/);
+test('the streamlined info page retains source refresh without inventing scheduler or content-change facts',async()=>{
+ const render=scheduled=>renderInfo({view:'info'},{get:async()=>({items:[],total:0,page:1,pageSize:20,facets:{industries:[],taskTypes:[]},meta:{searchRevision:'real-index',newsRefresh:{scheduled,sourceCount:4}}})});
+ for(const scheduled of [false,true]){const html=await render(scheduled);assert.match(html,/data-info-source-refresh/);assert.match(html,/来源核对成功不等于出现新内容/);assert.doesNotMatch(html,/每\s*1\s*分钟自动更新|discover-refresh-frequency/);}
 });

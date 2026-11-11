@@ -6,6 +6,7 @@ export function applicationSearchKey(route={}){
 }
 export function applicationSearchRoute(route={},changes={}){return{view:'info',mode:'search',...applicationSearchQuery(route),...changes};}
 export function applicationSearchReturn(route={}){
+ if(route.returnTo==='info-feed')return{view:'info',channel:route.feedChannel||'recommended',...Object.fromEntries(fields.filter(key=>route['feed'+key[0].toUpperCase()+key.slice(1)]!==undefined).map(key=>[key,route['feed'+key[0].toUpperCase()+key.slice(1)]])),feedResume:'1'};
  if(route.returnTo!=='application-search')return null;
  return applicationSearchRoute(Object.fromEntries(fields.map(key=>[key,route['search'+key[0].toUpperCase()+key.slice(1)]])));
 }
