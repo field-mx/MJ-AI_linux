@@ -6,6 +6,7 @@ import {publicJourneyRefs} from './server/domain/journey-context.mjs';
 import {handleProviders} from './server/routes/providers.mjs';
 import {validateExamples,rejectExampleReferences} from './server/domain/portal-examples.mjs';
 import {requireRealOperator} from './server/security/production-policy.mjs';
+import {clientAddress,isDirectLocalRequest} from './server/security/request-context.mjs';
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
@@ -283,13 +284,8 @@ function appendSetCookie(res, cookie) {
   else res.setHeader("set-cookie", [current, cookie]);
 }
 
-function isLoopbackRequest(req) {
-  const address = req.socket.remoteAddress || "";
-  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
-}
-
 function requireLocalControl(req) {
-  if (!isLoopbackRequest(req)) throw new HttpError(403, "服务器控制功能只能在服务器本机使用");
+  if (!isDirectLocalRequest(req)) throw new HttpError(403, "服务器控制功能只能在服务器本机使用");
 }
 
 function normalizeRemoteAddress(value = "") {
@@ -339,7 +335,7 @@ function trackDevice(req, res, path) {
   const existing = devices.get(deviceId);
   devices.set(deviceId, {
     id: deviceId,
-    ipAddress: normalizeRemoteAddress(req.socket.remoteAddress),
+    ipAddress: normalizeRemoteAddress(clientAddress(req)),
     ...description,
     userId,
     connectedAt: existing?.connectedAt || now,
@@ -1063,7 +1059,7 @@ async function handleAuth(req, res, path) {
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
     if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册，请直接登录");
-    await sendVerificationCode(email, req.socket.remoteAddress || "unknown");
+    await sendVerificationCode(email, clientAddress(req));
     return sendJson(res, 200, { ok: true, cooldown: 60 });
   }
   if (req.method === "POST" && path === "/api/auth/verify-code") {
@@ -1083,7 +1079,7 @@ async function handleAuth(req, res, path) {
     const body=await readBody(req),fresh=readStore(),member=requireAuth(req,fresh);
     if(!member.isAdmin||member.isDemo||!validEmail(member.email||''))throw new HttpError(403,'仅已授权的真实管理员可验证运营邮箱');
     const ownEmail=normalizeEmail(member.email);
-    if(path.endsWith('/send-code')){await sendVerificationCode(ownEmail,req.socket.remoteAddress||'unknown','后台安全验证');return sendJson(res,200,{ok:true,cooldown:60});}
+    if(path.endsWith('/send-code')){await sendVerificationCode(ownEmail,clientAddress(req),'后台安全验证');return sendJson(res,200,{ok:true,cooldown:60});}
     verifyEmailCode(ownEmail,body.code);consumeVerifiedEmail(ownEmail);
     const updated=mutateBusinessStore(current=>{const operator=requireAuth(req,current);if(operator.id!==member.id||normalizeEmail(operator.email)!==ownEmail||!operator.isAdmin||operator.isDemo)throw new HttpError(403,'账号状态已改变，请重新登录');operator.emailVerifiedAt=new Date().toISOString();return operator;});
     return sendJson(res,200,{user:publicUser(updated)});
@@ -1134,7 +1130,8 @@ async function handleApi(req, res, url) {
   if(path==='/api/public/news/refresh'){
     if(req.method!=='POST')return sendJson(res,405,{error:'请使用POST刷新资讯'},{allow:'POST'});
     let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw new HttpError(403,'刷新请求需要来自本站');}
-    if(origin!==url.origin||req.headers['sec-fetch-site']==='cross-site')throw new HttpError(403,'刷新请求需要来自本站');
+    const expected=process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin;
+    if(origin!==expected||req.headers['sec-fetch-site']==='cross-site')throw new HttpError(403,'刷新请求需要来自本站');
     if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new HttpError(415,'请使用JSON请求');
     const body=await readBody(req);if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length)throw new HttpError(400,'仅支持刷新已配置的资讯来源');
     const state=newsRefresh.trigger();return sendJson(res,state.status==='running'?202:200,state,{'cache-control':'no-store'});
