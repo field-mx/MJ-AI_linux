@@ -22,8 +22,8 @@ test('recommended feed reuses all public topics and channel changes retain appli
  for(const channel of channels){assert.equal(channel.route.get('q'),'AI & 图片');assert.equal(channel.route.get('limit'),'24');assert.equal(channel.route.get('page'),'1');assert.equal(channel.route.get('view'),'community');}
  assert.deepEqual(channels.slice(1).map(c=>c.route.get('topic')),communityTopics.map(t=>t.id));
  const defaults=await renderCommunity({view:'community'},context);assert.equal(requests.at(-1).query.topic,'all');assert.equal(requests.at(-1).query.page,1);
- assert.doesNotMatch(defaults,/class="community-stream-search" open/);
- for(const view of ['post-edit','my-posts','my-replies','community-notifications','market','guide'])assert.ok(defaults.includes('view='+view),view);
+ assert.doesNotMatch(defaults,/community-stream-utilities|community-filters|我的社区|搜索与筛选|寻找协作|整理我的需求/);
+ assert.ok(defaults.includes('view=post-edit'));
 });
 
 test('feed cards keep real public images and text excerpts without fabricating interaction counts',()=>{
@@ -48,14 +48,13 @@ test('detail return restores the unsubmitted form and reading anchor without ste
  const external={matches:()=>false};doc.activeElement=external;state.restore(root,route,{initialFocus:body});assert.equal(doc.activeElement,external);assert.equal(scrolls.length,1);
 });
 
-test('community return restores expanded tools and horizontal channel position together with unsent search',()=>{
- const state=createCommunityState(),route={view:'community',topic:'industry'},body={},search={open:true},personal={open:true},channels={scrollLeft:260};
- const doc={body,documentElement:{},activeElement:body,querySelector:()=>null,defaultView:{scrollY:0,scrollTo(){}}};
- const form={elements:{q:{value:'unsent query'},topic:{value:'tools'}},contains:()=>false};
- const nodes={'#community-filters':form,'.community-stream-search':search,'.community-stream-personal':personal,'.community-topics':channels};
+test('community return restores horizontal channel and reading position without a duplicate filter form',()=>{
+ const state=createCommunityState(),route={view:'community',topic:'industry'},body={},channels={scrollLeft:260},scrolls=[];
+ const doc={body,documentElement:{},activeElement:body,querySelector:()=>null,defaultView:{scrollY:420,scrollTo(value){scrolls.push(value.top);}}};
+ const nodes={'.community-topics':channels};
  const root={ownerDocument:doc,querySelector:selector=>nodes[selector],querySelectorAll:()=>[]};
- state.capture(root,route);search.open=false;personal.open=false;channels.scrollLeft=0;form.elements.q.value='';
- state.restore(root,route,{initialFocus:body});assert.equal(search.open,true);assert.equal(personal.open,true);assert.equal(channels.scrollLeft,260);assert.equal(form.elements.q.value,'unsent query');assert.equal(form.elements.topic.value,'tools');
+ state.capture(root,route);channels.scrollLeft=0;doc.defaultView.scrollY=0;
+ state.restore(root,route,{initialFocus:body});assert.equal(channels.scrollLeft,260);assert.equal(scrolls.at(-1),420);
 });
 test('initial failed, malformed, private/missing and empty reads remain distinct without private error messages',async()=>{
  for(const fail of [async()=>{throw Error('PRIVATE_PATH');},async()=>({})]){const c={get:fail};const html=await renderCommunity({},c);assert.match(html,/读取失败/);assert.doesNotMatch(html,/PRIVATE_PATH|暂时没有符合/);}

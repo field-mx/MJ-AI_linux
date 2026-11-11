@@ -13,7 +13,7 @@ export function mountCommunity(c){
  let active=true,busy=false,deferred=false,resumeTimer=null,signature=c.communitySnapshot?.payload?communitySignature(c.communitySnapshot.payload):null,noticeText=null;
  const current=()=>active&&c.route===route&&region.isConnected;
  const interacting=()=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.querySelector('dialog[open]');
- function setNotice(text){if(text===noticeText)return;noticeText=text;const inside=notice.contains(doc.activeElement);notice.innerHTML=h(text)+' <button type="button" class="text-button" data-community-retry>重新读取</button>';if(inside)notice.focus({preventScroll:true});}
+ function setNotice(text){if(text===noticeText)return;noticeText=text;const inside=notice.contains(doc.activeElement);notice.classList?.toggle('community-notice-quiet',!detail&&/^(已核对最新公开内容|已核对公开内容)/.test(text));notice.innerHTML=h(text)+' <button type="button" class="text-button" data-community-retry>重新读取</button>';if(inside)notice.focus({preventScroll:true});}
  function imageError(event){const img=event.target;if(!img.matches?.('.community-image img'))return;img.hidden=true;const figure=img.closest('.community-image');figure?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}
  function checkImages(){for(const img of region.querySelectorAll('.community-image img'))if(img.complete&&img.naturalWidth===0)imageError({target:img});}
  function paint(html){
