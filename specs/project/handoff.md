@@ -1,5 +1,13 @@
 # 接续记录
 
+## 最终本地交付状态（2026-11-11，优先于下方历史）
+
+T01–T12均完成逐项工程/独立代码/独立AI模拟用户闭环并稳定提交，T12为bd18aca。随后另启fresh fork-none未参与局部的用户完成四人物整站目标；原新用户发现U-01普通联系误称接单，root相邻发现E-01固定认证文字，0.17.12仅修个人中心显示与资源版本，不改计数/订单/认证权限。原用户桌面/390复验与独立有界Review通过，最终434/434、cold154源/155dist/91直拷/155实际served匹配；原全部阶段/失败/工具中断/版本差异明确保留。最终文档/SHA/manifest后本地稳定提交，hash见git log与final-site/commit-result.json。
+
+新用户19截图实际view、4contexts关闭0，原用户与冷服务关闭0，两个final候选temp/port实际closure全true；先前T12六候选也已闭合。来源矩阵13类23证据审计、合成旧JSON7项通过，真实旧库/SQLite-WAL迁移与外源当前全覆盖不冒已测。新用户未覆盖人才资料跨用户可发现性、图片损坏及真实外源变化等，详`specs/final-site-acceptance/review.md`。
+
+生产166.111.53.150（用户最新更正）：SSH22可达，但历史maxon和既有配置ldd/thu-lab-jun对应jun均认证失败；现有可用认证配置/密钥路径异步待答。匿名4173健康/首页200、资源0.16.0；80拒绝。**生产未更新**，未执行远程命令、push、生产备份/迁移/timer修改。内部新版包待最终Commit后重建，旧0.17.11包已失效；取得连接后仍按既有授权做真实只读核查、保工作区修改/一致性备份、隔离副本升级验证/单写者与采集协调/发布核验。未改Node/Python/核心依赖，未碰原MJ-AI_linux或暂停训练项目，NVIDIA SVG status差异仍与HEAD blob相同，不stage。
+
 ## T12最终收口（最新，优先于下方阶段记录）
 
 0.17.11完整独立代码Review和原局部独立AI模拟用户已测目标PASS，CR01–04/E01–04/U1闭合。最终434/434（full-final-attempt4.log）与cold-final4 154startup/155dist/91直拷源/31served全true；6候选实际temp不存在/端口关闭、全部自有browser/helper关闭。57源码/测试/依赖SHA冻结，最后docs/manifest绑定后稳定Commit；然后必须fresh fork-none未参与局部整站新用户四人物验收，不把本项通过写总完成。当前产品源不再改，CR04后两文件增量/原用户与工程旅程版本边界详T12 review。

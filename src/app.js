@@ -1120,14 +1120,14 @@ function renderProfile() {
       empty: "还没有发布需求"
     },
     accepted: {
-      title: "我接单的",
-      subtitle: "查看正在沟通和履约的项目",
+      title: "我沟通的任务",
+      subtitle: "查看已建立沟通的任务；建立沟通不代表承接或成交。",
       rows: accepted.map((demand) => profileDemandRow(demand, {
         icon: "briefcase",
         description: `${demand.category === "qa" || demand.lane === "qa" ? "AI知识答疑" : demand.lane === "quick" ? "快修" : "大任务"} · ${demand.deadline}`,
         status: "已建立沟通"
       })),
-      empty: "还没有接单记录"
+      empty: "还没有参与沟通的任务"
     },
     favorites: {
       title: "我的收藏",
