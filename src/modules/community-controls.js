@@ -87,5 +87,7 @@ export function mountCommunity(c){
  }
  root.addEventListener('click',click);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',refresh);view.addEventListener('focus',refresh);
  const timer=setInterval(refresh,60000);checkImages();
+ const channels=root.querySelector('.community-topics'),selected=channels?.querySelector('[aria-current="page"]');
+ if(selected){const box=channels.getBoundingClientRect(),activeBox=selected.getBoundingClientRect();channels.scrollLeft+=activeBox.left<box.left?activeBox.left-box.left:activeBox.right>box.right?activeBox.right-box.right:0;}
  return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(resumeTimer);root.removeEventListener('click',click);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',refresh);view.removeEventListener('focus',refresh);};
 }

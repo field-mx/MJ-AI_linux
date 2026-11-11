@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {renderCommunity,renderPost,renderCommunityPost} from '../../src/pages/community.js';
+import {renderCommunity,renderPost,renderCommunityPost,renderCommunityResults} from '../../src/pages/community.js';
 import {communityTopics,communityPostRoute,communityReturnRoute,communityKey,validateCommunityPayload} from '../../src/modules/community-data.js';
 import {mountCommunity} from '../../src/modules/community-controls.js';
 import {createCommunityState} from '../../src/modules/community-state.js';
@@ -10,6 +10,28 @@ test('community share routes retain only local filter values, never an arbitrary
  const route={view:'community',q:'AI & 本地',topic:'tools',page:3,limit:24,returnTo:'https://private.test',email:'SECRET'};
  const post=communityPostRoute('post-a',route);assert.deepEqual(communityReturnRoute(post),{view:'community',q:route.q,topic:route.topic,page:3,limit:24});assert.ok(!JSON.stringify(post).includes('SECRET'));assert.equal(communityReturnRoute({returnTo:'https://other.test'}).view,'community');
  assert.equal(communityKey({view:'community'}),communityKey({view:'community',page:'1',limit:'12'}));
+});
+
+test('recommended feed reuses all public topics and channel changes retain applied search and page size',async()=>{
+ const requests=[],context={get:async(path,query)=>{requests.push({path,query});return list();}};
+ const html=await renderCommunity({view:'community',q:'AI & 图片',limit:'24',page:'3'},context);
+ assert.deepEqual(requests,[{path:'/api/public/community/posts',query:{q:'AI & 图片',topic:'all',page:'3',limit:'24'}}]);
+ const channels=[...html.matchAll(/<a data-route class="community-topic-link[^>]*href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)].map(([,href,attributes,name])=>({route:new URLSearchParams(href.replaceAll('&amp;','&').slice(1)),attributes,name}));
+ assert.deepEqual(channels.map(c=>c.name),['推荐',...communityTopics.map(t=>t.name)]);
+ assert.equal(channels[0].route.has('topic'),false);assert.match(channels[0].attributes,/aria-current="page"/);
+ for(const channel of channels){assert.equal(channel.route.get('q'),'AI & 图片');assert.equal(channel.route.get('limit'),'24');assert.equal(channel.route.get('page'),'1');assert.equal(channel.route.get('view'),'community');}
+ assert.deepEqual(channels.slice(1).map(c=>c.route.get('topic')),communityTopics.map(t=>t.id));
+ const defaults=await renderCommunity({view:'community'},context);assert.equal(requests.at(-1).query.topic,'all');assert.equal(requests.at(-1).query.page,1);
+ assert.doesNotMatch(defaults,/class="community-stream-search" open/);
+ for(const view of ['post-edit','my-posts','my-replies','community-notifications','market','guide'])assert.ok(defaults.includes('view='+view),view);
+});
+
+test('feed cards keep real public images and text excerpts without fabricating interaction counts',()=>{
+ const image={id:'photo-1',url:'/api/public/community/media/photo-1',alt:'作者自己的配图',width:400,height:700};
+ const html=renderCommunityResults(list([item({id:'text-post',excerpt:'Only the real public excerpt'}),item({id:'image-post',title:'Actual image title',images:[image],excerpt:'Not extra image-card copy'})]),{view:'community',topic:'tools',q:'hello',page:2,limit:12});
+ assert.match(html,/Only the real public excerpt/);assert.match(html,/Actual image title/);assert.match(html,/src="\/api\/public\/community\/media\/photo-1"/);assert.match(html,/width="400" height="700"/);
+ assert.doesNotMatch(html,/Not extra image-card copy|点赞|收藏|likeCount|favoriteCount/);
+ assert.match(html,/communityTopic=tools/);assert.match(html,/communityQ=hello/);assert.match(html,/communityPage=2/);
 });
 test('public text is escaped and an image cannot inject an external address or markup',()=>{
  const html=renderCommunityPost(item({title:'<script>bad()</script>',body:'<img src=x onerror=bad()>\nprivate is not HTML',author:{id:'writer',name:'<svg onload=bad()>'}}));
@@ -24,6 +46,16 @@ test('detail return restores the unsubmitted form and reading anchor without ste
  doc.activeElement=link;state.capture(root,route);form.elements.q.value='applied';form.elements.topic.value='all';doc.activeElement=body;doc.defaultView.scrollY=0;top=120;
  state.restore(root,{view:'community',page:'1',limit:'12'},{initialFocus:body});assert.equal(form.elements.q.value,'unsent keyword');assert.equal(form.elements.topic.value,'tools');assert.equal(doc.activeElement,link);assert.equal(scrolls.at(-1),80);
  const external={matches:()=>false};doc.activeElement=external;state.restore(root,route,{initialFocus:body});assert.equal(doc.activeElement,external);assert.equal(scrolls.length,1);
+});
+
+test('community return restores expanded tools and horizontal channel position together with unsent search',()=>{
+ const state=createCommunityState(),route={view:'community',topic:'industry'},body={},search={open:true},personal={open:true},channels={scrollLeft:260};
+ const doc={body,documentElement:{},activeElement:body,querySelector:()=>null,defaultView:{scrollY:0,scrollTo(){}}};
+ const form={elements:{q:{value:'unsent query'},topic:{value:'tools'}},contains:()=>false};
+ const nodes={'#community-filters':form,'.community-stream-search':search,'.community-stream-personal':personal,'.community-topics':channels};
+ const root={ownerDocument:doc,querySelector:selector=>nodes[selector],querySelectorAll:()=>[]};
+ state.capture(root,route);search.open=false;personal.open=false;channels.scrollLeft=0;form.elements.q.value='';
+ state.restore(root,route,{initialFocus:body});assert.equal(search.open,true);assert.equal(personal.open,true);assert.equal(channels.scrollLeft,260);assert.equal(form.elements.q.value,'unsent query');assert.equal(form.elements.topic.value,'tools');
 });
 test('initial failed, malformed, private/missing and empty reads remain distinct without private error messages',async()=>{
  for(const fail of [async()=>{throw Error('PRIVATE_PATH');},async()=>({})]){const c={get:fail};const html=await renderCommunity({},c);assert.match(html,/读取失败/);assert.doesNotMatch(html,/PRIVATE_PATH|暂时没有符合/);}
