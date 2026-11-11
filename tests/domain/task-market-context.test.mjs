@@ -5,7 +5,7 @@ import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContex
 import {validateTask} from '../../server/domain/task-category.mjs';
 
 const content=()=>({news:[{id:'n'},{id:'second',published:true},{id:'hidden',published:false}],models:[{id:'m'},{id:'archive',active:false}],industries:[{id:'commerce'}],applications:[{id:'app',published:true},{id:'withdrawn',published:false}]});
-const store=()=>({providerPublicProfiles:[{id:'p',published:true},{id:'withdrawn-profile',published:false}]});
+const store=()=>({users:[{id:'provider-owner'}],providerPublicProfiles:[{id:'p',ownerId:'provider-owner',published:true},{id:'withdrawn-profile',ownerId:'provider-owner',published:false}]});
 const bad=(fn,status)=>assert.throws(fn,error=>error.status===status);
 
 test('normalization preserves the pre-split journey JSON and publication fingerprint bytes',()=>{

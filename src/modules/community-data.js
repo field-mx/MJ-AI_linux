@@ -1,3 +1,4 @@
+import {isPostReferences,referenceId} from './public-references.js';
 export const communityTopics=[{id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},{id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}];
 export function communityQuery(route={}){return {q:route.q||'',topic:route.topic||'all',page:route.page||1,limit:route.limit||12};}
 export function communityReturnRoute(route={}){return {view:'community',q:route.communityQ||undefined,topic:route.communityTopic||undefined,page:route.communityPage||undefined,limit:route.communityLimit||undefined};}
@@ -7,8 +8,11 @@ const id=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const str=value=>typeof value==='string';
 function validImage(x){return x&&id(x.id)&&x.url===`/api/public/community/media/${x.id}`&&str(x.alt)&&Number.isFinite(x.width)&&x.width>0&&Number.isFinite(x.height)&&x.height>0;}
 export function validateCommunityPayload(data,{detail=false,postId}={}){
+ const validProfile=profile=>profile===undefined||profile&&referenceId(profile.id)&&str(profile.displayName)&&profile.displayName.trim().length>0&&profile.displayName.length<=40;
  const validItem=item=>item&&id(item.id)&&str(item.title)&&str(detail?item.body:item.excerpt)&&communityTopics.some(t=>t.id===item.topic)&&str(item.topicName)&&item.author&&id(item.author.id)&&str(item.author.name)&&str(item.publishedAt)&&Number.isFinite(Date.parse(item.publishedAt))&&Array.isArray(item.images)&&item.images.every(validImage)&&typeof item.isTest==='boolean';
- if(!data||typeof data.revision!=='string')throw Error('Invalid community response');
+ if(detail&&data?.item?.references!==undefined&&!isPostReferences(data.item.references))throw Error('Invalid community references');
+ if(data?.item?.author?.publicProfile&&(!referenceId(data.item.author.publicProfile.id)||typeof data.item.author.publicProfile.displayName!=='string'))throw Error('Invalid voluntary profile');
+ if(!data||typeof data.revision!=='string'||(detail?[data.item]:Array.isArray(data.items)?data.items:[]).some(item=>item?.author&&!validProfile(item.author.publicProfile)))throw Error('Invalid community response');
  if(detail){if(!validItem(data.item)||postId&&data.item.id!==postId)throw Error('Invalid community post');}
  else if(!Array.isArray(data.items)||!data.items.every(validItem)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||!Array.isArray(data.topics)||!data.topics.every(t=>communityTopics.some(x=>x.id===t.id&&x.name===t.name)))throw Error('Invalid community feed');
  return data;

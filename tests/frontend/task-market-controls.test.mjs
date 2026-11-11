@@ -29,6 +29,20 @@ test('public background changes refresh independently of an unchanged task and n
  sourceStatus=404;await f.fire();assert.match(f.html,/已撤回或不可访问/);assert.doesNotMatch(f.html,/公开背景甲/);assert.match(f.html,/联系发布者/);
  sourceStatus=200;title='公开背景乙';await f.fire();assert.match(f.html,/公开背景乙/);assert.equal(f.c.task.id,item.id);
 });
+test('task polling retains post reference query parameters and follows source withdrawal and recovery',async t=>{
+ const item=task({journeyContext:{postIds:['post-a'],goal:'PRIVATE_GOAL'}});let status=200;
+ const f=harness(t,{detail:true,fetchImpl:async url=>{const parsed=new URL(url,'http://local.test');if(parsed.pathname.includes('/tasks/'))return response({item});assert.equal(parsed.pathname,'/api/public/references');assert.equal(parsed.searchParams.get('kind'),'post');assert.equal(parsed.searchParams.get('id'),'post-a');return response(status===200?{item:{kind:'post',id:'post-a',title:'Current public post',route:{view:'post',id:'post-a'},archived:false,closed:false}}:{error:'not readable'},status);}});
+ await f.fire();assert.match(f.html,/Current public post/);assert.doesNotMatch(f.html,/PRIVATE_GOAL/);status=503;await f.fire();assert.match(f.html,/Current public post/);assert.match(f.html,/保留上次可读/);status=404;await f.fire();assert.doesNotMatch(f.html,/Current public post/);assert.match(f.html,/已撤回或不可访问/);status=200;await f.fire();assert.match(f.html,/Current public post/);
+});
+test('a confirmed source404 arriving after typing starts redacts only that reference and cannot revive its old name on later failure',async t=>{
+ const item=task({journeyContext:{postIds:['post-a']}});let release,first=true;
+ const f=harness(t,{detail:true,fetchImpl:async url=>{if(String(url).includes('/tasks/'))return response({item});if(first){first=false;return new Promise(resolve=>release=resolve);}return response({error:'temporarily unavailable'},503);}});
+ const label={textContent:'Old public name'},state={textContent:'Old check status'},node={dataset:{taskPublicReference:'post:post-a'},querySelector:selector=>selector==='[data-task-reference-label]'?label:selector==='[data-task-reference-state]'?state:null};
+ f.region.querySelectorAll=selector=>selector==='[data-task-public-reference]'?[node]:[];f.c.taskReferences={taskId:'task-a',items:[{kind:'post',id:'post-a',title:'Old public name',route:{view:'post',id:'post-a'},status:'available'}]};
+ await f.fire();assert.equal(typeof release,'function');const input={matches:()=>true,value:'Unsubmitted writing'};f.doc.activeElement=input;release(response({error:'not public'},404));await tick();
+ assert.equal(f.writes,0);assert.equal(label.textContent,'当前无法打开这份公开资料');assert.match(state.textContent,/已撤回或不可访问/);assert.equal(f.doc.activeElement,input);assert.equal(input.value,'Unsubmitted writing');assert.equal(f.c.task.id,'task-a');assert.equal(f.c.taskReferences.items[0].status,'unavailable');assert.equal(f.c.taskReferences.items[0].title,undefined);
+ f.doc.activeElement=f.body;f.documentListeners.get('focusout')();await delay(10);await tick();assert.doesNotMatch(f.html,/Old public name/);assert.match(f.html,/未取得新的可靠核对/);
+});
 test('an interaction started during public-background lookup defers that lookup and obtains fresh data after blur',async t=>{
  const item=task({context:{kind:'model',modelIds:['model-a']}});let release,first=true;
  const f=harness(t,{detail:true,fetchImpl:async url=>{if(String(url).includes('/tasks/'))return response({item});if(first){first=false;return new Promise(resolve=>release=resolve);}return response({item:{displayName:'Fresh background'}});}});

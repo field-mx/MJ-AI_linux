@@ -4,6 +4,7 @@ import {clientId} from './client-id.js';
 import {h} from './shared-ui.js';
 import {communityDraftContent,prepareCommunityPublication,draftFromOwnedPost,canFinalizeCommunityPublication} from './community-drafts.js';
 import {prepareCommunityImage} from './community-images.js';
+import {readPublicReferences,renderReferenceItems,referenceKey} from './public-references.js';
 import {renderWriterImages,renderOwnedResults,renderReportResults} from '../pages/community-authoring.js';
 
 const formFor=root=>root?.querySelector('#community-editor');
@@ -31,6 +32,14 @@ export function mountCommunityAuthoring(c){
  let active=true,busyRead=false,pendingRead=false,noticeText=null,signature=JSON.stringify(route.view==='my-posts'?c.communityOwnedSnapshot:route.view==='community-admin'&&!route.id?c.communityAdminSnapshot:null),reportRequestId=clientId(),reportFingerprint=null,adminRequest=null;
  const current=()=>active&&c.route===route&&root.isConnected&&c.user?.id===ownerId;
  const writerCurrent=()=>current()&&writer&&c.communityWriter===writer&&form?.isConnected;
+ let referenceSequence=0;
+ function paintReferences(){if(!writerCurrent())return;const list=root.querySelector('[data-community-reference-items]');if(!list)return;const focusLost=list.contains(doc.activeElement);list.innerHTML=writer.referenceItems?.length?renderReferenceItems(writer.referenceItems,{editable:true}):'<li>当前没有附带资料引用。</li>';const summary=list.closest('details')?.querySelector('summary');if(summary)summary.textContent=writer.referenceItems?.length?'核对附带的 '+writer.referenceItems.length+' 份公开资料':'可选：为问题附带公开资料';const details=list.closest('details');if(details&&writer.referenceItems?.length)details.open=true;if(focusLost)root.querySelector('[data-community-reference-retry]')?.focus({preventScroll:true});}
+ async function recheckReferences(){
+  if(!writerCurrent())return;const token=++referenceSequence,selected=JSON.stringify(writer.draft.references||[]);writer.referencesLoading=true;
+  try{const items=await readPublicReferences(writer.draft.references||[],(path,query)=>request(queryPath(path,query),{signal:controller.signal}),writer.referenceItems||[]);if(!writerCurrent()||token!==referenceSequence||JSON.stringify(writer.draft.references||[])!==selected)return;writer.referenceItems=items;paintReferences();root.querySelector('[data-community-reference-status]').textContent=items.some(item=>item.status==='unavailable')?'部分引用已不可公开读取，请移除或重新选择。':items.some(item=>item.status==='read_error')?'本次部分资料尚未重新核验，请重试或移除；正文草稿保持。':'已核对当前引用，发布时服务器会再次检查。';}
+  finally{if(writerCurrent()&&token===referenceSequence)writer.referencesLoading=false;}
+ }
+
  const held=()=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.querySelector('dialog[open]');
  function notice(text){const node=root.querySelector('[data-community-author-notice]');if(!node||text===noticeText)return;noticeText=text;node.textContent=text+' ';const retry=doc.createElement('button');retry.type='button';retry.className='text-button';retry.dataset.communityAuthorRetry='';retry.textContent='重新读取';node.append(retry);}
  function showConflict(item,missing=false){if(!writerCurrent())return;writer.latest=item;writer.conflict=true;writer.missing=missing;if(item){root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('h1').textContent='编辑帖子';}root.querySelector('[data-community-conflict]')?.removeAttribute('hidden');writerMessage(root,missing?'这条本人记录已不可用，输入仍保存在本设备，请核对账号和记录。':'远端记录已变化，当前文字与配图草稿保持；请查看最新版本后明确继续。');if(missing)root.querySelector('[data-community-publish]').disabled=true;}
@@ -59,8 +68,8 @@ export function mountCommunityAuthoring(c){
  }
  function resume(){if(current()&&pendingRead&&!held()){pendingRead=false;readState();}}
  async function putPublication(){
-  if(!writerCurrent()||writer.busy)return;const draft=captureCommunityEditor(c,root);if(!form.elements.confirmPublic.checked){writerMessage(root,'请先确认本次正文与配图可以公开。',true);return;}if(!draft.title.trim()||!draft.body.trim()){writerMessage(root,'请填写标题和正文。',true);return;}if(writer.uploading){writerMessage(root,'请等待配图上传完成。',true);return;}if(writer.conflict||writer.missing){writerMessage(root,'请先核对远端变化并明确继续，再发布当前稿。',true);return;}if(writer.latest?.moderationHidden){writerMessage(root,'该帖处于管理隐藏，不能通过重新发布绕过。',true);return;}
-  const {payload,fingerprint}=prepareCommunityPublication(draft),sentUploadSequence=writer.sequence;writer.draft={...draft,requestId:payload.requestId,requestFingerprint:fingerprint};c.communityDrafts.save(ownerId,writer.draft);writer.busy=true;root.querySelector('[data-community-publish]').disabled=true;writerMessage(root,'正在提交本次公开内容…');
+  if(!writerCurrent()||writer.busy)return;const draft=captureCommunityEditor(c,root),prepared=prepareCommunityPublication(draft),recovering=Boolean(draft.requestId&&prepared.payload.requestId===draft.requestId&&draft.requestFingerprint===prepared.fingerprint);const verified=new Map((writer.referenceItems||[]).map(ref=>[referenceKey(ref),ref]));if(writer.referencesLoading||!recovering&&(draft.references||[]).some(ref=>verified.get(referenceKey(ref))?.status!=='available')){writerMessage(root,'引用尚未完成核对，请先重试或移除不可用引用；正文草稿保持。',true);return;}if(!form.elements.confirmPublic.checked){writerMessage(root,'请先确认本次正文与配图可以公开。',true);return;}if(!draft.title.trim()||!draft.body.trim()){writerMessage(root,'请填写标题和正文。',true);return;}if(writer.uploading){writerMessage(root,'请等待配图上传完成。',true);return;}if(writer.conflict||writer.missing){writerMessage(root,'请先核对远端变化并明确继续，再发布当前稿。',true);return;}if(writer.latest?.moderationHidden){writerMessage(root,'该帖处于管理隐藏，不能通过重新发布绕过。',true);return;}
+  const {payload,fingerprint}=prepared,sentUploadSequence=writer.sequence;writer.draft={...draft,requestId:payload.requestId,requestFingerprint:fingerprint};c.communityDrafts.save(ownerId,writer.draft);writer.busy=true;root.querySelector('[data-community-publish]').disabled=true;writerMessage(root,'正在提交本次公开内容…');
   try{
    const result=await request('/api/me/community/posts/'+encodeURIComponent(draft.id),{method:'PUT',body:JSON.stringify(payload),signal:controller.signal});if(!validOwned(result.item,ownerId,draft.id))throw Error('发布结果尚未确认，请在我的帖子中核对');
    const latestLocal=c.communityDrafts.get(ownerId,draft.id),item=result.item;
@@ -88,6 +97,10 @@ export function mountCommunityAuthoring(c){
   c.toast('已撤回，访客不可再读取');if(writerCurrent()){writer.completed=true;captureCommunityEditor(c,root);}await c.navigate({view:'my-posts'},{force:true});
  }
  async function click(event){
+  const removeReference=event.target.closest('[data-community-reference-remove]');
+  if(removeReference&&writerCurrent()){event.preventDefault();captureCommunityEditor(c,root);referenceSequence++;writer.referencesLoading=false;writer.draft={...writer.draft,references:(writer.draft.references||[]).filter(ref=>ref.kind!==removeReference.dataset.kind||ref.id!==removeReference.dataset.id)};writer.referenceItems=(writer.referenceItems||[]).filter(ref=>ref.kind!==removeReference.dataset.kind||ref.id!==removeReference.dataset.id);captureCommunityEditor(c,root,{force:true});paintReferences();return;}
+  if(event.target.closest('[data-community-reference-retry]')&&writerCurrent()){event.preventDefault();try{await recheckReferences();}catch(error){if(error.name!=='AbortError'&&writerCurrent())root.querySelector('[data-community-reference-status]').textContent='引用暂时未能重新核对，正文保持。';}return;}
+
   const node=event.target.closest('[data-action]');if(event.target.closest('[data-community-author-retry]')){event.preventDefault();readState();}if(!node)return;
   const action=node.dataset.action;if(!action.startsWith('community-'))return;
   try{
@@ -99,10 +112,10 @@ export function mountCommunityAuthoring(c){
    if(action==='community-withdraw')await withdraw(node.dataset.id);
    if(['community-view-latest','community-rebase','community-load-latest'].includes(action)&&writerCurrent()){
     captureCommunityEditor(c,root);const {item}=await request('/api/me/community/posts/'+encodeURIComponent(writer.id),{signal:controller.signal});if(!writerCurrent()||!validOwned(item,ownerId,writer.id))return;writer.latest=item;
-    if(action==='community-view-latest'){c.showDialog('当前服务端版本',`<h3>${h(item.title)}</h3><p>${h(statusText(item))}</p><div class="community-body">${h(item.body)}</div><p>你的本地输入仍保留，尚未替换。</p>`);return;}
+    if(action==='community-view-latest'){const latestReferences=await readPublicReferences(item.references||[],(path,query)=>request(queryPath(path,query),{signal:controller.signal}));if(!writerCurrent())return;c.showDialog('当前服务端版本',`<h3>${h(item.title)}</h3><p>${h(statusText(item))}</p><div class="community-body">${h(item.body)}</div><h4>该服务端版本的引用</h4><ul>${latestReferences.length?renderReferenceItems(latestReferences):'<li>没有附带引用</li>'}</ul><p>你的本地输入仍保留，尚未替换。</p>`);return;}
     if(item.moderationHidden&&action==='community-rebase'){writerMessage(root,'管理隐藏尚未解除，不能重新公开。',true);return;}
-    if(!globalThis.confirm(action==='community-load-latest'?'用服务端最新文字和配图替换本设备草稿？当前本地修改将被替换。':'保留当前本地文字与配图，下一次明确发布会以它更新刚核对的新版本。确定继续？'))return;
-    writer.draft=action==='community-load-latest'?draftFromOwnedPost(item,ownerId):{...writer.draft,baseVersion:item.version};writer.item=item;writer.conflict=false;writer.missing=false;c.communityDrafts.save(ownerId,writer.draft);form.elements.title.value=writer.draft.title;form.elements.body.value=writer.draft.body;form.elements.topic.value=writer.draft.topic;form.elements.confirmPublic.checked=false;paintImages();root.querySelector('[data-community-conflict]').hidden=true;root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('[data-community-publish]').disabled=Boolean(item.moderationHidden);writerMessage(root,'已按你的选择核对版本，尚未公开本次草稿。');
+    if(!globalThis.confirm(action==='community-load-latest'?'用服务端最新文字、配图和引用替换本设备草稿？当前本地修改将被替换。':'保留当前本地文字、配图与引用，下一次明确发布会以它更新刚核对的新版本。确定继续？'))return;
+    writer.draft=action==='community-load-latest'?draftFromOwnedPost(item,ownerId):{...writer.draft,baseVersion:item.version};writer.item=item;writer.conflict=false;writer.missing=false;c.communityDrafts.save(ownerId,writer.draft);form.elements.title.value=writer.draft.title;form.elements.body.value=writer.draft.body;form.elements.topic.value=writer.draft.topic;form.elements.confirmPublic.checked=false;paintImages();referenceSequence++;writer.referenceItems=(writer.draft.references||[]).map(ref=>({...ref,status:'read_error'}));paintReferences();root.querySelector('[data-community-conflict]').hidden=true;root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('[data-community-publish]').disabled=Boolean(item.moderationHidden);await recheckReferences();if(writerCurrent())writerMessage(root,'已按你的选择替换或保留文字、配图与引用，请重新核对公开范围；尚未发布。');
    }
   }catch(error){if(!current()||error.name==='AbortError')return;if(writer)writerMessage(root,error.message,true);else c.toast(error.message,'error');}
  }

@@ -1,6 +1,7 @@
 import {mkdirSync,writeFileSync,renameSync,lstatSync,readFileSync,unlinkSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {resolvePublicReference} from '../domain/public-references.mjs';
 import {communityMediaExtension,validateCommunityImage} from '../domain/community.mjs';
 import {communityError,communityAuthoringLimits,enabledCommunityActor,ownCommunityPosts,saveCommunityPost,prepareCommunityUpload,commitCommunityUpload,ownCommunityMedia,reportCommunityPost,adminCommunityReports,moderateCommunityReport,adminCommunityReportMedia} from '../domain/community-authoring.mjs';
 
@@ -35,6 +36,6 @@ export async function handleCommunityAuthoring(req,res,url,c){
   }
   requireCommunitySameOrigin(req,url,c);const body=await readCommunityJson(req,upload?communityAuthoringLimits.uploadBodyBytes:communityAuthoringLimits.ordinaryBodyBytes),now=Date.now();
   if(upload){const prepared=prepareCommunityUpload(body),tracked={};try{const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);return commitCommunityUpload(store,actor.id,prepared,now,(media,bytes)=>{mkdirSync(c.communityMediaDir,{recursive:true});const final=fileFor(c.communityMediaDir,media);if(existsSync(final))throw communityError('图片存储暂时不可用。',503);tracked.id=media.id;tracked.temp=final+'.'+randomUUID()+'.tmp';writeFileSync(tracked.temp,bytes,{flag:'wx'});renameSync(tracked.temp,final);tracked.temp=null;tracked.final=final;});});return send(200,result);}catch(error){compensate(c,tracked);throw error;}}
-  const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);if(ownPost)return saveCommunityPost(store,actor.id,postId,body,now);if(report)return reportCommunityPost(store,actor.id,body,now);return moderateCommunityReport(store,actor.id,reportId,body,now);});return send(200,result);
+  const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);let content;const resolveReference=ref=>resolvePublicReference(ref,{readStore:()=>store,readContent:()=>content??=(c.readContent?.()),applicationConfig:c.applicationConfig,now});if(ownPost)return saveCommunityPost(store,actor.id,postId,body,now,{resolveReference});if(report)return reportCommunityPost(store,actor.id,body,now);return moderateCommunityReport(store,actor.id,reportId,body,now);});return send(200,result);
  }catch(error){const status=[400,401,403,404,405,409,413,415,429].includes(error.status)?error.status:503;return send(status,{error:status===503?'社区操作暂时无法完成，请保留输入并重试。':error.message});}
 }

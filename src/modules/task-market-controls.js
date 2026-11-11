@@ -82,8 +82,11 @@ export function mountTaskMarket(c){
    if(blocked()){deferred=true;return;}
    const next=taskMarketSignature(payload,{detail});
    if(detail&&payload.item.id!==route.id)throw Error('Mismatched public task');
-   const references=detail?await readPublicTaskReferences(payload.item,{get:path=>request(path,{signal:controller.signal})},c.taskReferences?.taskId===route.id?c.taskReferences.items:[]):null;
-   if(!current())return;if(blocked()){deferred=true;return;}
+   const references=detail?await readPublicTaskReferences(payload.item,{get:(path,query)=>request(queryPath(path,query),{signal:controller.signal})},c.taskReferences?.taskId===route.id?c.taskReferences.items:[]):null;
+   if(!current())return;if(blocked()){
+    if(detail){const unavailable=new Map(references.filter(ref=>ref.status==='unavailable').map(ref=>[ref.kind+':'+ref.id,ref]));for(const node of region.querySelectorAll('[data-task-public-reference]'))if(unavailable.has(node.dataset.taskPublicReference)){const label=node.querySelector('[data-task-reference-label]');if(label)label.textContent='当前无法打开这份公开资料';let state=node.querySelector('[data-task-reference-state]');if(!state){state=doc.createElement('p');state.dataset.taskReferenceState='';node.append(state);}state.textContent='该公开资料现已撤回或不可访问，可与发布者确认其他背景。';}if(unavailable.size&&c.taskReferences?.taskId===route.id)c.taskReferences={taskId:route.id,items:c.taskReferences.items.map(ref=>unavailable.get(ref.kind+':'+ref.id)||ref)};}
+    deferred=true;return;
+   }
    const referenceKey=detail?encode(references):referenceSignature;
    if(next!==signature||referenceKey!==referenceSignature){
     const html=detail?renderTaskBody(payload.item,c,references):renderTaskResults(payload,route,c,c.marketIndustries||[]);

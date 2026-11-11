@@ -1,20 +1,21 @@
 import {readLocal,writeLocal} from './client-storage.js';
 import {clientId} from './client-id.js';
 import {communityTopics} from './community-data.js';
+import {isPostReferences} from './public-references.js';
 const identifier=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const clone=value=>structuredClone(value);
 const key=ownerId=>`mijie.communityDrafts.${ownerId}.v1`;
-export function validCommunityDraft(d,ownerId){return d&&identifier(d.id)&&d.ownerId===ownerId&&identifier(ownerId)&&typeof d.title==='string'&&d.title.length<=200&&typeof d.body==='string'&&d.body.length<=20000&&communityTopics.some(t=>t.id===d.topic)&&Array.isArray(d.images)&&d.images.length<=9&&d.images.every(i=>i&&identifier(i.id))&&Number.isSafeInteger(d.baseVersion)&&d.baseVersion>=0;}
-export function newCommunityDraft(ownerId,id=clientId()){return {id,ownerId,title:'',body:'',topic:'general',images:[],baseVersion:0,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};}
-export function draftFromOwnedPost(item,ownerId){return {...newCommunityDraft(ownerId,item.id),title:item.title,body:item.body,topic:item.topic,images:clone(item.images||[]),baseVersion:item.version};}
-export function communityDraftContent(draft){return JSON.stringify({title:draft.title,body:draft.body,topic:draft.topic,imageIds:draft.images.map(i=>i.id)});}
+export function validCommunityDraft(d,ownerId){return d&&identifier(d.id)&&d.ownerId===ownerId&&identifier(ownerId)&&typeof d.title==='string'&&d.title.length<=200&&typeof d.body==='string'&&d.body.length<=20000&&communityTopics.some(t=>t.id===d.topic)&&Array.isArray(d.images)&&d.images.length<=9&&d.images.every(i=>i&&identifier(i.id))&&Number.isSafeInteger(d.baseVersion)&&d.baseVersion>=0&&(d.references===undefined||isPostReferences(d.references));}
+export function newCommunityDraft(ownerId,id=clientId()){return {id,ownerId,title:'',body:'',topic:'general',images:[],references:[],baseVersion:0,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};}
+export function draftFromOwnedPost(item,ownerId){return {...newCommunityDraft(ownerId,item.id),title:item.title,body:item.body,topic:item.topic,images:clone(item.images||[]),references:clone(item.references||[]),baseVersion:item.version};}
+export function communityDraftContent(draft){return JSON.stringify({title:draft.title,body:draft.body,topic:draft.topic,imageIds:draft.images.map(i=>i.id),references:draft.references||[]});}
 export function prepareCommunityPublication(draft,status='published'){
- const payload={actorId:draft.ownerId,expectedVersion:draft.baseVersion,...(status==='published'?{title:draft.title.trim(),body:draft.body.trim(),topic:draft.topic,imageIds:draft.images.map(i=>i.id)}:{}),status};
+ const payload={actorId:draft.ownerId,expectedVersion:draft.baseVersion,...(status==='published'?{title:draft.title.trim(),body:draft.body.trim(),topic:draft.topic,imageIds:draft.images.map(i=>i.id),...(Object.hasOwn(draft,'references')?{references:clone(draft.references)}:{})}:{}),status};
  const fingerprint=JSON.stringify(payload);
  return {payload:{...payload,requestId:draft.requestFingerprint===fingerprint&&identifier(draft.requestId)?draft.requestId:clientId()},fingerprint};
 }
 export function canFinalizeCommunityPublication(sent,current,item,{uploading=false,uploadSequence=0,sentUploadSequence=0}={}){
- return Boolean(current&&item&&current.ownerId===sent.ownerId&&current.id===sent.id&&item.authorId===sent.ownerId&&item.id===sent.id&&current.baseVersion===sent.baseVersion&&communityDraftContent(current)===communityDraftContent(sent)&&item.title===sent.title.trim()&&item.body===sent.body.trim()&&item.topic===sent.topic&&JSON.stringify(item.imageIds)===JSON.stringify(sent.images.map(i=>i.id))&&item.isPublic&&!uploading&&uploadSequence===sentUploadSequence);
+ return Boolean(current&&item&&current.ownerId===sent.ownerId&&current.id===sent.id&&item.authorId===sent.ownerId&&item.id===sent.id&&current.baseVersion===sent.baseVersion&&communityDraftContent(current)===communityDraftContent(sent)&&item.title===sent.title.trim()&&item.body===sent.body.trim()&&item.topic===sent.topic&&JSON.stringify(item.imageIds)===JSON.stringify(sent.images.map(i=>i.id))&&JSON.stringify(item.references||[])===JSON.stringify(sent.references||[])&&item.isPublic&&!uploading&&uploadSequence===sentUploadSequence);
 }
 export function createCommunityDraftStore({read=readLocal,write=writeLocal}={}){
  const cache=new Map(),failures=new Set(),corrupt=new Set();

@@ -46,6 +46,7 @@ export function mountCommunity(c){
    const post=posts.get(card.dataset.postId);
    if(denied.has(card.dataset.postId)){const contained=card.contains(doc.activeElement);card.remove();changed=true;if(contained){notice.focus({preventScroll:true});notice.scrollIntoView({block:'nearest'});}continue;}
    if(!post)continue;
+   for(const node of card.querySelectorAll('[data-author-public-profile]'))if(node.dataset.authorPublicProfile!==post.author.publicProfile?.id){(node.closest('.community-public-profile')||node).remove();changed=true;}
    const images=new Set(post.images.map(image=>image.id));
    for(const figure of card.querySelectorAll('[data-community-image-id]'))if(!images.has(figure.dataset.communityImageId)){figure.remove();changed=true;}
   }

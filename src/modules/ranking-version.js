@@ -1,0 +1,2 @@
+export function rankingVersion(data){if(data&&Object.hasOwn(data,'rankingRevision'))return typeof data.rankingRevision==='string'&&/^[a-f0-9]{64}$/.test(data.rankingRevision)?data.rankingRevision:null;return Number.isSafeInteger(data?.revision)&&data.revision>=0?data.revision:null;}
+export function rankingHasChanged(status,dashboardVersion,purposeVersion){const next=rankingVersion(status);return next!==null&&dashboardVersion!==null&&purposeVersion!==null&&(next!==dashboardVersion||next!==purposeVersion);}

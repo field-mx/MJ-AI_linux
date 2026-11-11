@@ -1,9 +1,11 @@
 import {communityTopics} from './community-data.js';
+import {isPostReferences} from './public-references.js';
 const id=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const text=value=>typeof value==='string';
 const count=value=>Number.isSafeInteger(value)&&value>=0;
 export function isOwnedCommunityImage(image){return image&&id(image.id)&&image.url==='/api/me/community/media/'+image.id&&text(image.alt)&&Number.isSafeInteger(image.width)&&image.width>0&&Number.isSafeInteger(image.height)&&image.height>0&&['image/jpeg','image/png','image/webp'].includes(image.mimeType)&&Number.isSafeInteger(image.byteSize)&&image.byteSize>0;}
 export function validateOwnedCommunityPost(item,{ownerId,postId}={}){
+ if(item?.references!==undefined&&!isPostReferences(item.references))throw Error('本人帖子引用暂时无法确认');
  if(!item||!id(item.id)||postId&&item.id!==postId||!id(item.authorId)||ownerId&&item.authorId!==ownerId||!text(item.title)||!text(item.body)||!communityTopics.some(t=>t.id===item.topic)||!['draft','published','withdrawn'].includes(item.status)||!Array.isArray(item.imageIds)||!item.imageIds.every(id)||!Array.isArray(item.images)||!item.images.every(isOwnedCommunityImage)||!Number.isSafeInteger(item.version)||item.version<1||typeof item.isPublic!=='boolean'||typeof item.moderationHidden!=='boolean'||typeof item.canPublish!=='boolean')throw Error('本人帖子读取结果暂时无法确认');return item;
 }
 export function validateOwnedCommunityList(data,ownerId){if(!data||!Array.isArray(data.items)||!count(data.total)||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('本人帖子列表暂时无法确认');for(const item of data.items)validateOwnedCommunityPost(item,{ownerId});return data;}

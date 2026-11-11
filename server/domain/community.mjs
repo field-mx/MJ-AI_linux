@@ -1,4 +1,6 @@
 import {createHash} from 'node:crypto';
+import {normalizePostReferences} from './public-reference-types.mjs';
+import {toPublicProvider} from './provider-public.mjs';
 
 export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
@@ -25,6 +27,8 @@ export function communityMediaRecord(row){
  return {id:row.id,ownerId:row.ownerId,mimeType:row.mimeType,byteSize:row.byteSize,width:row.width,height:row.height,status:'ready',alt:row.alt?.trim()||'帖子配图'};
 }
 const mediaRecord=communityMediaRecord;
+export function communityPostReferences(post){try{return normalizePostReferences(post.references??[]);}catch{throw invalid();}}
+function authorPublicProfile(store,authorId){const profiles=(Array.isArray(store.providerPublicProfiles)?store.providerPublicProfiles:[]).filter(p=>p&&p.ownerId===authorId).map(p=>toPublicProvider(p,store)).filter(p=>p&&typeof p.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(p.id)&&validText(p.displayName,40));return profiles.length===1?{publicProfile:{id:profiles[0].id,displayName:profiles[0].displayName}}:{};}
 function published(store){
  if(!object(store))throw invalid();
  const posts=unique(collection(store,'communityPosts')),media=unique(collection(store,'communityMedia')),users=collection(store,'users');
@@ -33,7 +37,7 @@ function published(store){
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
   if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
   const images=(post.imageIds||[]).flatMap(id=>{const item=mediaRecord(media.find(item=>item.id===id));return item&&item.ownerId===post.authorId?[{id:item.id,url:'/api/public/community/media/'+item.id,alt:item.alt,width:item.width,height:item.height}]:[];});
-  return [{id:post.id,title:post.title,body:post.body,topic:post.topic,topicName:topics.get(post.topic),images,author:{id:author.id,name:author.name},publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
+  return [{id:post.id,title:post.title,body:post.body,topic:post.topic,topicName:topics.get(post.topic),images,references:communityPostReferences(post),author:{id:author.id,name:author.name,...authorPublicProfile(store,author.id)},publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
  });
 }
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');

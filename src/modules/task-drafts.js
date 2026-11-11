@@ -20,12 +20,12 @@ export function mergeLoginTaskDraft(saved,guest,ownerId,now=Date.now(),currentDr
 export function draftSourceReferences(draft={}){
  const result=[],seen=new Set(),add=(kind,id)=>{if(typeof id!=='string'||!id||id.length>100||seen.has(kind+':'+id))return;seen.add(kind+':'+id);result.push({kind,id});},context=draft.context||{},journey=draft.journeyContext||{};
  add('article',context.articleId);for(const id of Array.isArray(context.modelIds)?context.modelIds:[])add('model',id);add('industry',context.industryId);add('application',context.applicationId);
- for(const id of Array.isArray(journey.articleIds)?journey.articleIds:[])add('article',id);for(const id of Array.isArray(journey.modelIds)?journey.modelIds:[])add('model',id);add('industry',journey.industryId);add('application',journey.applicationId);add('expert',journey.preferredExpertId);return result;
+ for(const id of Array.isArray(journey.articleIds)?journey.articleIds:[])add('article',id);for(const id of Array.isArray(journey.modelIds)?journey.modelIds:[])add('model',id);for(const id of Array.isArray(journey.postIds)?journey.postIds:[])add('post',id);add('industry',journey.industryId);add('application',journey.applicationId);add('expert',journey.preferredExpertId);return result;
 }
 export function removeDraftSource(draft,kind,id){
  const next={...draft,context:draft.context?{...draft.context}:null,journeyContext:draft.journeyContext?{...draft.journeyContext}:null};
  const remove=(value,target)=>!kind||target===kind&&value===id;
  if(next.context){for(const [field,type]of[['articleId','article'],['industryId','industry'],['applicationId','application']])if(remove(next.context[field],type))next.context[field]=null;next.context.modelIds=(Array.isArray(next.context.modelIds)?next.context.modelIds:[]).filter(value=>!remove(value,'model'));if(!next.context.articleId&&!next.context.industryId&&!next.context.applicationId&&!next.context.modelIds.length)next.context=null;}
- if(next.journeyContext){for(const [field,type]of[['industryId','industry'],['applicationId','application'],['preferredExpertId','expert']])if(remove(next.journeyContext[field],type))next.journeyContext[field]=null;for(const[field,type]of[['articleIds','article'],['modelIds','model']])next.journeyContext[field]=(Array.isArray(next.journeyContext[field])?next.journeyContext[field]:[]).filter(value=>!remove(value,type));}
+ if(next.journeyContext){for(const [field,type]of[['industryId','industry'],['applicationId','application'],['preferredExpertId','expert']])if(remove(next.journeyContext[field],type))next.journeyContext[field]=null;for(const[field,type]of[['articleIds','article'],['modelIds','model'],...(Object.hasOwn(next.journeyContext,'postIds')?[['postIds','post']]:[])])next.journeyContext[field]=(Array.isArray(next.journeyContext[field])?next.journeyContext[field]:[]).filter(value=>!remove(value,type));}
  return next;
 }
