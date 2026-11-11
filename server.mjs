@@ -54,7 +54,8 @@ const mime = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
-  ".svg": "image/svg+xml"
+  ".svg": "image/svg+xml",
+  ".ico": "image/vnd.microsoft.icon"
 };
 
 class HttpError extends Error {

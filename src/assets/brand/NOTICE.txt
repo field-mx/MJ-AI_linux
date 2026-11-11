@@ -1,0 +1,5 @@
+觅解 AI favicon
+Design: dark green #173F35 background, white Chinese character 觅.
+Glyph rendered locally using Noto Sans CJK SC Bold (SIL Open Font License 1.1).
+Only rendered artwork is included; no font binary or browser font dependency.
+Source assets: src/favicon.ico, src/favicon-32.png, src/favicon-192.png, src/apple-touch-icon.png.

@@ -1,0 +1,203 @@
+/* Hyperknow study: nested radii, quiet surfaces and short, local motion.
+   Measurements and product-specific decisions: design-system/hyperknow/DESIGN.md. */
+:root {
+  view-transition-name: none;
+  --portal-bg: #fafbf9;
+  --portal-surface: #ffffff;
+  --portal-radius-card: 20px;
+  --portal-radius-control: 12px;
+  --portal-heading-font: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --surface-line: #e1e7df;
+  --surface-shadow: 0 2px 4px #25382c03, 0 10px 28px #25382c06;
+  --surface-ease: cubic-bezier(.22, 1, .36, 1);
+  --surface-fast: 160ms;
+  --surface-motion: 240ms;
+}
+
+html, body { background: var(--portal-bg); }
+.global-header {
+  background: #ffffffed;
+  border-bottom-color: var(--surface-line);
+}
+#global-search { border-radius: 12px; border-color: #d7dfd5; }
+#global-search:focus-within { border-color: #60796b; box-shadow: 0 0 0 3px #40534b12; }
+#global-search button { border-radius: 0 11px 11px 0; }
+#global-nav .nav-item { transition: color 160ms, background-color 160ms, box-shadow 160ms; }
+
+.primary-button, .secondary-button, .auth-modal .auth-form .primary-button {
+  border-radius: var(--portal-radius-control);
+  transition: background-color 160ms, color 160ms, border-color 160ms,
+    box-shadow 200ms, transform 200ms var(--surface-ease);
+}
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled) {
+  transform: scale(.985);
+}
+.portal-form input:not([type=checkbox]):not([type=radio]),
+.portal-form select, .portal-form textarea,
+.plaza-filters input, .plaza-filters select { border-radius: 12px; }
+
+body[data-view=info] .pitch-hero {
+  padding: 38px 36px;
+  gap: 36px;
+  border: 1px solid #dce5db;
+  border-radius: 28px;
+  background: #f0f4ef;
+  box-shadow: inset 0 0 0 6px #ffffffb3;
+}
+.pitch-hero h1 {
+  font-size: clamp(40px, 3.7vw, 56px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -.04em;
+  margin-block: 0 18px;
+}
+.pitch-hero-copy > p:not(.portal-kicker) { font-size: 15px; line-height: 1.85; }
+.pitch-hero .primary-button { min-height: 48px; padding-inline: 21px; border-radius: 12px; }
+.pitch-hero .portal-kicker { letter-spacing: 0; }
+.pitch-proof { font-size: 12px; }
+body[data-view=info] .pitch-journey { gap: 12px; }
+body[data-view=info] .pitch-journey > a {
+  position: relative;
+  min-height: 162px;
+  padding: 20px 16px;
+  border-radius: 20px;
+  border-color: #dfe6dc;
+  background: #ffffffeb;
+  box-shadow: 0 2px 5px #25382c03;
+  transition: transform 240ms var(--surface-ease), box-shadow 240ms,
+    border-color 200ms, background-color 200ms;
+}
+.pitch-journey .pitch-step { border-radius: 10px; background: #f0f4ed; }
+body[data-view=info] .pitch-journey strong { font-size: 15px; line-height: 1.5; }
+body[data-view=info] .pitch-journey small { font-size: 12px; line-height: 1.7; text-wrap: balance; }
+body[data-view=info] .pitch-journey b {
+  display: block;
+  position: absolute;
+  top: 17px;
+  right: 14px;
+  font-size: 18px;
+  transition: transform 240ms var(--surface-ease);
+}
+
+.discover-feed { margin-top: 34px; }
+body[data-view=info] .discover-feed-toolbar .news-topics a { border-radius: 12px; }
+.discover-feed .featured-news { gap: 22px; }
+.discover-feed .news-grid { gap: 22px; }
+body .discover-feed .news-tile {
+  padding: 8px;
+  border-color: var(--surface-line);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--surface-shadow);
+  transition: transform 240ms var(--surface-ease), border-color 200ms, box-shadow 240ms;
+}
+.discover-feed .news-cover { border-radius: 16px; background: #f1f3ef; }
+.discover-feed .news-cover img { transition: transform 360ms var(--surface-ease); }
+.discover-feed .news-tile-body { padding: 16px 12px 12px; }
+.discover-feed .news-capability { color: #29382e; font-size: 18px; line-height: 1.6; }
+.discover-feed .news-tile footer { padding-top: 14px; }
+.discover-feed .news-tile footer span, .discover-feed .news-tile footer time { font-size: 11px; }
+.news-tile:focus-within { border-color: #60796b; }
+
+.rd-card, .rd-detail, .model-card, .task-card, .rd-category-panel,
+.plaza-filters, .portal-usecases, .portal-alert, .ranking-source-card,
+.lb-panel, .discover-rank-card { border-radius: var(--portal-radius-card); }
+.model-card, .task-card { border-color: var(--surface-line); box-shadow: var(--surface-shadow); }
+.model-card, .task-card {
+  transition: transform 240ms var(--surface-ease), border-color 200ms, box-shadow 240ms;
+}
+.task-card h3, .model-card h3 { line-height: 1.5; }
+.plaza-results .tasks-grid { gap: 22px; }
+.leaderboard-hero, .rd-publish-strip { border-radius: 24px; }
+.leaderboard-feature { border-radius: 24px; }
+.lb-panel, .discover-rank-card { border-color: var(--surface-line); box-shadow: var(--surface-shadow); }
+.leaderboard-hero h1, .discover-news-heading h1, .rd-heading h1 {
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.lb-panel h3, .discover-rank-card h3 { font-weight: 550; }
+.ranking-chart-panel { border-radius: 14px; }
+.rd-publish-strip { padding: 28px 32px; }
+#floating-actions { border-radius: 18px; border-color: var(--surface-line); box-shadow: var(--surface-shadow); }
+.comparison-bar { border-radius: 18px; }
+.auth-modal .auth-panel { border-radius: 24px; box-shadow: 0 12px 40px #25382c08; }
+.portal-dialog, #rd-dialog { border-radius: 24px; overscroll-behavior: contain; }
+
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover:not(:disabled) { box-shadow: 0 5px 14px #25382c18; transform: translateY(-1px); }
+  .secondary-button:hover:not(:disabled) { border-color: #60796b; background: #f3f6f0; }
+  body[data-view=info] .pitch-journey > a:hover,
+  .discover-feed .news-tile:hover, .model-card:hover, .task-card:hover {
+    transform: translateY(-3px);
+    border-color: #b9c9b7;
+    box-shadow: 0 4px 8px #25382c06, 0 14px 30px #25382c0b;
+  }
+  body[data-view=info] .pitch-journey > a:hover b { transform: translate(2px, -2px); }
+  .discover-feed .news-tile:hover .news-cover img { transform: scale(1.025); }
+  .primary-button:hover:active:not(:disabled), .secondary-button:hover:active:not(:disabled) { transform: scale(.985); }
+}
+
+/* Only new page entries animate. Filtering/history keep their existing scroll/focus. */
+@media (prefers-reduced-motion: no-preference) {
+  #redesign-content[data-motion-enter] .pitch-hero-copy > *,
+  #redesign-content[data-motion-enter] .pitch-journey > a {
+    animation: surface-enter 380ms var(--surface-ease) backwards;
+  }
+  #redesign-content[data-motion-enter] .pitch-hero-copy > :nth-child(2) { animation-delay: 40ms; }
+  #redesign-content[data-motion-enter] .pitch-hero-copy > :nth-child(3) { animation-delay: 80ms; }
+  #redesign-content[data-motion-enter] .pitch-hero-copy > :nth-child(4) { animation-delay: 120ms; }
+  #redesign-content[data-motion-enter] .pitch-hero-copy > :nth-child(5) { animation-delay: 160ms; }
+  #redesign-content[data-motion-enter] .pitch-journey > a:nth-child(1) { animation-delay: 100ms; }
+  #redesign-content[data-motion-enter] .pitch-journey > a:nth-child(2) { animation-delay: 160ms; }
+  #redesign-content[data-motion-enter] .pitch-journey > a:nth-child(3) { animation-delay: 220ms; }
+  .portal-dialog[open], #rd-dialog[open], .auth-modal[open] .auth-panel,
+  #floating-actions.is-open { animation: surface-dialog 220ms var(--surface-ease) both; }
+}
+
+/* Keep header/search still while the route's content crossfades. */
+#redesign-content { view-transition-name: portal-content; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(portal-content) { animation: none; }
+::view-transition-old(portal-content) { animation: surface-leave 120ms ease-out both; }
+::view-transition-new(portal-content) { animation: surface-enter 220ms var(--surface-ease) both; }
+@keyframes surface-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes surface-leave { to { opacity: 0; } }
+@keyframes surface-dialog { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  body[data-view=info] .pitch-hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  body[data-view=info] .pitch-journey > a { min-height: 130px; }
+}
+@media (max-width: 767px) {
+  :root { --portal-radius-card: 18px; }
+  body[data-view=info] .pitch-hero { padding: 26px 20px 20px; border-radius: 22px; }
+  .pitch-hero h1 { font-size: 36px; line-height: 1.25; letter-spacing: -.035em; margin-bottom: 16px; }
+  .pitch-hero-copy > p:not(.portal-kicker) { font-size: 14px; }
+  .pitch-proof { font-size: 10px; }
+  body[data-view=info] .pitch-journey { gap: 8px; margin-top: 24px; }
+  body[data-view=info] .pitch-journey > a { min-height: 126px; border-radius: 16px; padding: 12px 9px; gap: 9px; }
+  body[data-view=info] .pitch-journey strong { font-size: 13px; }
+  body[data-view=info] .pitch-journey small { font-size: 11px; line-height: 1.65; }
+  body[data-view=info] .pitch-journey b { top: 12px; right: 9px; font-size: 15px; }
+  .pitch-journey .pitch-step { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
+  .discover-feed { margin-top: 24px; }
+  .discover-feed .featured-news, .discover-feed .news-grid { gap: 12px; }
+  body .discover-feed .news-tile { padding: 5px; border-radius: 18px; }
+  .discover-feed .news-cover { border-radius: 12px; }
+  .discover-feed .news-tile-body { padding: 12px 6px 9px; }
+  .discover-feed .news-capability { font-size: 16px; line-height: 1.6; }
+  .discover-feed .news-tile footer span, .discover-feed .news-tile footer time { font-size: 10px; }
+  .plaza-results .tasks-grid { gap: 16px; }
+  .leaderboard-hero, .leaderboard-feature, .rd-publish-strip { border-radius: 22px; }
+  .rd-publish-strip { padding: 24px 20px; }
+  .portal-dialog, #rd-dialog { border-radius: 20px; }
+  #global-nav { border-top-color: #e1e7df; box-shadow: 0 -5px 24px #25382c06; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .discover-feed .news-tile, .discover-feed .news-cover img,
+  .model-card, .task-card, .pitch-journey > a, .pitch-journey b,
+  .primary-button, .secondary-button { transform: none !important; }
+}
