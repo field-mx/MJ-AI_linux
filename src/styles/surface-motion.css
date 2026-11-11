@@ -1,7 +1,6 @@
 /* Hyperknow study: nested radii, quiet surfaces and short, local motion.
    Measurements and product-specific decisions: design-system/hyperknow/DESIGN.md. */
 :root {
-  view-transition-name: none;
   --portal-bg: #fafbf9;
   --portal-surface: #ffffff;
   --portal-radius-card: 20px;
@@ -154,15 +153,7 @@ body .discover-feed .news-tile {
   #floating-actions.is-open { animation: surface-dialog 220ms var(--surface-ease) both; }
 }
 
-/* Keep header/search still while the route's content crossfades. */
-#redesign-content { view-transition-name: portal-content; }
-::view-transition { pointer-events: none; }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-group(portal-content) { animation: none; }
-::view-transition-old(portal-content) { animation: surface-leave 120ms ease-out both; }
-::view-transition-new(portal-content) { animation: surface-enter 220ms var(--surface-ease) both; }
 @keyframes surface-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes surface-leave { to { opacity: 0; } }
 @keyframes surface-dialog { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -196,7 +187,6 @@ body .discover-feed .news-tile {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .discover-feed .news-tile, .discover-feed .news-cover img,
   .model-card, .task-card, .pitch-journey > a, .pitch-journey b,
   .primary-button, .secondary-button { transform: none !important; }
