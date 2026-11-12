@@ -6,6 +6,10 @@
 
 当前生效配置是 `http.conf` 和 `proxy.conf`；`https.conf`、应用环境 drop-in 尚未安装。没有安装自签名生产证书，也未启用仅 HTTPS Cookie。Certbot 已安装，timer 为 active，但尚无成功签发的域名证书，因此**当前不存在可自动续期的域名证书**。Lego 的 443 尝试失败，没有成为续期方案。
 
+## 2026-11-12：替代接入路径
+
+隔离测试已验证 Cloudflare Tunnel 能从当前服务器建立连接，并通过公开 HTTPS 地址返回随机校验值。临时测试隧道已停止；正式域名尚未切换，等待用户注册 Cloudflare、添加域名、修改 NS 和完成账号授权。网关及服务配置模板、验证结果与接续步骤见 [Cloudflare 接入准备](cloudflare/README.md)。此方式无需等待校园网开放入站 80、443，也不要求访客使用校园 VPN。
+
 ## 当前代理
 
 - `/etc/nginx/sites-available/mijie.work` 与同名 enabled 链接。

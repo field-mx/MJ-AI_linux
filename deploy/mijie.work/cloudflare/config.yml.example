@@ -1,0 +1,11 @@
+# Replace placeholders locally. Never commit tunnel credentials or cert.pem.
+tunnel: TUNNEL_UUID
+credentials-file: /home/maxon/.cloudflared/TUNNEL_UUID.json
+protocol: http2
+metrics: 127.0.0.1:49281
+ingress:
+  - hostname: mijie.work
+    service: http://127.0.0.1:4180
+  - hostname: www.mijie.work
+    service: http://127.0.0.1:4180
+  - service: http_status:404

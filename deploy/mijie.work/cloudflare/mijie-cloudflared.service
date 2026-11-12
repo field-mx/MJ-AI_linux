@@ -1,0 +1,14 @@
+[Unit]
+Description=Mijie public website Cloudflare Tunnel
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/maxon/workspace/.runtime/cloudflared/cloudflared tunnel --config /home/maxon/.cloudflared/mijie.yml --no-autoupdate run
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+
+[Install]
+WantedBy=default.target
