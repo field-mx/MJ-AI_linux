@@ -25,12 +25,12 @@ export function mountLearnExperience(root,route,c){
  const interacting=()=>atlas.isInteracting()||document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
  function paintCurves(force=false){const axis=element.querySelector('[data-learn-timeline]'),layer=element.querySelector('[data-learn-curves]'),track=element.querySelector('[data-learn-layout]');if(!axis||!layer||!track||!force&&dialog()?.open)return;const focused=document.activeElement?.dataset.learnValue,layout=JSON.parse(track.dataset.learnLayout);layer.innerHTML=renderValuationChart(snapshot,layout,{left:axis.scrollLeft,width:axis.clientWidth});if(focused)(layer.querySelector('[data-learn-value="'+CSS.escape(focused)+'"]')||axis).focus({preventScroll:true});}
  const scheduleCurves=()=>{if(curveFrame!=null)cancelAnimationFrame(curveFrame);curveFrame=requestAnimationFrame(()=>{curveFrame=null;if(active)paintCurves();});};
- function paintTimeline(focusYear=null){
+ function paintTimeline(){
   const axis=element.querySelector('[data-learn-timeline]');if(!axis)return;
-  const left=axis.scrollLeft,top=window.scrollY,focused=document.activeElement,hadFocus=axis.contains(focused),attribute=focusYear?'data-learn-year-toggle':focused?.hasAttribute('data-learn-year-toggle')?'data-learn-year-toggle':focused?.hasAttribute('data-learn-event')?'data-learn-event':focused?.hasAttribute('data-learn-value')?'data-learn-value':null,value=focusYear||attribute&&focused.getAttribute(attribute);
+  const left=axis.scrollLeft,top=window.scrollY,focused=document.activeElement,hadFocus=axis.contains(focused),attribute=focused?.hasAttribute('data-learn-event')?'data-learn-event':focused?.hasAttribute('data-learn-value')?'data-learn-value':null,value=attribute&&focused.getAttribute(attribute);
   const template=document.createElement('template');template.innerHTML=renderLearnExperience(snapshot,route,c);const next=template.content.querySelector('[data-learn-timeline]');if(!next)return;
   axis.replaceChildren(...next.childNodes);axis.scrollLeft=left;paintCurves(true);
-  if(focusYear||hadFocus)(attribute&&axis.querySelector('['+attribute+'="'+CSS.escape(value)+'"]')||axis).focus({preventScroll:true});window.scrollTo({top,behavior:'instant'});
+  if(hadFocus)(attribute&&axis.querySelector('['+attribute+'="'+CSS.escape(value)+'"]')||axis).focus({preventScroll:true});window.scrollTo({top,behavior:'instant'});
  }
  async function pruneUnavailable(incoming){
   let removed=false;
@@ -80,7 +80,6 @@ export function mountLearnExperience(root,route,c){
   const button=event.target.closest('button');if(!button)return;
   if(button.matches('[data-learn-close]'))return close();
   if(button.matches(retrySelector))return update();
-  if(button.dataset.learnYearToggle){const year=button.dataset.learnYearToggle,expanded=new Set(c.learnExpandedYears||[]);if(expanded.has(year))expanded.delete(year);else expanded.add(year);c.learnExpandedYears=[...expanded];paintTimeline(year);return;}
   if(button.dataset.learnValue){const point=valuationDetails(snapshot).find(p=>p.id===button.dataset.learnValue);return open(point?renderValuationDetail(point):null,button);}
   if(button.dataset.learnEvent){const item=snapshot.timeline?.items.find(row=>row.id===button.dataset.learnEvent);return open(item?renderEventDetail(item):null,button);}
   if(button.dataset.learnCompany)return open(companyContent(button.dataset.learnCompany),button);
