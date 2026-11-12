@@ -120,6 +120,46 @@
       "sourceId": "history-deepseek-r1-2025",
       "sourceName": "DeepSeek",
       "canonicalUrl": "https://www.deepseek.com/news/deepseek-r1/"
+    },
+    {
+      "id": "qwen-invite-2023",
+      "eventDate": "2023-04-07",
+      "dateLabel": "2023年4月7日",
+      "title": "通义千问开启企业邀请测试",
+      "meaning": "阿里云2023年4月11日的官方通知回顾：通义千问于4月7日开启企业邀请测试，提供问答、创作和代码等能力的体验入口。这是早期邀测节点，不代表当时已向所有用户开放，也不是后来Qwen开放权重的日期。",
+      "sourceName": "阿里云创业服务官方通知",
+      "canonicalUrl": "https://startup.aliyun.com/city/sh/notice/1645704943035387906.html",
+      "sourceId": "history-qwen-invite-2023"
+    },
+    {
+      "id": "doubao-models-2024",
+      "eventDate": "2024-05-15",
+      "dateLabel": "2024年5月15日",
+      "title": "豆包大模型家族正式对外发布",
+      "meaning": "火山引擎官方回顾确认，豆包大模型于2024年5月15日正式对外发布，模型家族覆盖语言、语音、视觉等方向，并通过火山方舟提供企业使用入口。这里记录模型家族发布，不把它与豆包应用上线混为同一事件；能力与使用量宣传仍需结合具体任务核实。",
+      "sourceName": "火山引擎官方动态",
+      "canonicalUrl": "https://docs.volcengine.com/docs/information-dynamics/doubao-foundation-model-daily-tokens-usage-exceeds-500-billion-volcano-engine?lang=zh",
+      "sourceId": "history-doubao-models-2024"
+    },
+    {
+      "id": "seedance-1-report-2025",
+      "eventDate": "2025-06-11",
+      "dateLabel": "2025年6月11日",
+      "title": "Seedance 1.0 视频生成模型技术报告公开",
+      "meaning": "字节跳动Seed团队于2025年6月11日公开Seedance 1.0技术报告，介绍文本或图像输入、多镜头视频生成及训练方法。这一节点记录官方技术报告公开，不把早期评测出现时间或后续Seedance版本当作同一次发布；效果描述属于发布方材料。",
+      "sourceName": "字节跳动Seed官方",
+      "canonicalUrl": "https://seed.bytedance.com/zh/blog/tech-report-of-seedance-1-0-is-now-publicly-available",
+      "sourceId": "history-seedance-1-report-2025"
+    },
+    {
+      "id": "kimi-k2-2025",
+      "eventDate": "2025-07-11",
+      "dateLabel": "2025年7月11日",
+      "title": "Kimi K2 发布并开放模型权重",
+      "meaning": "月之暗面官方研究目录将Kimi K2列于2025年7月11日；对应公告提供Base与Instruct模型权重，并介绍面向文本及工具使用的模型路线。这是K2版本节点，不是Kimi产品首次上线；初版不支持视觉，不能把后续版本能力倒写到这一发布中。",
+      "sourceName": "月之暗面Kimi官方研究目录",
+      "canonicalUrl": "https://www.kimi.com/blog/",
+      "sourceId": "history-kimi-k2-2025"
     }
   ],
   "sources": [
@@ -356,6 +396,70 @@
       "requiredText": [
         "Introducing OpenAI",
         "2015"
+      ],
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "history-qwen-invite-2023",
+      "name": "阿里云创业服务官方通知",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://startup.aliyun.com/city/sh/notice/1645704943035387906.html",
+      "allowedHosts": [
+        "startup.aliyun.com"
+      ],
+      "requiredText": [
+        "通义千问",
+        "4月7日",
+        "2023-04-11"
+      ],
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "history-doubao-models-2024",
+      "name": "火山引擎官方动态",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://docs.volcengine.com/docs/information-dynamics/doubao-foundation-model-daily-tokens-usage-exceeds-500-billion-volcano-engine?lang=zh",
+      "allowedHosts": [
+        "docs.volcengine.com"
+      ],
+      "requiredText": [
+        "豆包大模型",
+        "5月15日",
+        "2024"
+      ],
+      "intervalSeconds": 86400,
+      "titleText": "豆包大模型日均tokens使用量超5,000亿，火山引擎全栈AI服务升级助企业加速AI转型"
+    },
+    {
+      "id": "history-seedance-1-report-2025",
+      "name": "字节跳动Seed官方",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://seed.bytedance.com/zh/blog/tech-report-of-seedance-1-0-is-now-publicly-available",
+      "allowedHosts": [
+        "seed.bytedance.com"
+      ],
+      "requiredText": [
+        "Seedance",
+        "1.0",
+        "2025-06-11"
+      ],
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "history-kimi-k2-2025",
+      "name": "月之暗面Kimi官方研究目录",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://www.kimi.com/blog/",
+      "allowedHosts": [
+        "www.kimi.com"
+      ],
+      "requiredText": [
+        "Kimi K2",
+        "2025-07-11"
       ],
       "intervalSeconds": 86400
     }

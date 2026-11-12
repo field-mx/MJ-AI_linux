@@ -80,7 +80,8 @@ export function createTimelineRefresh({config,outputPath,fetchImpl,now=Date.now,
        const m=response.body?.message,date=m?.published?.['date-parts']?.[0];
        if(source.expectedDOI&&m?.DOI?.toLowerCase()!==source.expectedDOI.toLowerCase()||source.expectedDatePrefix&&!source.expectedDatePrefix.every((v,i)=>date?.[i]===v))throw Error('Bibliographic evidence changed');
       }
-      const title=source.format==='json'?response.body?.message?.title?.[0]:field(response.body,'title');if(!title)throw Error('Source title missing');
+      const configuredTitle=typeof source.titleText==='string'&&plain(source.titleText).length>0&&source.titleText.length<=240&&body.includes(plain(source.titleText).toLowerCase())?source.titleText:null;
+      const title=source.format==='json'?response.body?.message?.title?.[0]:field(response.body,'title')||configuredTitle;if(!title)throw Error('Source title missing');
       items=config.events.filter(e=>e.sourceId===source.id).map(e=>({...e,kind:'history',published:true,sourceTitle:title.slice(0,240),sourceSnapshot:{url:source.endpoint,title:title.slice(0,240),matchedText:source.requiredText,hash:digest(response.body),checkedAt:at}}));
      }else ({items,rejected}=parseTimelineFeed(response.body,source,at));
     }

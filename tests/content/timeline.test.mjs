@@ -15,6 +15,14 @@ test('timeline accepts explicit releases, rejects uncertain dates, foreign links
  assert.throws(()=>parseTimelineFeed('<!DOCTYPE x>'+xml(),source,at));
 });
 function setup(t,config={sources:[source],events:[]}){const dir=mkdtempSync(join(tmpdir(),'timeline-')),path=join(dir,'content.json');t.after(()=>rmSync(dir,{recursive:true,force:true}));writeFileSync(path,JSON.stringify(emptyContent()));let clock=Date.parse(at),body=xml(),fail=false,hook=()=>{};const job=createTimelineRefresh({config,outputPath:path,now:()=>clock,fetchImpl:async()=>{await hook();if(fail)throw Error('Offline');return new Response(body,{status:200,headers:{etag:'"test"'}});}});return {path,job,read:()=>JSON.parse(readFileSync(path)),advance:()=>clock+=60001,setBody:x=>body=x,setFail:x=>fail=x,hook:x=>hook=x,async run(){job.trigger();await job.settled();}};}
+
+test('a titleless official page needs an explicit title actually present in visible body',async t=>{
+ const history={...source,id:'history-titleless',type:'history',format:'html',requiredText:['Doubao','2024'],titleText:'Official model launch'},event={id:'model-event',sourceId:history.id,eventDate:'2024-05-15',dateLabel:'2024-05-15',title:'Reliable editorial event',meaning:'Source based',canonicalUrl:'https://example.com/model'};
+ const f=setup(t,{sources:[history],events:[event]}),body='<title></title><h1>Official model launch</h1><p>Doubao 2024</p>';f.setBody(body);await f.run();assert.equal(f.read().timelineSources[0].status,'ready');assert.equal(f.read().timeline[0].sourceTitle,history.titleText);
+ for(const value of [undefined,'Unrelated headline','   ']){history.titleText=value;f.advance();await f.run();assert.equal(f.read().timelineSources[0].status,'stale');assert.equal(f.read().timeline[0].title,'Reliable editorial event');}
+ history.titleText='Official model launch';f.setBody('<title></title><script>Official model launch</script><p>Doubao 2024</p>');f.advance();await f.run();assert.equal(f.read().timelineSources[0].status,'stale');
+ f.setBody(body);f.advance();await f.run();assert.equal(f.read().timelineSources[0].status,'ready');
+});
 test('automatic collection deduplicates, changes exact source title, fixes date, retains edits/withdrawal and recovers failure',async t=>{
  const f=setup(t);await f.run();let snapshot=f.read(),item=snapshot.timeline[0];assert.equal(item.eventDate,'2026-11-09');const first=item.firstSeenAt,changed=item.lastChangedAt;
  f.advance();await f.run();assert.equal(f.read().timeline.length,1);assert.equal(f.read().timeline[0].lastChangedAt,changed);
