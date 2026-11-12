@@ -1,6 +1,16 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {parseTimelineFeed,createTimelineRefresh,publicTimeline} from '../../server/content/timeline.mjs';
+test('curated milestones coalesce with matching RSS URLs without losing editorial identity, edits or withdrawal',()=>{
+ const event={id:'curated-gpt5',eventDate:'2025-08-07',title:'中文历史事件',meaning:'编辑说明',sourceId:'history',canonicalUrl:'https://example.org/index/gpt5/'},config={events:[event],sources:[]};
+ const rss={...event,id:'rss-id',kind:'official-release',title:'Introducing GPT-5',sourceId:'rss',canonicalUrl:event.canonicalUrl+'?utm_source=feed#read',published:true};
+ let result=publicTimeline({timeline:[rss]},config);assert.equal(result.items.length,1);assert.equal(result.items[0].id,event.id);assert.equal(result.items[0].title,event.title);
+ result=publicTimeline({timeline:[{...event,title:'本地编辑',published:true},rss]},config);assert.equal(result.items[0].title,'本地编辑');
+ assert.equal(publicTimeline({timeline:[{...event,published:false},rss]},config).items.length,0);
+ assert.equal(publicTimeline({timeline:[{...rss,published:false}]},config).items.length,0);
+ const different={...rss,id:'different',canonicalUrl:'https://example.org/index/gpt5/?edition=other'};assert.equal(publicTimeline({timeline:[different]},config).items.length,2);
+ const second={...event,id:'distinct-history',eventDate:'2026-01-01',title:'同一历史回顾支持的另一事件'};assert.equal(publicTimeline({timeline:[]},{...config,events:[event,second]}).items.length,2);
+});
 import {emptyContent,publishContentSnapshot} from '../../server/storage/content-store.mjs';
 const at='2026-11-10T00:00:00Z',source={id:'official',name:'隔离官方测试',type:'rss',endpoint:'https://example.com/feed',format:'rss',allowedHosts:['example.com'],articleHosts:['example.com'],articlePaths:['/index/'],intervalSeconds:60};
 const xml=(title='Introducing GPT-6: test model',date='Mon, 09 Nov 2026 00:00:00 GMT',link='https://example.com/index/model')=>`<rss><channel><item><title>${title}</title><link>${link}</link><pubDate>${date}</pubDate><description>This is explicitly an isolated model release fixture, not real news.</description></item></channel></rss>`;

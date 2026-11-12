@@ -51,7 +51,16 @@ function mergeItem(old,item,at){
 export function publicTimeline(snapshot,config,status){
  const seeds=config.events.map(e=>({...e,kind:'history',published:true}));
  const map=new Map(seeds.map(e=>[e.id,e]));for(const e of snapshot.timeline||[])map.set(e.id,e);
- const items=[...map.values()].filter(e=>e.published!==false).map(e=>({...fields(e),needsCheck:Boolean(e.sourceConflict?.fields?.length)})).sort((a,b)=>a.eventDate.localeCompare(b.eventDate)||a.id.localeCompare(b.id));
+ const seedIds=new Set(seeds.map(e=>e.id)),historyByUrl=new Map(),aliases=new Set(),withdrawn=new Set();
+ const canonical=event=>{try{const url=new URL(event.canonicalUrl);url.hash='';for(const name of [...url.searchParams.keys()])if(/^utm_/i.test(name))url.searchParams.delete(name);return url.href;}catch{return event.id;}};
+ for(const event of map.values())if(seedIds.has(event.id)){const key=canonical(event),rows=historyByUrl.get(key)||[];rows.push(event);historyByUrl.set(key,rows);}
+ // Only a unique curated milestone and its RSS announcement are aliases.
+ // A history page may support several distinct events; never merge those by URL.
+ for(const event of map.values())if(!seedIds.has(event.id)&&event.kind==='official-release'){
+  const histories=historyByUrl.get(canonical(event));if(histories?.length!==1)continue;
+  aliases.add(event.id);if(event.published===false)withdrawn.add(histories[0].id);
+ }
+ const items=[...map.values()].filter(e=>e.published!==false&&!aliases.has(e.id)&&!withdrawn.has(e.id)).map(e=>({...fields(e),needsCheck:Boolean(e.sourceConflict?.fields?.length)})).sort((a,b)=>a.eventDate.localeCompare(b.eventDate)||a.id.localeCompare(b.id));
  const sources=(snapshot.timelineSources||[]).map(s=>({id:s.id,name:s.name,status:s.status,lastAttemptAt:s.lastAttemptAt||null,lastSuccessAt:s.lastSuccessAt||null,lastContentChangeAt:s.lastContentChangeAt||null,rejected:s.rejected||{},needsCheck:Boolean(s.needsCheck)}));
  return {items,meta:{revision:snapshot.revision||0,scheduled:status?.scheduled||false,historyIntervalSeconds:Math.min(86400,...(config.sources||[]).filter(s=>s.type==='history').map(s=>s.intervalSeconds||86400)),lastCompletedAt:snapshot.timelineRefresh?.lastCompletedAt||null,lastContentChangeAt:snapshot.timelineRefresh?.lastContentChangeAt||null,hasError:Boolean(snapshot.readError||status?.lastError),sources}};
 }

@@ -25,6 +25,13 @@ export function mountLearnExperience(root,route,c){
  const interacting=()=>atlas.isInteracting()||document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
  function paintCurves(force=false){const axis=element.querySelector('[data-learn-timeline]'),layer=element.querySelector('[data-learn-curves]'),track=element.querySelector('[data-learn-layout]');if(!axis||!layer||!track||!force&&dialog()?.open)return;const focused=document.activeElement?.dataset.learnValue,layout=JSON.parse(track.dataset.learnLayout);layer.innerHTML=renderValuationChart(snapshot,layout,{left:axis.scrollLeft,width:axis.clientWidth});if(focused)(layer.querySelector('[data-learn-value="'+CSS.escape(focused)+'"]')||axis).focus({preventScroll:true});}
  const scheduleCurves=()=>{if(curveFrame!=null)cancelAnimationFrame(curveFrame);curveFrame=requestAnimationFrame(()=>{curveFrame=null;if(active)paintCurves();});};
+ function paintTimeline(focusYear=null){
+  const axis=element.querySelector('[data-learn-timeline]');if(!axis)return;
+  const left=axis.scrollLeft,top=window.scrollY,focused=document.activeElement,hadFocus=axis.contains(focused),attribute=focusYear?'data-learn-year-toggle':focused?.hasAttribute('data-learn-year-toggle')?'data-learn-year-toggle':focused?.hasAttribute('data-learn-event')?'data-learn-event':focused?.hasAttribute('data-learn-value')?'data-learn-value':null,value=focusYear||attribute&&focused.getAttribute(attribute);
+  const template=document.createElement('template');template.innerHTML=renderLearnExperience(snapshot,route,c);const next=template.content.querySelector('[data-learn-timeline]');if(!next)return;
+  axis.replaceChildren(...next.childNodes);axis.scrollLeft=left;paintCurves(true);
+  if(focusYear||hadFocus)(attribute&&axis.querySelector('['+attribute+'="'+CSS.escape(value)+'"]')||axis).focus({preventScroll:true});window.scrollTo({top,behavior:'instant'});
+ }
  async function pruneUnavailable(incoming){
   let removed=false;
   const discard=node=>{if(!node)return;const focused=node.contains(document.activeElement);node.remove();if(focused){const label=element.querySelector('[data-learn-notice]');label.tabIndex=-1;label.focus({preventScroll:true});}removed=true;};
@@ -38,7 +45,7 @@ export function mountLearnExperience(root,route,c){
    if(gone.length)snapshot.companies.items=snapshot.companies.items.filter(row=>ids.has(row.id));
   }
   if(incoming.timeline&&!incoming.failed.includes('/api/public/timeline')&&!incoming.timeline.meta.hasError){
-   const ids=new Set(incoming.timeline.items.map(row=>row.id));for(const row of snapshot.timeline?.items||[])if(!ids.has(row.id)){if(dialogKey?.kind==='event'&&dialogKey.id===row.id){close();element.querySelector('[data-learn-dialog-body]').textContent='';}discard(element.querySelector('[data-learn-event="'+CSS.escape(row.id)+'"]'));discard(element.querySelector('#timeline-'+CSS.escape(row.id)));}snapshot.timeline.items=snapshot.timeline.items.filter(row=>ids.has(row.id));
+   const ids=new Set(incoming.timeline.items.map(row=>row.id)),gone=(snapshot.timeline?.items||[]).filter(row=>!ids.has(row.id));for(const row of gone){if(dialogKey?.kind==='event'&&dialogKey.id===row.id){close();element.querySelector('[data-learn-dialog-body]').textContent='';}discard(element.querySelector('[data-learn-event="'+CSS.escape(row.id)+'"]'));discard(element.querySelector('#timeline-'+CSS.escape(row.id)));}snapshot.timeline.items=snapshot.timeline.items.filter(row=>ids.has(row.id));if(gone.length){paintTimeline();removed=true;}
   }
   if(incoming.directions&&!incoming.failed.includes('/api/public/companies/directions')&&!incoming.directions.meta.hasError){
    const rows=incoming.directions.items,ids=new Set(rows.map(row=>row.id));
@@ -73,6 +80,7 @@ export function mountLearnExperience(root,route,c){
   const button=event.target.closest('button');if(!button)return;
   if(button.matches('[data-learn-close]'))return close();
   if(button.matches(retrySelector))return update();
+  if(button.dataset.learnYearToggle){const year=button.dataset.learnYearToggle,expanded=new Set(c.learnExpandedYears||[]);if(expanded.has(year))expanded.delete(year);else expanded.add(year);c.learnExpandedYears=[...expanded];paintTimeline(year);return;}
   if(button.dataset.learnValue){const point=valuationDetails(snapshot).find(p=>p.id===button.dataset.learnValue);return open(point?renderValuationDetail(point):null,button);}
   if(button.dataset.learnEvent){const item=snapshot.timeline?.items.find(row=>row.id===button.dataset.learnEvent);return open(item?renderEventDetail(item):null,button);}
   if(button.dataset.learnCompany)return open(companyContent(button.dataset.learnCompany),button);

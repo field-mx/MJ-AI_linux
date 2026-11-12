@@ -1,5 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoute} from '../../src/modules/router.js';import {renderSectionNavigation} from '../../src/modules/section-navigation.js';import {loadLearnExperience} from '../../src/modules/learn-experience-data.js';import {renderLearnExperience,renderCompanyDetail} from '../../src/pages/learn-experience.js';
-import {timelineLayout} from '../../src/modules/learn-timeline-layout.js';
+import {timelineLayout,timelineDisplayEvents} from '../../src/modules/learn-timeline-layout.js';
+test('dense years can expand all original events on their real dates without creating summary event dots',()=>{
+ const events=Array.from({length:5},(_,i)=>({id:'dense-'+i,eventDate:'2025-0'+(i+1)+'-01',dateLabel:'date',title:'event',meaning:'meaning',canonicalUrl:'https://example.org/'+i}));
+ const collapsed=timelineDisplayEvents(events);assert.equal(collapsed.length,3);assert.equal(collapsed.filter(e=>e.kind==='year-group').length,1);
+ const expanded=timelineDisplayEvents(events,['2025']);assert.equal(expanded.filter(e=>e.kind!=='year-group').length,5);for(const original of events)assert.strictEqual(expanded.find(e=>e.id===original.id),original);
+ const data={section:'past',failed:[],timeline:{items:events}};const html=renderLearnExperience(data,{},{}),full=renderLearnExperience(data,{}, {learnExpandedYears:['2025']});assert.match(html,/data-learn-year-toggle="2025"/);assert.equal((html.match(/class="learn-time-dot"/g)||[]).length,2);assert.equal((full.match(/data-learn-event="/g)||[]).length,5);assert.equal((full.match(/class="learn-time-dot"/g)||[]).length,5);
+});
 test('home and legacy knowledge entry default to now, while explicit eras and unrelated deep links remain stable',()=>{
  for(const query of ['', '?view=learn','?view=learn&section=unknown'])assert.equal(parseRoute(query).section,'present');for(const section of ['past','present','future'])assert.equal(parseRoute('?view=learn&section='+section).section,section);assert.deepEqual(parseRoute('?view=article&id=real'),{view:'article',id:'real'});
  const nav=renderSectionNavigation(parseRoute(''));assert.equal((nav.match(/class="section-tab(?: |")/g)||[]).length,3);assert.match(nav,/aria-current="page"[^>]*>现在/);assert.doesNotMatch(nav,/认知概览|公司与榜单/);
