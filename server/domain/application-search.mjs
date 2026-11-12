@@ -64,7 +64,7 @@ function validApp(row,now){
  if(row.canonicalUrl!=null&&!canonical(row.canonicalUrl)||row.evidenceUrls?.some(x=>!canonical(x)))return false;
  return Boolean(dates(row,now,{guide:row.kind!=='source_case'}));
 }
-function validNews(row,now){
+export function validNews(row,now){
  if(!str(row.id,160)||!row.id||!str(row.sourceId,160)||!row.sourceId||!canonical(row.canonicalUrl)||!str(row.displayTitle,2000)||!row.displayTitle.trim()||row.published!==undefined&&typeof row.published!=='boolean'||row.editorial!==undefined&&typeof row.editorial!=='boolean')return false;
  if(['originalTitle','summary','capabilityHeadline','editorialInsight','category','authorName','dataMode','contentKind'].some(k=>!optionalText(row[k]))||['industryIds','taskIds','topicIds','tags','entityIds'].some(k=>!list(row[k])))return false;
  return Boolean(dates(row,now));

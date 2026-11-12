@@ -2,6 +2,7 @@ import {taskIndustry,taskIndustryIds} from '../domain/task-industry.mjs';
 import {resolvePurposeRankings} from '../domain/purpose-rankings.mjs';
 import {publicContentStatus} from '../content/source-sync.mjs';
 import {publicTimeline} from '../content/timeline.mjs';
+import {publicLandscape} from '../domain/landscape.mjs';
 import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
 import {publicCompanyDirections} from '../domain/company-directions.mjs';
 import {publicApplications,resolveApplications} from '../domain/applications.mjs';
@@ -43,6 +44,7 @@ export async function handleRedesign(req,res,url,c){
  if(path.startsWith('/api/public/')&&req.method==='GET'){
   if(path==='/api/public/content/status')return send(publicContentStatus(rawContent));
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status()));
+  if(path==='/api/public/landscape'){if(c.landscapeRefresh?.status().scheduled)c.landscapeRefresh.trigger();return send(publicLandscape(rawContent,c.landscapeConfig,publicCompanies(rawContent,companyConfig,c.companyRefresh?.status()),c.landscapeRefresh?.status(),newsPresentation));}
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
   if(path==='/api/public/application-search')return send(searchApplications(rawContent,{applicationConfig,newsConfig:newsPresentation,sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q));

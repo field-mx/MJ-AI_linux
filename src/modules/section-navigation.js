@@ -11,7 +11,7 @@ export function routeTitle(route){return ({'my-replies':'我的回复与草稿',
 export function renderSectionNavigation(route){
  const section=sectionFor(route);if(!section)return '';
  const links=section==='learn'
-  ?[['认知概览',{view:'learn'},route.view==='learn'&&!route.section],['过去',{view:'learn',section:'past'},route.view==='learn'&&route.section==='past'],['现在 · 公司与榜单',{view:'learn',section:'present'},route.view==='learn'?route.section==='present':true],['将来',{view:'learn',section:'future'},route.view==='learn'&&route.section==='future']]
+  ?[['过去',{view:'learn',section:'past'},route.view==='learn'&&route.section==='past'],['现在',{view:'learn',section:'present'},route.view==='learn'?(!route.section||route.section==='present'):true],['将来',{view:'learn',section:'future'},route.view==='learn'&&route.section==='future']]
   :section==='info'
    ?[['应用与资讯',{view:'info'},['info','article','industry'].includes(route.view)&&route.mode!=='search'&&route.returnTo!=='application-search'],['检索资料',{view:'info',mode:'search'},route.mode==='search'||route.returnTo==='application-search'],['选工具',{view:'models'},false],['整理我的想法',{view:'guide'},route.view==='guide']]
    :[['任务广场',{view:'market'},!['community','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin'].includes(route.view)],['AI社区',{view:'community'},['community','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin'].includes(route.view)]];

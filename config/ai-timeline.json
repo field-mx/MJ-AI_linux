@@ -52,6 +52,16 @@
       "canonicalUrl": "https://www.ibm.com/history/deep-blue"
     },
     {
+      "id": "imagenet-2009",
+      "eventDate": "2009",
+      "dateLabel": "2009年",
+      "title": "ImageNet公开大规模图像数据库",
+      "meaning": "ImageNet团队在CVPR 2009介绍按WordNet层级组织的大规模图像数据库，为后续视觉识别研究提供共同数据基础。数据集建立不是人工智能历史的起点，也不等于所有视觉任务都已解决。",
+      "sourceId": "history-imagenet-2009",
+      "sourceName": "ImageNet项目",
+      "canonicalUrl": "https://www.image-net.org/about.php"
+    },
+    {
       "id": "alexnet-2012",
       "eventDate": "2012",
       "dateLabel": "2012年",
@@ -60,6 +70,16 @@
       "sourceId": "history-alexnet-2012",
       "sourceName": "NeurIPS 2012",
       "canonicalUrl": "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
+    },
+    {
+      "id": "openai-founded-2015",
+      "eventDate": "2015-12-11",
+      "dateLabel": "2015年12月11日",
+      "title": "OpenAI宣布成立",
+      "meaning": "OpenAI在官方创立公告中说明研究宗旨与早期组织方向。机构成立是AI产业的一项历史事件，不代表后来产品的能力已在当时实现。",
+      "sourceId": "history-openai-founded-2015",
+      "sourceName": "OpenAI创立公告",
+      "canonicalUrl": "https://openai.com/index/introducing-openai/"
     },
     {
       "id": "alphago-2016",
@@ -112,7 +132,7 @@
       "allowedHosts": [
         "api.crossref.org"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "I.—COMPUTING MACHINERY AND INTELLIGENCE"
       ],
@@ -131,7 +151,7 @@
       "allowedHosts": [
         "www-formal.stanford.edu"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "August 31, 1955",
         "summer of 1956"
@@ -146,7 +166,7 @@
       "allowedHosts": [
         "api.crossref.org"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "ELIZA—A Computer Program For the Study of Natural Language Communication Between Man and Machine"
       ],
@@ -165,7 +185,7 @@
       "allowedHosts": [
         "api.crossref.org"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "Learning representations by back-propagating errors"
       ],
@@ -184,7 +204,7 @@
       "allowedHosts": [
         "www.ibm.com"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "Deep Blue",
         "Kasparov",
@@ -201,7 +221,7 @@
       "allowedHosts": [
         "papers.nips.cc"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "ImageNet Classification with Deep Convolutional Neural Networks",
         "NIPS 2012"
@@ -216,7 +236,7 @@
       "allowedHosts": [
         "deepmind.google"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "AlphaGo",
         "Lee Sedol",
@@ -233,7 +253,7 @@
       "allowedHosts": [
         "arxiv.org"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "Attention Is All You Need",
         "Submitted on 12 Jun 2017",
@@ -249,7 +269,7 @@
       "allowedHosts": [
         "openai.com"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "Introducing ChatGPT",
         "November 30, 2022"
@@ -264,7 +284,7 @@
       "allowedHosts": [
         "www.deepseek.com"
       ],
-      "intervalSeconds": 21600,
+      "intervalSeconds": 86400,
       "requiredText": [
         "DeepSeek-R1",
         "2025 年 1 月 20 日"
@@ -287,7 +307,7 @@
       ],
       "releaseRule": "openai",
       "since": "2025-01-01",
-      "intervalSeconds": 60
+      "intervalSeconds": 86400
     },
     {
       "id": "releases-deepmind",
@@ -306,7 +326,38 @@
       ],
       "releaseRule": "deepmind",
       "since": "2025-01-01",
-      "intervalSeconds": 60
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "history-imagenet-2009",
+      "name": "ImageNet项目历史",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://www.image-net.org/about.php",
+      "allowedHosts": [
+        "www.image-net.org"
+      ],
+      "requiredText": [
+        "ImageNet",
+        "2009",
+        "Hierarchical Image Database"
+      ],
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "history-openai-founded-2015",
+      "name": "OpenAI创立公告",
+      "type": "history",
+      "format": "html",
+      "endpoint": "https://openai.com/index/introducing-openai/",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "requiredText": [
+        "Introducing OpenAI",
+        "2015"
+      ],
+      "intervalSeconds": 86400
     }
   ]
 }

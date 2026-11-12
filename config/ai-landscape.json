@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "year": 2026,
+  "locations": [
+    {
+      "companyId": "openai",
+      "city": "旧金山",
+      "latitude": 37.77,
+      "longitude": -122.42,
+      "logo": "openai",
+      "sourceUrl": "https://openai.com/policies/eu-privacy-policy/",
+      "basis": "公开办公联系地，非唯一研发地",
+      "labelX": 12,
+      "labelY": 27
+    },
+    {
+      "companyId": "anthropic",
+      "city": "旧金山",
+      "latitude": 37.77,
+      "longitude": -122.42,
+      "logo": "anthropic",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162827926001111/0001628279-26-001111-index.htm",
+      "basis": "公开登记联系地",
+      "labelX": 20,
+      "labelY": 42
+    },
+    {
+      "companyId": "google",
+      "city": "伦敦",
+      "latitude": 51.51,
+      "longitude": -0.13,
+      "logo": "google",
+      "sourceUrl": "https://blog.google/company-news/inside-google/around-the-globe/google-europe/united-kingdom/platform-37-the-ai-exchange/",
+      "basis": "Google官方2026年公布的伦敦办公地；不代表Google集团唯一总部",
+      "labelX": 44,
+      "labelY": 20,
+      "label": "Google DeepMind"
+    },
+    {
+      "companyId": "meta",
+      "city": "门洛帕克",
+      "latitude": 37.45,
+      "longitude": -122.18,
+      "logo": "meta",
+      "sourceUrl": "https://about.fb.com/news/2026/09/inside-metas-infrastructure-lab/",
+      "basis": "Meta公开的基础设施实验室所在地；并非唯一研发地",
+      "labelX": 11,
+      "labelY": 56
+    },
+    {
+      "companyId": "mistral",
+      "city": "巴黎",
+      "latitude": 48.86,
+      "longitude": 2.35,
+      "logo": "mistral",
+      "sourceUrl": "https://mistral.ai/legal/",
+      "basis": "公开登记联系地",
+      "labelX": 51,
+      "labelY": 37
+    },
+    {
+      "companyId": "xai",
+      "city": null,
+      "latitude": null,
+      "longitude": null,
+      "logo": "xai",
+      "sourceUrl": "https://x.ai/",
+      "basis": "精确位置尚待核实，不放置地图点"
+    },
+    {
+      "companyId": "alibaba",
+      "city": null,
+      "latitude": null,
+      "longitude": null,
+      "logo": null,
+      "sourceUrl": "https://www.alibabagroup.com/en-US/contact-us",
+      "basis": "精确位置待核，保留公司资料入口，不放置地图点"
+    },
+    {
+      "companyId": "deepseek",
+      "city": "杭州",
+      "latitude": 30.27,
+      "longitude": 120.16,
+      "logo": "deepseek",
+      "sourceUrl": "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+      "basis": "公开运营主体所在城市示意",
+      "labelX": 77,
+      "labelY": 63
+    },
+    {
+      "companyId": "moonshot",
+      "city": null,
+      "latitude": null,
+      "longitude": null,
+      "logo": null,
+      "sourceUrl": "https://www.moonshot.ai/about",
+      "basis": "精确位置尚待核实，不放置地图点"
+    },
+    {
+      "companyId": "zhipu",
+      "city": null,
+      "latitude": null,
+      "longitude": null,
+      "logo": "zai",
+      "sourceUrl": "https://z.ai/company",
+      "basis": "精确位置尚待核实，不放置地图点"
+    },
+    {
+      "companyId": "baidu",
+      "city": "北京",
+      "latitude": 39.9,
+      "longitude": 116.4,
+      "logo": null,
+      "sourceUrl": "https://home.baidu.com/home/index/contact_us",
+      "basis": "公开主要办公联系地示意",
+      "labelX": 76,
+      "labelY": 24
+    },
+    {
+      "companyId": "bytedance",
+      "city": null,
+      "latitude": null,
+      "longitude": null,
+      "logo": null,
+      "sourceUrl": "https://www.bytedance.com/en/",
+      "basis": "全球多地研发；精确地图位置待核，不从组织账号位置推断"
+    }
+  ],
+  "metrics": {
+    "marketCap": null,
+    "valuationSeries": [],
+    "scope": "未取得覆盖范围和日期一致的全球AI公司总市值或历史估值序列；未上市估值与上市市值不合并。"
+  },
+  "conferences": [
+    {
+      "id": "iclr-2026",
+      "name": "ICLR",
+      "year": 2026,
+      "endpoint": "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/",
+      "allowedHosts": [
+        "blog.iclr.cc"
+      ],
+      "requiredText": [
+        "ICLR 2026",
+        "Review Process"
+      ],
+      "pattern": "ICLR 2026 received ([0-9,]+) valid, format-compliant submissions",
+      "sourcePublishedAt": "2026-03-31",
+      "seed": {
+        "submissions": 19525,
+        "scope": "有效且符合格式的投稿；并非录用数或去重论文总数",
+        "curatedAt": "2026-11-12",
+        "provenance": "官方项目主席回顾正文人工核对初始化"
+      }
+    },
+    {
+      "id": "icml-2026",
+      "name": "ICML",
+      "year": 2026,
+      "endpoint": "https://icml.cc/Conferences/2026",
+      "allowedHosts": [
+        "icml.cc"
+      ],
+      "requiredText": [
+        "ICML 2026"
+      ],
+      "pattern": "ICML 2026 received ([0-9,]+) valid submissions"
+    },
+    {
+      "id": "neurips-2026",
+      "name": "NeurIPS",
+      "year": 2026,
+      "endpoint": "https://neurips.cc/Conferences/2026",
+      "allowedHosts": [
+        "neurips.cc"
+      ],
+      "requiredText": [
+        "NeurIPS 2026"
+      ],
+      "pattern": "NeurIPS 2026 received ([0-9,]+) valid submissions"
+    }
+  ]
+}

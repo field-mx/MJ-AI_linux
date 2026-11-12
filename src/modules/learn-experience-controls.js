@@ -1,0 +1,76 @@
+import {request,queryPath} from './api-client.js';
+import {loadLearnExperience,learnExperienceSignature} from './learn-experience-data.js';
+import {renderLearnExperience,renderEventDetail,renderCompanyDetail} from '../pages/learn-experience.js';
+export function mountLearnExperience(root,route,c){
+ let element=root.querySelector('[data-learn-experience]');if(!element)return()=>{};
+ const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null;
+ const get=(path,query)=>request(queryPath(path,query),{signal:controller.signal});
+ const dialog=()=>element.querySelector('[data-learn-dialog]');
+ const notice=text=>{const node=element.querySelector('[data-learn-notice]');node.textContent=text;node.classList.toggle('is-quiet',!text);};
+ const hidePreview=()=>{const preview=element.querySelector('[data-learn-preview]');if(preview){preview.hidden=true;delete preview.dataset.companyId;}};
+ function companyContent(id){const company=snapshot.companies?.items.find(c=>c.id===id);return company?renderCompanyDetail(company,snapshot.landscape?.locations?.find(p=>p.companyId===id)):null;}
+ function showPreview(button){
+  clearTimeout(hideTimer);const preview=element.querySelector('[data-learn-preview]'),html=companyContent(button.dataset.learnCompany);if(!preview||!html||dialog()?.open)return;
+  preview.innerHTML=html.replace('id="learn-dialog-title"','');preview.dataset.companyId=button.dataset.learnCompany;preview.hidden=false;const stage=preview.parentElement.getBoundingClientRect(),rect=button.getBoundingClientRect();
+  preview.style.left=Math.max(8,Math.min(rect.left-stage.left,stage.width-Math.min(320,stage.width-16)-8))+'px';preview.style.top=Math.min(rect.bottom-stage.top+10,stage.height-130)+'px';
+ }
+ function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':'event',id:button.dataset.learnCompany||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;if(!modal.open)modal.showModal();}
+ function close(){dialog()?.close();}
+ const onClose=()=>{const target=opener;opener=null;dialogKey=null;if(target?.isConnected)target.focus({preventScroll:true});};
+ const retrySelector='[data-learn-retry],[data-companies-retry],[data-directions-retry],[data-timeline-retry]';
+ const interacting=()=>document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
+ async function pruneUnavailable(incoming){
+  let removed=false;
+  const discard=node=>{if(!node)return;const focused=node.contains(document.activeElement);node.remove();if(focused){const label=element.querySelector('[data-learn-notice]');label.tabIndex=-1;label.focus({preventScroll:true});}removed=true;};
+  if(incoming.companies&&!incoming.failed.includes('/api/public/companies')&&!incoming.companies.meta.hasError){
+   const ids=new Set(incoming.companies.items.map(row=>row.id)),gone=(snapshot.companies?.items||[]).filter(row=>!ids.has(row.id));
+   for(const row of gone){if(dialogKey?.kind==='company'&&dialogKey.id===row.id){close();element.querySelector('[data-learn-dialog-body]').textContent='';}if(element.querySelector('[data-learn-preview]')?.dataset.companyId===row.id)hidePreview();for(const node of element.querySelectorAll('[data-learn-company="'+CSS.escape(row.id)+'"],#company-'+CSS.escape(row.id)))discard(node);}
+   if(gone.length)snapshot.companies.items=snapshot.companies.items.filter(row=>ids.has(row.id));
+  }
+  if(incoming.timeline&&!incoming.failed.includes('/api/public/timeline')&&!incoming.timeline.meta.hasError){
+   const ids=new Set(incoming.timeline.items.map(row=>row.id));for(const row of snapshot.timeline?.items||[])if(!ids.has(row.id)){if(dialogKey?.kind==='event'&&dialogKey.id===row.id){close();element.querySelector('[data-learn-dialog-body]').textContent='';}discard(element.querySelector('[data-learn-event="'+CSS.escape(row.id)+'"]'));discard(element.querySelector('#timeline-'+CSS.escape(row.id)));}snapshot.timeline.items=snapshot.timeline.items.filter(row=>ids.has(row.id));
+  }
+  if(incoming.directions&&!incoming.failed.includes('/api/public/companies/directions')&&!incoming.directions.meta.hasError){
+   const rows=incoming.directions.items,ids=new Set(rows.map(row=>row.id));
+   for(const row of snapshot.directions?.items||[])if(!ids.has(row.id))discard(element.querySelector('#direction-'+CSS.escape(row.id)));
+   for(const row of rows)for(const field of row.fields||[])if(field.status!=='supported'){
+    const section=element.querySelector('[data-direction-source="'+CSS.escape(row.id+'-'+field.key)+'"]')?.closest('.direction-field');if(section){for(const child of [...section.children])if(child.tagName!=='H4')discard(child);const text=document.createElement('p');text.textContent=field.status==='withdrawn'?'该字段已撤回，暂无可公开资料。':'暂无已核实资料，保留未知。';section.append(text);}
+   }
+   snapshot.directions=incoming.directions;
+  }
+  if(incoming.landscape&&!incoming.failed.includes('/api/public/landscape'))for(const slot of snapshot.landscape?.stories||[]){
+   if(!slot.item||incoming.landscape.stories.some(next=>next.item?.id===slot.item.id))continue;
+   const id=slot.item.id;try{const current=await get('/api/public/news/'+encodeURIComponent(id));if(!active)return;if(current.item?.publicationTimeStatus==='future'||current.item?.published===false){discard(element.querySelector('[data-learn-news="'+CSS.escape(id)+'"]'));slot.item=null;}}catch(error){if(error.name==='AbortError')throw error;if(!active)return;if(error.status===404){const node=element.querySelector('[data-learn-news="'+CSS.escape(id)+'"]');discard(node);slot.item=null;}else notice('部分资讯尚未重新核实，保留已读资料。');}
+  }
+  if(removed){signature=null;notice('部分资料已不可公开，原入口已移除。');}
+ }
+ async function update(){
+  if(!active||busy||document.hidden)return;busy=true;
+  try{
+   const incoming=await loadLearnExperience(route,get);if(!active||!element.isConnected)return;await pruneUnavailable(incoming);if(!active||interacting())return;
+   for(const [key,path]of [['timeline','/api/public/timeline'],['companies','/api/public/companies'],['landscape','/api/public/landscape'],['directions','/api/public/companies/directions']])if(incoming.failed.includes(path)&&snapshot[key])incoming[key]=snapshot[key];
+   const nextSignature=learnExperienceSignature(incoming);if(nextSignature===signature)return;
+   const scroll=window.scrollY,axis=element.querySelector('[data-learn-timeline]'),axisLeft=axis?.scrollLeft||0,opened=[...element.querySelectorAll('[data-learn-details][open]')].map(node=>node.dataset.learnDetails),focus=document.activeElement,hadFocus=element.contains(focus),retry=focus?.matches(retrySelector),retryId=focus?.id;
+   element.innerHTML=renderLearnExperience(incoming,route,c).replace(/^<section[^>]*>|<\/section>$/g,'');snapshot=incoming;signature=nextSignature;c.learnExperienceSnapshot=incoming;
+   for(const key of opened){const node=element.querySelector('[data-learn-details="'+CSS.escape(key)+'"]');if(node)node.open=true;}
+   const nextAxis=element.querySelector('[data-learn-timeline]');if(nextAxis)nextAxis.scrollLeft=axisLeft;
+   if(hadFocus&&retry&&document.activeElement===document.body)(retryId?element.querySelector('#'+CSS.escape(retryId)):element.querySelector('[data-learn-retry]'))?.focus({preventScroll:true});
+   if(document.activeElement===document.body||hadFocus)window.scrollTo({top:scroll,behavior:'instant'});
+  }catch(error){if(active&&error.name!=='AbortError')notice('本次读取未完成，保留当前可靠内容。');}finally{busy=false;}
+ }
+ const click=event=>{
+  const button=event.target.closest('button');if(!button)return;
+  if(button.matches('[data-learn-close]'))return close();
+  if(button.matches(retrySelector))return update();
+  if(button.dataset.learnEvent){const item=snapshot.timeline?.items.find(row=>row.id===button.dataset.learnEvent);return open(item?renderEventDetail(item):null,button);}
+  if(button.dataset.learnCompany)return open(companyContent(button.dataset.learnCompany),button);
+  if(button.dataset.learnScroll){const axis=element.querySelector('[data-learn-timeline]');axis?.scrollBy({left:Number(button.dataset.learnScroll)*axis.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
+ };
+ const wheel=event=>{const axis=event.target.closest('[data-learn-timeline]');if(!axis||event.ctrlKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;const before=axis.scrollLeft,scale=event.deltaMode===1?16:event.deltaMode===2?axis.clientWidth:1,next=Math.max(0,Math.min(axis.scrollWidth-axis.clientWidth,before+event.deltaY*scale));if(next!==before){event.preventDefault();axis.scrollLeft=next;}};
+ const pointerOver=event=>{if(event.pointerType==='touch')return;const button=event.target.closest('[data-learn-company]');if(button&&!button.contains(event.relatedTarget))showPreview(button);if(event.target.closest('[data-learn-preview]'))clearTimeout(hideTimer);};
+ const pointerOut=event=>{if(event.target.closest('[data-learn-company],[data-learn-preview]')&&!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hideTimer=setTimeout(hidePreview,120);};
+ const focusIn=event=>{const button=event.target.closest('[data-learn-company]');if(button)showPreview(button);},focusOut=event=>{if(!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hidePreview();};
+ const closed=event=>{if(event.target.matches('[data-learn-dialog]'))onClose();},visible=()=>{if(!document.hidden)update();};
+ root.addEventListener('click',click);root.addEventListener('wheel',wheel,{passive:false});root.addEventListener('pointerover',pointerOver);root.addEventListener('pointerout',pointerOut);root.addEventListener('focusin',focusIn);root.addEventListener('focusout',focusOut);root.addEventListener('close',closed,true);document.addEventListener('visibilitychange',visible);
+ const timer=setInterval(update,60000);return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);dialog()?.close();root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
+}

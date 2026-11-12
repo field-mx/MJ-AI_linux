@@ -2,7 +2,7 @@ export const publicViews=new Set(['learn','community','post','info','article','r
 const views=new Set([...publicViews,'post-edit','my-posts','my-replies','community-notifications','community-report','community-admin','publish','rooms','orders','order','profile','editorial','provider-edit','trade-admin']);
 export function parseRoute(search=''){
  const p=new URLSearchParams(search),r=Object.fromEntries(p);r.view=views.has(r.view)?r.view:'learn';
- if(r.view==='learn'&&!['past','present','future'].includes(r.section))delete r.section;
+ if(r.view==='learn'&&!['past','present','future'].includes(r.section))r.section='present';
  if(r.view==='market'){delete r.mode;delete r.tab;r.category=r.category||({quick:'quick',expert:'project',all:'all'}[r.lane])||'all';delete r.lane;}
  return r;
 }
