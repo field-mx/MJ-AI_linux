@@ -8,7 +8,7 @@ test('event and valuation use the same actual calendar coordinate and curve exte
 test('separate sample charts keep early gaps and viewport scales while source evidence remains readable',()=>{
  const layout=timelineLayout([],valuationDates(data)),early=renderValuationChart(data,layout,{left:0,width:500}),late=renderValuationChart(data,layout,{left:layout.width-700,width:700});
  assert.doesNotMatch(early,/data-learn-value=|learn-curve-grid|>0<\/text>/);assert.match(early,/当前时间范围暂无估值记录/);assert.match(late,/data-learn-value="listed-/);assert.match(late,/data-learn-value="private-/);assert.match(late,/阶梯|已披露/);assert.match(late,/stroke|learn-value-color-1/);assert.doesNotMatch(late,/NaN|Infinity|undefined/);
- const html=renderLearnExperience(data,{});assert.match(html,/2009—2013暂无完整上市样本记录/);assert.match(html,/非全球产业总量/);assert.match(html,/CompaniesMarketCap/);assert.match(html,/曲线范围、更新与原始来源/);
+ const html=renderLearnExperience(data,{});assert.doesNotMatch(html,/横轴为实际发生时间|曲线范围、更新与原始来源|更早的历史、完整事件与来源|重新读取资料/);assert.match(html,/data-learn-value=/);const detail=renderValuationDetail(valuationDetails(data).find(p=>p.id==='listed-2026-11-12'));assert.match(detail,/不代表全球AI产业/);assert.match(detail,/companiesmarketcap.com/);assert.match(detail.replace(/<[^>]*>/g,' '),/CompaniesMarketCap/);
 });
 test('valuation read failure leaves timeline and source-based events usable',async()=>{
  const result=await loadLearnExperience({section:'past'},async path=>{if(path.endsWith('landscape'))throw Error('offline');return {items:[],meta:{}};});assert.deepEqual(result.failed,['/api/public/landscape']);const html=renderLearnExperience(result,{});assert.match(html,/data-learn-timeline/);assert.match(html,/样本估值暂未读取/);

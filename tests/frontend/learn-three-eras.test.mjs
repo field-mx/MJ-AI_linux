@@ -11,7 +11,7 @@ test('now never labels registry samples as global totals or invents images and p
  const html=renderLearnExperience({section:'present',failed:[],companies:{items:[],total:0},landscape:{conferences:[],stories:[],locations:[]}},{});assert.match(html,/AI原住民/);assert.match(html,/本站收录 AI 公司/);assert.match(html,/暂无可靠数据/);assert.doesNotMatch(html,/default-cover|generated|认知概览/);for(const view of ['rankings','models','compare','info'])assert.ok(html.includes('view='+view));
  const detail=renderCompanyDetail({id:'real',name:'<script>bad</script>',summary:'<img src=x>',features:[]},{city:'<script>',sourceUrl:'javascript:bad()'});assert.doesNotMatch(detail,/<script>|<img src=x|href="javascript:/);assert.match(detail,/&lt;script&gt;/);
 });
-test('timeline begins at ImageNet era while older real events remain in accessible complete-source archive',()=>{
+test('timeline begins at ImageNet era while earlier records stay outside the default graph',()=>{
  const event=(id,eventDate)=>({id,eventDate,dateLabel:eventDate,title:id,meaning:'source-based text',kind:'history',canonicalUrl:'https://example.org/'+id});const html=renderLearnExperience({section:'past',failed:[],timeline:{items:[event('old','1950'),event('imagenet','2009'),event('R1','2025-01-20')],meta:{}}},{});assert.ok(html.includes('data-learn-event="imagenet"'));assert.ok(!html.includes('data-learn-event="old"'));assert.match(html,/样本估值暂未读取/);assert.match(html,/2025-01-20/);
 });
 test('same-month historical events receive enough lanes to remain individually readable without inventing a value axis',()=>{
