@@ -2,7 +2,7 @@ import {mountCompanyAtlas} from './company-atlas-controls.js';
 import {request,queryPath} from './api-client.js';
 import {loadLearnExperience,learnExperienceSignature} from './learn-experience-data.js';
 import {renderLearnExperience,renderEventDetail,renderCompanyDetail} from '../pages/learn-experience.js';
-import {valuationDetails,renderValuationChart,renderValuationDetail,renderMarketMetric} from './learn-valuation-chart.js';
+import {valuationDetails,renderValuationChart,renderValuationDetail,renderMarketMetric,renderValuationOverview} from './learn-valuation-chart.js';
 export function mountLearnExperience(root,route,c){
  let element=root.querySelector('[data-learn-experience]');if(!element)return()=>{};
  const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null,curveFrame=null;
@@ -37,7 +37,7 @@ export function mountLearnExperience(root,route,c){
   const discard=node=>{if(!node)return;const focused=node.contains(document.activeElement);node.remove();if(focused){const label=element.querySelector('[data-learn-notice]');label.tabIndex=-1;label.focus({preventScroll:true});}removed=true;};
   if(incoming.landscape&&!incoming.failed.includes('/api/public/landscape')&&!incoming.landscape.meta.hasError){
    const ids=new Set(valuationDetails(incoming).map(p=>p.id)),gone=valuationDetails(snapshot).filter(p=>!ids.has(p.id));
-   if(gone.length){if(dialogKey?.kind==='valuation'&&gone.some(p=>p.id===dialogKey.id)){close();element.querySelector('[data-learn-dialog-body]').textContent='';}snapshot.landscape.valuations=incoming.landscape.valuations;const market=element.querySelector('[data-learn-market]');if(market)market.innerHTML=renderMarketMetric(incoming);paintCurves(true);removed=true;}
+   if(gone.length){if(dialogKey?.kind==='valuation'&&gone.some(p=>p.id===dialogKey.id)){close();element.querySelector('[data-learn-dialog-body]').textContent='';}snapshot.landscape.valuations=incoming.landscape.valuations;const market=element.querySelector('[data-learn-market]');if(market)market.innerHTML=renderMarketMetric(incoming);const overview=element.querySelector('[data-learn-capital-overview]');if(overview)overview.innerHTML=renderValuationOverview(incoming);paintCurves(true);removed=true;}
   }
   if(incoming.companies&&!incoming.failed.includes('/api/public/companies')&&!incoming.companies.meta.hasError){
    const ids=new Set(incoming.companies.items.map(row=>row.id)),gone=(snapshot.companies?.items||[]).filter(row=>!ids.has(row.id));
