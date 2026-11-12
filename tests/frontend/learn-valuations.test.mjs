@@ -11,7 +11,7 @@ test('separate sample charts keep early gaps and viewport scales while source ev
  const html=renderLearnExperience(data,{});assert.doesNotMatch(html,/横轴为实际发生时间|曲线范围、更新与原始来源|更早的历史、完整事件与来源|重新读取资料/);assert.match(html,/data-learn-value=/);const detail=renderValuationDetail(valuationDetails(data).find(p=>p.id==='listed-2026-11-12'));assert.match(detail,/不代表全球AI产业/);assert.match(detail,/companiesmarketcap.com/);assert.match(detail.replace(/<[^>]*>/g,' '),/CompaniesMarketCap/);
 });
 test('valuation read failure leaves timeline and source-based events usable',async()=>{
- const result=await loadLearnExperience({section:'past'},async path=>{if(path.endsWith('landscape'))throw Error('offline');return {items:[],meta:{}};});assert.deepEqual(result.failed,['/api/public/landscape']);const html=renderLearnExperience(result,{});assert.match(html,/data-learn-timeline/);assert.match(html,/样本估值暂未读取/);
+ const result=await loadLearnExperience({section:'past'},async path=>{if(path.endsWith('landscape'))throw Error('offline');return {items:[],meta:{}};});assert.deepEqual(result.failed,['/api/public/landscape']);const html=renderLearnExperience(result,{});assert.match(html,/data-learn-timeline/);assert.match(html,/完整样本暂未读取/);
 });
 test('explicit withdrawal takes precedence over old successful source status',()=>{
  const source=config.sources[0],v=publicValuations({valuationSources:[{id:source.id,status:'ready',published:false}]},{sources:[source]},'2026-11-12T12:00:00Z');const html=renderValuationSources({landscape:{valuations:v,meta:{}}});assert.match(html,/已撤回/);assert.doesNotMatch(html,/已自动核对/);
