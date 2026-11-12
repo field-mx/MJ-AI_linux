@@ -1075,6 +1075,853 @@
           "editorialSourceHash": "5173c852166ba02d721468f0f47ee6bb295cc66f6bbeff5edd083aabd9f3a01e"
         }
       }
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Phi 小语言模型，覆盖推理、语言与设备侧应用。",
+      "features": [
+        "通用语言与端侧"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Phi",
+          "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2025/04/phi_4_reasoning.pdf"
+        }
+      ],
+      "officialUrl": "https://www.microsoft.com/",
+      "evidenceUrls": [
+        "https://www.microsoft.com/en-us/research/wp-content/uploads/2025/04/phi_4_reasoning.pdf",
+        "https://www.microsoft.com/en-us/about/office-locations"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon / AWS",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Nova 基础模型，通过 AWS 提供文本、多模态与语音能力。",
+      "features": [
+        "通用语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Amazon Nova",
+          "url": "https://aws.amazon.com/nova/"
+        }
+      ],
+      "officialUrl": "https://aws.amazon.com/",
+      "evidenceUrls": [
+        "https://aws.amazon.com/nova/",
+        "https://aws.amazon.com/privacy/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发支撑 Apple Intelligence 的基础模型，并提供设备侧模型框架。",
+      "features": [
+        "端侧与消费设备"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Apple Foundation Models",
+          "url": "https://developer.apple.com/videos/play/wwdc2025/286/"
+        }
+      ],
+      "officialUrl": "https://www.apple.com/",
+      "evidenceUrls": [
+        "https://developer.apple.com/videos/play/wwdc2025/286/",
+        "https://www.apple.com/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Cosmos 世界模型与 Isaac GR00T 机器人视觉语言动作模型。",
+      "features": [
+        "世界模型与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Cosmos / Isaac GR00T",
+          "url": "https://www.nvidia.com/en-us/industries/robotics/isaac-groot/"
+        }
+      ],
+      "officialUrl": "https://www.nvidia.com/",
+      "evidenceUrls": [
+        "https://www.nvidia.com/en-us/industries/robotics/isaac-groot/",
+        "https://www.nvidia.com/en-us/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "ibm",
+      "name": "IBM",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Granite 模型家族，涵盖企业语言、语音、视觉和时序预测。",
+      "features": [
+        "企业应用与时序"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Granite",
+          "url": "https://www.ibm.com/granite"
+        }
+      ],
+      "officialUrl": "https://www.ibm.com/",
+      "evidenceUrls": [
+        "https://www.ibm.com/granite",
+        "https://www.ibm.com/contact/global"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "cohere",
+      "name": "Cohere",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Command 语言模型与 Aya 多语言模型，提供企业部署方案。",
+      "features": [
+        "企业语言与多语言"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Command / Aya",
+          "url": "https://cohere.com/command"
+        }
+      ],
+      "officialUrl": "https://cohere.com/",
+      "evidenceUrls": [
+        "https://cohere.com/command",
+        "https://cohere.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "ai21",
+      "name": "AI21",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Jamba、Jurassic 模型家族，并提供企业模型训练服务。",
+      "features": [
+        "企业语言"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Jamba / Jurassic",
+          "url": "https://www.ai21.com/careers/technical-project-manager-post-training/95.47D/"
+        }
+      ],
+      "officialUrl": "https://www.ai21.com/",
+      "evidenceUrls": [
+        "https://www.ai21.com/careers/technical-project-manager-post-training/95.47D/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Palmyra 模型家族，为企业智能体与业务工作流提供模型。",
+      "features": [
+        "企业语言与智能体"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Palmyra",
+          "url": "https://writer.com/newsroom/"
+        }
+      ],
+      "officialUrl": "https://writer.com/",
+      "evidenceUrls": [
+        "https://writer.com/newsroom/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "stability",
+      "name": "Stability AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Stable Diffusion 图像模型与 Stable Audio 音频模型。",
+      "features": [
+        "图像与音频生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Stable Diffusion / Stable Audio",
+          "url": "https://stability.ai/stable-image"
+        }
+      ],
+      "officialUrl": "https://stability.ai/",
+      "evidenceUrls": [
+        "https://stability.ai/stable-image",
+        "https://stability.ai/terms-of-service"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "black-forest-labs",
+      "name": "Black Forest Labs",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 FLUX 图像生成与编辑模型家族。",
+      "features": [
+        "图像生成与编辑"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "FLUX",
+          "url": "https://bfl.ai/"
+        }
+      ],
+      "officialUrl": "https://bfl.ai/",
+      "evidenceUrls": [
+        "https://bfl.ai/",
+        "https://bfl.ai/legal/imprint"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "runway",
+      "name": "Runway",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Gen 视频生成模型及 Aleph 视频编辑模型。",
+      "features": [
+        "视频生成与编辑"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Gen / Aleph",
+          "url": "https://runway.com/research/introducing-runway-gen-4"
+        }
+      ],
+      "officialUrl": "https://runway.com/",
+      "evidenceUrls": [
+        "https://runway.com/research/introducing-runway-gen-4",
+        "https://runway.com/about"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "luma",
+      "name": "Luma AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Ray 视频模型，面向视觉创作与视频生成。",
+      "features": [
+        "视频生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Ray",
+          "url": "https://lumalabs.ai/ray"
+        }
+      ],
+      "officialUrl": "https://lumalabs.ai/",
+      "evidenceUrls": [
+        "https://lumalabs.ai/ray",
+        "https://lumalabs.ai/news/ray3"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "midjourney",
+      "name": "Midjourney",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发用于图像生成的 Midjourney 模型；模型版本以官方资料为准。",
+      "features": [
+        "图像生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Midjourney",
+          "url": "https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version"
+        }
+      ],
+      "officialUrl": "https://www.midjourney.com/",
+      "evidenceUrls": [
+        "https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version",
+        "https://www.midjourney.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发语音合成模型与音频技术，提供文本转语音和开发者接口。",
+      "features": [
+        "语音与音频"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Eleven v3",
+          "url": "https://elevenlabs.io/v3"
+        }
+      ],
+      "officialUrl": "https://elevenlabs.io/",
+      "evidenceUrls": [
+        "https://elevenlabs.io/v3",
+        "https://elevenlabs.io/blog/london-office-opening"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "suno",
+      "name": "Suno",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发音乐生成模型，支持歌曲创作与编辑。",
+      "features": [
+        "音乐生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Suno 音乐模型",
+          "url": "https://suno.com/release-notes"
+        }
+      ],
+      "officialUrl": "https://suno.com/",
+      "evidenceUrls": [
+        "https://suno.com/release-notes",
+        "https://suno.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "adobe",
+      "name": "Adobe",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Firefly 创意生成模型家族，涵盖图像、视频及创意工作流。",
+      "features": [
+        "创意设计与生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Firefly",
+          "url": "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/032123adobefirefly.pdf"
+        }
+      ],
+      "officialUrl": "https://www.adobe.com/",
+      "evidenceUrls": [
+        "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/032123adobefirefly.pdf",
+        "https://www.adobe.com/about-adobe/contact/offices.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发文本、海螺视频、语音与音乐模型，提供原生应用和 API。",
+      "features": [
+        "通用语言、视频与音频"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "MiniMax / Hailuo / Speech / Music",
+          "url": "https://ir.minimax.io/corporate-information/company-profile"
+        }
+      ],
+      "officialUrl": "https://www.minimax.cn/",
+      "evidenceUrls": [
+        "https://ir.minimax.io/corporate-information/company-profile",
+        "https://www.minimax.cn/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "tencent",
+      "name": "腾讯 / Tencent",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发混元模型家族，覆盖语言、多模态及生成应用。",
+      "features": [
+        "通用语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "混元 / Hunyuan",
+          "url": "https://www.tencent.com/tencent-unveils-hunyuan-its-proprietary-large-foundation-model-on-tencent-cloud/"
+        }
+      ],
+      "officialUrl": "https://www.tencent.com/",
+      "evidenceUrls": [
+        "https://www.tencent.com/tencent-unveils-hunyuan-its-proprietary-large-foundation-model-on-tencent-cloud/",
+        "https://www.tencent.com/en-us/about.html.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "kuaishou",
+      "name": "快手 / Kuaishou",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发可灵视频生成与可图图像生成模型。",
+      "features": [
+        "视频与图像生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "可灵 / Kling / Kolors",
+          "url": "https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-comprehensive-ai-models-reshaping-content-and"
+        }
+      ],
+      "officialUrl": "https://www.kuaishou.com/",
+      "evidenceUrls": [
+        "https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-comprehensive-ai-models-reshaping-content-and",
+        "https://ir.kuaishou.com/investor-resources/investor-faqs"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "stepfun",
+      "name": "阶跃星辰 / StepFun",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Step 多模态模型与 StepAudio 语音模型。",
+      "features": [
+        "通用多模态与语音"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Step / StepAudio",
+          "url": "https://www.stepfun.com/news"
+        }
+      ],
+      "officialUrl": "https://www.stepfun.com/",
+      "evidenceUrls": [
+        "https://www.stepfun.com/news",
+        "https://chat.stepfun.com/legal/privacy"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "baichuan",
+      "name": "百川智能 / Baichuan",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发百川语言模型及面向医学场景的 Baichuan-M3 模型。",
+      "features": [
+        "通用语言与医学"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Baichuan / Baichuan-M3",
+          "url": "https://www.baichuan-ai.com/"
+        }
+      ],
+      "officialUrl": "https://www.baichuan-ai.com/",
+      "evidenceUrls": [
+        "https://www.baichuan-ai.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "01ai",
+      "name": "零一万物 / 01.AI",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Yi 模型家族；官网已公告原开放平台逐步停止服务，转向企业解决方案。",
+      "features": [
+        "通用语言与企业应用"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Yi",
+          "url": "https://www.lingyiwanwu.com/pages/en/en/"
+        }
+      ],
+      "officialUrl": "https://www.lingyiwanwu.com/",
+      "evidenceUrls": [
+        "https://www.lingyiwanwu.com/pages/en/en/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "iflytek",
+      "name": "科大讯飞 / iFLYTEK",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发讯飞星火认知大模型，并用于语音、教育和企业应用。",
+      "features": [
+        "语言、语音与教育"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "讯飞星火 / Spark",
+          "url": "https://xinghuo.xfyun.cn/"
+        }
+      ],
+      "officialUrl": "https://www.iflytek.com/",
+      "evidenceUrls": [
+        "https://xinghuo.xfyun.cn/",
+        "https://edu.iflytek.com/about-us/news/company-news/2933.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "sensetime",
+      "name": "商汤 / SenseTime",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发日日新 SenseNova 多模态模型及图像生成模型。",
+      "features": [
+        "多模态与视觉"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "日日新 / SenseNova",
+          "url": "https://largemodel.sensetime.com/technology/"
+        }
+      ],
+      "officialUrl": "https://www.sensetime.com/",
+      "evidenceUrls": [
+        "https://largemodel.sensetime.com/technology/",
+        "https://largemodel.sensetime.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "huawei",
+      "name": "华为 / Huawei",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发盘古模型家族，覆盖语言与行业应用。",
+      "features": [
+        "通用语言与行业模型"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "盘古 / Pangu",
+          "url": "https://www.huawei.com/cn/news/2025/7/pangu-opensource"
+        }
+      ],
+      "officialUrl": "https://www.huawei.com/",
+      "evidenceUrls": [
+        "https://www.huawei.com/cn/news/2025/7/pangu-opensource",
+        "https://www.huawei.com/en/contact-us"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "xiaomi",
+      "name": "小米 / Xiaomi",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 MiMo 模型家族，探索推理、多模态与智能体能力。",
+      "features": [
+        "语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "MiMo",
+          "url": "https://mimo.xiaomi.com/"
+        }
+      ],
+      "officialUrl": "https://www.mi.com/",
+      "evidenceUrls": [
+        "https://mimo.xiaomi.com/",
+        "https://www.mi.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "physical-intelligence",
+      "name": "Physical Intelligence",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 π 系列通用机器人模型，将视觉与语言输入用于机器人动作。",
+      "features": [
+        "具身智能与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "π / Pi",
+          "url": "https://www.pi.website/"
+        }
+      ],
+      "officialUrl": "https://www.pi.website/",
+      "evidenceUrls": [
+        "https://www.pi.website/",
+        "https://www.pi.website/join-us"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "figure",
+      "name": "Figure",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Helix 视觉语言动作模型，用于人形机器人的感知、推理与控制。",
+      "features": [
+        "具身智能与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Helix",
+          "url": "https://www.figure.ai/helix"
+        }
+      ],
+      "officialUrl": "https://www.figure.ai/",
+      "evidenceUrls": [
+        "https://www.figure.ai/helix",
+        "https://www.figure.ai/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 SmolLM 小语言模型与 SmolVLM 视觉语言模型，并维护开放模型社区。",
+      "features": [
+        "小模型与开源工具"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "SmolLM / SmolVLM",
+          "url": "https://huggingface.co/HuggingFaceTB"
+        }
+      ],
+      "officialUrl": "https://huggingface.co/",
+      "evidenceUrls": [
+        "https://huggingface.co/HuggingFaceTB",
+        "https://huggingface.co/privacy"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "sakana",
+      "name": "Sakana AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发面向日本语言环境的 Namazu 语言模型，并研究模型演化与智能体。",
+      "features": [
+        "日语语言模型与智能体"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Namazu",
+          "url": "https://chat.sakana.ai/faq"
+        }
+      ],
+      "officialUrl": "https://chat.sakana.ai/",
+      "evidenceUrls": [
+        "https://chat.sakana.ai/faq",
+        "https://sakana.ai/company-info/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "naver",
+      "name": "NAVER",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 HyperCLOVA X 模型家族，涵盖推理、视觉语言与企业应用。",
+      "features": [
+        "语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "HyperCLOVA X",
+          "url": "https://navercorp.com/en/tech/hyperclovax"
+        }
+      ],
+      "officialUrl": "https://navercorp.com/",
+      "evidenceUrls": [
+        "https://navercorp.com/en/tech/hyperclovax",
+        "https://www.navercorp.com/en/company/about"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "lg",
+      "name": "LG / LG AI Research",
+      "region": "global",
+      "regionNote": null,
+      "summary": "旗下 LG AI Research 研发 EXAONE 模型，开展语言及行业人工智能研究。",
+      "features": [
+        "语言与行业研究"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "EXAONE",
+          "url": "https://www.lgresearch.ai/"
+        }
+      ],
+      "officialUrl": "https://www.lgresearch.ai/",
+      "evidenceUrls": [
+        "https://www.lgresearch.ai/",
+        "https://www.lgresearch.ai/careers/view?seq=176"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "wayve",
+      "name": "Wayve",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 GAIA 生成式世界模型和驾驶视觉语言模型，用于自动驾驶研发与验证。",
+      "features": [
+        "自动驾驶与世界模型"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "GAIA / LINGO",
+          "url": "https://wayve.ai/technology/"
+        }
+      ],
+      "officialUrl": "https://wayve.ai/",
+      "evidenceUrls": [
+        "https://wayve.ai/technology/",
+        "https://wayve.ai/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "profluent",
+      "name": "Profluent",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 ProGen3 蛋白质生成模型和 E1 蛋白质编码模型，用于生物设计研究。",
+      "features": [
+        "蛋白质与生命科学"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "ProGen3 / Profluent-E1",
+          "url": "https://www.profluent.bio/showcase/progen3"
+        }
+      ],
+      "officialUrl": "https://www.profluent.bio/",
+      "evidenceUrls": [
+        "https://www.profluent.bio/showcase/progen3",
+        "https://www.profluent.bio/terms",
+        "https://www.profluent.bio/showcase/e1"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
     }
   ],
   "sources": [

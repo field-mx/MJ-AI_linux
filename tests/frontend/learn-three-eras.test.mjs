@@ -19,5 +19,5 @@ test('same-month historical events receive enough lanes to remain individually r
 });
 test('legacy company/scope links label the selected sample and do not draw other companies as unlabelled map points',()=>{
  const data={section:'present',failed:[],companies:{items:[{id:'keep',name:'已选择公司',features:[],products:[],models:[]}],total:1},landscape:{locations:[{companyId:'keep',latitude:40,longitude:10,labelX:40,labelY:30},{companyId:'other',latitude:20,longitude:60,labelX:60,labelY:40}],stories:[],conferences:[]}};
- const html=renderLearnExperience(data,{company:'keep'});assert.match(html,/当前范围 AI 公司/);assert.doesNotMatch(html,/data-learn-company="other"/);assert.equal((html.match(/class="learn-map-mark"/g)||[]).length,1);
+ const html=renderLearnExperience(data,{company:'keep'});assert.match(html,/当前范围 AI 公司/);assert.doesNotMatch(html,/data-learn-company="other"/);assert.match(html,/data-learn-company="keep"/);assert.match(html,/data-atlas-stage/);
 });

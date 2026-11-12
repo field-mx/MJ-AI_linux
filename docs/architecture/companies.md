@@ -1,6 +1,8 @@
 # 公司、产品与模型关系
 
-T04，2026-11-10。唯一公司registry是`config/ai-companies.json`，12个代表实体、国内6个，全球包含国内。T05在同一实体上扩展愿景，不能另建同名公司库。原`news-presentation.productEntities`保留其资讯品牌用途，Qwen/Gemini等不重命名为独立公司。
+2026-11-12地图扩充：唯一registry现为46家公司实体、国内16个；新增34家原文/模型依据见`specs/company-atlas-expansion/sources.md`。新条目creatorAliases为空，不自动改变已有榜单型号归属；sourceId为空，不冒称已配置自动抓取或核对成功。LG条目为集团及其研究机构，不重复计算为两家公司。
+
+历史T04，2026-11-10。唯一公司registry是`config/ai-companies.json`，12个代表实体、国内6个，全球包含国内。T05在同一实体上扩展愿景，不能另建同名公司库。原`news-presentation.productEntities`保留其资讯品牌用途，Qwen/Gemini等不重命名为独立公司。
 
 公司中文简介、特点、地区/团队背景、typed产品/模型家族及出处由可靠材料整理；当前公司身份与历史来源标签可同时保留。公司说明不是型号任务分数。模型依据明确creator/sourceKey别名关联，不用显示名称模糊猜。已知地域保留原值，只有原地域未知时以已核公司CN背景辅助国内筛选；不从GitHub location自动改公司/模型地域。未知命名空间（如未核实的~前缀）保持未知。
 

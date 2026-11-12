@@ -1,3 +1,4 @@
+import {mountCompanyAtlas} from './company-atlas-controls.js';
 import {request,queryPath} from './api-client.js';
 import {loadLearnExperience,learnExperienceSignature} from './learn-experience-data.js';
 import {renderLearnExperience,renderEventDetail,renderCompanyDetail} from '../pages/learn-experience.js';
@@ -5,21 +6,23 @@ import {valuationDetails,renderValuationChart,renderValuationDetail,renderMarket
 export function mountLearnExperience(root,route,c){
  let element=root.querySelector('[data-learn-experience]');if(!element)return()=>{};
  const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null,curveFrame=null;
+ const atlas=mountCompanyAtlas(root,()=>snapshot);
  const get=(path,query)=>request(queryPath(path,query),{signal:controller.signal});
  const dialog=()=>element.querySelector('[data-learn-dialog]');
  const notice=text=>{const node=element.querySelector('[data-learn-notice]');node.textContent=text;node.classList.toggle('is-quiet',!text);};
  const hidePreview=()=>{const preview=element.querySelector('[data-learn-preview]');if(preview){preview.hidden=true;delete preview.dataset.companyId;}};
  function companyContent(id){const company=snapshot.companies?.items.find(c=>c.id===id);return company?renderCompanyDetail(company,snapshot.landscape?.locations?.find(p=>p.companyId===id)):null;}
  function showPreview(button){
+  if(button.closest('[data-atlas-list],[data-atlas-cluster-panel]'))return;
   clearTimeout(hideTimer);const preview=element.querySelector('[data-learn-preview]'),html=companyContent(button.dataset.learnCompany);if(!preview||!html||dialog()?.open)return;
   preview.innerHTML=html.replace('id="learn-dialog-title"','');preview.dataset.companyId=button.dataset.learnCompany;preview.hidden=false;const stage=preview.parentElement.getBoundingClientRect(),rect=button.getBoundingClientRect();
   preview.style.left=Math.max(8,Math.min(rect.left-stage.left,stage.width-Math.min(320,stage.width-16)-8))+'px';preview.style.top=Math.min(rect.bottom-stage.top+10,stage.height-130)+'px';
  }
  function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':button.dataset.learnValue?'valuation':'event',id:button.dataset.learnCompany||button.dataset.learnValue||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;if(!modal.open)modal.showModal();}
  function close(){dialog()?.close();}
- const onClose=()=>{const target=opener;opener=null;dialogKey=null;if(target?.isConnected)target.focus({preventScroll:true});};
+ const onClose=()=>{const key=dialogKey,scope=opener?.closest('[data-atlas-list]')?'[data-atlas-list] ':opener?.closest('[data-atlas-cluster-panel]')?'[data-atlas-cluster-panel] ':'';const attr=key&&({company:'data-learn-company',valuation:'data-learn-value',event:'data-learn-event'})[key.kind],selector=attr?'['+attr+'="'+CSS.escape(key.id)+'"]':null;const target=opener?.isConnected?opener:selector&&(element.querySelector(scope+selector)||element.querySelector(selector));opener=null;dialogKey=null;(target||element.querySelector('[data-atlas-stage],[data-learn-notice]'))?.focus({preventScroll:true});};
  const retrySelector='[data-learn-retry],[data-companies-retry],[data-directions-retry],[data-timeline-retry]';
- const interacting=()=>document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
+ const interacting=()=>atlas.isInteracting()||document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
  function paintCurves(force=false){const axis=element.querySelector('[data-learn-timeline]'),layer=element.querySelector('[data-learn-curves]'),track=element.querySelector('[data-learn-layout]');if(!axis||!layer||!track||!force&&dialog()?.open)return;const focused=document.activeElement?.dataset.learnValue,layout=JSON.parse(track.dataset.learnLayout);layer.innerHTML=renderValuationChart(snapshot,layout,{left:axis.scrollLeft,width:axis.clientWidth});if(focused)(layer.querySelector('[data-learn-value="'+CSS.escape(focused)+'"]')||axis).focus({preventScroll:true});}
  const scheduleCurves=()=>{if(curveFrame!=null)cancelAnimationFrame(curveFrame);curveFrame=requestAnimationFrame(()=>{curveFrame=null;if(active)paintCurves();});};
  async function pruneUnavailable(incoming){
@@ -49,7 +52,7 @@ export function mountLearnExperience(root,route,c){
    if(!slot.item||incoming.landscape.stories.some(next=>next.item?.id===slot.item.id))continue;
    const id=slot.item.id;try{const current=await get('/api/public/news/'+encodeURIComponent(id));if(!active)return;if(current.item?.publicationTimeStatus==='future'||current.item?.published===false){discard(element.querySelector('[data-learn-news="'+CSS.escape(id)+'"]'));slot.item=null;}}catch(error){if(error.name==='AbortError')throw error;if(!active)return;if(error.status===404){const node=element.querySelector('[data-learn-news="'+CSS.escape(id)+'"]');discard(node);slot.item=null;}else notice('部分资讯尚未重新核实，保留已读资料。');}
   }
-  if(removed){signature=null;notice('部分资料已不可公开，原入口已移除。');}
+  if(removed){atlas.refresh();signature=null;notice('部分资料已不可公开，原入口已移除。');}
  }
  async function update(){
   if(!active||busy||document.hidden)return;busy=true;
@@ -58,7 +61,7 @@ export function mountLearnExperience(root,route,c){
    for(const [key,path]of [['timeline','/api/public/timeline'],['companies','/api/public/companies'],['landscape','/api/public/landscape'],['directions','/api/public/companies/directions']])if(incoming.failed.includes(path)&&snapshot[key])incoming[key]=snapshot[key];
    const nextSignature=learnExperienceSignature(incoming);if(nextSignature===signature)return;
    const scroll=window.scrollY,axis=element.querySelector('[data-learn-timeline]'),axisLeft=axis?.scrollLeft||0,opened=[...element.querySelectorAll('[data-learn-details][open]')].map(node=>node.dataset.learnDetails),focus=document.activeElement,hadFocus=element.contains(focus),retry=focus?.matches(retrySelector),retryId=focus?.id;
-   element.innerHTML=renderLearnExperience(incoming,route,c).replace(/^<section[^>]*>|<\/section>$/g,'');snapshot=incoming;signature=nextSignature;c.learnExperienceSnapshot=incoming;
+   element.innerHTML=renderLearnExperience(incoming,route,c).replace(/^<section[^>]*>|<\/section>$/g,'');snapshot=incoming;signature=nextSignature;c.learnExperienceSnapshot=incoming;atlas.refresh();
    for(const key of opened){const node=element.querySelector('[data-learn-details="'+CSS.escape(key)+'"]');if(node)node.open=true;}
    const nextAxis=element.querySelector('[data-learn-timeline]');if(nextAxis)nextAxis.scrollLeft=axisLeft;
    scheduleCurves();
@@ -83,5 +86,5 @@ export function mountLearnExperience(root,route,c){
  const curveScroll=event=>{if(event.target.matches?.('[data-learn-timeline]'))scheduleCurves();};
  root.addEventListener('scroll',curveScroll,true);window.addEventListener('resize',scheduleCurves);scheduleCurves();
  root.addEventListener('click',click);root.addEventListener('wheel',wheel,{passive:false});root.addEventListener('pointerover',pointerOver);root.addEventListener('pointerout',pointerOut);root.addEventListener('focusin',focusIn);root.addEventListener('focusout',focusOut);root.addEventListener('close',closed,true);document.addEventListener('visibilitychange',visible);
- const timer=setInterval(update,60000);return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);if(curveFrame!=null)cancelAnimationFrame(curveFrame);dialog()?.close();root.removeEventListener('scroll',curveScroll,true);window.removeEventListener('resize',scheduleCurves);root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
+ const timer=setInterval(update,60000);return()=>{atlas.destroy();active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);if(curveFrame!=null)cancelAnimationFrame(curveFrame);dialog()?.close();root.removeEventListener('scroll',curveScroll,true);window.removeEventListener('resize',scheduleCurves);root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
 }

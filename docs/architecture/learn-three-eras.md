@@ -1,5 +1,7 @@
 # 认知首页三时代
 
+2026-11-12地图后续覆盖：现在页已改Natural Earth真实陆地轮廓与统一经纬度投影，原几何轮廓/手工labelX、labelY定位不再使用。company-atlas模块渲染46家公司、42个有来源的城市位置（其中xAI仅标明历史登记城市），支持屏幕距离聚合、缩放拖动、双指缩放、键盘、公司/模型/领域搜索与位置国家地区筛选，同城公司在聚合列表中独立可读。底图本地SVG、无行政边界或外部瓦片；来源许可在assets/maps/SOURCE.md。地图状态由独立控制器保存，随原60秒刷新重挂载，撤回时重算聚合和列表；数据和底图失败分别保留公司入口。下文旧几何地图/12家公司/位置缺口描述为此前阶段历史，当前依据见specs/company-atlas-expansion。
+
 2026-11-12。用户最新要求覆盖旧认知概览默认入口：无参数、无效view、无section的learn统一为present；显式过去/现在/将来与其他深链接保留。内部导航只三项，全站header未改。info/社区不随此调整。
 
 `pages/learn.js`委托专用experience；data模块只读当前分区所需公开数据。现在复用companies与landscape，过去并行读取timeline与landscape估值，将来静态CTA连原guide，显式panel=directions/company仍显示原愿景资料。榜单/模型/比较与完整公司/早期历史资料保留入口。所有新样式限定learn-experience及learn内部导航；默认活跃按钮的全局translateY不能覆盖地图/事件/估值点自身定位transform，使用局部active规则保护。
