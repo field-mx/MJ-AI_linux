@@ -14,6 +14,8 @@ ENABLED=pathlib.Path('/etc/nginx/sites-enabled/mijie.work')
 SNIPPET=pathlib.Path('/etc/nginx/snippets/mijie-proxy.conf')
 ACME_ROOT=pathlib.Path('/var/lib/mijie-acme')
 OPENER=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+# Cloudflare browser-integrity checks reject Python's generic default user agent.
+OPENER.addheaders=[('User-Agent','Mijie-Deployment-Health/0.16.4')]
 def run(*args):return subprocess.check_output(list(args),text=True).strip()
 def appctl(*args):return run('runuser','-u',USER.pw_name,'--','env',f'XDG_RUNTIME_DIR=/run/user/{USER.pw_uid}',f'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{USER.pw_uid}/bus','systemctl','--user',*args)
 def fetch(url):

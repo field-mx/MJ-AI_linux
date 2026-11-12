@@ -1,14 +1,16 @@
 # mijie.work 域名部署
 
+**当前状态（2026-11-12）：正式域名已通过 Cloudflare Tunnel 接入，HTTPS和安全Cookie已启用。运行配置、验证与恢复材料见 [Cloudflare生产部署](cloudflare/README.md)。下方保留最初HTTP/Certbot方案及排查记录。**
+
 2026-11-11 实际状态：`mijie.work` 与 `www.mijie.work` 的 A 记录均为 `166.111.53.150`。Nginx HTTP 代理已安装，本机通过域名访问健康接口、页面和静态资源正常。应用为 0.16.4。
 
 **公网访问尚未验收，HTTPS 未启用。** Let's Encrypt 的 HTTP-01（80）和 TLS-ALPN-01（443）验证均连接超时。本机 UFW 未启用、IPv4/IPv6 INPUT 策略为 ACCEPT。需由上游网关／校园网络管理方检查入站 TCP 80、443。仅修改 DNS 或本机权限不能证明公网可达。
 
 当前生效配置是 `http.conf` 和 `proxy.conf`；`https.conf`、应用环境 drop-in 尚未安装。没有安装自签名生产证书，也未启用仅 HTTPS Cookie。Certbot 已安装，timer 为 active，但尚无成功签发的域名证书，因此**当前不存在可自动续期的域名证书**。Lego 的 443 尝试失败，没有成为续期方案。
 
-## 2026-11-12：替代接入路径
+## 2026-11-12：Cloudflare接入
 
-隔离测试已验证 Cloudflare Tunnel 能从当前服务器建立连接，并通过公开 HTTPS 地址返回随机校验值。临时测试隧道已停止；正式域名尚未切换，等待用户注册 Cloudflare、添加域名、修改 NS 和完成账号授权。网关及服务配置模板、验证结果与接续步骤见 [Cloudflare 接入准备](cloudflare/README.md)。此方式无需等待校园网开放入站 80、443，也不要求访客使用校园 VPN。
+隔离测试验证网络可行后，已完成账号授权、NS切换、正式命名隧道、网关和安全Cookie接入。临时探针已停止，正式服务已启用自启动。配置、验证与接续步骤见 [Cloudflare生产部署](cloudflare/README.md)。此方式无需等待校园网开放入站 80、443，也不要求访客使用校园 VPN。
 
 ## 当前代理
 

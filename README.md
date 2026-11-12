@@ -173,4 +173,4 @@ docs/                        部署、开发、内容来源及历史发布说明
 - [交易：合同协作、私有资料、运营权限与支付接入要求](docs/TRANSACTIONS.md)
 - [0.16.0 发布记录](docs/releases/0.16.0-transactions/release.md)
 
-域名 `mijie.work` 的接入状态、HTTPS 待满足条件与部署步骤见 [域名部署说明](deploy/mijie.work/README.md)。
+公网入口为 **https://mijie.work**，通过 Cloudflare Tunnel 接入，无需访客使用校园 VPN。运行配置、验证与恢复材料见 [域名部署说明](deploy/mijie.work/README.md)。
