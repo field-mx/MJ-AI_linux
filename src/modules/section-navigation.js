@@ -9,7 +9,7 @@ export function sectionFor(route){
 }
 export function routeTitle(route){return ({'my-replies':'我的回复与草稿','community-notifications':'讨论通知','post-edit':'写帖子','my-posts':'我的帖子与草稿','community-report':'举报帖子','community-admin':'社区举报管理'})[route.view]|| (route.view==='post'?'帖子详情':route.view==='info'&&route.mode==='search'?'检索应用与资料':titles[route.view]||'觅解 AI');}
 export function renderSectionNavigation(route){
- const section=sectionFor(route);if(!section)return '';
+ const section=sectionFor(route);if(!section||route.view==='learn')return '';
  const links=section==='learn'
   ?[['过去',{view:'learn',section:'past'},route.view==='learn'&&route.section==='past'],['现在',{view:'learn',section:'present'},route.view==='learn'?(!route.section||route.section==='present'):true],['将来',{view:'learn',section:'future'},route.view==='learn'&&route.section==='future']]
   :section==='info'

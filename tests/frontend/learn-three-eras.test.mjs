@@ -4,9 +4,9 @@ test('dense years directly show every real milestone without summary or expansio
  const events=Array.from({length:5},(_,i)=>({id:'dense-'+i,eventDate:'2025-0'+(i+1)+'-01',dateLabel:'date',title:'event',meaning:'meaning',canonicalUrl:'https://example.org/'+i}));
  const html=renderLearnExperience({section:'past',failed:[],timeline:{items:events}},{});assert.equal((html.match(/data-learn-event="/g)||[]).length,5);assert.equal((html.match(/class="learn-time-dot"/g)||[]).length,5);assert.doesNotMatch(html,/data-learn-year-toggle|year-group|展开本年|收起本年|件大事/);
 });
-test('home and legacy knowledge entry default to now, while explicit eras and unrelated deep links remain stable',()=>{
- for(const query of ['', '?view=learn','?view=learn&section=unknown'])assert.equal(parseRoute(query).section,'present');for(const section of ['past','present','future'])assert.equal(parseRoute('?view=learn&section='+section).section,section);assert.deepEqual(parseRoute('?view=article&id=real'),{view:'article',id:'real'});
- const nav=renderSectionNavigation(parseRoute(''));assert.equal((nav.match(/class="section-tab(?: |")/g)||[]).length,3);assert.match(nav,/aria-current="page"[^>]*>现在/);assert.doesNotMatch(nav,/认知概览|公司与榜单/);
+test('continuous knowledge starts with past while explicit eras and unrelated deep links remain stable',()=>{
+ for(const query of ['', '?view=learn','?view=learn&section=unknown'])assert.equal(parseRoute(query).section,'past');for(const section of ['past','present','future'])assert.equal(parseRoute('?view=learn&section='+section).section,section);assert.deepEqual(parseRoute('?view=article&id=real'),{view:'article',id:'real'});
+ assert.equal(renderSectionNavigation(parseRoute('')),'');const nav=renderSectionNavigation({view:'models'});assert.match(nav,/过去/);assert.match(nav,/现在/);assert.match(nav,/将来/);
 });
 test('each era reads only its required public data and future CTA needs no private or unrelated API',async()=>{
  for(const [section,expected]of [['past',['/api/public/timeline','/api/public/landscape']],['present',['/api/public/companies','/api/public/landscape']],['future',[]]]){const calls=[];const data=await loadLearnExperience({section},async path=>{calls.push(path);return {items:[],meta:{}};});assert.deepEqual(calls.sort(),expected.sort());const html=renderLearnExperience(data,{},{});assert.match(html,new RegExp('data-learn-experience="'+section+'"'));if(section==='future'){assert.match(html,/从我的想法开始/);assert.match(html,/view=guide/);assert.match(html,/panel=directions/);}}

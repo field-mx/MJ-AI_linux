@@ -1,5 +1,5 @@
 import {mountInfoFeed} from './info-feed-controls.js';
-import {mountLearnExperience} from './learn-experience-controls.js';
+import {mountLearnJourney} from './learn-journey-controls.js';
 import{renderTradeCentre,renderTradeWorkspace,renderTradeAdmin,handleTradeAction,handleTradeSubmit}from'../pages/trades.js';
 import {renderLearn} from '../pages/learn.js';
 import {mountTimelineControls} from './timeline-controls.js';
@@ -200,7 +200,7 @@ export function createRedesign(bridge){
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:fromHistory||route.feedResume==='1',preserveViewport:Boolean(infoFeedInteraction)});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
-   if(route.view==='learn')unmountTimeline=mountLearnExperience(content,route,c);
+   if(route.view==='learn')unmountTimeline=mountLearnJourney(content,route,c,{restore:fromHistory||preserveScroll});
    if(['info','industry'].includes(route.view))unmountApplications=mountApplicationControls(content,route);
    if(route.view==='info'&&route.mode==='search')unmountSearch=mountApplicationSearch(content,route);
    if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c);

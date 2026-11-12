@@ -3,7 +3,7 @@ import {request,queryPath} from './api-client.js';
 import {loadLearnExperience,learnExperienceSignature} from './learn-experience-data.js';
 import {renderLearnExperience,renderEventDetail,renderCompanyDetail} from '../pages/learn-experience.js';
 import {valuationDetails,renderValuationChart,renderValuationDetail,renderMarketMetric,renderValuationOverview} from './learn-valuation-chart.js';
-export function mountLearnExperience(root,route,c){
+export function mountLearnExperience(root,route,c,options={}){
  let element=root.querySelector('[data-learn-experience]');if(!element)return()=>{};
  const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null,curveFrame=null;
  const atlas=mountCompanyAtlas(root,()=>snapshot);
@@ -18,7 +18,7 @@ export function mountLearnExperience(root,route,c){
   preview.innerHTML=html.replace('id="learn-dialog-title"','');preview.dataset.companyId=button.dataset.learnCompany;preview.hidden=false;const stage=preview.parentElement.getBoundingClientRect(),rect=button.getBoundingClientRect();
   preview.style.left=Math.max(8,Math.min(rect.left-stage.left,stage.width-Math.min(320,stage.width-16)-8))+'px';preview.style.top=Math.min(rect.bottom-stage.top+10,stage.height-130)+'px';
  }
- function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':button.dataset.learnValue?'valuation':'event',id:button.dataset.learnCompany||button.dataset.learnValue||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;if(!modal.open)modal.showModal();}
+ function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':button.dataset.learnValue?'valuation':'event',id:button.dataset.learnCompany||button.dataset.learnValue||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;const heading=modal.querySelector('[data-learn-dialog-body] h2');if(heading)heading.id=modal.getAttribute('aria-labelledby')||'learn-dialog-title';if(!modal.open)modal.showModal();}
  function close(){dialog()?.close();}
  const onClose=()=>{const key=dialogKey,scope=opener?.closest('[data-atlas-list]')?'[data-atlas-list] ':opener?.closest('[data-atlas-cluster-panel]')?'[data-atlas-cluster-panel] ':'';const attr=key&&({company:'data-learn-company',valuation:'data-learn-value',event:'data-learn-event'})[key.kind],selector=attr?'['+attr+'="'+CSS.escape(key.id)+'"]':null;const target=opener?.isConnected?opener:selector&&(element.querySelector(scope+selector)||element.querySelector(selector));opener=null;dialogKey=null;(target||element.querySelector('[data-atlas-stage],[data-learn-notice]'))?.focus({preventScroll:true});};
  const retrySelector='[data-learn-retry],[data-companies-retry],[data-directions-retry],[data-timeline-retry]';
@@ -62,7 +62,7 @@ export function mountLearnExperience(root,route,c){
   if(removed){atlas.refresh();signature=null;notice('部分资料已不可公开，原入口已移除。');}
  }
  async function update(){
-  if(!active||busy||document.hidden)return;busy=true;
+  if(!active||busy||document.hidden||options.canUpdate&&!options.canUpdate())return;busy=true;
   try{
    const incoming=await loadLearnExperience(route,get);if(!active||!element.isConnected)return;await pruneUnavailable(incoming);if(!active||interacting())return;
    for(const [key,path]of [['timeline','/api/public/timeline'],['companies','/api/public/companies'],['landscape','/api/public/landscape'],['directions','/api/public/companies/directions']])if(incoming.failed.includes(path)&&snapshot[key])incoming[key]=snapshot[key];
@@ -85,13 +85,13 @@ export function mountLearnExperience(root,route,c){
   if(button.dataset.learnCompany)return open(companyContent(button.dataset.learnCompany),button);
   if(button.dataset.learnScroll){const axis=element.querySelector('[data-learn-timeline]');axis?.scrollBy({left:Number(button.dataset.learnScroll)*axis.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
  };
- const wheel=event=>{const axis=event.target.closest('[data-learn-timeline]');if(!axis||event.ctrlKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;const before=axis.scrollLeft,scale=event.deltaMode===1?16:event.deltaMode===2?axis.clientWidth:1,next=Math.max(0,Math.min(axis.scrollWidth-axis.clientWidth,before+event.deltaY*scale));if(next!==before){event.preventDefault();axis.scrollLeft=next;}};
+ const wheel=event=>{if(options.verticalJourney)return;const axis=event.target.closest('[data-learn-timeline]');if(!axis||event.ctrlKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;const before=axis.scrollLeft,scale=event.deltaMode===1?16:event.deltaMode===2?axis.clientWidth:1,next=Math.max(0,Math.min(axis.scrollWidth-axis.clientWidth,before+event.deltaY*scale));if(next!==before){event.preventDefault();axis.scrollLeft=next;}};
  const pointerOver=event=>{if(event.pointerType==='touch')return;const button=event.target.closest('[data-learn-company]');if(button&&!button.contains(event.relatedTarget))showPreview(button);if(event.target.closest('[data-learn-preview]'))clearTimeout(hideTimer);};
  const pointerOut=event=>{if(event.target.closest('[data-learn-company],[data-learn-preview]')&&!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hideTimer=setTimeout(hidePreview,120);};
  const focusIn=event=>{const button=event.target.closest('[data-learn-company]');if(button)showPreview(button);},focusOut=event=>{if(!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hidePreview();};
  const closed=event=>{if(event.target.matches('[data-learn-dialog]'))onClose();},visible=()=>{if(!document.hidden)update();};
  const curveScroll=event=>{if(event.target.matches?.('[data-learn-timeline]'))scheduleCurves();};
  root.addEventListener('scroll',curveScroll,true);window.addEventListener('resize',scheduleCurves);scheduleCurves();
- root.addEventListener('click',click);root.addEventListener('wheel',wheel,{passive:false});root.addEventListener('pointerover',pointerOver);root.addEventListener('pointerout',pointerOut);root.addEventListener('focusin',focusIn);root.addEventListener('focusout',focusOut);root.addEventListener('close',closed,true);document.addEventListener('visibilitychange',visible);
- const timer=setInterval(update,60000);return()=>{atlas.destroy();active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);if(curveFrame!=null)cancelAnimationFrame(curveFrame);dialog()?.close();root.removeEventListener('scroll',curveScroll,true);window.removeEventListener('resize',scheduleCurves);root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
+ root.addEventListener('click',click);root.addEventListener('wheel',wheel,{passive:Boolean(options.verticalJourney)});root.addEventListener('pointerover',pointerOver);root.addEventListener('pointerout',pointerOut);root.addEventListener('focusin',focusIn);root.addEventListener('focusout',focusOut);root.addEventListener('close',closed,true);document.addEventListener('visibilitychange',visible);
+ const timer=options.subscribe?options.subscribe(update):setInterval(update,60000);return()=>{atlas.destroy();active=false;controller.abort();if(typeof timer==='function')timer();else clearInterval(timer);clearTimeout(hideTimer);if(curveFrame!=null)cancelAnimationFrame(curveFrame);dialog()?.close();root.removeEventListener('scroll',curveScroll,true);window.removeEventListener('resize',scheduleCurves);root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
 }

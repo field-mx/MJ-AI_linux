@@ -1,5 +1,7 @@
 # 认知首页三时代
 
+2026-11-12连续阅读覆盖：learn现在一次组合过去、现在、将来三个真实章节，默认从过去开始；旧section/panel/company/scope链接保持并定位对应章节。pages/learn.js调用loadLearnJourney，共享同轮landscape请求；learn-journey-controls挂载三个局部experience控制器，使用一个IntersectionObserver同步左侧竖轨/aria-current/replaceState。左侧点击原生平滑定位，reduced-motion即时定位；普通纵向滚轮交给页面，横轴仍保留横滑/横向滚轮/箭头。沿用全局header，其动态高度由ResizeObserver测量；无常驻RAF/scroll逐帧监听。一个60秒调度只刷新当前章节，退出取消观察器/计时器/监听和既有在途读取。每章独立dialog标题ID；历史返回恢复原阅读位置。将来仅白底文字/按钮，无模块背景。下文默认现在、只加载当前段及纵轮转横轴的描述为历史，当前依据见specs/learn-scroll-journey。
+
 2026-11-12现在页后续覆盖：三栏改为用户参考指定的固定图文精选（AI微短剧、国务院“人工智能+”意见、OpenAI数学研究手稿），由learn-present-stories.js提供编辑概括、原发布日期、封面、摘句及原文入口，不声称实时更新或已入新闻库。图片/标题指向现有article页面的三个固定前端资料地址；renderArticle先识别固定资料，普通资讯仍走原API。固定资料不提供依赖新闻库实体的任务/收藏操作；无独立learn/story详情系统。news-body仅渲染转义的类型块。后端stories/API/采集保持原样；用户明确管理提取编辑发布后做。
 
 删除三栏下方快捷链接、统计/完整公司折叠、可见底部提示和重读按钮；内部辅助状态节点及原60秒自动读取保留，统计卡片口径与公司地图详情保留。“AI能做什么”原频道/索引/筛选/返回复用，卡片图片可点击、有图仍显示摘要及真实日期；桌面至多三列、手机一列。两处及详情复用newsImage，用户最新参考允许无合适原图时使用明确署名的自制栏目封面，不使用无关照片或生成新闻场景；原图优先，详情按原比例完整显示，失败保留文字和来源入口。下文旧三资讯位/底部入口描述为历史；当前见specs/present-stories-cleanup。
