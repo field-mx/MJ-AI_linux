@@ -6,7 +6,7 @@
 
 新landscape公开端点不读私库；月度collector复用锁/原子revision/validators，Asia/Shanghai自然月成功限一次，失败小时退避，策略变化清旧ETag；旧cache兼容且新可选状态严格校验。只导出原search validNews用于新投影，不改原检索行为。时间轴已有来源历史+两官方RSS统一日门槛（用户本轮日更新覆盖），其他news/公司/模型周期不改。地图坐标为编辑来源，不声称自动搬迁/全球全量。
 
-最新用户答复：指标“尽可能检索”；估值曲线“必须同时完成，先确定数据源”。无曲线候选尚不满足整体要求。来源核定、原始捕获、实数据研究图及独立复算见../learn-data-sources；样本与全球、上市市值与未上市估值有关键区别，具体改变指标范围另待确认。原候选UI和464tests记录不代表未来数据适配已通过。数据缺口D01–03见issues，不能拿code PASS代用户同意。
+最新状态覆盖本文件旧实现过程：用户已明确接受有来源样本、上市与未上市分开、日期/范围/缺口标明并要求继续曲线；../learn-valuations已完成双图/日核对/点位和原事件交互，474全回归及最后空态4项增量、独立代码/用户验收通过。最终本地预览14157，旧候选13638等清理状态见新handoff和cleanup记录。原UI/464tests仅历史版本证据；其他三会/地图/资讯覆盖缺口仍在，不随曲线通过自动关闭。无需再询问样本口径。
 
 实现与测试列表见git status；新增config/ai-landscape、server/domain及content/landscape、src/pages/learn-experience、modules/learn-experience-data/controls和learn-timeline-layout、两测试；修改原认知入口/router/section nav/局部sections.css/redesign接点、server生命周期/routes/content-store最小接点、timeline config及说明、原导航测试/helper默认关闭新collector。另相关任务/架构文档。
 

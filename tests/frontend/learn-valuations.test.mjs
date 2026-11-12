@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {publicValuations} from '../../server/domain/valuations.mjs';import {timelineLayout,timelineX} from '../../src/modules/learn-timeline-layout.js';import {renderValuationChart,valuationDetails,valuationDates,renderValuationDetail,renderValuationSources} from '../../src/modules/learn-valuation-chart.js';import {renderLearnExperience} from '../../src/pages/learn-experience.js';import {loadLearnExperience} from '../../src/modules/learn-experience-data.js';
+const config=JSON.parse(readFileSync(new URL('../../config/ai-valuations.json',import.meta.url),'utf8')),valuations=publicValuations({},config,'2026-11-12T12:00:00Z'),data={section:'past',failed:[],timeline:{items:[],meta:{}},landscape:{valuations,meta:{}}};
+test('event and valuation use the same actual calendar coordinate and curve extends timeline through 2026',()=>{
+ const date='2025-03-31',layout=timelineLayout([{id:'x',eventDate:date}],valuationDates(data));assert.equal(layout.last,2026);assert.equal(layout.positions[0].x,timelineX(date,layout));assert.ok(timelineX('2025-12-31',layout)<timelineX('2026-01-01',layout));assert.ok(timelineX('2024-02-29',layout)<timelineX('2024-03-01',layout));
+ const p=valuationDetails(data).find(p=>p.id==='private-private-openai-2025-03-31');assert.equal(p.usd,300e9);const detail=renderValuationDetail(p);assert.match(detail,/投后估值/);assert.match(detail,/不是融资额/);assert.match(detail,/openai.com\/index\/march-funding-updates/);
+});
+test('separate sample charts keep early gaps and viewport scales while source evidence remains readable',()=>{
+ const layout=timelineLayout([],valuationDates(data)),early=renderValuationChart(data,layout,{left:0,width:500}),late=renderValuationChart(data,layout,{left:layout.width-700,width:700});
+ assert.doesNotMatch(early,/data-learn-value=|learn-curve-grid|>0<\/text>/);assert.match(early,/当前时间范围暂无估值记录/);assert.match(late,/data-learn-value="listed-/);assert.match(late,/data-learn-value="private-/);assert.match(late,/阶梯|已披露/);assert.match(late,/stroke|learn-value-color-1/);assert.doesNotMatch(late,/NaN|Infinity|undefined/);
+ const html=renderLearnExperience(data,{});assert.match(html,/2009—2013暂无完整上市样本记录/);assert.match(html,/非全球产业总量/);assert.match(html,/CompaniesMarketCap/);assert.match(html,/曲线范围、更新与原始来源/);
+});
+test('valuation read failure leaves timeline and source-based events usable',async()=>{
+ const result=await loadLearnExperience({section:'past'},async path=>{if(path.endsWith('landscape'))throw Error('offline');return {items:[],meta:{}};});assert.deepEqual(result.failed,['/api/public/landscape']);const html=renderLearnExperience(result,{});assert.match(html,/data-learn-timeline/);assert.match(html,/样本估值暂未读取/);
+});
+test('explicit withdrawal takes precedence over old successful source status',()=>{
+ const source=config.sources[0],v=publicValuations({valuationSources:[{id:source.id,status:'ready',published:false}]},{sources:[source]},'2026-11-12T12:00:00Z');const html=renderValuationSources({landscape:{valuations:v,meta:{}}});assert.match(html,/已撤回/);assert.doesNotMatch(html,/已自动核对/);
+});

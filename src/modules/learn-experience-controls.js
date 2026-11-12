@@ -1,9 +1,10 @@
 import {request,queryPath} from './api-client.js';
 import {loadLearnExperience,learnExperienceSignature} from './learn-experience-data.js';
 import {renderLearnExperience,renderEventDetail,renderCompanyDetail} from '../pages/learn-experience.js';
+import {valuationDetails,renderValuationChart,renderValuationDetail,renderMarketMetric} from './learn-valuation-chart.js';
 export function mountLearnExperience(root,route,c){
  let element=root.querySelector('[data-learn-experience]');if(!element)return()=>{};
- const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null;
+ const controller=new AbortController();let active=true,busy=false,hideTimer=null,snapshot=c.learnExperienceSnapshot,signature=learnExperienceSignature(snapshot),opener=null,dialogKey=null,curveFrame=null;
  const get=(path,query)=>request(queryPath(path,query),{signal:controller.signal});
  const dialog=()=>element.querySelector('[data-learn-dialog]');
  const notice=text=>{const node=element.querySelector('[data-learn-notice]');node.textContent=text;node.classList.toggle('is-quiet',!text);};
@@ -14,14 +15,20 @@ export function mountLearnExperience(root,route,c){
   preview.innerHTML=html.replace('id="learn-dialog-title"','');preview.dataset.companyId=button.dataset.learnCompany;preview.hidden=false;const stage=preview.parentElement.getBoundingClientRect(),rect=button.getBoundingClientRect();
   preview.style.left=Math.max(8,Math.min(rect.left-stage.left,stage.width-Math.min(320,stage.width-16)-8))+'px';preview.style.top=Math.min(rect.bottom-stage.top+10,stage.height-130)+'px';
  }
- function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':'event',id:button.dataset.learnCompany||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;if(!modal.open)modal.showModal();}
+ function open(html,button){if(!html)return;opener=button;dialogKey={kind:button.dataset.learnCompany?'company':button.dataset.learnValue?'valuation':'event',id:button.dataset.learnCompany||button.dataset.learnValue||button.dataset.learnEvent};hidePreview();const modal=dialog();element.querySelector('[data-learn-dialog-body]').innerHTML=html;if(!modal.open)modal.showModal();}
  function close(){dialog()?.close();}
  const onClose=()=>{const target=opener;opener=null;dialogKey=null;if(target?.isConnected)target.focus({preventScroll:true});};
  const retrySelector='[data-learn-retry],[data-companies-retry],[data-directions-retry],[data-timeline-retry]';
  const interacting=()=>document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||element.contains(document.activeElement)&&document.activeElement!==document.body&&!document.activeElement.matches(retrySelector)||element.querySelector('[data-learn-preview]:not([hidden])');
+ function paintCurves(force=false){const axis=element.querySelector('[data-learn-timeline]'),layer=element.querySelector('[data-learn-curves]'),track=element.querySelector('[data-learn-layout]');if(!axis||!layer||!track||!force&&dialog()?.open)return;const focused=document.activeElement?.dataset.learnValue,layout=JSON.parse(track.dataset.learnLayout);layer.innerHTML=renderValuationChart(snapshot,layout,{left:axis.scrollLeft,width:axis.clientWidth});if(focused)(layer.querySelector('[data-learn-value="'+CSS.escape(focused)+'"]')||axis).focus({preventScroll:true});}
+ const scheduleCurves=()=>{if(curveFrame!=null)cancelAnimationFrame(curveFrame);curveFrame=requestAnimationFrame(()=>{curveFrame=null;if(active)paintCurves();});};
  async function pruneUnavailable(incoming){
   let removed=false;
   const discard=node=>{if(!node)return;const focused=node.contains(document.activeElement);node.remove();if(focused){const label=element.querySelector('[data-learn-notice]');label.tabIndex=-1;label.focus({preventScroll:true});}removed=true;};
+  if(incoming.landscape&&!incoming.failed.includes('/api/public/landscape')&&!incoming.landscape.meta.hasError){
+   const ids=new Set(valuationDetails(incoming).map(p=>p.id)),gone=valuationDetails(snapshot).filter(p=>!ids.has(p.id));
+   if(gone.length){if(dialogKey?.kind==='valuation'&&gone.some(p=>p.id===dialogKey.id)){close();element.querySelector('[data-learn-dialog-body]').textContent='';}snapshot.landscape.valuations=incoming.landscape.valuations;const market=element.querySelector('[data-learn-market]');if(market)market.innerHTML=renderMarketMetric(incoming);paintCurves(true);removed=true;}
+  }
   if(incoming.companies&&!incoming.failed.includes('/api/public/companies')&&!incoming.companies.meta.hasError){
    const ids=new Set(incoming.companies.items.map(row=>row.id)),gone=(snapshot.companies?.items||[]).filter(row=>!ids.has(row.id));
    for(const row of gone){if(dialogKey?.kind==='company'&&dialogKey.id===row.id){close();element.querySelector('[data-learn-dialog-body]').textContent='';}if(element.querySelector('[data-learn-preview]')?.dataset.companyId===row.id)hidePreview();for(const node of element.querySelectorAll('[data-learn-company="'+CSS.escape(row.id)+'"],#company-'+CSS.escape(row.id)))discard(node);}
@@ -54,6 +61,7 @@ export function mountLearnExperience(root,route,c){
    element.innerHTML=renderLearnExperience(incoming,route,c).replace(/^<section[^>]*>|<\/section>$/g,'');snapshot=incoming;signature=nextSignature;c.learnExperienceSnapshot=incoming;
    for(const key of opened){const node=element.querySelector('[data-learn-details="'+CSS.escape(key)+'"]');if(node)node.open=true;}
    const nextAxis=element.querySelector('[data-learn-timeline]');if(nextAxis)nextAxis.scrollLeft=axisLeft;
+   scheduleCurves();
    if(hadFocus&&retry&&document.activeElement===document.body)(retryId?element.querySelector('#'+CSS.escape(retryId)):element.querySelector('[data-learn-retry]'))?.focus({preventScroll:true});
    if(document.activeElement===document.body||hadFocus)window.scrollTo({top:scroll,behavior:'instant'});
   }catch(error){if(active&&error.name!=='AbortError')notice('本次读取未完成，保留当前可靠内容。');}finally{busy=false;}
@@ -62,6 +70,7 @@ export function mountLearnExperience(root,route,c){
   const button=event.target.closest('button');if(!button)return;
   if(button.matches('[data-learn-close]'))return close();
   if(button.matches(retrySelector))return update();
+  if(button.dataset.learnValue){const point=valuationDetails(snapshot).find(p=>p.id===button.dataset.learnValue);return open(point?renderValuationDetail(point):null,button);}
   if(button.dataset.learnEvent){const item=snapshot.timeline?.items.find(row=>row.id===button.dataset.learnEvent);return open(item?renderEventDetail(item):null,button);}
   if(button.dataset.learnCompany)return open(companyContent(button.dataset.learnCompany),button);
   if(button.dataset.learnScroll){const axis=element.querySelector('[data-learn-timeline]');axis?.scrollBy({left:Number(button.dataset.learnScroll)*axis.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
@@ -71,6 +80,8 @@ export function mountLearnExperience(root,route,c){
  const pointerOut=event=>{if(event.target.closest('[data-learn-company],[data-learn-preview]')&&!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hideTimer=setTimeout(hidePreview,120);};
  const focusIn=event=>{const button=event.target.closest('[data-learn-company]');if(button)showPreview(button);},focusOut=event=>{if(!event.relatedTarget?.closest?.('[data-learn-company],[data-learn-preview]'))hidePreview();};
  const closed=event=>{if(event.target.matches('[data-learn-dialog]'))onClose();},visible=()=>{if(!document.hidden)update();};
+ const curveScroll=event=>{if(event.target.matches?.('[data-learn-timeline]'))scheduleCurves();};
+ root.addEventListener('scroll',curveScroll,true);window.addEventListener('resize',scheduleCurves);scheduleCurves();
  root.addEventListener('click',click);root.addEventListener('wheel',wheel,{passive:false});root.addEventListener('pointerover',pointerOver);root.addEventListener('pointerout',pointerOut);root.addEventListener('focusin',focusIn);root.addEventListener('focusout',focusOut);root.addEventListener('close',closed,true);document.addEventListener('visibilitychange',visible);
- const timer=setInterval(update,60000);return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);dialog()?.close();root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
+ const timer=setInterval(update,60000);return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(hideTimer);if(curveFrame!=null)cancelAnimationFrame(curveFrame);dialog()?.close();root.removeEventListener('scroll',curveScroll,true);window.removeEventListener('resize',scheduleCurves);root.removeEventListener('click',click);root.removeEventListener('wheel',wheel);root.removeEventListener('pointerover',pointerOver);root.removeEventListener('pointerout',pointerOut);root.removeEventListener('focusin',focusIn);root.removeEventListener('focusout',focusOut);root.removeEventListener('close',closed,true);document.removeEventListener('visibilitychange',visible);};
 }

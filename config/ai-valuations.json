@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "scope": "AI相关公司公开样本；上市公司整体市值包含非AI业务，非全球产业总量。",
+  "listedScope": "固定六家上市公司：NVIDIA、Microsoft、Alphabet、Meta、Alibaba、Baidu；2014起完整历史，较早年份缺数据。",
+  "privateScope": "OpenAI与Anthropic已纳入的官方融资公告；逐公司投后估值，不是融资额或每日价格。",
+  "credit": "上市历史资料：CompaniesMarketCap（编辑性资讯图示，保留出处）；未上市：各公司官方融资公告。",
+  "sources": [
+    {
+      "id": "listed-nvidia",
+      "kind": "listed",
+      "companyId": "nvidia",
+      "name": "NVIDIA",
+      "endpoint": "https://companiesmarketcap.com/nvidia/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of NVIDIA"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 10890000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 17730000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 57530000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 117260000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 81430000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 144000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 323240000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 735270000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 364180000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 1223000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 3288000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 4638000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 4195000000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "listed-microsoft",
+      "kind": "listed",
+      "companyId": "microsoft",
+      "name": "Microsoft",
+      "endpoint": "https://companiesmarketcap.com/microsoft/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of Microsoft"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 381720000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 439670000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 483160000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 659900000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 780360000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 1200000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 1681000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 2522000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 1787000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 2794000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 3200000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 3625000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 3869000000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "listed-alphabet-google",
+      "kind": "listed",
+      "companyId": "alphabet-google",
+      "name": "Alphabet",
+      "endpoint": "https://companiesmarketcap.com/alphabet-google/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of Alphabet"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 359500000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 528160000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 539060000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 729450000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 723550000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 921130000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 1185000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 1917000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 1145000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 1756000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 2365000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 3802000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 3573000000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "listed-meta-platforms",
+      "kind": "listed",
+      "companyId": "meta-platforms",
+      "name": "Meta",
+      "endpoint": "https://companiesmarketcap.com/meta-platforms/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of Meta"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 216730000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 296600000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 331590000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 512750000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 374130000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 585370000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 778230000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 921930000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 319880000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 909620000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 1514000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 1671000000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 1607000000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "listed-alibaba",
+      "kind": "listed",
+      "companyId": "alibaba",
+      "name": "Alibaba",
+      "endpoint": "https://companiesmarketcap.com/alibaba/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of Alibaba"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 258530000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 202800000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 219520000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 442420000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 352530000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 570940000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 648310000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 330670000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 233220000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 198560000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 202570000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 363250000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 252550000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "listed-baidu",
+      "kind": "listed",
+      "companyId": "baidu",
+      "name": "Baidu",
+      "endpoint": "https://companiesmarketcap.com/baidu/marketcap/",
+      "allowedHosts": [
+        "companiesmarketcap.com"
+      ],
+      "requiredText": [
+        "Market capitalization of Baidu"
+      ],
+      "firstYear": 2014,
+      "seed": {
+        "capturedAt": "2026-11-12T04:44:17.380Z",
+        "points": [
+          {
+            "date": "2014-12-31",
+            "usd": 80030000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2015-12-31",
+            "usd": 65420000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2016-12-31",
+            "usd": 57030000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2017-12-31",
+            "usd": 81320000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2018-12-31",
+            "usd": 55400000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2019-12-31",
+            "usd": 43710000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2020-12-31",
+            "usd": 73750000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2021-12-31",
+            "usd": 51770000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2022-12-31",
+            "usd": 39520000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2023-12-31",
+            "usd": 41630000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2024-12-31",
+            "usd": 30300000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2025-12-31",
+            "usd": 43500000000,
+            "period": "year-end"
+          },
+          {
+            "date": "2026-11-12",
+            "usd": 27150000000,
+            "period": "as-of"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-openai-2025-03-31",
+      "kind": "private",
+      "companyId": "openai",
+      "name": "OpenAI",
+      "eventDate": "2025-03-31",
+      "endpoint": "https://openai.com/index/march-funding-updates/",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "requiredText": [
+        "OpenAI"
+      ],
+      "pattern": "\\$([0-9,.]+)\\s*(?:billion|B)\\s+post.money",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.646Z",
+        "points": [
+          {
+            "date": "2025-03-31",
+            "usd": 300000000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-openai-2026-03-31",
+      "kind": "private",
+      "companyId": "openai",
+      "name": "OpenAI",
+      "eventDate": "2026-03-31",
+      "endpoint": "https://openai.com/index/accelerating-the-next-phase-ai/",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "requiredText": [
+        "OpenAI"
+      ],
+      "pattern": "post.money valuation of \\$([0-9,.]+)\\s*billion",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.648Z",
+        "points": [
+          {
+            "date": "2026-03-31",
+            "usd": 852000000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-anthropic-2025-03-03",
+      "kind": "private",
+      "companyId": "anthropic",
+      "name": "Anthropic",
+      "eventDate": "2025-03-03",
+      "endpoint": "https://www.anthropic.com/news/anthropic-raises-series-e-at-usd61-5b-post-money-valuation",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "requiredText": [
+        "Anthropic"
+      ],
+      "pattern": "\\$([0-9,.]+)\\s*(?:billion|B)\\s+post.money",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.648Z",
+        "points": [
+          {
+            "date": "2025-03-03",
+            "usd": 61500000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-anthropic-2025-09-02",
+      "kind": "private",
+      "companyId": "anthropic",
+      "name": "Anthropic",
+      "eventDate": "2025-09-02",
+      "endpoint": "https://www.anthropic.com/news/anthropic-raises-series-f-at-usd183b-post-money-valuation",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "requiredText": [
+        "Anthropic"
+      ],
+      "pattern": "\\$([0-9,.]+)\\s*(?:billion|B)\\s+post.money",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.648Z",
+        "points": [
+          {
+            "date": "2025-09-02",
+            "usd": 183000000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-anthropic-2026-02-12",
+      "kind": "private",
+      "companyId": "anthropic",
+      "name": "Anthropic",
+      "eventDate": "2026-02-12",
+      "endpoint": "https://www.anthropic.com/news/anthropic-raises-30-billion-series-g-funding-380-billion-post-money-valuation",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "requiredText": [
+        "Anthropic"
+      ],
+      "pattern": "valuing Anthropic at \\$([0-9,.]+)\\s*billion post.money",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.648Z",
+        "points": [
+          {
+            "date": "2026-02-12",
+            "usd": 380000000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    },
+    {
+      "id": "private-anthropic-2026-05-28",
+      "kind": "private",
+      "companyId": "anthropic",
+      "name": "Anthropic",
+      "eventDate": "2026-05-28",
+      "endpoint": "https://www.anthropic.com/news/series-h",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "requiredText": [
+        "Anthropic"
+      ],
+      "pattern": "\\$([0-9,.]+)\\s*(?:billion|B)\\s+post.money",
+      "seed": {
+        "capturedAt": "2026-11-12T05:02:18.648Z",
+        "points": [
+          {
+            "date": "2026-05-28",
+            "usd": 965000000000,
+            "period": "funding-round"
+          }
+        ]
+      }
+    }
+  ]
+}

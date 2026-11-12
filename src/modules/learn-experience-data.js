@@ -2,7 +2,7 @@ export const learnSection=route=>['past','present','future'].includes(route.sect
 export async function loadLearnExperience(route,get){
  const section=learnSection(route),failed=[],load=async(path,query)=>{try{const data=await get(path,query);if(!data||typeof data!=='object'||!data.meta||typeof data.meta!=='object')throw Error('Invalid public knowledge data');const invalid=path==='/api/public/landscape'?!Array.isArray(data.locations)||!Array.isArray(data.conferences)||!Array.isArray(data.stories):!Array.isArray(data.items)||data.items.some(row=>!row||typeof row.id!=='string');if(invalid)throw Error('Invalid public knowledge data');return data;}catch(error){if(error.name==='AbortError')throw error;failed.push(path);return {items:[],meta:{hasError:true}};}};
  const data={section,failed};
- if(section==='past')data.timeline=await load('/api/public/timeline');
+ if(section==='past')[data.timeline,data.landscape]=await Promise.all([load('/api/public/timeline'),load('/api/public/landscape')]);
  if(section==='present'){
   [data.companies,data.landscape]=await Promise.all([load('/api/public/companies',{scope:route.scope==='domestic'?'domestic':'global',company:route.company}),load('/api/public/landscape')]);
  }

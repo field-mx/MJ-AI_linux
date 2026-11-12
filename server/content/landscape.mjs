@@ -1,6 +1,7 @@
 import {readFileSync,existsSync} from 'node:fs';import {createHash} from 'node:crypto';
 import {emptyContent,validateContent,publishContentSnapshot} from '../storage/content-store.mjs';
 import {withContentJobLock} from '../storage/content-job-lock.mjs';import {fetchSource} from './fetch-source.mjs';import {landscapeMonth} from '../domain/landscape.mjs';
+import {collectValuations} from './valuations.mjs';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function parseConferenceStats(html,source){
  if(typeof html!=='string'||/<!ENTITY/i.test(html))throw Error('Invalid conference page');
@@ -27,10 +28,11 @@ export function createLandscapeRefresh({config,outputPath,fetchImpl,now=Date.now
     results.push({...state,submissions,status:'ready',lastSuccessAt:at,lastSuccessMonth:month,validators:{etag:response.etag||validators.etag,lastModified:response.lastModified||validators.lastModified},...(old?.submissions!==submissions?{lastContentChangeAt:at}:{})});
    }catch{results.push({...state,status:old?.lastSuccessAt?'stale':'unavailable'});}
   }
-  if(!results.length)return status();
+  const valuationResults=await collectValuations(before,config.valuations||{},{at,now:now(),fetchImpl});
+  if(!results.length&&!valuationResults.length)return status();
   const current=read(),next=structuredClone(current),map=new Map((current.landscapeSources||[]).map(s=>[s.id,s]));
   for(const row of results){const latest=map.get(row.id);map.set(row.id,{...row,...(latest?.published===false?{published:false}:{})});}
-  next.landscapeSources=[...map.values()];next.landscapeRefresh={lastCompletedAt:at};next.revision=current.revision+1;publishContentSnapshot(next,{targetPath:outputPath,expectedRevision:current.revision});lastError=null;
+  next.landscapeSources=[...map.values()];if(valuationResults.length){const values=new Map((current.valuationSources||[]).map(s=>[s.id,s]));for(const row of valuationResults)values.set(row.id,{...row,...(values.get(row.id)?.published===false?{published:false}:{})});next.valuationSources=[...values.values()];}next.landscapeRefresh={lastCompletedAt:at};next.revision=current.revision+1;publishContentSnapshot(next,{targetPath:outputPath,expectedRevision:current.revision});lastError=null;
  });}
  const trigger=()=>{if(stopped||pending)return status();pending=collect().catch(()=>lastError='统计来源核对暂未完成，保留可靠值。').finally(()=>pending=null);return status();};
  return {status,trigger,settled:()=>pending||Promise.resolve(),start(){stopped=false;trigger();timer=setIntervalImpl(trigger,3600000);timer?.unref?.();},stop(){stopped=true;clearIntervalImpl(timer);timer=null;}};

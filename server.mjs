@@ -44,6 +44,7 @@ const timelineRefresh=createTimelineRefresh({config:timelineConfig,outputPath:pr
 const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||join(root,'config/ai-companies.json'),'utf8'));
 const companyRefresh=createCompanyRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const landscapeConfig=JSON.parse(readFileSync(process.env.LANDSCAPE_CONFIG_PATH||join(root,'config/ai-landscape.json'),'utf8'));
+landscapeConfig.valuations=JSON.parse(readFileSync(join(root,'config/ai-valuations.json'),'utf8'));
 const landscapeRefresh=createLandscapeRefresh({config:landscapeConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const directionsRefresh=createDirectionsRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const applicationConfig=JSON.parse(readFileSync(process.env.APPLICATIONS_CONFIG_PATH||join(root,'config/ai-applications.json'),'utf8'));
