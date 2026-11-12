@@ -96,7 +96,7 @@ body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{d
 .info-stream-more>div{display:grid;gap:3px;min-width:220px;padding:8px}
 .info-stream-more a{display:flex;align-items:center;min-height:44px;padding:9px 12px;border-radius:6px;font-size:14px;text-decoration:none;color:var(--portal-primary);white-space:normal}
 .info-stream-more a:hover{background:var(--surface-subtle)}
-.info-stream-grid{columns:230px 5;column-gap:18px;margin:0 0 24px}
+.info-stream-grid{columns:280px 3;column-gap:22px;margin:0 0 24px}
 .info-stream-card{display:inline-block;position:relative;vertical-align:top;width:100%;min-width:0;margin:0 0 20px;break-inside:avoid;overflow:hidden;background:var(--surface);border:1px solid var(--surface-subtle);border-radius:14px}
 .info-stream-card:hover{border-color:var(--line)}
 .info-stream-copy{padding:14px 13px}
@@ -106,14 +106,14 @@ body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{d
 .info-stream-title::after{content:"";position:absolute;inset:0}
 .info-stream-card:has(.info-stream-title:focus-visible){outline:3px solid var(--portal-primary);outline-offset:2px}
 .info-stream-excerpt{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.8;color:var(--portal-muted);margin:0 0 16px;overflow-wrap:anywhere}
-.info-stream-source{font-size:12px;color:var(--portal-muted);margin:0;overflow-wrap:anywhere}
+.info-stream-source{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:12px;color:var(--portal-muted);margin:0;overflow-wrap:anywhere}
 .info-stream .info-stream-evidence{position:relative;z-index:1;font-size:12px;line-height:1.8;color:var(--portal-muted);margin-top:8px}
 .info-stream .info-stream-evidence summary{display:flex;align-items:center;min-height:36px;cursor:pointer}
 .info-stream .info-stream-evidence p{margin:8px 0;overflow-wrap:anywhere}
 .info-stream .info-stream-evidence a{color:var(--portal-primary);text-decoration:none}
-.info-stream .info-stream-cover .news-cover{margin:0;aspect-ratio:auto;display:block;background:var(--surface-subtle);overflow:hidden}
-.info-stream .info-stream-cover img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:auto}
-.info-stream .info-stream-cover figcaption{font-size:11px;padding:7px 12px;color:var(--portal-muted)}
+.info-stream-cover>a{display:block;position:relative;z-index:1;color:inherit}.info-stream .info-stream-cover .news-cover{margin:0;aspect-ratio:16/10;position:relative;display:block;background:var(--surface-subtle);overflow:hidden}
+.info-stream .info-stream-cover img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:top}
+.info-stream .info-stream-cover figcaption{position:absolute;bottom:8px;left:10px;font-size:10px;padding:2px 6px;color:var(--portal-muted);background:#fffffff0;border-radius:4px}
 .info-stream .info-stream-cover img[hidden]{display:none}
 .info-stream .info-stream-cover .image-unavailable-note{display:block;position:static;padding:20px 12px;line-height:1.7;color:var(--portal-muted);font-size:13px}
 .info-stream-caution{font-size:12px;line-height:1.7;color:var(--danger);margin:8px 0}
@@ -136,7 +136,7 @@ body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{d
  .info-stream-tools summary{font-size:13px}
  .info-stream-filter form{width:350px;padding:14px;gap:12px}
  .info-stream-more>div{min-width:200px}
- .info-stream-grid{columns:2;column-gap:12px}
+ .info-stream-grid{columns:1;column-gap:12px}
  .info-stream-card{margin-bottom:16px;border-radius:11px}
  .info-stream-copy{padding:12px 10px}
  .info-stream-card h2{font-size:14px;margin-bottom:10px}
@@ -144,3 +144,5 @@ body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{d
  .info-stream-excerpt{font-size:12px;-webkit-line-clamp:5}
  .info-stream-source,.info-stream .info-stream-evidence{font-size:11px}
 }
+
+.news-original-quote{border-left:3px solid #a6b79f;margin:24px 0;padding:8px 18px;color:#526650;line-height:1.9}.news-original-quote p{margin:0 0 8px}.news-original-quote cite{font-size:12px;font-style:normal}.news-cover.is-detail[data-news-cover-kind]{height:auto;aspect-ratio:auto}.news-cover.is-detail[data-news-cover-kind] img{display:block;width:100%;height:auto;aspect-ratio:auto;max-height:none;object-fit:contain}

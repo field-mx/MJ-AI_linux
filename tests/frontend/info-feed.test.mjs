@@ -36,17 +36,17 @@ test('a confirmed404 in one page cannot hide later public pages by subtracting f
 });
 
 test('old news landing and recommendation retain no-cover news through the existing text index',async()=>{
- const calls=[];const data=await loadInfoFeed({category:'AI资讯'},async path=>{calls.push(path);return path==='/api/public/application-search'?payload([item({kind:'news'})]):{item:{id:'source-one',displayTitle:'没有封面的真实资讯'}};});assert.equal(data.items.length,1);assert.equal(calls.includes('/api/public/news'),false);const html=renderInfoFeed(data,{});assert.match(html,/资讯线索/);assert.doesNotMatch(html,/<img\b/);
+ const calls=[];const data=await loadInfoFeed({category:'AI资讯'},async path=>{calls.push(path);return path==='/api/public/application-search'?payload([item({kind:'news'})]):{item:{id:'source-one',displayTitle:'没有封面的真实资讯'}};});assert.equal(data.items.length,1);assert.equal(calls.includes('/api/public/news'),false);const html=renderInfoFeed(data,{});assert.match(html,/AI资讯/);assert.match(html,/learn-info-editorial\.svg/);assert.match(html,/栏目封面/);
 });
 
 test('malformed successful public data and duplicate records reject instead of fabricating a valid empty feed',async()=>{
  for(const value of [{},{...payload(),total:-1},{...payload(),facets:{}},payload([item(),item()])])await assert.rejects(loadInfoFeed({},async()=>value));
 });
 
-test('cards escape source text, distinguish editorial materials and never substitute generated or missing covers',()=>{
- const original=item({kind:'news',infoMedia:{cover:{src:'assets/portal/source-images/own.png',kind:'project_image',width:500,height:900}},source:{name:'<script>source</script>',url:'javascript:bad()'}});
- const html=renderInfoFeed(payload([original,item({id:'guide',groupId:'guide',kind:'editorial_guide',title:'<img src=x onerror=bad()>'})]),{});assert.match(html,/source-images\/own.png/);assert.match(html,/width="500" height="900"/);assert.match(html,/编辑指南 · 非实际效果/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|<img src=x|href="javascript:/);
- for(const cover of [undefined,{src:'generated.png',kind:'source_image',generated:true},{src:'default.png',kind:'editorial_cover'}]){const rendered=renderInfoFeed(payload([item({kind:'news',infoMedia:{cover}})]),{});assert.doesNotMatch(rendered,/<img\b|generated\.png|default\.png/);assert.match(rendered,/真实公开任务说明/);}
+test('cards escape source text, preserve editorial nature and use explicit owned covers instead of untrusted images',()=>{
+ const original=item({kind:'news',infoMedia:{cover:{src:'assets/portal/source-images/own.png',kind:'project_image',width:500,height:900},summary:'有配图时也能阅读的摘要',publishedAt:'2026-11-01T00:00:00Z'},source:{name:'<script>source</script>',url:'javascript:bad()'}});
+ const html=renderInfoFeed(payload([original,item({id:'guide',groupId:'guide',kind:'editorial_guide',title:'<img src=x onerror=bad()>'})]),{});assert.match(html,/source-images\/own.png/);assert.match(html,/width="500" height="900"/);assert.match(html,/有配图时也能阅读的摘要/);assert.match(html,/<time datetime="2026-11-01">2026-11-01<\/time>/);assert.match(html,/<div class="info-stream-cover"><a data-route href="\?view=article/);assert.match(html,/编辑指南 · 非实际效果/);const metadata=renderInfoFeed(payload([item({kind:'news',publishedAt:null,infoMedia:{publishedAt:'2026-11-01T00:00:00Z'}})]),{});assert.doesNotMatch(metadata,/<time datetime=/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|<img src=x|href="javascript:/);
+ for(const cover of [undefined,{src:'generated.png',kind:'source_image',generated:true},{src:'default.png',kind:'editorial_cover'}]){const rendered=renderInfoFeed(payload([item({kind:'news',infoMedia:{cover}})]),{});assert.doesNotMatch(rendered,/generated\.png|default\.png/);assert.match(rendered,/learn-info-editorial\.svg/);assert.match(rendered,/真实公开任务说明/);}
 });
 
 test('landing contains one channel row, compact auxiliary entries, and no former banner or ranking request',async()=>{
