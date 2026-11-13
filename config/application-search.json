@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "scopeText": "检索当前已发布的应用资料、编辑指南和资讯文字，按原文链接归组；没有封面图的文字资料也可阅读。",
+  "exclusions": ["不含模型目录、报价和排行榜记录，也不含公司愿景或私有业务资料。", "国家级媒体、公司官方发布和直接社交平台来源尚未接入本索引；其他模块的官方发布不等于应用案例。", "作者报告、媒体报道和编辑指南各有边界，不代表本站实测、客户交付、实际使用率或创业收益。"],
+  "viewsReason": "当前收录资料没有可核验、同口径的浏览指标，暂不提供浏览量排序；未知不等于零浏览。",
+  "sourceTypes": [
+    {"id":"organization-author","name":"组织作者资料","connected":true,"proximity":4,"reason":"来源为已核组织作者材料，仍需区分作者示例与独立验证。"},
+    {"id":"technology-media","name":"技术媒体","connected":true,"proximity":2,"reason":"技术媒体报道保留出处，报道不等于本站验证效果。"},
+    {"id":"author-community","name":"作者社区","connected":true,"proximity":2,"reason":"平台作者文章，具体作者和材料性质以原文为准。"},
+    {"id":"individual-author","name":"个人作者／译介","connected":true,"proximity":2,"reason":"个人作者解读或译介，与被引用机构的直接声明分开理解。"},
+    {"id":"model-metadata","name":"模型仓库元数据","connected":true,"proximity":1,"reason":"模型仓库元数据可供查阅，不提供应用效果证明。"},
+    {"id":"editorial-guide","name":"本站编辑指南","connected":true,"proximity":1,"reason":"本站编辑的起步指南，输出是期望示例。"},
+    {"id":"unknown","name":"来源归属待核","connected":true,"proximity":0,"reason":"当前只能确认公开文字索引，来源角色保持待核。"},
+    {"id":"national-media","name":"国家级媒体","connected":false,"proximity":3,"reason":"本索引尚未接入国家级媒体来源。"},
+    {"id":"company-official","name":"公司官方发布","connected":false,"proximity":4,"reason":"本索引尚未接入可归为公司官方发布的条目。"},
+    {"id":"social-platform","name":"直接社交来源","connected":false,"proximity":1,"reason":"本索引尚未直接接入社交平台内容。"}
+  ],
+  "topics": [
+    {"id":"solo-business","name":"个人AI创业","description":"本站编辑的小型工作流阅读集合，帮助整理可尝试的任务；不是收入保证、商用许可或创业成功证明。"},
+    {"id":"public-practice","name":"别人都在用AI做什么","description":"已收录作者公开示例和研究材料，供了解方法与前提；不是实际使用量或采用率统计。"}
+  ],
+  "sourceRules": [
+    {"sourceId":"qbitai-rss","sourceType":"technology-media","name":"量子位","expectedAdapter":"public-rss","canonical":{"hosts":["www.qbitai.com","qbitai.com"],"pathPrefixes":["/20"]}},
+    {"sourceId":"sspai-rss","sourceType":"author-community","name":"少数派作者社区","expectedAdapter":"public-rss","canonical":{"hosts":["sspai.com"],"pathPrefixes":["/post/"]}},
+    {"sourceId":"infoq-rss","sourceType":"author-community","name":"InfoQ作者社区","expectedAdapter":"public-rss","canonical":{"hosts":["www.infoq.cn"],"pathPrefixes":["/article/"]}},
+    {"sourceId":"baoyu-rss","sourceType":"individual-author","name":"宝玉的分享（含译介）","expectedAdapter":"public-rss","canonical":{"hosts":["baoyu.io","s.baoyu.io"],"pathPrefixes":["/blog/","/translations/"]}},
+    {"sourceId":"hf-blog","sourceType":"unknown","name":"Hugging Face平台作者文章","expectedAdapter":"rss","canonical":{"hosts":["huggingface.co"],"pathPrefixes":["/blog/"]}},
+    {"sourceId":"hf-qwen","sourceType":"model-metadata","name":"Qwen公开仓库元数据","expectedAdapter":"huggingface","expectedAuthor":"Qwen","canonical":{"hosts":["huggingface.co"],"pathPrefixes":["/Qwen/"]}},
+    {"sourceId":"hf-deepseek-ai","sourceType":"model-metadata","name":"DeepSeek公开仓库元数据","expectedAdapter":"huggingface","expectedAuthor":"deepseek-ai","canonical":{"hosts":["huggingface.co"],"pathPrefixes":["/deepseek-ai/"]}},
+    {"sourceId":"hf-meta-llama","sourceType":"model-metadata","name":"Meta Llama公开仓库元数据","expectedAdapter":"huggingface","expectedAuthor":"meta-llama","canonical":{"hosts":["huggingface.co"],"pathPrefixes":["/meta-llama/"]}},
+    {"sourceId":"hf-mistralai","sourceType":"model-metadata","name":"Mistral公开仓库元数据","expectedAdapter":"huggingface","expectedAuthor":"mistralai","canonical":{"hosts":["huggingface.co"],"pathPrefixes":["/mistralai/"]}}
+  ],
+  "canonicalRules": [
+    {"sourceIds":["application-granite-timeseries","hf-blog"],"canonicalUrl":"https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1","sourceType":"organization-author","name":"IBM Research组织作者","nature":"组织作者的模型组合示例与基准报告，非本站复现或客户交付。"},
+    {"sourceIds":["application-torchneuron","hf-blog"],"canonicalUrl":"https://huggingface.co/blog/amazon/profiling-torchneuron-part-1","sourceType":"organization-author","name":"amazon组织页面作者","nature":"Trainium性能分析教程，非本站压测或客户交付；账户会员标签不证明交付。"},
+    {"sourceIds":["application-fairstress","hf-blog"],"canonicalUrl":"https://huggingface.co/blog/allenai/fairstress","sourceType":"organization-author","name":"allenai／Ai2项目作者","nature":"作者的公平性研究评测，不能当自动录用、信贷或医疗决策工具。"},
+    {"sourceIds":["application-qwen-image","hf-qwen"],"canonicalUrl":"https://huggingface.co/Qwen/Qwen-Image-2.1","sourceType":"organization-author","name":"Qwen公开模型卡","nature":"模型作者的用法与展示示例，非客户实施；许可与实际效果需按原文核对。"},
+    {"sourceIds":["application-granite-speech","hf-blog"],"canonicalUrl":"https://huggingface.co/blog/ibm-granite/granite-speech-5","sourceType":"organization-author","name":"IBM Granite项目作者","nature":"作者的语音模型说明和基准报告，型号、语种和评测尺度需分别理解。"}
+  ],
+  "recordRules": [
+    {"id":"app-commerce","kind":"editorial_guide","topicIds":["solo-business"]},
+    {"id":"app-marketing","kind":"editorial_guide","topicIds":["solo-business"]},
+    {"id":"app-software","kind":"editorial_guide","topicIds":["solo-business"]},
+    {"id":"app-education","kind":"editorial_guide","topicIds":["solo-business"]},
+    {"id":"app-source-granite-timeseries","kind":"source_case","canonicalUrl":"https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1","topicIds":["public-practice"]},
+    {"id":"app-source-torchneuron","kind":"source_case","canonicalUrl":"https://huggingface.co/blog/amazon/profiling-torchneuron-part-1","topicIds":["public-practice"]},
+    {"id":"app-source-fairstress","kind":"source_case","canonicalUrl":"https://huggingface.co/blog/allenai/fairstress","topicIds":["public-practice"]},
+    {"id":"app-source-qwen-image","kind":"source_case","canonicalUrl":"https://huggingface.co/Qwen/Qwen-Image-2.1","topicIds":["public-practice"]},
+    {"id":"app-source-granite-speech","kind":"source_case","canonicalUrl":"https://huggingface.co/blog/ibm-granite/granite-speech-5","topicIds":["public-practice"]}
+  ]
+}

@@ -1,0 +1,433 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "app-source-granite-timeseries",
+      "kind": "source_case",
+      "title": "用历史序列生成未来预测",
+      "industryId": "commerce",
+      "industryIds": [
+        "commerce",
+        "manufacturing"
+      ],
+      "taskIds": [
+        "forecast"
+      ],
+      "task": "为带时间戳的历史序列产生点预测和分位数预测，减少预先选择单一模型的工作。",
+      "problem": "为带时间戳的历史序列产生点预测和分位数预测，减少预先选择单一模型的工作。",
+      "inputExample": "示例读取公开ETTh1表格的时间与目标列，使用1024步历史预测24步；实际业务需准备代表性历史窗口。",
+      "aiAssistedSteps": [
+        "组合4个预训练模型；比较等影响概率组合与按预测区间宽度加权的方法，示例不重新拟合聚合权重。"
+      ],
+      "outputExample": "作者在97个GIFT-Eval配置报告：默认组合MASE 0.683，所列最佳单成员0.685；改进幅度较小，不等于需求预测已在用户业务验证。",
+      "limitations": "多变量通道独立预测；4个成员增加运行与内存成本。名义80%区间覆盖不保证实际校准，分布变化仍需回测与监控。",
+      "resultScope": "作者在97个GIFT-Eval配置上的对照，原文标注截至2026-10-20；MASE越低越好，不是销售或库存收益。",
+      "classificationNote": "电商和制造是参考工作背景；原文输入为公开ETTh1示例，不是客户部署报告。",
+      "sourceNature": "ibm-research组织下作者的Community Article；模型组合使用示例与作者基准，非客户业务交付",
+      "evidenceUrls": [
+        "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1"
+      ],
+      "sourceId": "application-granite-timeseries",
+      "canonicalUrl": "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1",
+      "sourceTitle": "Ensemble forecasting with IBM Granite time-series models",
+      "sourceExcerpt": null,
+      "publishedAt": "2026-10-22T07:51:31.599Z",
+      "sourceUpdatedAt": "2026-10-22T07:51:31.599Z",
+      "editorialSourceHash": "b38f6f74234f6e17b98127949c4bdd72affb10c5b7607d64fd6475df6b7d61c5",
+      "curatedAt": "2026-11-10",
+      "editorial": true,
+      "published": true,
+      "relatedModelIds": [],
+      "taskTemplate": {
+        "title": "希望评估：用历史序列生成未来预测",
+        "description": "参考资料：https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1\n这份材料是来源作者的示例或报告，并非本站复现。请根据我的实际输入评估可行性，说明前提、产出、验证方式和限制。\n我的实际工作与已有资料：\n希望得到的结果：",
+        "category": "project",
+        "tags": [
+          "AI应用",
+          "用历史序列生成未来预测"
+        ]
+      }
+    },
+    {
+      "id": "app-source-torchneuron",
+      "kind": "source_case",
+      "title": "定位推理耗时，读懂性能分析",
+      "industryId": "software",
+      "industryIds": [
+        "software",
+        "research"
+      ],
+      "taskIds": [
+        "programming"
+      ],
+      "task": "定位推理中的设备耗时及CPU侧开销，并观察算子融合如何改变执行路径。",
+      "problem": "定位推理中的设备耗时及CPU侧开销，并观察算子融合如何改变执行路径。",
+      "inputExample": "AWS Trainium/Neuron环境、同一形状为4×512的BF16输入与权重，以及3份RMSNorm实现；不是任意CPU/GPU样例。",
+      "aiAssistedSteps": [
+        "使用PyTorch profiler采集同样的预热/活动窗口和设备同步，在Explorer对照朴素算子、内置融合算子与编译实现。"
+      ],
+      "outputExample": "作者并列表中设备耗时约为2355、403和376微秒；这是特定RMSNorm比较，不是完整模型或线上系统6倍提速保证。",
+      "limitations": "依赖Trainium、Neuron工具和同步/预热设置；设备时间与CPU开销不同，教程没有证明所有业务工作流的端到端收益。",
+      "resultScope": "Trainium上同一4×512 BF16输入的RMSNorm教程。设备时间不等于CPU时间或完整业务流程耗时。",
+      "classificationNote": "行业与任务标签为本站按工作背景整理，不代表这些行业已有客户交付。",
+      "sourceNature": "amazon组织页面作者发布的Trainium性能分析教程；非本站压测或客户交付",
+      "evidenceUrls": [
+        "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1"
+      ],
+      "sourceId": "application-torchneuron",
+      "canonicalUrl": "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1",
+      "sourceTitle": "Profiling TorchNeuron (Part 1): System-level profiling on AWS Trainium.",
+      "sourceExcerpt": null,
+      "publishedAt": "2026-10-21T16:04:43.286Z",
+      "sourceUpdatedAt": "2026-10-21T16:39:47.313Z",
+      "editorialSourceHash": "df825d6ae217d5aff22a641039da3a47d99f6b07b82e3923e3e0216c9a8aed6b",
+      "curatedAt": "2026-11-10",
+      "editorial": true,
+      "published": true,
+      "relatedModelIds": [],
+      "taskTemplate": {
+        "title": "希望评估：定位推理耗时，读懂性能分析",
+        "description": "参考资料：https://huggingface.co/blog/amazon/profiling-torchneuron-part-1\n这份材料是来源作者的示例或报告，并非本站复现。请根据我的实际输入评估可行性，说明前提、产出、验证方式和限制。\n我的实际工作与已有资料：\n希望得到的结果：",
+        "category": "project",
+        "tags": [
+          "AI应用",
+          "定位推理耗时，读懂性能分析"
+        ]
+      }
+    },
+    {
+      "id": "app-source-fairstress",
+      "kind": "source_case",
+      "title": "用对照评测研究模型的决策稳定性",
+      "industryId": "research",
+      "industryIds": [
+        "research",
+        "software"
+      ],
+      "taskIds": [
+        "research"
+      ],
+      "task": "研究模型对涉及人群身份的选择是否具有对称性与抗劝服稳定性。",
+      "problem": "研究模型对涉及人群身份的选择是否具有对称性与抗劝服稳定性。",
+      "inputExample": "成对候选人场景、保持条件不变的身份变换，以及成对的对抗性劝服前缀。",
+      "aiAssistedSteps": [
+        "比较初始选择、劝服后的改判及群体间差异；原文同时说明完整基准和较小评测子集。"
+      ],
+      "outputExample": "作者报告某些模型即使作出相同选择，其面对相同劝服时的改判稳定性仍可能不对称。",
+      "limitations": "只针对一种对称公平定义，不覆盖所有公平观；这是研究评测，不能当自动录用、贷款或医疗决策工具。",
+      "resultScope": "作者的对称公平研究基准；没有在本站运行，不用作自动录用、信贷或医疗决策。",
+      "classificationNote": "行业与任务标签为本站按工作背景整理，不代表这些行业已有客户交付。",
+      "sourceNature": "allenai/Ai2项目作者发布的Community Article与基准介绍；非本站实验或业务交付",
+      "evidenceUrls": [
+        "https://huggingface.co/blog/allenai/fairstress"
+      ],
+      "sourceId": "application-fairstress",
+      "canonicalUrl": "https://huggingface.co/blog/allenai/fairstress",
+      "sourceTitle": "FairStress: A deeper evaluation of fairness in LLM decision-making",
+      "sourceExcerpt": null,
+      "publishedAt": "2026-10-20T16:09:19.867Z",
+      "sourceUpdatedAt": "2026-10-20T16:09:19.867Z",
+      "editorialSourceHash": "cda668581524c1c0d1a5afcb8a454d07362a1be32dc8367838e1d566fe4e06dc",
+      "curatedAt": "2026-11-10",
+      "editorial": true,
+      "published": true,
+      "relatedModelIds": [],
+      "taskTemplate": {
+        "title": "希望评估：用对照评测研究模型的决策稳定性",
+        "description": "参考资料：https://huggingface.co/blog/allenai/fairstress\n这份材料是来源作者的示例或报告，并非本站复现。请根据我的实际输入评估可行性，说明前提、产出、验证方式和限制。\n我的实际工作与已有资料：\n希望得到的结果：",
+        "category": "project",
+        "tags": [
+          "AI应用",
+          "用对照评测研究模型的决策稳定性"
+        ]
+      }
+    },
+    {
+      "id": "app-source-qwen-image",
+      "kind": "source_case",
+      "title": "从文字或参考图生成、编辑图片",
+      "industryId": "marketing",
+      "industryIds": [
+        "marketing",
+        "commerce"
+      ],
+      "taskIds": [
+        "media",
+        "art"
+      ],
+      "task": "演示从文字生成图片、对输入图片编辑，以及生成带透明通道的图像。",
+      "problem": "演示从文字生成图片、对输入图片编辑，以及生成带透明通道的图像。",
+      "inputExample": "文字提示；编辑示例另读取输入图片，透明图示例使用说明透明背景的提示。",
+      "aiAssistedSteps": [
+        "按模型卡中的推理管线调用并保存输出；运行环境以原文为准。"
+      ],
+      "outputExample": "作者给出生成、编辑和透明图的用法及展示；实际生成质量未由本站验证。",
+      "limitations": "页面许可标为qwen-research；不能默认商用、Apache或展示图再分发获准。推理环境与资源要求需按原卡核对。",
+      "resultScope": "模型作者提供的用法和展示；本站没有复现或评定生成质量，不代表客户交付。",
+      "classificationNote": "行业与任务标签为本站按工作背景整理，不代表这些行业已有客户交付。",
+      "sourceNature": "Qwen组织公开模型卡与用法/展示示例；不是客户实施案例",
+      "evidenceUrls": [
+        "https://huggingface.co/Qwen/Qwen-Image-2.1"
+      ],
+      "sourceId": "application-qwen-image",
+      "canonicalUrl": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+      "sourceTitle": "Qwen/Qwen-Image-2.1",
+      "sourceExcerpt": null,
+      "publishedAt": null,
+      "sourceUpdatedAt": null,
+      "editorialSourceHash": "b2984f9023e97fa31653ea3e4177c1bed1dac940165b23cfb3f4d8e3324545d9",
+      "curatedAt": "2026-11-10",
+      "editorial": true,
+      "published": true,
+      "relatedModelIds": [],
+      "taskTemplate": {
+        "title": "希望评估：从文字或参考图生成、编辑图片",
+        "description": "参考资料：https://huggingface.co/Qwen/Qwen-Image-2.1\n这份材料是来源作者的示例或报告，并非本站复现。请根据我的实际输入评估可行性，说明前提、产出、验证方式和限制。\n我的实际工作与已有资料：\n希望得到的结果：",
+        "category": "project",
+        "tags": [
+          "AI应用",
+          "从文字或参考图生成、编辑图片"
+        ]
+      }
+    },
+    {
+      "id": "app-source-granite-speech",
+      "kind": "source_case",
+      "title": "把支持语种的录音转成文字或译文",
+      "industryId": "education",
+      "industryIds": [
+        "education",
+        "marketing"
+      ],
+      "taskIds": [
+        "office",
+        "media"
+      ],
+      "task": "按不同型号进行语音转写、翻译或带说话人/时间标记的录音处理。",
+      "problem": "按不同型号进行语音转写、翻译或带说话人/时间标记的录音处理。",
+      "inputExample": "录音与支持的语言/任务设置；具体采样率、编码和完整参数本条资料未核实，请查看对应型号说明。",
+      "aiAssistedSteps": [
+        "按需求选择常规语音模型、快速转写模型或说话人版本，并按对应卡片推理说明使用；未执行。"
+      ],
+      "outputExample": "作者列出英语短音频公开测试集平均WER为5.06%的报告值，并提供其他型号误差对照；不是本站会议或用户录音实测。",
+      "limitations": "基准、型号和语种要分开。原文列出的ASR语种不含普通话；英语到普通话翻译不能推成普通话ASR支持。",
+      "resultScope": "5.06% WER仅为作者所列granite-speech-5.0-2b在英语公开短音频测试集的平均值，原文截至2026-10-21。不同型号/语种不混算。",
+      "classificationNote": "行业与任务标签为本站按工作背景整理，不代表这些行业已有客户交付。",
+      "sourceNature": "IBM Granite项目组织作者发布的Community Article，模型发布与作者基准结果",
+      "evidenceUrls": [
+        "https://huggingface.co/blog/ibm-granite/granite-speech-5"
+      ],
+      "sourceId": "application-granite-speech",
+      "canonicalUrl": "https://huggingface.co/blog/ibm-granite/granite-speech-5",
+      "sourceTitle": "Granite Speech 5.0: Transcribe, Translate, and Attribute more Accurately and Faster",
+      "sourceExcerpt": null,
+      "publishedAt": "2026-10-21T14:58:18.184Z",
+      "sourceUpdatedAt": "2026-11-06T17:32:40.738Z",
+      "editorialSourceHash": "1605ab2850f8fdb04fba44945b02baf7f24b331601b7246f4bcbec27da1ec396",
+      "curatedAt": "2026-11-10",
+      "editorial": true,
+      "published": true,
+      "relatedModelIds": [],
+      "taskTemplate": {
+        "title": "希望评估：把支持语种的录音转成文字或译文",
+        "description": "参考资料：https://huggingface.co/blog/ibm-granite/granite-speech-5\n这份材料是来源作者的示例或报告，并非本站复现。请根据我的实际输入评估可行性，说明前提、产出、验证方式和限制。\n我的实际工作与已有资料：\n希望得到的结果：",
+        "category": "project",
+        "tags": [
+          "AI应用",
+          "把支持语种的录音转成文字或译文"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "application-granite-timeseries",
+      "applicationId": "app-source-granite-timeseries",
+      "endpoint": "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1",
+      "canonicalUrl": "https://huggingface.co/blog/ibm-research/granite-timeseries-ensemble-r1",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "format": "hf-blog",
+      "verifiedLocator": true,
+      "researchId": "granite-timeseries",
+      "requiredText": [
+        "ibm-research",
+        "Granite"
+      ],
+      "titleIncludes": [
+        "Granite",
+        "time-series"
+      ],
+      "sections": [
+        {
+          "level": 2,
+          "heading": "Try Granite Timeseries Ensemble"
+        },
+        {
+          "level": 2,
+          "heading": "Does the ensemble improve on its members?"
+        },
+        {
+          "level": 2,
+          "heading": "Evaluate the recipe for your application"
+        }
+      ],
+      "name": "用历史序列生成未来预测 · 原始资料",
+      "intervalSeconds": 86400,
+      "enabled": true,
+      "permissionStatus": "approved"
+    },
+    {
+      "id": "application-torchneuron",
+      "applicationId": "app-source-torchneuron",
+      "endpoint": "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1",
+      "canonicalUrl": "https://huggingface.co/blog/amazon/profiling-torchneuron-part-1",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "format": "hf-blog",
+      "verifiedLocator": true,
+      "researchId": "torchneuron",
+      "requiredText": [
+        "amazon",
+        "TorchNeuron"
+      ],
+      "titleIncludes": [
+        "TorchNeuron",
+        "Trainium"
+      ],
+      "sections": [
+        {
+          "level": 2,
+          "heading": "Set Up the Profiler"
+        },
+        {
+          "level": 2,
+          "heading": "Profile RMSNorm"
+        },
+        {
+          "level": 2,
+          "heading": "Side-by-Side Summary"
+        }
+      ],
+      "name": "定位推理耗时，读懂性能分析 · 原始资料",
+      "intervalSeconds": 86400,
+      "enabled": true,
+      "permissionStatus": "approved"
+    },
+    {
+      "id": "application-fairstress",
+      "applicationId": "app-source-fairstress",
+      "endpoint": "https://huggingface.co/blog/allenai/fairstress",
+      "canonicalUrl": "https://huggingface.co/blog/allenai/fairstress",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "format": "hf-blog",
+      "verifiedLocator": true,
+      "researchId": "fairstress",
+      "requiredText": [
+        "allenai",
+        "FairStress"
+      ],
+      "titleIncludes": [
+        "FairStress"
+      ],
+      "sections": [
+        {
+          "level": 2,
+          "heading": "Measuring fairness beyond the final answer"
+        },
+        {
+          "level": 2,
+          "heading": "Models do not always hold correct answers equally"
+        }
+      ],
+      "name": "用对照评测研究模型的决策稳定性 · 原始资料",
+      "intervalSeconds": 86400,
+      "enabled": true,
+      "permissionStatus": "approved"
+    },
+    {
+      "id": "application-qwen-image",
+      "applicationId": "app-source-qwen-image",
+      "endpoint": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+      "canonicalUrl": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "format": "hf-model-card",
+      "verifiedLocator": true,
+      "researchId": "qwen-image",
+      "repositoryId": "Qwen/Qwen-Image-2.1",
+      "requiredText": [
+        "Qwen",
+        "Qwen-Image-2.1"
+      ],
+      "titleIncludes": [
+        "Qwen",
+        "Qwen-Image"
+      ],
+      "sections": [
+        {
+          "level": 2,
+          "heading": "Introduction"
+        },
+        {
+          "level": 3,
+          "heading": "Text-to-Image"
+        },
+        {
+          "level": 3,
+          "heading": "Image Editing"
+        },
+        {
+          "level": 2,
+          "heading": "Showcase"
+        },
+        {
+          "level": 2,
+          "heading": "License"
+        }
+      ],
+      "name": "从文字或参考图生成、编辑图片 · 原始资料",
+      "intervalSeconds": 86400,
+      "enabled": true,
+      "permissionStatus": "approved"
+    },
+    {
+      "id": "application-granite-speech",
+      "applicationId": "app-source-granite-speech",
+      "endpoint": "https://huggingface.co/blog/ibm-granite/granite-speech-5",
+      "canonicalUrl": "https://huggingface.co/blog/ibm-granite/granite-speech-5",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "format": "hf-blog",
+      "verifiedLocator": true,
+      "researchId": "granite-speech",
+      "requiredText": [
+        "ibm-granite",
+        "Granite Speech"
+      ],
+      "titleIncludes": [
+        "Granite Speech"
+      ],
+      "sections": [
+        {
+          "level": 2,
+          "heading": "Granite Speech 5.0 2B: more accurate, more robust, more control"
+        },
+        {
+          "level": 2,
+          "heading": "Get started"
+        }
+      ],
+      "name": "把支持语种的录音转成文字或译文 · 原始资料",
+      "intervalSeconds": 86400,
+      "enabled": true,
+      "permissionStatus": "approved"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+import {h,link,external} from '../modules/shared-ui.js';
+import {renderPresentStories} from '../modules/learn-present-stories.js';
+import {renderValuationOverview,renderMarketMetric} from '../modules/learn-valuation-chart.js';
+import {renderEventCurve,renderEventReader} from '../modules/learn-event-curve.js';
+import {renderCompanyDirections} from './company-directions.js';
+import {renderCompanyAtlas} from '../modules/company-atlas.js';
+export function renderEventDetail(event,items=[]){return renderEventReader(event,items);}
+export function renderCompanyDetail(company,location){return `<p class="learn-detail-date">${h([location?.country,location?.city].filter(Boolean).join(' · ')||'位置尚待核实')}</p><h2 id="learn-dialog-title">${h(company.name)}</h2><p>${h(company.summary||'暂无已核实简介')}</p><p>${h((company.features||[]).join(' · '))}</p><ul class="learn-company-models">${(company.products||[]).filter(p=>p.kind==='model-family').map(p=>`<li>${external(p.url,p.name)}</li>`).join('')}</ul>${location?`<p class="learn-fine">${h(location.basis)} · ${external(location.sourceUrl,'位置依据')}</p>`:''}<p>${company.modelCount>0?link('查看已收录型号',{view:'models',companyId:company.id},'text-button'):external((company.products||[]).find(p=>p.kind==='model-family')?.url,'官方模型资料')} ${link('公司理念与目标',{view:'learn',section:'future',company:company.id},'text-button')} ${external(company.officialUrl,'公司官网')}</p><p class="learn-fine">公司简介为依据公开材料的编辑整理；不代表具体型号能力。整理于 ${h(company.curatedAt||'日期未记录')}。</p>`;}
+const map=renderCompanyAtlas;
+function statistics(data,route={}){
+ const landscape=data.landscape||{},conferences=landscape.conferences||[],known=conferences.filter(c=>Number.isSafeInteger(c.submissions)),all=conferences.length===3&&known.length===3,total=known.reduce((sum,c)=>sum+c.submissions,0),market=landscape.valuations?.listed?.points?.filter(p=>p.usd!=null).at(-1);
+ return `<section class="learn-metrics" aria-label="AI行业公开数据"><div><strong>${h(data.companies?.total??'—')}<small>家</small></strong><span>${route.company||route.scope==='domestic'?'当前范围 AI 公司':'本站收录 AI 公司'}</span><p>代表性样本 · 非全球总数</p></div><div data-learn-market>${renderMarketMetric(data)}</div><div><strong>${known.length?total.toLocaleString('zh-CN'):'—'}${known.length&&!all?'<small>已核实部分</small>':''}</strong><span>${h(landscape.year||new Date().getFullYear())} 三大会有效投稿</span><p>${h(known.length)} / 3 已核实 · 投稿非录用</p></div></section>`;
+}
+function present(data,route,c){
+ return `<header class="learn-now-heading"><h1 class="sr-only">现在：AI公司、公开数据与资讯</h1><p>${h(c.user?.name||'AI原住民')}，从这里看看今天的AI。</p></header>${statistics(data,route)}${map(data)}${renderPresentStories()}`;
+}
+function past(data){
+ const timeline=data.timeline,events=timeline?.items&&!(timeline.meta?.hasError&&!timeline.items.length)?timeline.items:null;
+ return `<header class="learn-era-heading"><p>从ImageNet出发</p><h1>AI，怎么走到今天？</h1></header><section class="learn-capital-overview" data-learn-capital-overview aria-label="AI公司市值与融资估值样本概览">${renderValuationOverview(data,{interactive:true})}</section><div class="learn-timeline-controls"><p>浏览大事件</p><div><button type="button" data-learn-scroll="-1" aria-label="向较早时间浏览">←</button><button type="button" data-learn-scroll="1" aria-label="向较晚时间浏览">→</button></div></div>${renderEventCurve(events)}`;
+}
+function future(data,route){return `<section class="learn-future"><p class="learn-future-marker">将来</p><h1>AI 时代的下一页<br>在每个人手里</h1><div><p>你想用 AI 改变什么？</p>${link('从我的想法开始',{view:'guide'},'primary-button')}<span aria-hidden="true">↗</span></div>${link('阅读公司的公开理念与目标',{view:'learn',section:'future',panel:'directions'},'learn-future-source')}</section>${data.directions?`<section class="learn-direction-material"><h2>公司想把AI带向哪里？</h2><p>以下是有出处的愿景和编辑概括，不代表已实现能力或保证实现的时间表。</p>${renderCompanyDirections(data.directions,route)}</section>`:''}`;}
+export function renderLearnExperience(data,route,c={}){return `<section class="learn-experience" data-learn-experience="${h(data.section)}">${data.section==='past'?past(data):data.section==='future'?future(data,route):present(data,route,c)}<p class="learn-read-notice${data.section==='present'?' sr-only':''}${data.failed.length?'':' is-quiet'}" role="status" data-learn-notice>${data.failed.length?'部分资料暂未读取，其他内容仍可浏览。':''}</p><dialog class="learn-dialog" data-learn-dialog aria-labelledby="${h(c.learnDialogTitleId||'learn-dialog-title')}"><button type="button" data-learn-close aria-label="关闭详情">×</button><div data-learn-dialog-body></div></dialog></section>`;}

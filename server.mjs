@@ -9,7 +9,7 @@ import {requireRealOperator} from './server/security/production-policy.mjs';
 import {clientAddress,isDirectLocalRequest} from './server/security/request-context.mjs';
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
@@ -18,7 +18,17 @@ import { pipeline } from "node:stream/promises";
 import { createBusinessStore } from "./server/storage/business-store.mjs";
 import { createContentStore } from "./server/storage/content-store.mjs";
 import {createNewsRefresh} from './server/content/news-refresh.mjs';
+import {createTimelineRefresh} from './server/content/timeline.mjs';
+import {createLandscapeRefresh} from './server/content/landscape.mjs';
+import {createCompanyRefresh} from './server/content/company-refresh.mjs';
+import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
+import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
+import {handleCommunity} from './server/routes/community.mjs';
+import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs';
+import {handleCommunityDiscussion} from './server/routes/community-discussion.mjs';
+import {handlePublicReferences} from './server/routes/public-references.mjs';
+import {messageIntent,commitChatMessage} from './server/domain/chat-messages.mjs';
 
 const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
@@ -27,9 +37,21 @@ const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(
 const dataDir = dirname(storePath);
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
 const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
-const newsSources=JSON.parse(readFileSync(join(root,'config/content-sources.json'),'utf8'));
+const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
+const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
 const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
+const timelineConfig=JSON.parse(readFileSync(process.env.TIMELINE_CONFIG_PATH||join(root,'config/ai-timeline.json'),'utf8'));
+const timelineRefresh=createTimelineRefresh({config:timelineConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
+const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||join(root,'config/ai-companies.json'),'utf8'));
+const companyRefresh=createCompanyRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
+const landscapeConfig=JSON.parse(readFileSync(process.env.LANDSCAPE_CONFIG_PATH||join(root,'config/ai-landscape.json'),'utf8'));
+landscapeConfig.valuations=JSON.parse(readFileSync(join(root,'config/ai-valuations.json'),'utf8'));
+const landscapeRefresh=createLandscapeRefresh({config:landscapeConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
+const directionsRefresh=createDirectionsRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
+const applicationConfig=JSON.parse(readFileSync(process.env.APPLICATIONS_CONFIG_PATH||join(root,'config/ai-applications.json'),'utf8'));
+const applicationSearchConfig=JSON.parse(readFileSync(process.env.APPLICATION_SEARCH_CONFIG_PATH||join(root,'config/application-search.json'),'utf8'));
+const applicationsRefresh=createApplicationsRefresh({config:applicationConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
@@ -973,7 +995,7 @@ function ensureDemoAccounts() {
 }
 
 function scoreSeller(seller, demand) {
-  const overlap = seller.skills.filter((skill) => demand.tags.includes(skill)).length;
+  const overlap = seller.skills.filter((skill) => (demand.tags || []).includes(skill)).length;
   const skill = Math.min(40, overlap * 10);
   const priceGap = Math.abs(seller.basePrice - demand.budget);
   const budget = Math.max(0, 20 - Math.round((priceGap / Math.max(demand.budget, 100)) * 20));
@@ -1124,6 +1146,9 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
+  if(await handleCommunityAuthoring(req,res,url,{readStore,readContent,applicationConfig,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
+  if(await handleCommunity(req,res,url,{readStore,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
   if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
   if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(),{'cache-control':'no-store'});
@@ -1138,9 +1163,10 @@ async function handleApi(req, res, url) {
   }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
-  if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, mutateBusinessStore, sendJson, readBody, requireAuth, avatarsDir })) return;
+  if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1390,20 +1416,23 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     requireFields(body, ["peerId"]);
     const chatMode = normalizeChatMode(body.chatMode);
-    if (body.peerId === user.id) throw new HttpError(400, "不能和自己私聊");
-    const peer = store.users.find((item) => item.id === body.peerId && item.email);
+    const room = mutateBusinessStore(fresh => {
+    const member = requireAuth(req, fresh);
+    if (body.peerId === member.id) throw new HttpError(400, "不能和自己私聊");
+    const peer = fresh.users.find((item) => item.id === body.peerId && item.email);
     if (!peer) throw new HttpError(404, "用户不存在");
-    let room = store.rooms.find((item) => item.type === "direct" && item.chatMode === chatMode
-      && [item.buyerId, item.sellerId].includes(user.id) && [item.buyerId, item.sellerId].includes(peer.id));
+    let room = fresh.rooms.find((item) => item.type === "direct" && item.chatMode === chatMode
+      && [item.buyerId, item.sellerId].includes(member.id) && [item.buyerId, item.sellerId].includes(peer.id));
     if (!room) {
       room = {
         id: randomUUID(), type: "direct", chatMode, demandId: null,
-        buyerId: user.id, sellerId: peer.id, status: "chatting",
+        buyerId: member.id, sellerId: peer.id, status: "chatting",
         createdAt: new Date().toISOString()
       };
-      store.rooms.unshift(room);
-      writeStore(store);
+      fresh.rooms.unshift(room);
     }
+    return room;
+    });
     return sendJson(res, 201, room);
   }
 
@@ -1535,10 +1564,11 @@ async function handleApi(req, res, url) {
 
     renameSync(temporaryFile, storedFilePath(storageFile));
     try {
-      const freshStore = readStore();
-      roomForUser(freshStore, room.id, user.id);
-      freshStore.messages.push(message);
-      writeStore(freshStore);
+      mutateBusinessStore(fresh => {
+        const member = requireAuth(req, fresh);
+        roomForUser(fresh, room.id, member.id);
+        fresh.messages.push(message);
+      });
     } catch (error) {
       deleteStoredAttachment(message);
       throw error;
@@ -1556,6 +1586,15 @@ async function handleApi(req, res, url) {
     }
     if (req.method === "POST") {
       const body = await readBody(req, 5_000_000);
+      const commit = message => {
+        const intent = messageIntent(body, message);
+        return mutateBusinessStore(fresh => {
+          const member = requireAuth(req, fresh);
+          roomForUser(fresh, room.id, member.id);
+          if (member.id !== message.senderId) throw new HttpError(403, '消息所属账号已变化');
+          return commitChatMessage(fresh, message, intent);
+        });
+      };
       if (body.kind === "image") {
         requireFields(body, ["image"]);
         const width = Math.max(1, Math.min(4096, Math.round(Number(body.image.width))));
@@ -1598,16 +1637,18 @@ async function handleApi(req, res, url) {
           createdAt: createdAt.toISOString()
         };
 
-        writeFileSync(imageFilePath(originalFile), original);
-        writeFileSync(imageFilePath(archiveFile), archive);
         try {
-          store.messages.push(message);
-          writeStore(store);
+          writeFileSync(imageFilePath(originalFile), original);
+          writeFileSync(imageFilePath(archiveFile), archive);
+          // Image bytes have separate names on a retry; remove only the newly
+          // staged files if the transaction finds the original committed row.
+          const saved = commit(message);
+          if (saved.id !== message.id) deleteStoredAttachment(message);
+          return sendJson(res, 201, publicMessage(saved));
         } catch (error) {
           deleteStoredAttachment(message);
           throw error;
         }
-        return sendJson(res, 201, publicMessage(message));
       }
 
       if (room.chatMode === "standard") {
@@ -1619,9 +1660,7 @@ async function handleApi(req, res, url) {
           id: randomUUID(), roomId: room.id, senderId: user.id,
           mode: "standard", kind: "text", text, createdAt: new Date().toISOString()
         };
-        store.messages.push(message);
-        writeStore(store);
-        return sendJson(res, 201, message);
+        return sendJson(res, 201, publicMessage(commit(message)));
       }
 
       requireFields(body, ["ciphertext", "iv", "senderPublicKey", "recipientPublicKey"]);
@@ -1637,9 +1676,7 @@ async function handleApi(req, res, url) {
         recipientPublicKey: body.recipientPublicKey,
         createdAt: new Date().toISOString()
       };
-      store.messages.push(message);
-      writeStore(store);
-      return sendJson(res, 201, message);
+      return sendJson(res, 201, publicMessage(commit(message)));
     }
   }
 
@@ -1688,7 +1725,8 @@ async function handleApi(req, res, url) {
 function serveStatic(res, url) {
   const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const candidate = resolve(publicRoot, clean || "index.html");
-  const safe = candidate.startsWith(publicRoot + "/") && existsSync(candidate) && statSync(candidate).isFile();
+  const relativePath = relative(publicRoot,candidate);
+  const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
   const file = safe ? candidate : join(publicRoot, "index.html");
   const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
   if ([".html",".js",".css"].includes(extname(file))) headers["cache-control"] = "no-cache"; // html 入口不缓存，资产靠 ?v= 版本号
@@ -1700,7 +1738,8 @@ mkdirSync(dataDir, { recursive: true });
 mkdirSync(uploadsDir, { recursive: true });
 if (!existsSync(storePath)) throw new Error(`缺少数据文件：${storePath}`);
 ensureStoreSchema();
-ensureDemoAccounts();
+// Production startup must preserve empty stores and existing account identities.
+if (!production) ensureDemoAccounts();
 cleanupExpiredAttachments();
 setInterval(cleanupExpiredAttachments, 60 * 60 * 1000).unref();
 
@@ -1729,6 +1768,11 @@ server.requestTimeout = 15 * 60 * 1000;
 
 server.listen(port, "0.0.0.0", () => {
   if((production||process.env.NEWS_REFRESH_ENABLED==='1')&&process.env.NEWS_REFRESH_ENABLED!=='0')newsRefresh.start();
+  if((production||process.env.TIMELINE_REFRESH_ENABLED==='1')&&process.env.TIMELINE_REFRESH_ENABLED!=='0')timelineRefresh.start();
+  if((production||process.env.COMPANY_REFRESH_ENABLED==='1')&&process.env.COMPANY_REFRESH_ENABLED!=='0')companyRefresh.start();
+  if((production||process.env.LANDSCAPE_REFRESH_ENABLED==='1')&&process.env.LANDSCAPE_REFRESH_ENABLED!=='0')landscapeRefresh.start();
+  if((production||process.env.DIRECTIONS_REFRESH_ENABLED==='1')&&process.env.DIRECTIONS_REFRESH_ENABLED!=='0')directionsRefresh.start();
+  if((production||process.env.APPLICATIONS_REFRESH_ENABLED==='1')&&process.env.APPLICATIONS_REFRESH_ENABLED!=='0')applicationsRefresh.start();
   console.log("AI 需求对接 Demo 已启动");
   console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {

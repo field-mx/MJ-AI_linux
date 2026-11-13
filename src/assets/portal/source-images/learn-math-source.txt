@@ -1,0 +1,6 @@
+OpenAI math overview.pdf 第1页预览
+源：https://github.com/openai/math/blob/main/overview.pdf
+下载：https://raw.githubusercontent.com/openai/math/main/overview.pdf
+原作者：OpenAI。许可：Apache License 2.0，全文见同目录learn-math-apache-2.0.txt。
+许可原址：https://github.com/openai/math/blob/main/LICENSE
+修改声明：仅用PyMuPDF将原PDF第1页渲染成PNG，未改写文字或图形。不是Nature报道原配图，也不是生成示意图。

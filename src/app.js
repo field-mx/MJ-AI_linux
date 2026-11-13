@@ -1,5 +1,6 @@
 import { createRedesign } from './modules/redesign.js';
 import { selectOrderPage } from './modules/order-list.js';
+import {prepareMessageIntent,finishMessageIntent} from './modules/message-send-intents.js';
 let redesign;
 const state = {
   view: "market",
@@ -9,6 +10,8 @@ const state = {
   selectedRoomId: null,
   roomQuery: "",
   messageDrafts: new Map(),
+  messageIntents: new Map(),
+  messageSendGeneration: 0,
   composerKey: null,
   roomRenderToken: 0,
   messageRequestToken: 0,
@@ -288,7 +291,8 @@ function saveFavorites() {
 }
 
 function saveReadRooms() {
-  localStorage.setItem(localStateKey("readRooms"), JSON.stringify(state.readRooms));
+  try { localStorage.setItem(localStateKey("readRooms"), JSON.stringify(state.readRooms)); }
+  catch { if(!state.readStorageWarning){state.readStorageWarning=true;toast('浏览器未能保存本机阅读状态，本页沟通仍可继续。');} }
 }
 
 function saveLocalPortfolio() {
@@ -403,7 +407,7 @@ function markAllRoomsRead() {
 }
 
 function e2eeAvailable() {
-  return Boolean(window.crypto?.subtle && window.isSecureContext);
+  return Boolean(window.crypto?.subtle && window.isSecureContext && !state.identitySetupFailed);
 }
 
 function selectedDemand() {
@@ -623,7 +627,7 @@ function selectedDemandHtml(demand, showActions = true) {
 }
 
 function sellerCardHtml(seller, demand, canInvite, topMatch = false) {
-  const overlap = seller.skills.filter((skill) => demand.tags.includes(skill));
+  const overlap = seller.skills.filter((skill) => (demand.tags || []).includes(skill));
   const registered = state.data.users.some((user) => user.id === seller.id);
   const action = canInvite && registered
     ? `<button class="invite-button" type="button" data-seller-id="${escapeHtml(seller.id)}">邀请私聊</button>`
@@ -1119,14 +1123,14 @@ function renderProfile() {
       empty: "还没有发布需求"
     },
     accepted: {
-      title: "我接单的",
-      subtitle: "查看正在沟通和履约的项目",
+      title: "我沟通的任务",
+      subtitle: "查看已建立沟通的任务；建立沟通不代表承接或成交。",
       rows: accepted.map((demand) => profileDemandRow(demand, {
         icon: "briefcase",
         description: `${demand.category === "qa" || demand.lane === "qa" ? "AI知识答疑" : demand.lane === "quick" ? "快修" : "大任务"} · ${demand.deadline}`,
         status: "已建立沟通"
       })),
-      empty: "还没有接单记录"
+      empty: "还没有参与沟通的任务"
     },
     favorites: {
       title: "我的收藏",
@@ -1323,6 +1327,17 @@ async function ensureIdentityKey() {
   return true;
 }
 
+async function prepareChatIdentity() {
+  state.identitySetupFailed=false;
+  if(!e2eeAvailable())return;
+  try { await ensureIdentityKey(); }
+  catch(error) {
+    if(error.status===401||error.status===403)throw error;
+    state.identitySetupFailed=true;
+    toast('加密身份暂未准备完成，本页加密会话已停用；可选择普通会话继续沟通。','error');
+  }
+}
+
 async function sharedRoomMaterial(roomId) {
   const peer = await api(`/api/rooms/${roomId}/peer-key`);
   if (!peer.publicKey) return null;
@@ -1478,10 +1493,10 @@ async function renderMessages() {
     elements.messageForm.classList.toggle("is-hidden", waitingForCrypto);
 
     if (waitingForCrypto) {
-      elements.cryptoWait.querySelector("b").textContent = cryptoSupported ? "等待对方建立加密身份" : "当前连接不能启用端到端加密";
+      elements.cryptoWait.querySelector("b").textContent = cryptoSupported ? "等待对方建立加密身份" : state.identitySetupFailed ? "本页加密身份暂不可用" : "当前连接不能启用端到端加密";
       elements.cryptoWait.querySelector("small").textContent = cryptoSupported
         ? "对方登录支持安全加密的浏览器后即可发送"
-        : "请通过 localhost 或配置 HTTPS 后打开此会话";
+        : state.identitySetupFailed ? "请检查浏览器存储或连接后重新登录，原会话保持加密模式。" : "请通过 localhost 或配置 HTTPS 后打开此会话";
     }
 
     $("#cipher-status").textContent = standard ? "云端保存 · 跨设备同步" : material ? "发送前本地加密" : "等待密钥交换";
@@ -1569,9 +1584,26 @@ function setAuthTab(tab) {
   if (tab === "register") resetRegisterVerification();
 }
 
+function invalidateMessageSends() {
+  state.messageSendGeneration++;
+  state.messageIntents.clear();
+  state.sendingImage = false;
+  state.sendingFile = false;
+  elements.imageInput.value = '';
+  elements.fileInput.value = '';
+  const button = elements.messageForm.querySelector('[type="submit"]');
+  button.disabled = false;
+  setButtonLabel(button, '发送');
+  for (const [button,label] of [[elements.imageButton,'图片'],[elements.fileButton,'文件']]) {
+    button.disabled = false;
+    setButtonLabel(button,label);
+  }
+}
+
 async function completeAuth() {
+  invalidateMessageSends();
   await loadData();
-  if (e2eeAvailable()) await ensureIdentityKey();
+  await prepareChatIdentity();
   await loadData();
   elements.authModal.close();
   document.body.classList.remove("auth-pending");
@@ -1598,7 +1630,7 @@ function openConversationChoice(pending) {
 
   const privateButton = $('[data-chat-mode="e2ee"]');
   privateButton.disabled = !e2eeAvailable();
-  privateButton.title = e2eeAvailable() ? "" : "端到端加密需要 localhost 或 HTTPS";
+  privateButton.title = e2eeAvailable() ? "" : state.identitySetupFailed ? "加密身份暂不可用，请检查浏览器存储或连接后重新登录" : "端到端加密需要 localhost 或 HTTPS";
   setConversationMode("standard");
   elements.conversationModal.showModal();
 }
@@ -1968,6 +2000,7 @@ document.querySelectorAll("[data-service-action]").forEach((button) => button.ad
     state.notificationsEnabled = !state.notificationsEnabled;
     localStorage.setItem(localStateKey("notifications"), state.notificationsEnabled ? "on" : "off");
     renderUnreadIndicator();
+    document.dispatchEvent(new CustomEvent("mijie-notification-preference",{detail:{enabled:state.notificationsEnabled}}));
     $("#notification-setting-value").textContent = state.notificationsEnabled ? "已开启" : "已关闭";
     toast(`站内提醒已${state.notificationsEnabled ? "开启" : "关闭"}`);
   } else if (action === "help") {
@@ -2065,11 +2098,8 @@ $("#register-form").addEventListener("submit", async (event) => {
       name: form.get("name"), company: form.get("company"), email,
       password: form.get("password"), code
     }) });
-    if ($("#register-remember").checked) {
-      localStorage.setItem(SAVED_EMAIL_KEY, email);
-    } else {
-      localStorage.removeItem(SAVED_EMAIL_KEY);
-    }
+    try { if ($("#register-remember").checked) localStorage.setItem(SAVED_EMAIL_KEY, email);else localStorage.removeItem(SAVED_EMAIL_KEY); }
+    catch { toast('浏览器未能记住邮箱，请自行保留登录信息。'); }
     await completeAuth();
     toast("注册成功，已自动登录");
   } catch (error) {
@@ -2194,12 +2224,14 @@ $("#avatar-input").addEventListener("change", async (event) => {
 });
 
 $("#logout-button").addEventListener("click", async () => {
+  invalidateMessageSends();
   await api("/api/auth/logout", { method: "POST", body: "{}" });
   elements.accountModal.close();
   clearInterval(state.notificationTimer);
   clearImageUrls();
   state.data = null;
   state.messageDrafts.clear();
+  state.messageIntents.clear();
   state.composerKey = null;
   elements.messageInput.value = "";
   state.selectedRoomId = null;
@@ -2290,20 +2322,26 @@ elements.messageForm.addEventListener("submit", async (event) => {
   const room = selectedRoom();
   if (!text || !room) return;
   const draftKey = `${currentUser().id}:${room.id}`;
+  const ownerId = currentUser().id, generation = state.messageSendGeneration;
+  const currentSend = () => currentUser()?.id === ownerId && state.messageSendGeneration === generation;
   const submitButton = event.currentTarget.querySelector('[type="submit"]');
   if (submitButton.disabled) return;
   const resetPending = setButtonPending(submitButton, "发送中…");
   try {
-    const payload = room.chatMode === "standard" ? { text } : await encryptMessage(room.id, text);
-    await api(`/api/rooms/${room.id}/messages`, { method: "POST", body: JSON.stringify(payload) });
+    const intent = await prepareMessageIntent(state.messageIntents, draftKey, text,
+      () => room.chatMode === "standard" ? {text} : encryptMessage(room.id, text), currentSend);
+    if (!currentSend()) { finishMessageIntent(state.messageIntents,draftKey,intent); return; }
+    await api(`/api/rooms/${room.id}/messages`, { method: "POST", body: JSON.stringify(intent.payload) });
+    finishMessageIntent(state.messageIntents, draftKey, intent);
+    if (!currentSend()) return;
     if (state.messageDrafts.get(draftKey)?.trim() === text) state.messageDrafts.delete(draftKey);
     if (state.composerKey === draftKey && elements.messageInput.value.trim() === text) elements.messageInput.value = "";
     if (selectedRoom()?.id === room.id) elements.chatLog.scrollTop = elements.chatLog.scrollHeight;
     await renderMessages();
   } catch (error) {
-    toast(error.message, "error");
+    if (currentSend()) toast(error.message, "error");
   } finally {
-    resetPending();
+    if (currentSend()) resetPending();
   }
 });
 
@@ -2315,6 +2353,8 @@ elements.imageInput.addEventListener("change", async () => {
   const file = elements.imageInput.files?.[0];
   const room = selectedRoom();
   if (!file || !room || state.sendingImage || state.sendingFile) return;
+  const ownerId = currentUser().id, generation = state.messageSendGeneration;
+  const currentSend = () => currentUser()?.id === ownerId && state.messageSendGeneration === generation;
 
   state.sendingImage = true;
   elements.imageButton.disabled = true;
@@ -2345,18 +2385,22 @@ elements.imageInput.addEventListener("change", async () => {
       payload.recipientPublicKey = material.peerPublicKey;
     }
 
+    if (!currentSend()) return;
     setButtonLabel(elements.imageButton, "发送中…");
     await api(`/api/rooms/${room.id}/messages`, { method: "POST", body: JSON.stringify(payload) });
+    if (!currentSend()) return;
     await renderMessages();
     toast("图片已发送，高清版保留 7 天后转为压缩版");
   } catch (error) {
-    toast(error.message, "error");
+    if (currentSend()) toast(error.message, "error");
   } finally {
+    if (currentSend()) {
     state.sendingImage = false;
     elements.imageButton.disabled = false;
     elements.fileButton.disabled = false;
     setButtonLabel(elements.imageButton, "图片");
     elements.imageInput.value = "";
+    }
   }
 });
 
@@ -2368,6 +2412,8 @@ elements.fileInput.addEventListener("change", async () => {
   const file = elements.fileInput.files?.[0];
   const room = selectedRoom();
   if (!file || !room || state.sendingImage || state.sendingFile) return;
+  const ownerId = currentUser().id, generation = state.messageSendGeneration;
+  const currentSend = () => currentUser()?.id === ownerId && state.messageSendGeneration === generation;
   if (file.size < 1) {
     toast("不能发送空文件", "error");
     elements.fileInput.value = "";
@@ -2401,21 +2447,25 @@ elements.fileInput.addEventListener("change", async () => {
       metadata.recipientPublicKey = material.peerPublicKey;
     }
 
+    if (!currentSend()) return;
     setButtonLabel(elements.fileButton, "上传中…");
     await uploadBinaryFile(room.id, uploadBody, metadata, (progress) => {
-      setButtonLabel(elements.fileButton, `${progress}%`);
+      if (currentSend()) setButtonLabel(elements.fileButton, `${progress}%`);
     });
+    if (!currentSend()) return;
     await renderMessages();
     const retentionDays = file.size > 50 * 1024 * 1024 ? 3 : 7;
     toast(`文件已发送，将保存 ${retentionDays} 天`);
   } catch (error) {
-    toast(error.message, "error");
+    if (currentSend()) toast(error.message, "error");
   } finally {
+    if (currentSend()) {
     state.sendingFile = false;
     elements.fileButton.disabled = false;
     elements.imageButton.disabled = false;
     setButtonLabel(elements.fileButton, "文件");
     elements.fileInput.value = "";
+    }
   }
 });
 
@@ -2495,14 +2545,14 @@ async function init() {
       if (route.view === 'orders') { state.mobileStage = 'demand'; state.selectedRoomId = null; }
       render(); startNotificationPolling();
     },
-    contact: async (id) => { await loadData(); const demand = state.data.demands.find(d => d.id === id); if (!demand) throw new Error('任务不存在'); state.selectedDemandId = id; openConversationChoice({ kind: 'accept', peerId: demand.buyerId, demandId: id }); },
+    contact: async (id) => { await loadData(); const demand = state.data.demands.find(d => d.id === id); if (!demand) throw new Error('任务不存在'); state.selectedDemandId = id;if(demand.status!=='matching'){const room=state.data.rooms.find(r=>r.demandId===id);if(room)return redesign.navigate({view:'rooms',room:room.id});throw new Error('该任务已关闭招募，你没有可继续的任务会话。可返回任务广场查看其他机会。');}openConversationChoice({ kind: 'accept', peerId: demand.buyerId, demandId: id }); },
     taskRooms: async (id) => { await loadData(); const room = state.data.rooms.find(r => r.demandId === id); await redesign.navigate({ view: 'rooms', ...(room ? { room: room.id } : {}) }); }
   });
   connectDeviceMonitor();
   try {
     await api("/api/auth/me");
     await loadData();
-    if (e2eeAvailable()) await ensureIdentityKey();
+    await prepareChatIdentity();
   } catch (error) {
     if (error.status !== 401) toast(`加载账号失败：${error.message}`, "error");
   }

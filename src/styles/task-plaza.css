@@ -59,3 +59,9 @@
 .demo-task-card a { text-decoration:none; }
 .demo-task-badge { display:inline-flex; padding:4px 8px; border-radius:5px; border:1px solid #d6dfcc; background:#f0f4e9; color:#647356; font-size:11px; white-space:nowrap; }
 .demo-task-notice { padding:16px; background:#f3f6ee; border:1px solid #dce5d1; border-radius:8px; font-size:13px; color:#64745b; line-height:1.9; }
+.task-source-review { min-width:0; overflow-wrap:anywhere; }
+.task-source-review li { margin:10px 0; line-height:1.8; }
+.task-source-review a,.rd-publish-form .rd-note a { color:#365843; text-decoration:none; }
+.task-source-review a:focus-visible,.rd-publish-form .rd-note a:focus-visible,[data-task-refresh-notice]:focus-visible { outline:2px solid #71896e; outline-offset:3px; }
+.rd-publish-form .rd-context-box label { display:grid; gap:7px; margin:12px 0; min-width:0; }
+.rd-publish-form .rd-context-box input,.rd-publish-form .rd-context-box textarea { width:100%; min-width:0; box-sizing:border-box; }

@@ -1,0 +1,2496 @@
+{
+  "version": 1,
+  "companies": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 GPT 等模型，并提供 ChatGPT、Codex 和开发者 API 的 AI 机构。",
+      "features": [
+        "对话产品与开发者 API",
+        "模型研发和应用部署同时开展"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "ChatGPT",
+          "url": "https://chatgpt.com/"
+        },
+        {
+          "kind": "product",
+          "name": "Codex",
+          "url": "https://chatgpt.com/codex"
+        },
+        {
+          "kind": "model-family",
+          "name": "GPT",
+          "url": "https://openai.com/research/"
+        }
+      ],
+      "officialUrl": "https://openai.com/",
+      "evidenceUrls": [
+        "https://openai.com/about/",
+        "https://api.github.com/orgs/openai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "OpenAI"
+      ],
+      "sourceId": "company-openai-organization-profile",
+      "directions": {
+        "foundingIdea": {
+          "status": "supported",
+          "editorialSummary": "2015 年创立公告把推动数字智能、让全人类受益置于财务回报要求之外。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "unconstrained by a need to generate financial return",
+          "sourceUrl": "https://openai.com/index/introducing-openai/",
+          "sourcePublishedAt": "2015-12-11",
+          "sourceId": "directions-openai-openai-founding",
+          "references": [
+            {
+              "evidenceId": "openai-founding",
+              "url": "https://openai.com/index/introducing-openai/",
+              "quote": "unconstrained by a need to generate financial return",
+              "publishedAt": "2015-12-11"
+            }
+          ]
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "章程列出广泛分配收益、长期安全、技术领先和合作取向。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "Broadly distributed benefits",
+          "sourceUrl": "https://openai.com/charter/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-openai-openai-charter",
+          "references": [
+            {
+              "evidenceId": "openai-charter",
+              "url": "https://openai.com/charter/",
+              "quote": "Broadly distributed benefits",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "openai-charter",
+              "url": "https://openai.com/charter/",
+              "quote": "Long-term safety",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "openai-charter",
+              "url": "https://openai.com/charter/",
+              "quote": "Technical leadership",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "openai-charter",
+              "url": "https://openai.com/charter/",
+              "quote": "Cooperative orientation",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "使通用人工智能造福全人类；这是使命声明，不是 AGI 已实现的结论。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "benefits all of humanity",
+          "sourceUrl": "https://openai.com/charter/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-openai-openai-charter",
+          "references": [
+            {
+              "evidenceId": "openai-charter",
+              "url": "https://openai.com/charter/",
+              "quote": "benefits all of humanity",
+              "publishedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Claude 模型，并向个人与企业提供 Claude 对话产品和 API 的 AI 公司。",
+      "features": [
+        "Claude 产品与同名模型家族",
+        "提供开发者接口和研究资料"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Claude（应用）",
+          "url": "https://claude.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Claude 模型家族",
+          "url": "https://www.anthropic.com/claude"
+        }
+      ],
+      "officialUrl": "https://www.anthropic.com/",
+      "evidenceUrls": [
+        "https://www.anthropic.com/company",
+        "https://www.anthropic.com/transparency/voluntary-commitments",
+        "https://api.github.com/orgs/anthropics"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Anthropic"
+      ],
+      "sourceId": "company-anthropic-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "强调安全研究，以及可靠、可解释、可引导的前沿系统。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "reliable, interpretable, and steerable",
+          "sourceUrl": "https://www.anthropic.com/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-anthropic-anthropic",
+          "references": [
+            {
+              "evidenceId": "anthropic",
+              "url": "https://www.anthropic.com/company",
+              "quote": "reliable, interpretable, and steerable",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "负责任地开发和维护先进 AI，以服务人类长期利益。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "responsible development and maintenance of advanced AI",
+          "sourceUrl": "https://www.anthropic.com/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-anthropic-anthropic",
+          "references": [
+            {
+              "evidenceId": "anthropic",
+              "url": "https://www.anthropic.com/company",
+              "quote": "responsible development and maintenance of advanced AI",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "68380424f9295a3f7c7ea584354e155c95de77558474bda18e41dc74b3eef9f8"
+        }
+      }
+    },
+    {
+      "id": "google",
+      "name": "Google / Google DeepMind",
+      "region": "global",
+      "regionNote": "Google与Google DeepMind按公司体系和研究团队关系整理；Gemini、Gemma另列为模型家族。",
+      "summary": "Google 体系开展 AI 研究与产品开发，Google DeepMind 是相关研究团队，研发 Gemini、Gemma 等模型。",
+      "features": [
+        "研究团队、模型与用户应用分开理解",
+        "覆盖语言、多模态及科学研究项目"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Gemini（应用）",
+          "url": "https://gemini.google.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Gemini 模型家族",
+          "url": "https://deepmind.google/models/gemini/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Gemma",
+          "url": "https://deepmind.google/models/gemma/"
+        }
+      ],
+      "officialUrl": "https://deepmind.google/",
+      "evidenceUrls": [
+        "https://deepmind.google/about/",
+        "https://api.github.com/orgs/google-deepmind"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Google",
+        "Google DeepMind",
+        "DeepMind"
+      ],
+      "sourceId": "company-google-organization-profile",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "以科学方法开展研发，并统筹责任与安全。",
+          "curatedAt": "2026-11-10",
+          "scope": "Google DeepMind team",
+          "sourceQuote": "Guided by the scientific method",
+          "sourceUrl": "https://deepmind.google/about/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-google-deepmind-about",
+          "references": [
+            {
+              "evidenceId": "deepmind-about",
+              "url": "https://deepmind.google/about/",
+              "quote": "Guided by the scientific method",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "负责任地构建 AI，使人类受益。",
+          "curatedAt": "2026-11-10",
+          "scope": "Google DeepMind team",
+          "sourceQuote": "build AI responsibly to benefit humanity",
+          "sourceUrl": "https://deepmind.google/about/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-google-deepmind-about",
+          "references": [
+            {
+              "evidenceId": "deepmind-about",
+              "url": "https://deepmind.google/about/",
+              "quote": "build AI responsibly to benefit humanity",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "e766b22b35346e4e42be63d4fa80183d3eaaec3eb0d0d2674ba977860097c8ef"
+        }
+      }
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Llama 模型家族，并在 Meta AI 等产品中应用 AI 技术的科技公司。",
+      "features": [
+        "模型家族与面向用户的助手分开",
+        "部分模型以公开权重形式提供，许可按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Meta AI",
+          "url": "https://www.meta.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Llama",
+          "url": "https://www.llama.com/"
+        }
+      ],
+      "officialUrl": "https://www.meta.com/about/company-info/",
+      "evidenceUrls": [
+        "https://www.meta.com/about/company-info/",
+        "https://about.fb.com/news/2024/04/meta-ai-assistant-built-with-llama-3/",
+        "https://api.github.com/orgs/meta-llama"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Meta",
+        "Meta AI",
+        "Meta Llama",
+        "meta-llama"
+      ],
+      "sourceId": "company-meta-organization-profile",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "重视表达、连接与社区、普惠、安全与隐私，以及经济机会。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "Keep people safe and protect privacy",
+          "sourceUrl": "https://www.meta.com/about/company-info/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-meta-meta-company",
+          "references": [
+            {
+              "evidenceId": "meta-company",
+              "url": "https://www.meta.com/about/company-info/",
+              "quote": "Keep people safe and protect privacy",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "建设人与人连接的未来，以及使这种连接成为可能的技术。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "Build the future of human connection and the technology that makes it possible",
+          "sourceUrl": "https://www.meta.com/about/company-info/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-meta-meta-company",
+          "references": [
+            {
+              "evidenceId": "meta-company",
+              "url": "https://www.meta.com/about/company-info/",
+              "quote": "Build the future of human connection and the technology that makes it possible",
+              "publishedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "提供 Mistral 模型、Le Chat 应用与开发者工具的法国 AI 公司。",
+      "features": [
+        "模型、应用与开发工具并行",
+        "部分模型权重公开，另有托管服务和商业接口"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Le Chat",
+          "url": "https://chat.mistral.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Mistral 系列模型",
+          "url": "https://mistral.ai/models/"
+        }
+      ],
+      "officialUrl": "https://mistral.ai/",
+      "evidenceUrls": [
+        "https://mistral.ai/about/",
+        "https://mistral.ai/legal/",
+        "https://api.github.com/orgs/mistralai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Mistral",
+        "Mistral AI",
+        "mistralai"
+      ],
+      "sourceId": "company-mistral-organization-profile",
+      "directions": {
+        "foundingIdea": {
+          "status": "supported",
+          "editorialSummary": "官方回顾称创办者希望建立兼顾创新、开放、透明、成本效率和责任的欧洲 AI 公司，让用户获得可定制和可控制的 AI。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "They were determined to democratize AI",
+          "sourceUrl": "https://mistral.ai/about/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-mistral-mistral-about",
+          "references": [
+            {
+              "evidenceId": "mistral-about",
+              "url": "https://mistral.ai/about/",
+              "quote": "They were determined to democratize AI",
+              "publishedAt": null
+            }
+          ]
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "强调开放、透明、成本效率、责任，以及用户对系统的控制。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "openness, transparency, cost efficiency, and responsibility",
+          "sourceUrl": "https://mistral.ai/about/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-mistral-mistral-about",
+          "references": [
+            {
+              "evidenceId": "mistral-about",
+              "url": "https://mistral.ai/about/",
+              "quote": "openness, transparency, cost efficiency, and responsibility",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "让前沿 AI 向所有人开放，并共同解决世界上的困难问题。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "make frontier AI open to all",
+          "sourceUrl": "https://mistral.ai/about/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-mistral-mistral-about",
+          "references": [
+            {
+              "evidenceId": "mistral-about",
+              "url": "https://mistral.ai/about/",
+              "quote": "make frontier AI open to all",
+              "publishedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "xai",
+      "name": "xAI（Grok）",
+      "region": "global",
+      "regionNote": "官网当前使用SpaceXSI名称；历史模型和榜单继续保留各自原机构标注。",
+      "summary": "提供 Grok 对话产品和模型 API 的机构与品牌体系；本次官方页面和组织资料使用 SpaceXSI 名称。",
+      "features": [
+        "Grok 网页/移动产品与开发者接口",
+        "模型家族与应用品牌分别记录"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Grok（应用）",
+          "url": "https://grok.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Grok 模型家族",
+          "url": "https://docs.x.ai/"
+        }
+      ],
+      "officialUrl": "https://x.ai/",
+      "evidenceUrls": [
+        "https://x.ai/legal/faq",
+        "https://api.github.com/orgs/xai-org",
+        "https://x.ai/"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "xAI",
+        "X.AI",
+        "SpaceXSI",
+        "x-ai"
+      ],
+      "sourceId": "company-xai-organization-profile",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "当前品牌页强调从第一性原理推理、设定有挑战性的目标、快速迭代解决问题。",
+          "curatedAt": "2026-11-10",
+          "scope": "current SpaceXSI-labelled page",
+          "sourceQuote": "Reasoning from first principles",
+          "sourceUrl": "https://x.ai/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-xai-xai-company",
+          "references": [
+            {
+              "evidenceId": "xai-company",
+              "url": "https://x.ai/company",
+              "quote": "Reasoning from first principles",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "xai-company",
+              "url": "https://x.ai/company",
+              "quote": "Move quickly and fix things",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "加速人类科学发现；以构建 AI 理解宇宙为方向。",
+          "curatedAt": "2026-11-10",
+          "scope": "current SpaceXSI-labelled page",
+          "sourceQuote": "Accelerate human scientific discovery.",
+          "sourceUrl": "https://x.ai/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-xai-xai-company",
+          "references": [
+            {
+              "evidenceId": "xai-company",
+              "url": "https://x.ai/company",
+              "quote": "Accelerate human scientific discovery.",
+              "publishedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alibaba",
+      "name": "阿里巴巴 / Qwen 团队",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "阿里巴巴旗下团队研发 Qwen（通义千问）语言与多模态模型，并面向开发者和企业提供相关服务。",
+      "features": [
+        "语言及多模态模型家族",
+        "模型公开发布与云端服务入口，具体许可按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Qwen / 通义千问",
+          "url": "https://qwen.ai/"
+        }
+      ],
+      "officialUrl": "https://www.alibabagroup.com/",
+      "evidenceUrls": [
+        "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+        "https://qwenlm.github.io/about/",
+        "https://api.github.com/orgs/QwenLM"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Alibaba",
+        "Alibaba Cloud",
+        "Qwen",
+        "Qwen Team",
+        "阿里巴巴",
+        "阿里云",
+        "Alibaba / Qwen"
+      ],
+      "sourceId": "company-alibaba-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "supported",
+          "editorialSummary": "集团官方历史说明，创办者相信互联网能够让小企业借助技术在更公平的条件下成长与竞争。",
+          "curatedAt": "2026-11-10",
+          "scope": "Alibaba Group",
+          "sourceQuote": "the Internet would level the playing field",
+          "sourceUrl": "https://home.alibabagroup.com/en-US/about-alibaba",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-alibaba-alibaba-about",
+          "references": [
+            {
+              "evidenceId": "alibaba-about",
+              "url": "https://home.alibabagroup.com/en-US/about-alibaba",
+              "quote": "the Internet would level the playing field",
+              "publishedAt": null
+            }
+          ]
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "Qwen 官方集团页面强调以人为本、包容与诚信、隐私、安全可靠、可信可控与开放共治。",
+          "curatedAt": "2026-11-10",
+          "scope": "Qwen model governance within Alibaba",
+          "sourceQuote": "people-centricity, inclusion & integrity",
+          "sourceUrl": "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-alibaba-qwen",
+          "references": [
+            {
+              "evidenceId": "qwen",
+              "url": "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+              "quote": "people-centricity, inclusion & integrity",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "阿里巴巴集团使命是帮助各地更便捷地开展商业；这不是 Qwen 模型能力的承诺。",
+          "curatedAt": "2026-11-10",
+          "scope": "Alibaba Group",
+          "sourceQuote": "To make it easy to do business anywhere",
+          "sourceUrl": "https://home.alibabagroup.com/en-US/about-alibaba",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-alibaba-alibaba-about",
+          "references": [
+            {
+              "evidenceId": "alibaba-about",
+              "url": "https://home.alibabagroup.com/en-US/about-alibaba",
+              "quote": "To make it easy to do business anywhere",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "9066ef74d5f6871192e94b425c8ee59909bb5e28547f36fc66dd1d455543ba46"
+        }
+      }
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek / 深度求索",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 DeepSeek 模型家族，并提供对话应用、开发者 API 和部分公开权重的 AI 公司。",
+      "features": [
+        "模型、对话应用及API入口",
+        "公开权重与技术报告，具体版本的使用条件需分别核对"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "DeepSeek（对话应用）",
+          "url": "https://chat.deepseek.com/"
+        },
+        {
+          "kind": "model-family",
+          "name": "DeepSeek 模型家族",
+          "url": "https://www.deepseek.com/"
+        }
+      ],
+      "officialUrl": "https://www.deepseek.com/",
+      "evidenceUrls": [
+        "https://www.deepseek.com/",
+        "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+        "https://api.github.com/orgs/deepseek-ai"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "DeepSeek",
+        "DeepSeek AI",
+        "deepseek-ai",
+        "深度求索"
+      ],
+      "sourceId": "company-deepseek-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "官方首页将通用人工智能底层模型与技术列为研究重点，并展示公开模型研究。",
+          "curatedAt": "2026-11-10",
+          "scope": "DeepSeek research focus",
+          "sourceQuote": "底层模型与技术",
+          "sourceUrl": "https://www.deepseek.com/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-deepseek-deepseek",
+          "references": [
+            {
+              "evidenceId": "deepseek",
+              "url": "https://www.deepseek.com/",
+              "quote": "底层模型与技术",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "官网当前自述的研究方向是通用人工智能底层模型与技术；未核实更细的公司终极目标。",
+          "curatedAt": "2026-11-10",
+          "scope": "DeepSeek research direction",
+          "sourceQuote": "专注于研究",
+          "sourceUrl": "https://www.deepseek.com/",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-deepseek-deepseek",
+          "references": [
+            {
+              "evidenceId": "deepseek",
+              "url": "https://www.deepseek.com/",
+              "quote": "专注于研究",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "b597afa2dce769d201355c08d2a82755b3cf9d20b384c16d64fad8b84a9c599e"
+        }
+      }
+    },
+    {
+      "id": "moonshot",
+      "name": "Moonshot AI / 月之暗面",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Kimi 模型并提供 Kimi 助手与开发者接口的 AI 公司。",
+      "features": [
+        "Kimi 用户应用与模型家族分开",
+        "提供面向开发者的模型调用入口"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "Kimi（应用）",
+          "url": "https://www.kimi.ai/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Kimi 模型家族",
+          "url": "https://platform.kimi.ai/"
+        }
+      ],
+      "officialUrl": "https://www.moonshot.ai/",
+      "evidenceUrls": [
+        "https://www.moonshot.ai/about",
+        "https://www.moonshot.ai/en",
+        "https://api.github.com/orgs/MoonshotAI"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Moonshot AI",
+        "Moonshot",
+        "MoonshotAI",
+        "月之暗面",
+        "Kimi"
+      ],
+      "sourceId": "company-moonshot-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "supported",
+          "editorialSummary": "官方时间线把 2023 年春创立与追寻 AGI 的梦想直接相连。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "Driven by the dream of AGI",
+          "sourceUrl": "https://www.moonshot.ai/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-moonshot-moonshot",
+          "references": [
+            {
+              "evidenceId": "moonshot",
+              "url": "https://www.moonshot.ai/about",
+              "quote": "Driven by the dream of AGI",
+              "publishedAt": null
+            }
+          ]
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "官网 Our View 强调探索智能上限、开放模型和与用户共同创造。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "with open models",
+          "sourceUrl": "https://www.moonshot.ai/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-moonshot-moonshot",
+          "references": [
+            {
+              "evidenceId": "moonshot",
+              "url": "https://www.moonshot.ai/about",
+              "quote": "with open models",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "寻找从能源到智能的最优转化方式；这是研究使命，不是已达到最优的测量结果。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "seek the optimal conversion from energy to intelligence",
+          "sourceUrl": "https://www.moonshot.ai/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-moonshot-moonshot",
+          "references": [
+            {
+              "evidenceId": "moonshot",
+              "url": "https://www.moonshot.ai/about",
+              "quote": "seek the optimal conversion from energy to intelligence",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "3770871561a3c06e605e3205780e37d74cbf472cc7ecdc8b7c0b5d528f3da5f1"
+        }
+      }
+    },
+    {
+      "id": "zhipu",
+      "name": "智谱 / Z.ai",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 GLM 等模型，并通过 Z.ai 相关平台提供模型服务的 AI 公司。",
+      "features": [
+        "GLM 语言与多模态模型家族",
+        "公开模型项目与API平台并行"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "GLM / ChatGLM 模型家族",
+          "url": "https://z.ai/"
+        }
+      ],
+      "officialUrl": "https://z.ai/",
+      "evidenceUrls": [
+        "https://z.ai/company",
+        "https://www.zhipuai.cn/",
+        "https://api.github.com/orgs/zai-org"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Zhipu",
+        "Zhipu AI",
+        "Z.ai",
+        "ZhipuAI",
+        "智谱",
+        "智谱AI",
+        "z-ai",
+        "Z AI"
+      ],
+      "sourceId": "company-zhipu-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "公司页强调快速开发和迭代，并将解决实际问题作为取向。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "we're here to solve real problems",
+          "sourceUrl": "https://z.ai/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-zhipu-zhipu",
+          "references": [
+            {
+              "evidenceId": "zhipu",
+              "url": "https://z.ai/company",
+              "quote": "we're here to solve real problems",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "开发安全、有益的通用人工智能，帮助应对人类复杂挑战。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "safe and beneficial Artificial General Intelligence",
+          "sourceUrl": "https://z.ai/company",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-zhipu-zhipu",
+          "references": [
+            {
+              "evidenceId": "zhipu",
+              "url": "https://z.ai/company",
+              "quote": "safe and beneficial Artificial General Intelligence",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "3493d9bf4c207d08aa4ce39d2151d5aaa4d79da5fa07052b2f97712d36831e0d"
+        }
+      }
+    },
+    {
+      "id": "baidu",
+      "name": "百度 / Baidu",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 ERNIE（文心）模型家族，并通过相关应用及千帆服务提供 AI 能力的科技公司。",
+      "features": [
+        "文心模型与模型服务平台分开",
+        "语言及多模态模型，具体功能按版本核对"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "ERNIE / 文心模型家族",
+          "url": "https://ernie.baidu.com/zh/"
+        },
+        {
+          "kind": "product",
+          "name": "百度智能云千帆（模型服务平台）",
+          "url": "https://cloud.baidu.com/product-s/qianfan_home#modelsService"
+        }
+      ],
+      "officialUrl": "https://home.baidu.com/",
+      "evidenceUrls": [
+        "https://ernie.baidu.com/zh/",
+        "https://home.baidu.com/home/index/contact_us",
+        "https://api.github.com/orgs/PaddlePaddle"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "Baidu",
+        "百度",
+        "Baidu AI"
+      ],
+      "sourceId": "company-baidu-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "unknown",
+          "editorialSummary": null,
+          "curatedAt": "2026-11-10",
+          "references": []
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "核心价值观强调简单、可信赖以及面向用户需求。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "简单可依赖",
+          "sourceUrl": "https://home.baidu.com/home/index/company_culture",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-baidu-baidu-culture",
+          "references": [
+            {
+              "evidenceId": "baidu-culture",
+              "url": "https://home.baidu.com/home/index/company_culture",
+              "quote": "简单可依赖",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "以科技简化复杂世界，并希望成为理解用户、帮助用户成长的高科技公司。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "用科技让复杂的世界更简单",
+          "sourceUrl": "https://home.baidu.com/about/about.html",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-baidu-baidu-about",
+          "references": [
+            {
+              "evidenceId": "baidu-about",
+              "url": "https://home.baidu.com/about/about.html",
+              "quote": "用科技让复杂的世界更简单",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "baidu-about",
+              "url": "https://home.baidu.com/about/about.html",
+              "quote": "帮助人们成长",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "2c4b0fb53ac30970152a5ee3e4959085717268aaea5f07c4381b5e93a9166ba7"
+        }
+      }
+    },
+    {
+      "id": "bytedance",
+      "name": "字节跳动 / ByteDance",
+      "region": "CN",
+      "regionNote": "国内视角按公司与Seed研发背景整理；Seed团队和豆包产品分别列示。",
+      "summary": "字节跳动的 Seed 团队开展模型研究，豆包是其面向用户的 AI 应用，模型服务另有相应平台入口。",
+      "features": [
+        "Seed 模型研发与豆包应用分开",
+        "语言、语音和视觉等研究方向"
+      ],
+      "products": [
+        {
+          "kind": "product",
+          "name": "豆包（应用）",
+          "url": "https://www.doubao.com/chat/"
+        },
+        {
+          "kind": "model-family",
+          "name": "Seed / 豆包模型家族",
+          "url": "https://seed.bytedance.com/zh/models"
+        }
+      ],
+      "officialUrl": "https://www.bytedance.com/",
+      "evidenceUrls": [
+        "https://seed.bytedance.com/zh/",
+        "https://www.bytedance.com/en/",
+        "https://api.github.com/orgs/bytedance"
+      ],
+      "curatedAt": "2026-11-10",
+      "creatorAliases": [
+        "ByteDance",
+        "Bytedance",
+        "ByteDance Seed",
+        "字节跳动",
+        "Doubao",
+        "bytedance-seed"
+      ],
+      "sourceId": "company-bytedance-official-html",
+      "directions": {
+        "foundingIdea": {
+          "status": "supported",
+          "editorialSummary": "官方历史回顾称，创办者希望连接人与信息，提高信息分发效率。",
+          "curatedAt": "2026-11-10",
+          "scope": "ByteDance company",
+          "sourceQuote": "connect people and information, and distribute information more efficiently",
+          "sourceUrl": "https://www.bytedance.com/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-bytedance-bytedance-about",
+          "references": [
+            {
+              "evidenceId": "bytedance-about",
+              "url": "https://www.bytedance.com/about",
+              "quote": "connect people and information, and distribute information more efficiently",
+              "publishedAt": null
+            }
+          ]
+        },
+        "principles": {
+          "status": "supported",
+          "editorialSummary": "公司文化强调创业心态、坦诚清晰、求真务实、多元包容和共同成长。",
+          "curatedAt": "2026-11-10",
+          "scope": "company",
+          "sourceQuote": "Always Day 1",
+          "sourceUrl": "https://www.bytedance.com/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-bytedance-bytedance-about",
+          "references": [
+            {
+              "evidenceId": "bytedance-about",
+              "url": "https://www.bytedance.com/about",
+              "quote": "Always Day 1",
+              "publishedAt": null
+            }
+          ]
+        },
+        "statedGoal": {
+          "status": "supported",
+          "editorialSummary": "集团当前使命是激发创造、丰富生活；旗下 Seed 团队另述探索通用智能、追求智能上限和社会价值。",
+          "curatedAt": "2026-11-10",
+          "scope": "ByteDance company; Seed research-team goal separately attributed",
+          "sourceQuote": "inspire creativity and enrich life",
+          "sourceUrl": "https://www.bytedance.com/about",
+          "sourcePublishedAt": null,
+          "sourceId": "directions-bytedance-bytedance-about",
+          "references": [
+            {
+              "evidenceId": "bytedance-about",
+              "url": "https://www.bytedance.com/about",
+              "quote": "inspire creativity and enrich life",
+              "publishedAt": null
+            },
+            {
+              "evidenceId": "seed",
+              "url": "https://seed.bytedance.com/zh/",
+              "quote": "追求智能上限，创造社会价值",
+              "publishedAt": null
+            }
+          ],
+          "editorialSourceHash": "5173c852166ba02d721468f0f47ee6bb295cc66f6bbeff5edd083aabd9f3a01e"
+        }
+      }
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Phi 小语言模型，覆盖推理、语言与设备侧应用。",
+      "features": [
+        "通用语言与端侧"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Phi",
+          "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2025/04/phi_4_reasoning.pdf"
+        }
+      ],
+      "officialUrl": "https://www.microsoft.com/",
+      "evidenceUrls": [
+        "https://www.microsoft.com/en-us/research/wp-content/uploads/2025/04/phi_4_reasoning.pdf",
+        "https://www.microsoft.com/en-us/about/office-locations"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon / AWS",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Nova 基础模型，通过 AWS 提供文本、多模态与语音能力。",
+      "features": [
+        "通用语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Amazon Nova",
+          "url": "https://aws.amazon.com/nova/"
+        }
+      ],
+      "officialUrl": "https://aws.amazon.com/",
+      "evidenceUrls": [
+        "https://aws.amazon.com/nova/",
+        "https://aws.amazon.com/privacy/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发支撑 Apple Intelligence 的基础模型，并提供设备侧模型框架。",
+      "features": [
+        "端侧与消费设备"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Apple Foundation Models",
+          "url": "https://developer.apple.com/videos/play/wwdc2025/286/"
+        }
+      ],
+      "officialUrl": "https://www.apple.com/",
+      "evidenceUrls": [
+        "https://developer.apple.com/videos/play/wwdc2025/286/",
+        "https://www.apple.com/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Cosmos 世界模型与 Isaac GR00T 机器人视觉语言动作模型。",
+      "features": [
+        "世界模型与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Cosmos / Isaac GR00T",
+          "url": "https://www.nvidia.com/en-us/industries/robotics/isaac-groot/"
+        }
+      ],
+      "officialUrl": "https://www.nvidia.com/",
+      "evidenceUrls": [
+        "https://www.nvidia.com/en-us/industries/robotics/isaac-groot/",
+        "https://www.nvidia.com/en-us/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "ibm",
+      "name": "IBM",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Granite 模型家族，涵盖企业语言、语音、视觉和时序预测。",
+      "features": [
+        "企业应用与时序"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Granite",
+          "url": "https://www.ibm.com/granite"
+        }
+      ],
+      "officialUrl": "https://www.ibm.com/",
+      "evidenceUrls": [
+        "https://www.ibm.com/granite",
+        "https://www.ibm.com/contact/global"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "cohere",
+      "name": "Cohere",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Command 语言模型与 Aya 多语言模型，提供企业部署方案。",
+      "features": [
+        "企业语言与多语言"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Command / Aya",
+          "url": "https://cohere.com/command"
+        }
+      ],
+      "officialUrl": "https://cohere.com/",
+      "evidenceUrls": [
+        "https://cohere.com/command",
+        "https://cohere.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "ai21",
+      "name": "AI21",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Jamba、Jurassic 模型家族，并提供企业模型训练服务。",
+      "features": [
+        "企业语言"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Jamba / Jurassic",
+          "url": "https://www.ai21.com/careers/technical-project-manager-post-training/95.47D/"
+        }
+      ],
+      "officialUrl": "https://www.ai21.com/",
+      "evidenceUrls": [
+        "https://www.ai21.com/careers/technical-project-manager-post-training/95.47D/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Palmyra 模型家族，为企业智能体与业务工作流提供模型。",
+      "features": [
+        "企业语言与智能体"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Palmyra",
+          "url": "https://writer.com/newsroom/"
+        }
+      ],
+      "officialUrl": "https://writer.com/",
+      "evidenceUrls": [
+        "https://writer.com/newsroom/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "stability",
+      "name": "Stability AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Stable Diffusion 图像模型与 Stable Audio 音频模型。",
+      "features": [
+        "图像与音频生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Stable Diffusion / Stable Audio",
+          "url": "https://stability.ai/stable-image"
+        }
+      ],
+      "officialUrl": "https://stability.ai/",
+      "evidenceUrls": [
+        "https://stability.ai/stable-image",
+        "https://stability.ai/terms-of-service"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "black-forest-labs",
+      "name": "Black Forest Labs",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 FLUX 图像生成与编辑模型家族。",
+      "features": [
+        "图像生成与编辑"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "FLUX",
+          "url": "https://bfl.ai/"
+        }
+      ],
+      "officialUrl": "https://bfl.ai/",
+      "evidenceUrls": [
+        "https://bfl.ai/",
+        "https://bfl.ai/legal/imprint"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "runway",
+      "name": "Runway",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Gen 视频生成模型及 Aleph 视频编辑模型。",
+      "features": [
+        "视频生成与编辑"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Gen / Aleph",
+          "url": "https://runway.com/research/introducing-runway-gen-4"
+        }
+      ],
+      "officialUrl": "https://runway.com/",
+      "evidenceUrls": [
+        "https://runway.com/research/introducing-runway-gen-4",
+        "https://runway.com/about"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "luma",
+      "name": "Luma AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Ray 视频模型，面向视觉创作与视频生成。",
+      "features": [
+        "视频生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Ray",
+          "url": "https://lumalabs.ai/ray"
+        }
+      ],
+      "officialUrl": "https://lumalabs.ai/",
+      "evidenceUrls": [
+        "https://lumalabs.ai/ray",
+        "https://lumalabs.ai/news/ray3"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "midjourney",
+      "name": "Midjourney",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发用于图像生成的 Midjourney 模型；模型版本以官方资料为准。",
+      "features": [
+        "图像生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Midjourney",
+          "url": "https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version"
+        }
+      ],
+      "officialUrl": "https://www.midjourney.com/",
+      "evidenceUrls": [
+        "https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version",
+        "https://www.midjourney.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发语音合成模型与音频技术，提供文本转语音和开发者接口。",
+      "features": [
+        "语音与音频"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Eleven v3",
+          "url": "https://elevenlabs.io/v3"
+        }
+      ],
+      "officialUrl": "https://elevenlabs.io/",
+      "evidenceUrls": [
+        "https://elevenlabs.io/v3",
+        "https://elevenlabs.io/blog/london-office-opening"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "suno",
+      "name": "Suno",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发音乐生成模型，支持歌曲创作与编辑。",
+      "features": [
+        "音乐生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Suno 音乐模型",
+          "url": "https://suno.com/release-notes"
+        }
+      ],
+      "officialUrl": "https://suno.com/",
+      "evidenceUrls": [
+        "https://suno.com/release-notes",
+        "https://suno.com/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "adobe",
+      "name": "Adobe",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Firefly 创意生成模型家族，涵盖图像、视频及创意工作流。",
+      "features": [
+        "创意设计与生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Firefly",
+          "url": "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/032123adobefirefly.pdf"
+        }
+      ],
+      "officialUrl": "https://www.adobe.com/",
+      "evidenceUrls": [
+        "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/032123adobefirefly.pdf",
+        "https://www.adobe.com/about-adobe/contact/offices.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发文本、海螺视频、语音与音乐模型，提供原生应用和 API。",
+      "features": [
+        "通用语言、视频与音频"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "MiniMax / Hailuo / Speech / Music",
+          "url": "https://ir.minimax.io/corporate-information/company-profile"
+        }
+      ],
+      "officialUrl": "https://www.minimax.cn/",
+      "evidenceUrls": [
+        "https://ir.minimax.io/corporate-information/company-profile",
+        "https://www.minimax.cn/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "tencent",
+      "name": "腾讯 / Tencent",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发混元模型家族，覆盖语言、多模态及生成应用。",
+      "features": [
+        "通用语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "混元 / Hunyuan",
+          "url": "https://www.tencent.com/tencent-unveils-hunyuan-its-proprietary-large-foundation-model-on-tencent-cloud/"
+        }
+      ],
+      "officialUrl": "https://www.tencent.com/",
+      "evidenceUrls": [
+        "https://www.tencent.com/tencent-unveils-hunyuan-its-proprietary-large-foundation-model-on-tencent-cloud/",
+        "https://www.tencent.com/en-us/about.html.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "kuaishou",
+      "name": "快手 / Kuaishou",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发可灵视频生成与可图图像生成模型。",
+      "features": [
+        "视频与图像生成"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "可灵 / Kling / Kolors",
+          "url": "https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-comprehensive-ai-models-reshaping-content-and"
+        }
+      ],
+      "officialUrl": "https://www.kuaishou.com/",
+      "evidenceUrls": [
+        "https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-comprehensive-ai-models-reshaping-content-and",
+        "https://ir.kuaishou.com/investor-resources/investor-faqs"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "stepfun",
+      "name": "阶跃星辰 / StepFun",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Step 多模态模型与 StepAudio 语音模型。",
+      "features": [
+        "通用多模态与语音"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Step / StepAudio",
+          "url": "https://www.stepfun.com/news"
+        }
+      ],
+      "officialUrl": "https://www.stepfun.com/",
+      "evidenceUrls": [
+        "https://www.stepfun.com/news",
+        "https://chat.stepfun.com/legal/privacy"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "baichuan",
+      "name": "百川智能 / Baichuan",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发百川语言模型及面向医学场景的 Baichuan-M3 模型。",
+      "features": [
+        "通用语言与医学"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Baichuan / Baichuan-M3",
+          "url": "https://www.baichuan-ai.com/"
+        }
+      ],
+      "officialUrl": "https://www.baichuan-ai.com/",
+      "evidenceUrls": [
+        "https://www.baichuan-ai.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "01ai",
+      "name": "零一万物 / 01.AI",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 Yi 模型家族；官网已公告原开放平台逐步停止服务，转向企业解决方案。",
+      "features": [
+        "通用语言与企业应用"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Yi",
+          "url": "https://www.lingyiwanwu.com/pages/en/en/"
+        }
+      ],
+      "officialUrl": "https://www.lingyiwanwu.com/",
+      "evidenceUrls": [
+        "https://www.lingyiwanwu.com/pages/en/en/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "iflytek",
+      "name": "科大讯飞 / iFLYTEK",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发讯飞星火认知大模型，并用于语音、教育和企业应用。",
+      "features": [
+        "语言、语音与教育"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "讯飞星火 / Spark",
+          "url": "https://xinghuo.xfyun.cn/"
+        }
+      ],
+      "officialUrl": "https://www.iflytek.com/",
+      "evidenceUrls": [
+        "https://xinghuo.xfyun.cn/",
+        "https://edu.iflytek.com/about-us/news/company-news/2933.html"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "sensetime",
+      "name": "商汤 / SenseTime",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发日日新 SenseNova 多模态模型及图像生成模型。",
+      "features": [
+        "多模态与视觉"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "日日新 / SenseNova",
+          "url": "https://largemodel.sensetime.com/technology/"
+        }
+      ],
+      "officialUrl": "https://www.sensetime.com/",
+      "evidenceUrls": [
+        "https://largemodel.sensetime.com/technology/",
+        "https://largemodel.sensetime.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "huawei",
+      "name": "华为 / Huawei",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发盘古模型家族，覆盖语言与行业应用。",
+      "features": [
+        "通用语言与行业模型"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "盘古 / Pangu",
+          "url": "https://www.huawei.com/cn/news/2025/7/pangu-opensource"
+        }
+      ],
+      "officialUrl": "https://www.huawei.com/",
+      "evidenceUrls": [
+        "https://www.huawei.com/cn/news/2025/7/pangu-opensource",
+        "https://www.huawei.com/en/contact-us"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "xiaomi",
+      "name": "小米 / Xiaomi",
+      "region": "CN",
+      "regionNote": null,
+      "summary": "研发 MiMo 模型家族，探索推理、多模态与智能体能力。",
+      "features": [
+        "语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "MiMo",
+          "url": "https://mimo.xiaomi.com/"
+        }
+      ],
+      "officialUrl": "https://www.mi.com/",
+      "evidenceUrls": [
+        "https://mimo.xiaomi.com/",
+        "https://www.mi.com/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "physical-intelligence",
+      "name": "Physical Intelligence",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 π 系列通用机器人模型，将视觉与语言输入用于机器人动作。",
+      "features": [
+        "具身智能与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "π / Pi",
+          "url": "https://www.pi.website/"
+        }
+      ],
+      "officialUrl": "https://www.pi.website/",
+      "evidenceUrls": [
+        "https://www.pi.website/",
+        "https://www.pi.website/join-us"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "figure",
+      "name": "Figure",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 Helix 视觉语言动作模型，用于人形机器人的感知、推理与控制。",
+      "features": [
+        "具身智能与机器人"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Helix",
+          "url": "https://www.figure.ai/helix"
+        }
+      ],
+      "officialUrl": "https://www.figure.ai/",
+      "evidenceUrls": [
+        "https://www.figure.ai/helix",
+        "https://www.figure.ai/careers"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 SmolLM 小语言模型与 SmolVLM 视觉语言模型，并维护开放模型社区。",
+      "features": [
+        "小模型与开源工具"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "SmolLM / SmolVLM",
+          "url": "https://huggingface.co/HuggingFaceTB"
+        }
+      ],
+      "officialUrl": "https://huggingface.co/",
+      "evidenceUrls": [
+        "https://huggingface.co/HuggingFaceTB",
+        "https://huggingface.co/privacy"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "sakana",
+      "name": "Sakana AI",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发面向日本语言环境的 Namazu 语言模型，并研究模型演化与智能体。",
+      "features": [
+        "日语语言模型与智能体"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "Namazu",
+          "url": "https://chat.sakana.ai/faq"
+        }
+      ],
+      "officialUrl": "https://chat.sakana.ai/",
+      "evidenceUrls": [
+        "https://chat.sakana.ai/faq",
+        "https://sakana.ai/company-info/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "naver",
+      "name": "NAVER",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 HyperCLOVA X 模型家族，涵盖推理、视觉语言与企业应用。",
+      "features": [
+        "语言与多模态"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "HyperCLOVA X",
+          "url": "https://navercorp.com/en/tech/hyperclovax"
+        }
+      ],
+      "officialUrl": "https://navercorp.com/",
+      "evidenceUrls": [
+        "https://navercorp.com/en/tech/hyperclovax",
+        "https://www.navercorp.com/en/company/about"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "lg",
+      "name": "LG / LG AI Research",
+      "region": "global",
+      "regionNote": null,
+      "summary": "旗下 LG AI Research 研发 EXAONE 模型，开展语言及行业人工智能研究。",
+      "features": [
+        "语言与行业研究"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "EXAONE",
+          "url": "https://www.lgresearch.ai/"
+        }
+      ],
+      "officialUrl": "https://www.lgresearch.ai/",
+      "evidenceUrls": [
+        "https://www.lgresearch.ai/",
+        "https://www.lgresearch.ai/careers/view?seq=176"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "wayve",
+      "name": "Wayve",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 GAIA 生成式世界模型和驾驶视觉语言模型，用于自动驾驶研发与验证。",
+      "features": [
+        "自动驾驶与世界模型"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "GAIA / LINGO",
+          "url": "https://wayve.ai/technology/"
+        }
+      ],
+      "officialUrl": "https://wayve.ai/",
+      "evidenceUrls": [
+        "https://wayve.ai/technology/",
+        "https://wayve.ai/contact/"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    },
+    {
+      "id": "profluent",
+      "name": "Profluent",
+      "region": "global",
+      "regionNote": null,
+      "summary": "研发 ProGen3 蛋白质生成模型和 E1 蛋白质编码模型，用于生物设计研究。",
+      "features": [
+        "蛋白质与生命科学"
+      ],
+      "products": [
+        {
+          "kind": "model-family",
+          "name": "ProGen3 / Profluent-E1",
+          "url": "https://www.profluent.bio/showcase/progen3"
+        }
+      ],
+      "officialUrl": "https://www.profluent.bio/",
+      "evidenceUrls": [
+        "https://www.profluent.bio/showcase/progen3",
+        "https://www.profluent.bio/terms",
+        "https://www.profluent.bio/showcase/e1"
+      ],
+      "curatedAt": "2026-11-12",
+      "creatorAliases": [],
+      "sourceId": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "company-openai-organization-profile",
+      "name": "OpenAI 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/openai",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "openai",
+      "expectedOrganizationId": 14957082,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-anthropic-official-html",
+      "name": "Anthropic 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.anthropic.com/company",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Anthropic"
+      ],
+      "titleIncludes": [
+        "Anthropic"
+      ]
+    },
+    {
+      "id": "company-google-organization-profile",
+      "name": "Google / Google DeepMind 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/google-deepmind",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "google-deepmind",
+      "expectedOrganizationId": 8596759,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-meta-organization-profile",
+      "name": "Meta 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/meta-llama",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "meta-llama",
+      "expectedOrganizationId": 153379578,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-mistral-organization-profile",
+      "name": "Mistral AI 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/mistralai",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "mistralai",
+      "expectedOrganizationId": 132372032,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-xai-organization-profile",
+      "name": "xAI（Grok） 官方项目组织资料（非公司官网正文）",
+      "format": "json",
+      "endpoint": "https://api.github.com/orgs/xai-org",
+      "allowedHosts": [
+        "api.github.com"
+      ],
+      "expectedLogin": "xai-org",
+      "expectedOrganizationId": 130314967,
+      "intervalSeconds": 86400
+    },
+    {
+      "id": "company-alibaba-official-html",
+      "name": "阿里巴巴 / Qwen 团队 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+      "allowedHosts": [
+        "www.alibabagroup.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Qwen",
+        "Alibaba"
+      ],
+      "titleIncludes": [
+        "Qwen"
+      ]
+    },
+    {
+      "id": "company-deepseek-official-html",
+      "name": "DeepSeek / 深度求索 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.deepseek.com/",
+      "allowedHosts": [
+        "www.deepseek.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "DeepSeek"
+      ],
+      "titleIncludes": [
+        "DeepSeek"
+      ]
+    },
+    {
+      "id": "company-moonshot-official-html",
+      "name": "Moonshot AI / 月之暗面 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://www.moonshot.ai/about",
+      "allowedHosts": [
+        "www.moonshot.ai"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Moonshot"
+      ],
+      "titleIncludes": [
+        "Moonshot"
+      ]
+    },
+    {
+      "id": "company-zhipu-official-html",
+      "name": "智谱 / Z.ai 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://z.ai/company",
+      "allowedHosts": [
+        "z.ai"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Z.ai"
+      ],
+      "titleIncludes": [
+        "Z.ai"
+      ]
+    },
+    {
+      "id": "company-baidu-official-html",
+      "name": "百度 / Baidu 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://ernie.baidu.com/zh/",
+      "allowedHosts": [
+        "ernie.baidu.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "百度",
+        "文心"
+      ],
+      "titleIncludes": [
+        "百度"
+      ]
+    },
+    {
+      "id": "company-bytedance-official-html",
+      "name": "字节跳动 / ByteDance 官方页面元数据",
+      "format": "html",
+      "endpoint": "https://seed.bytedance.com/zh/",
+      "allowedHosts": [
+        "seed.bytedance.com"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Seed"
+      ],
+      "titleIncludes": [
+        "Seed"
+      ]
+    }
+  ],
+  "directionSources": [
+    {
+      "companyId": "openai",
+      "requiredText": [
+        "OpenAI"
+      ],
+      "verifiedLocator": false,
+      "extractor": {
+        "kind": "quote-check"
+      },
+      "id": "directions-openai-openai-founding",
+      "name": "OpenAI · 公开方向来源",
+      "endpoint": "https://openai.com/index/introducing-openai/",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "foundingIdea"
+      ]
+    },
+    {
+      "id": "directions-openai-openai-charter",
+      "companyId": "openai",
+      "endpoint": "https://openai.com/charter/",
+      "requiredText": [
+        "OpenAI",
+        "Charter"
+      ],
+      "verifiedLocator": false,
+      "extractor": {
+        "kind": "unverified"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "OpenAI · 公开方向来源",
+      "allowedHosts": [
+        "openai.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-anthropic-anthropic",
+      "companyId": "anthropic",
+      "endpoint": "https://www.anthropic.com/company",
+      "requiredText": [
+        "Anthropic",
+        "Company"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "mission-paragraph",
+        "heading": "Our mission"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "Anthropic · 公开方向来源",
+      "allowedHosts": [
+        "www.anthropic.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-google-deepmind-about",
+      "companyId": "google",
+      "endpoint": "https://deepmind.google/about/",
+      "requiredText": [
+        "Google DeepMind",
+        "About"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "h1"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "Google / Google DeepMind · 公开方向来源",
+      "allowedHosts": [
+        "deepmind.google"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-meta-meta-company",
+      "companyId": "meta",
+      "endpoint": "https://www.meta.com/about/company-info/",
+      "requiredText": [
+        "Meta"
+      ],
+      "verifiedLocator": false,
+      "extractor": {
+        "kind": "unverified"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "Meta · 公开方向来源",
+      "allowedHosts": [
+        "www.meta.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-mistral-mistral-about",
+      "companyId": "mistral",
+      "endpoint": "https://mistral.ai/about/",
+      "requiredText": [
+        "Mistral"
+      ],
+      "verifiedLocator": false,
+      "extractor": {
+        "kind": "unverified"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "Mistral AI · 公开方向来源",
+      "allowedHosts": [
+        "mistral.ai"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "foundingIdea",
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-xai-xai-company",
+      "companyId": "xai",
+      "endpoint": "https://x.ai/company",
+      "requiredText": [
+        "SpaceXSI"
+      ],
+      "verifiedLocator": false,
+      "extractor": {
+        "kind": "unverified"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "xAI（Grok） · 公开方向来源",
+      "allowedHosts": [
+        "x.ai"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-alibaba-alibaba-about",
+      "companyId": "alibaba",
+      "endpoint": "https://home.alibabagroup.com/en-US/about-alibaba",
+      "requiredText": [
+        "Alibaba",
+        "Culture and Values"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "mission-card",
+        "label": "Mission",
+        "valueClass": "card-cultural-content-p1"
+      },
+      "semanticMarkers": [
+        "To make"
+      ],
+      "name": "阿里巴巴 / Qwen 团队 · 公开方向来源",
+      "allowedHosts": [
+        "home.alibabagroup.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "foundingIdea",
+        "statedGoal"
+      ]
+    },
+    {
+      "companyId": "alibaba",
+      "requiredText": [
+        "Alibaba"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "quote-check"
+      },
+      "id": "directions-alibaba-qwen",
+      "name": "阿里巴巴 / Qwen 团队 · 公开方向来源",
+      "endpoint": "https://www.alibabagroup.com/en-US/ai-governance/qwen",
+      "allowedHosts": [
+        "www.alibabagroup.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles"
+      ]
+    },
+    {
+      "id": "directions-deepseek-deepseek",
+      "companyId": "deepseek",
+      "endpoint": "https://www.deepseek.com/",
+      "requiredText": [
+        "DeepSeek",
+        "深度求索"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "meta-clause",
+        "metaKey": "description",
+        "startMarker": "专注于研究",
+        "delimiters": [
+          "，",
+          "。"
+        ]
+      },
+      "semanticMarkers": [
+        "专注于研究"
+      ],
+      "name": "DeepSeek / 深度求索 · 公开方向来源",
+      "allowedHosts": [
+        "www.deepseek.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-moonshot-moonshot",
+      "companyId": "moonshot",
+      "endpoint": "https://www.moonshot.ai/about",
+      "requiredText": [
+        "Moonshot AI"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "meta-clause",
+        "metaKey": "og:description"
+      },
+      "semanticMarkers": [
+        "mission"
+      ],
+      "name": "Moonshot AI / 月之暗面 · 公开方向来源",
+      "allowedHosts": [
+        "www.moonshot.ai"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "foundingIdea",
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-zhipu-zhipu",
+      "companyId": "zhipu",
+      "endpoint": "https://z.ai/company",
+      "requiredText": [
+        "Z.ai",
+        "About z.ai"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "meta-clause",
+        "metaKey": "description",
+        "firstSentence": true
+      },
+      "semanticMarkers": [
+        "developing"
+      ],
+      "name": "智谱 / Z.ai · 公开方向来源",
+      "allowedHosts": [
+        "z.ai"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles",
+        "statedGoal"
+      ]
+    },
+    {
+      "companyId": "baidu",
+      "requiredText": [
+        "百度"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "quote-check"
+      },
+      "id": "directions-baidu-baidu-culture",
+      "name": "百度 / Baidu · 公开方向来源",
+      "endpoint": "https://home.baidu.com/home/index/company_culture",
+      "allowedHosts": [
+        "home.baidu.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "principles"
+      ]
+    },
+    {
+      "id": "directions-baidu-baidu-about",
+      "companyId": "baidu",
+      "endpoint": "https://home.baidu.com/about/about.html",
+      "requiredText": [
+        "百度",
+        "公司介绍"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "labelled-spans",
+        "labels": [
+          "百度的使命：",
+          "百度的愿景："
+        ]
+      },
+      "semanticMarkers": [
+        "使命：",
+        "愿景："
+      ],
+      "name": "百度 / Baidu · 公开方向来源",
+      "allowedHosts": [
+        "home.baidu.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "statedGoal"
+      ]
+    },
+    {
+      "id": "directions-bytedance-bytedance-about",
+      "companyId": "bytedance",
+      "endpoint": "https://www.bytedance.com/about",
+      "requiredText": [
+        "ByteDance"
+      ],
+      "verifiedLocator": true,
+      "extractor": {
+        "kind": "mission-section",
+        "id": "mission",
+        "headingTag": "h2"
+      },
+      "semanticMarkers": [
+        "Inspire"
+      ],
+      "name": "字节跳动 / ByteDance · 公开方向来源",
+      "allowedHosts": [
+        "www.bytedance.com"
+      ],
+      "format": "html",
+      "intervalSeconds": 86400,
+      "fields": [
+        "foundingIdea",
+        "principles",
+        "statedGoal"
+      ]
+    }
+  ]
+}

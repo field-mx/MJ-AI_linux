@@ -1,0 +1,13 @@
+import {validateCommunityPayload} from './community-data.js';
+const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(x),text=x=>typeof x==='string',date=x=>text(x)&&Number.isFinite(Date.parse(x));
+export function validateReply(item,{ownerId,postId,replyId,owned=false}={}){
+ if(!item||!id(item.id)||replyId&&item.id!==replyId||!id(item.postId)||postId&&item.postId!==postId||!text(item.body)||item.body.length>5000||!Number.isSafeInteger(item.version)||item.version<1||!date(item.publishedAt)||!date(item.updatedAt))throw Error('回复内容暂时无法确认。');
+ if(owned){if(!id(item.authorId)||ownerId&&item.authorId!==ownerId||!['published','withdrawn'].includes(item.status)||typeof item.isPublic!=='boolean'||typeof item.moderationHidden!=='boolean'||typeof item.canPublish!=='boolean'||!(item.replyToId===null||id(item.replyToId)))throw Error('本人回复状态暂时无法确认。');}
+ else if(!item.author||!id(item.author.id)||!text(item.author.name)||!(item.replyTo===null||item.replyTo&&id(item.replyTo.id)&&typeof item.replyTo.available==='boolean'&&(!item.replyTo.available||item.replyTo.author&&id(item.replyTo.author.id)&&text(item.replyTo.author.name))))throw Error('公开回复关系暂时无法确认。');return item;
+}
+export function validateReplyPage(data,options={}){if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('讨论列表暂时无法确认。');const seen=new Set();for(const item of data.items){validateReply(item,options);if(seen.has(item.id))throw Error('重复回复标识。');seen.add(item.id);}return data;}
+export function validateDiscussion(data,postId){validateCommunityPayload(data,{detail:true,postId});validateReplyPage(data.replies,{postId});return data;}
+export function validateNotifications(data){
+ if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.unreadCount)||data.unreadCount<0||data.unreadCount>data.total||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('通知列表暂时无法确认。');
+ for(const n of data.items)if(!n||!id(n.id)||!id(n.postId)||!id(n.replyId)||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||typeof n.available!=='boolean'||n.available&&(!text(n.postTitle)||!text(n.excerpt)||!n.actor||!id(n.actor.id)||!text(n.actor.name)))throw Error('通知内容暂时无法确认。');return data;
+}

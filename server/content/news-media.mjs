@@ -1,5 +1,9 @@
 const local=src=>typeof src==='string'&&/^assets\/portal\/[\w/.-]+\.(svg|png|jpg|jpeg|webp)$/.test(src)&&!src.includes('..');
 const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+const publicFields=new Set(['id','sourceId','canonicalUrl','displayTitle','originalTitle','summary','capabilityHeadline','editorialInsight','authorName','authorUrl','category','industryIds','applicationIds','entityIds','tags','coverImageUrl','publishedAt','fetchedAt','sourceUpdatedAt','firstSeenAt','lastCheckedAt','lastChangedAt','published','locale','originalLanguage','dataMode','contentKind','needsReview','featuredOrder']);
+const imageFields=new Set(['src','kind','articleUrl','originalTitle','originalImageUrl','width','height','sha256','fetchedAt','credit','rightsStatus']);
+const imageCheckFields=new Set(['checkedAt','originalTitle','status']);
+const pick=(value,fields)=>Object.fromEntries(Object.entries(value||{}).filter(([key])=>fields.has(key)));
 // Discovery is separate from publication: a trusted host does not grant image rights.
 export function trustedNewsImage(value){const url=https(value);if(!url)return null;const u=new URL(url);return u.hostname==='huggingface.co'||u.hostname.endsWith('.huggingface.co')?url:null;}
 function approvedImage(asset){
@@ -7,6 +11,10 @@ function approvedImage(asset){
  return local(asset?.src)&&['source_image','project_image'].includes(asset.kind)&&r?.status==='approved'&&r.license&&r.attribution&&https(r.sourceUrl)&&https(r.licenseUrl)&&/^assets\/portal\/source-images\/[\w.-]+\.txt$/.test(r.noticePath||'')&&/^[a-f0-9]{64}$/.test(r.sha256||'')&&!Number.isNaN(Date.parse(r.reviewedAt));
 }
 export function presentNews(news,config={}){
+ const publicNews=pick(news,publicFields);
+ if(news.sourceImage)publicNews.sourceImage=pick(news.sourceImage,imageFields);
+ if(news.imageFetch)publicNews.imageFetch=pick(news.imageFetch,imageCheckFields);
+ const publicationTimeStatus=news.publishedAt&&Number.isFinite(Date.parse(news.publishedAt))?(Date.parse(news.publishedAt)>Date.now()+5*60*1000?'future':'valid'):'unknown';
  const matches=s=>s?.canonicalUrl===news.canonicalUrl&&s?.originalTitle===(news.originalTitle||news.displayTitle);
  const draft=(config.drafts||[]).find(d=>d.source.id===news.id&&matches({canonicalUrl:d.source.canonicalUrl,originalTitle:d.source.displayTitle}));
  const media=config.mediaAssets||[],cover=media.find(a=>a.id===draft?.coverAssetId&&local(a.src));
@@ -20,7 +28,7 @@ export function presentNews(news,config={}){
  const editorial=cover||themeCover;
  const editorCover={src:editorial?.src||'assets/portal/default.svg',width:editorial?.width||800,height:editorial?.height||600,alt:editorial?.alt||'AI资讯编辑配图',kind:'editorial_cover',generated:editorial?.generated===true,credit:editorial?.generated?'AI生成编辑配图，非原报道照片':'本站编辑图解，非原报道照片'};
  const entities=(draft?.entityIds||news.entityIds||[]).map(id=>config.productEntities?.find(e=>e.id===id)).filter(Boolean).map(e=>({id:e.id,name:e.name,logoUrl:media.find(a=>a.id===e.logoAssetId&&local(a.src))?.src||null}));
- return {...news,...((draft||news.category==='模型动态')?{locale:'zh-CN'}:{}),...(draft?{originalTitle:news.originalTitle||news.displayTitle,displayTitle:draft.displayTitle,summary:draft.summary,capabilityHeadline:draft.capabilityHeadline,editorialInsight:draft.insightText}:{}),entities,...(draft?.featuredOrder!==undefined?{featuredOrder:draft.featuredOrder}:{}),cardCover:undefined,cardEligible:Boolean(cachedCover||sourceCover),cover:cachedCover||(sourceCover?{
+ return {...publicNews,needsReview:news.needsReview===true||Boolean(news.sourceConflict?.fields?.length),publicationTimeStatus,...((draft||news.category==='模型动态')?{locale:'zh-CN'}:{}),...(draft?{originalTitle:news.originalTitle||news.displayTitle,displayTitle:draft.displayTitle,summary:draft.summary,capabilityHeadline:draft.capabilityHeadline,editorialInsight:draft.insightText}:{}),entities,...(draft?.featuredOrder!==undefined?{featuredOrder:draft.featuredOrder}:{}),cardCover:undefined,cardEligible:publicationTimeStatus!=='future'&&Boolean(cachedCover||sourceCover),cover:cachedCover||(sourceCover?{
   src:sourceCover.src,width:sourceCover.width,height:sourceCover.height,alt:sourceCover.alt||news.displayTitle,kind:sourceCover.kind,credit:sourceCover.rights.attribution,sourceUrl:sourceCover.rights.sourceUrl,license:sourceCover.rights.license,licenseUrl:sourceCover.rights.licenseUrl,noticePath:sourceCover.rights.noticePath
  }:editorCover)};
 }
