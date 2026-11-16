@@ -8,6 +8,7 @@ import {validateExamples,rejectExampleReferences} from './server/domain/portal-e
 import {requireRealOperator} from './server/security/production-policy.mjs';
 import {clientAddress,isDirectLocalRequest} from './server/security/request-context.mjs';
 import { createServer } from "node:http";
+import {createCanonicalSitePolicy} from './server/security/canonical-site.mjs';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
@@ -1729,7 +1730,13 @@ function serveStatic(res, url) {
   const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
   const file = safe ? candidate : join(publicRoot, "index.html");
   const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
-  if ([".html",".js",".css"].includes(extname(file))) headers["cache-control"] = "no-cache"; // html 入口不缓存，资产靠 ?v= 版本号
+  if ([".html",".js",".css"].includes(extname(file))) {
+    headers['cache-control']='private, no-store, max-age=0, must-revalidate, no-transform';
+    headers['cloudflare-cdn-cache-control']='no-store';
+    headers['cdn-cache-control']='no-store';
+    headers['pragma']='no-cache';
+    headers['expires']='0';
+  }
   res.writeHead(200, headers);
   res.end(readFileSync(file));
 }
@@ -1743,9 +1750,12 @@ if (!production) ensureDemoAccounts();
 cleanupExpiredAttachments();
 setInterval(cleanupExpiredAttachments, 60 * 60 * 1000).unref();
 
+const canonicalRedirect=createCanonicalSitePolicy({siteUrl:process.env.PUBLIC_SITE_URL,enabled:production});
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   try {
+    const canonical=canonicalRedirect(req,url);
+    if(canonical){req.resume();res.writeHead(308,{location:canonical,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end();return;}
     trackDevice(req, res, url.pathname);
     if (url.pathname === "/server-control") {
       requireLocalControl(req);

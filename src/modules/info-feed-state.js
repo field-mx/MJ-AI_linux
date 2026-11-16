@@ -11,14 +11,16 @@ function readPositions(){
    if(!Array.isArray(value.fields)||value.fields.length>3||value.fields.some(x=>!Array.isArray(x)||x.length!==2||!['q','industry','task'].includes(x[0])||!text(x[1])))continue;
    if(!Array.isArray(value.opened)||value.opened.length>50||value.opened.some(x=>!Array.isArray(x)||x.length!==2||!text(x[0])||typeof x[1]!=='boolean'))continue;
    if(value.anchor!=null&&!text(value.anchor)||value.focusCard!=null&&!text(value.focusCard)||value.filterOpen!=null&&typeof value.filterOpen!=='boolean'||value.channelScroll!=null&&(!Number.isFinite(value.channelScroll)||value.channelScroll<0||value.channelScroll>1e8))continue;
-   entries.set(row[0],{scroll:value.scroll,top:value.top,anchor:value.anchor,focusCard:value.focusCard,fields:value.fields,opened:value.opened,filterOpen:value.filterOpen,channelScroll:value.channelScroll});
+   const loadedPages=Number.isSafeInteger(value.loadedPages)&&value.loadedPages>0?Math.min(value.loadedPages,10000):1;
+   entries.set(row[0],{scroll:value.scroll,top:value.top,anchor:value.anchor,focusCard:value.focusCard,fields:value.fields,opened:value.opened,filterOpen:value.filterOpen,channelScroll:value.channelScroll,loadedPages});
   }
  }catch{/* Storage denial keeps the current tab's in-memory reading state usable. */}
 }
 readPositions();
+export function infoFeedRestoreDepth(route){return entries.get(infoFeedKey(route))?.loadedPages||1;}
 export function captureInfoFeed(root,route){
  if(!root)return;const doc=root.ownerDocument,view=doc.defaultView,focus=doc.activeElement,card=focus?.closest?.('[data-info-item]'),anchor=[...root.querySelectorAll('[data-info-item]')].find(node=>node.getBoundingClientRect().bottom>0),form=root.querySelector('#info-feed-filters');
- const saved={scroll:view.scrollY,anchor:anchor?.dataset.infoItem,top:anchor?.getBoundingClientRect().top,focusCard:card?.dataset.infoItem,fields:[...form?.querySelectorAll('[name]')||[]].map(node=>[node.name,node.value]),opened:[...root.querySelectorAll('[data-info-evidence]')].map(node=>[node.dataset.infoEvidence,node.open]),filterOpen:root.querySelector('.info-stream-filter')?.open,channelScroll:root.querySelector('.info-stream-channels')?.scrollLeft};
+ const saved={scroll:view.scrollY,anchor:anchor?.dataset.infoItem,top:anchor?.getBoundingClientRect().top,focusCard:card?.dataset.infoItem,fields:[...form?.querySelectorAll('[name]')||[]].map(node=>[node.name,node.value]),opened:[...root.querySelectorAll('[data-info-evidence]')].map(node=>[node.dataset.infoEvidence,node.open]).slice(0,50),filterOpen:root.querySelector('.info-stream-filter')?.open,channelScroll:root.querySelector('.info-stream-channels')?.scrollLeft,loadedPages:Math.min(Number(root.dataset.infoLoadedPages)||1,10000)};
  entries.delete(infoFeedKey(route));entries.set(infoFeedKey(route),saved);if(entries.size>20)entries.delete(entries.keys().next().value);
  try{globalThis.sessionStorage?.setItem(storageKey,JSON.stringify([...entries]));}catch{/* The in-memory snapshot remains available. */}
 }

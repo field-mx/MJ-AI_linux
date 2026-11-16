@@ -55,7 +55,7 @@ function queryOf(input,config){
  if(sort==='views')throw fail(config.viewsReason||'没有同口径的浏览指标，暂不提供浏览量排序',400,'views_unavailable');
  if(!['relevance','newest'].includes(sort))throw fail('排序方式无效');
  const number=(key,defaultValue,max)=>{const v=input[key]??defaultValue;if(!(typeof v==='number'&&Number.isSafeInteger(v)||typeof v==='string'&&/^\d{1,8}$/.test(v)))throw fail('分页参数无效');const n=Number(v);if(n<1||n>max)throw fail('分页参数无效');return n;};
- return{q,industry:industry==='all'?'':industry,task:task==='all'?'':task,sourceType:sourceType==='all'?'':sourceType,topic:topic==='all'?'':topic,sort,...(presentation==='feed'?{presentation}:{}),page:number('page',1,10000),limit:number('limit',15,50)};
+ return{q,industry:industry==='all'?'':industry,task:task==='all'?'':task,sourceType:sourceType==='all'?'':sourceType,topic:topic==='all'?'':topic,sort,...(presentation==='feed'?{presentation}:{}),page:number('page',1,10000),limit:Math.min(number('limit',15,50),presentation==='feed'?12:50)};
 }
 const uniqueRows=items=>{const counts=new Map();for(const row of rows(items))if(str(row.id,160))counts.set(row.id,(counts.get(row.id)||0)+1);return rows(items).filter(row=>str(row.id,160)&&counts.get(row.id)===1);};
 function validApp(row,now){
@@ -147,6 +147,12 @@ function matchGroup(group,terms){
  for(const term of terms){const hits=group.fields.filter(([,value])=>typeof value==='string'&&fold(value).includes(term));if(!hits.length)return null;score+=Math.max(...hits.map(x=>x[2]));for(const [label]of hits)matched.add(label);}
  return{...group,score,matchedFields:[...matched]};
 }
+function originalImageGroup(group){
+ // Images may be shared only within the already verified canonical-URL group.
+ // Text search keeps imageless sources; the image feed counts only illustrated groups.
+ const pictured=group.members.find(({item})=>item.infoMedia?.cover?.src&&['source_image','project_image'].includes(item.infoMedia.cover.kind)&&!item.infoMedia.cover.generated);
+ return pictured?{...group,item:{...group.item,infoMedia:pictured.item.infoMedia}}:null;
+}
 function quotedOutput(group){
  let budget=25;const take=value=>{if(!value)return null;const tokens=unitTokens(value);if(!tokens.length)return null;if(budget<1)return null;const end=Math.min(budget,tokens.length),text=tokens.length>budget?value.slice(0,tokens[end-1].index+tokens[end-1][0].length)+'…':value;budget-=end;return text;};
  const item={...group.item,source:{...group.item.source}};if(group.primary.titleQuoted)item.title=take(item.title)||'资讯原文（题目见出处）';item.source.title=take(item.source.title);item.source.excerpt=take(item.source.excerpt);
@@ -160,7 +166,7 @@ export function searchApplications(snapshot,{applicationConfig={cases:[],sources
  if(['news','applications','sources','applicationSources'].some(k=>snapshot[k]!==undefined&&!Array.isArray(snapshot[k])))throw fail('公开资料暂不可读取',503,'invalid_snapshot');
  if(!object(applicationConfig)||!object(newsConfig)||!Array.isArray(sources)||['cases','sources'].some(k=>applicationConfig[k]!==undefined&&!Array.isArray(applicationConfig[k]))||newsConfig.drafts!==undefined&&!Array.isArray(newsConfig.drafts))throw fail('检索来源配置暂不可用',503,'invalid_configuration');
  const registry=new Map([...rows(sources),...rows(applicationConfig.sources)].filter(s=>str(s.id,160)).map(s=>[s.id,s]));
- const records=[...appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at),...newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,q.presentation==='feed')],groups=groupRecords(records,config),terms=fold(q.q).split(' ').filter(Boolean);
+ const records=[...appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at),...newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,q.presentation==='feed')],allGroups=groupRecords(records,config),groups=q.presentation==='feed'?allGroups.map(originalImageGroup).filter(Boolean):allGroups,terms=fold(q.q).split(' ').filter(Boolean);
  const facets={industries:industries.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.industryIds.includes(id)).length})),taskTypes:applicationTaskTypes.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.taskIds.includes(id)).length})),sourceTypes:config.sourceTypes.map(({id,name,connected})=>{const indexedCount=groups.filter(g=>g.item.sourceType===id).length;return{id,name,indexedCount,availability:indexedCount?'available':connected?'no_records':'not_connected'};}),topics:config.topics.map(({id,name,description})=>{const indexedCount=groups.filter(g=>g.item.topicIds.includes(id)).length;return{id,name,description,indexedCount,availability:indexedCount?'available':'no_records'};})};
  const selected=groups.filter(g=>(!q.industry||g.item.industryIds.includes(q.industry))&&(!q.task||g.item.taskIds.includes(q.task))&&(!q.sourceType||g.item.sourceType===q.sourceType)&&(!q.topic||g.item.topicIds.includes(q.topic))).map(g=>matchGroup(g,terms)).filter(Boolean);
  const compare=(a,b)=>a<b?-1:a>b?1:0,time=g=>g.item.publishedAt?Date.parse(g.item.publishedAt):-Infinity;

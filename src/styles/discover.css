@@ -149,3 +149,73 @@ body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{d
 
 /* The full ranking lives below the applications section; the feed keeps a compact entry. */
 .info-ranking-entry{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin:0 0 18px;padding:12px 16px;min-height:52px;border:1px solid #dce3dc;border-radius:12px;background:#f3f5f1;color:#30463a}.info-ranking-copy{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;min-width:0}.info-ranking-copy strong{font-size:16px;font-weight:600}.info-ranking-copy>span{font-size:13px;line-height:1.6;color:#657267}.info-ranking-action{font-size:14px;font-weight:500;white-space:nowrap}.info-ranking-entry:hover{background:#edf1e9}.info-ranking-entry:focus-visible,.info-ranking-return:focus-visible{outline:3px solid #526659;outline-offset:3px}.info-ranking-return{display:inline-flex;align-items:center;min-height:44px;margin:-16px 0 14px;padding:8px 0;color:#40534b}
+
+/* A finite illustrated feed, with real ranking charts above the cards. */
+.info-ranking-preview{margin:0 0 24px;min-width:0}
+.info-ranking-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.info-ranking-heading h2{font-size:23px;line-height:1.4;margin:0 0 4px;color:var(--portal-text)}
+.info-ranking-heading p{font-size:12px;line-height:1.7;margin:0;color:var(--portal-muted)}
+.info-ranking-full{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font-size:13px;color:var(--portal-primary)}
+.info-ranking-charts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:16px}
+.info-ranking-panel{display:block;min-width:0;padding:16px 16px 10px;background:var(--portal-surface);border:1px solid var(--portal-border);border-radius:14px;color:var(--portal-text);transition:border-color 150ms ease,box-shadow 150ms ease}
+.info-ranking-panel:hover{border-color:var(--portal-control-border);box-shadow:0 5px 16px #25292508}
+.info-ranking-panel:focus-visible{outline:3px solid var(--portal-focus);outline-offset:3px}
+.info-ranking-panel h3{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;margin:0 0 8px;line-height:1.5}
+.info-ranking-panel h3 span{font-weight:400;color:var(--portal-muted)}
+.info-ranking-graphic{height:280px;min-width:0;overflow:hidden}
+.info-ranking-graphic svg{display:block;width:100%;height:100%;font:13px var(--font-body,system-ui,sans-serif);fill:var(--portal-muted)}
+.info-ranking-graphic .info-preview-point-label{fill:var(--portal-text);font-size:12.5px;paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round}
+.info-ranking-graphic .info-preview-bar-value{font-weight:650;fill:var(--portal-text)}
+.info-ranking-footnote{margin:9px 0 0;font-size:11px;line-height:1.7;color:var(--portal-muted)}
+.info-ranking-empty{display:flex;align-items:center;justify-content:center;height:100%;padding:16px;font-size:14px;line-height:1.8;color:var(--portal-muted);text-align:center}
+.info-stream-directory{display:flex;align-items:start;justify-content:space-between;gap:8px 20px;margin:0 0 12px;border-top:1px solid var(--portal-border)}
+.info-stream-directory .info-stream-coverage{flex:1;min-width:0;border:0;padding:0}
+.info-stream-page-size{padding-top:13px;color:var(--portal-muted);font-size:12px;line-height:1.7;white-space:nowrap}
+.info-stream .info-stream-grid{margin-bottom:0}
+.info-stream .info-stream-card:last-child{margin-bottom:0}
+.info-stream .rd-pagination{margin:16px 0 0;gap:14px;flex-wrap:wrap}
+.info-stream-refresh{min-height:44px;padding:9px 0;font-size:13px;white-space:nowrap}
+body[data-view="info"]:has(.info-stream) .main{padding-bottom:24px;min-height:0}
+.info-back-to-top{position:fixed;right:18px;bottom:24px;z-index:28;display:grid;justify-items:center;gap:2px;min-width:70px;min-height:62px;padding:8px 10px;border:1px solid var(--portal-border);border-radius:12px;background:var(--portal-surface);color:var(--portal-text);font-size:12px;line-height:1.5;box-shadow:0 3px 14px #2529250b;cursor:pointer}
+.info-back-to-top span{font-size:22px;line-height:1.2}
+.info-back-to-top:hover{border-color:var(--portal-control-border);background:var(--portal-soft)}
+.info-back-to-top:focus-visible{outline:3px solid var(--portal-focus);outline-offset:3px}
+.info-back-to-top[hidden]{display:none}
+@media(max-width:1000px){.info-ranking-charts{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.info-ranking-graphic{height:240px}}
+@media(max-width:767px){body[data-view="info"]:has(.info-stream) .main{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}.info-back-to-top{right:12px;bottom:148px;min-width:62px;min-height:58px}body:has(#floating-actions.is-open) .info-back-to-top{bottom:350px}}
+@media(max-width:600px){
+ .info-ranking-preview{margin-bottom:18px}
+ .info-ranking-heading{align-items:start;gap:8px}
+ .info-ranking-heading h2{font-size:20px}
+ .info-ranking-heading p{font-size:11px;max-width:225px}
+ .info-ranking-full{font-size:12px;min-height:40px}
+ .info-ranking-charts{grid-template-columns:1fr;gap:10px}
+ .info-ranking-panel{padding:12px 10px 6px;border-radius:11px}
+ .info-ranking-panel h3{font-size:15px;margin-bottom:4px}
+ .info-ranking-graphic{height:190px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .info-ranking-graphic svg{min-width:440px}
+ .info-ranking-panel:first-child .info-ranking-graphic svg{min-width:680px}
+ .info-ranking-footnote{font-size:10px}
+ .info-stream-toolbar{flex-wrap:wrap;gap:0 10px}
+ .info-stream-channels{flex-basis:100%;padding-bottom:4px}
+ .info-stream-tools{flex:1;justify-content:flex-end;gap:16px}
+ .info-stream-directory{gap:6px}
+ .info-stream-page-size{font-size:10px;white-space:normal;max-width:128px}
+ .info-stream-directory .info-stream-coverage summary{font-size:11px}
+ .info-stream .info-stream-grid{columns:2;column-gap:12px}
+ .info-stream-card h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6}
+ .info-stream-excerpt{-webkit-line-clamp:2}
+ .info-stream .rd-pagination{font-size:12px;gap:10px;padding-right:90px}
+ .info-stream .rd-pagination a{min-height:44px}
+ .info-ranking-panel::after{content:"左右滑动查看全图 · 点击打开榜单";display:block;font-size:10px;line-height:1.6;color:var(--portal-muted);margin-top:2px}
+}
+@media(prefers-reduced-motion:reduce){.info-ranking-panel{transition:none}}
+
+/* Stable masonry columns: another batch only extends column bottoms. */
+.info-stream .info-stream-grid{--info-columns:3;display:flex;align-items:flex-start;gap:22px;columns:auto;min-width:0}
+.info-stream-column{display:flex;flex:1 1 0;flex-direction:column;gap:20px;min-width:0}
+.info-stream-column .info-stream-card{display:block;margin:0}
+.info-stream-end{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;min-height:52px;margin-top:12px;padding:10px 0;color:var(--portal-muted);font-size:13px;line-height:1.8;text-align:center}
+.info-stream-end button{min-height:44px;font-size:13px}
+.info-stream-end button[hidden]{display:none}
+@media(max-width:600px){.info-stream .info-stream-grid{--info-columns:2;gap:12px}.info-stream-column{gap:16px}.info-stream-end{padding-right:84px;font-size:12px}}

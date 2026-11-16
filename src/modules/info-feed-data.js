@@ -14,7 +14,8 @@ export function infoFeedQuery(route={}){
  const channel=infoChannel(route),query=Object.fromEntries(fields.filter(key=>route[key]!==undefined&&route[key]!==null&&route[key]!=='').map(key=>[key,route[key]]));
  if(channel.topic){query.topic=channel.topic;delete query.sourceType;}
  if(channel.sourceType){query.sourceType=channel.sourceType;delete query.topic;}
- return {...query,page:query.page||1,limit:query.limit||20};
+ const requested=Number(query.limit);
+ return {...query,page:query.page||1,limit:Number.isSafeInteger(requested)&&requested>0?Math.min(requested,12):12};
 }
 export function infoFeedRoute(route={},changes={}){
  const next={view:'info',channel:infoChannel(route).id,...Object.fromEntries(fields.filter(key=>route[key]!==undefined).map(key=>[key,route[key]])),...changes};
@@ -33,7 +34,7 @@ function validate(data){
  if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||!data.meta||typeof data.meta.searchRevision!=='string')throw Error('Invalid public feed');
  if(data.items.some(item=>!item||typeof item.id!=='string'||!item.id||typeof item.title!=='string'||!['news','source_case','editorial_guide'].includes(item.kind)))throw Error('Invalid public card');
  if(new Set(data.items.map(infoItemKey)).size!==data.items.length)throw Error('Duplicate public feed item');
- if(data.items.some(item=>item.kind==='news'&&(item.infoMedia?.id!==item.id||!hasOriginalNewsImage(item.infoMedia))))throw Error('Invalid original news card projection');
+ if(data.items.some(item=>!hasOriginalNewsImage(item.infoMedia)||item.kind==='news'&&item.infoMedia?.id!==item.id))throw Error('Invalid original news card projection');
  if(!data.facets||!['industries','taskTypes'].every(key=>Array.isArray(data.facets[key])&&data.facets[key].every(row=>typeof row.id==='string'&&typeof row.name==='string')))throw Error('Invalid public filters');
  return data;
 }

@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {createFrontendManifest,stampFrontendHtml,stampFrontendModule} from './frontend-manifest.mjs';
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
@@ -14,6 +15,10 @@ if (!existsSync(src)) {
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(src, dist, { recursive: true });
+const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
+const frontendManifest=createFrontendManifest(src,version);
+writeFileSync(join(dist,'index.html'),stampFrontendHtml(readFileSync(join(dist,'index.html'),'utf8'),frontendManifest));
+writeFileSync(join(dist,'build-manifest.json'),JSON.stringify(frontendManifest,null,2)+'\n');
 
 const required = [
   "index.html",
@@ -42,7 +47,10 @@ function checkModules(dir) {
   for (const entry of readdirSync(dir, {withFileTypes:true})) {
     const path=join(dir,entry.name);
     if(entry.isDirectory())checkModules(path);
-    else if(entry.name.endsWith('.js'))execFileSync(process.execPath,['--check',path],{stdio:'pipe'});
+    else if(entry.name.endsWith('.js')){
+      writeFileSync(path,stampFrontendModule(readFileSync(path,'utf8'),frontendManifest.buildId));
+      execFileSync(process.execPath,['--check',path],{stdio:'pipe'});
+    }
   }
 }
 checkModules(dist);

@@ -161,15 +161,19 @@ export function createRedesign(bridge){
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence)shell();}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
   const content=$('#redesign-content'),animate=!preserveScroll&&!fromHistory&&document.body.dataset.view!==route.view;content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
-  const restoringInfoFeed=route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadScroll=scrollBefore;
-  if(restoringInfoFeed){content.getBoundingClientRect();infoFeedReadScroll=window.scrollY;}
+  const restoringInfoFeed=route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
+  if(restoringInfoFeed){
+   // Native history/layout scroll changes are not an instruction to discard the saved position.
+   // A real pointer, wheel, touch or key action while loading still takes precedence.
+   for(const type of ['wheel','touchmove','pointerdown','keydown'])document.addEventListener(type,event=>{if(event.isTrusted)infoFeedReadInterrupted=true;},{capture:true,passive:true,once:true,signal:c.abort.signal});
+  }
   if(route.view==='publish'){c.draft=currentTaskDraft();c.dirty=false;}
   try{
    let html=await renderers[route.view](route,c);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;
    let deferred=false,infoFeedPendingInteraction=false;
    await runContentTransition(()=>{
     if(seq!==c.sequence)return;
-    if(restoringInfoFeed)infoFeedPendingInteraction=Boolean(document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused||Math.abs(window.scrollY-infoFeedReadScroll)>2);
+    if(restoringInfoFeed)infoFeedPendingInteraction=Boolean(document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused||infoFeedReadInterrupted);
     const infoFeedPendingScroll=infoFeedPendingInteraction?window.scrollY:null;
     if(preservingNews&&deferForInput&&newsInteractionActive()){deferred=true;return;}
     if(preservingNews){

@@ -1,6 +1,8 @@
 import {selectedArticle} from '../modules/learn-present-stories.js';
 import {renderNewsBody,renderRelatedSource} from '../modules/news-body.js';
-import {loadInfoFeed} from '../modules/info-feed-data.js';
+import {loadInfoFeedWindow} from '../modules/info-feed-stream.js';
+import {infoFeedRestoreDepth} from '../modules/info-feed-state.js';
+import {loadInfoRankings} from '../modules/info-ranking-preview.js';
 import {renderInfoFeed} from './info-feed.js';
 import {h,link,button,external,date,sourceFooter,empty,pageHeading,pager} from '../modules/shared-ui.js';
 import {entityBadges,newsImage} from '../modules/news-card.js';
@@ -9,10 +11,11 @@ import {renderApplicationSearch} from './application-search.js';
 import {applicationSearchReturn} from '../modules/application-search-context.js';
 export async function renderInfo(route,c){
  if(route.mode==='search')return renderApplicationSearch(route,c);
- let payload;
- try{payload=await loadInfoFeed(route,c.get);}catch(error){if(error.name==='AbortError')throw error;payload={items:[],total:0,page:Number(route.page)||1,pageSize:Number(route.limit)||20,facets:{},meta:{hasError:true},readFailure:true};}
+ const signal=c.abort?.signal,get=(path,query)=>{if(signal?.aborted)throw Object.assign(new Error('Aborted'),{name:'AbortError'});return c.get(path,query);};
+ const [payload,rankings]=await Promise.all([loadInfoFeedWindow(route,get,infoFeedRestoreDepth(route)).catch(error=>{if(error.name==='AbortError')throw error;return {items:[],total:0,page:Number(route.page)||1,pageSize:12,facets:{},meta:{hasError:true},readFailure:true};}),loadInfoRankings(get)]);
  c.infoFeedSnapshot={route,payload};
- return renderInfoFeed(payload,route);
+ c.infoRankingDashboard=rankings;
+ return renderInfoFeed(payload,route,{rankingDashboard:c.infoRankingDashboard});
 }
 export async function renderArticle(route,c){
  const selection=selectedArticle(route.id),{item:n,meta}=selection?{item:selection,meta:null}:await c.get('/api/public/news/'+encodeURIComponent(route.id));c.context=selection?null:{kind:'article',ids:[n.id],title:'希望应用 '+n.displayTitle,description:'参考资讯：'+n.displayTitle+'\n请描述希望解决的问题和交付结果。',journeyContext:{version:2,articleIds:[n.id],goal:n.capabilityHeadline||''}};
