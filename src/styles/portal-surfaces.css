@@ -1,0 +1,111 @@
+/* Shared shape scale for the portal. Media is inset one radius step. */
+:root {
+  --portal-radius-control: 12px;
+  --portal-radius-card: 20px;
+  --portal-radius-feature: 24px;
+  --portal-edge: #dce5db;
+  --era-dock-height: 68px;
+}
+
+html { overflow-x: clip; }
+
+/* A stationary header and navigation frame surround the moving page content. */
+.redesign-active .global-header {
+  background: #f9faf8;
+  backdrop-filter: none;
+  border-bottom-color: var(--portal-edge);
+}
+.redesign-active #global-nav,
+.redesign-active #global-nav .nav-item,
+.redesign-active #global-search,
+.section-tabs .section-tab,
+.learn-era-nav a,
+.learn-era-nav .learn-era-slider {
+  border-radius: var(--portal-radius-control);
+}
+.redesign-active #global-search button { border-radius: 0 11px 11px 0; }
+.redesign-active :is(button:not(.atlas-marker):not(.atlas-zoom button), .primary-button, .secondary-button, .text-button),
+.redesign-active :is(input:not([type=radio]):not([type=checkbox]), select, textarea):not(#global-search :is(input,select)) {
+  border-radius: var(--portal-radius-control);
+}
+.section-tabs-community { flex-wrap: nowrap; }
+.section-tabs-community .section-tab { min-width: 104px; white-space: nowrap; }
+
+.redesign-active :is(.rd-card, .rd-detail, .task-card, .demo-task-card, .model-card,
+  .community-card, .community-post, .community-editor, .community-reply,
+  .learn-event-chart, .ranking-source-card, .lb-panel, .news-tile, .auth-panel,
+  .portal-dialog, #rd-dialog) {
+  border-radius: var(--portal-radius-card);
+}
+.redesign-active :is(.pitch-hero, .leaderboard-hero, .rd-publish-strip, .company-atlas .atlas-stage) {
+  border-radius: var(--portal-radius-feature);
+}
+.redesign-active :is(.news-cover, .community-image, .community-gallery img) {
+  border-radius: var(--portal-radius-control);
+}
+.company-atlas .atlas-list-company { padding-inline: 8px; }
+
+body[data-portal-section]:not([data-portal-section=""]) .main {
+  max-width: 1280px;
+  padding-top: 28px;
+}
+@media (min-width: 1200px) {
+  body[data-portal-section]:not([data-portal-section=""]) .main {
+    padding-inline: 24px 140px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  body[data-portal-section]:not([data-portal-section=""]) .main {
+    padding-inline: 24px 76px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  body.redesign-active .global-primary-navigation { display: contents; }
+  body.redesign-active #global-nav {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 3px;
+    border: 1px solid var(--portal-edge);
+    gap: 3px;
+    background: #eaece7;
+  }
+  body.redesign-active #global-search { grid-row: 3; }
+  body[data-portal-section]:not([data-portal-section=""]) .main {
+    padding: 20px 12px 90px;
+  }
+  body[data-view="learn"] .main {
+    padding-bottom: calc(var(--era-dock-height) + 20px + env(safe-area-inset-bottom, 0px));
+  }
+  .learn-journey {
+    display: block;
+    width: 100%;
+    min-height: calc(100svh - var(--era-dock-height));
+  }
+  .learn-era-nav.is-bottom-dock {
+    position: fixed;
+    z-index: 36;
+    inset: auto max(8px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left));
+    grid-template: 48px / repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid var(--portal-edge);
+    margin: 0;
+    padding: 5px;
+    background: #f0f4ee;
+    box-shadow: 0 3px 18px #24392d1a;
+  }
+  .learn-era-nav.is-bottom-dock a { font-size: 15px; }
+  .learn-era-nav.is-bottom-dock .learn-era-slider {
+    inset: 5px auto auto 5px;
+    width: calc((100% - 10px) / 3);
+    transform: translateX(calc(var(--learn-era-index, 0) * 100%));
+  }
+  .learn-journey-chapter { padding-inline: 0; }
+  .learn-journey .learn-metrics .learn-metric-sample {
+    font-size: clamp(13px, 4vw, 17px);
+  }
+  .learn-journey-chapter[data-learn-chapter="future"] {
+    min-height: calc(100svh - var(--era-dock-height) - 32px);
+  }
+}

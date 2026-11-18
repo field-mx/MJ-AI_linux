@@ -1,11 +1,14 @@
 let activeAnimation=null;
-export async function runContentTransition(update,{root,animate=true,reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??true}={}){
+export async function runContentTransition(update,{root,animate=true,direction=0,reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??true}={}){
  const previous=activeAnimation;activeAnimation=null;
  try{previous?.cancel();}catch{/* Decoration must never block the next page. */}
  update();
  if(!animate||reducedMotion||typeof root?.animate!=='function')return;
  try{
-  const animation=root.animate([{opacity:.72},{opacity:1}],{duration:160,easing:'ease-out'});
+  const frames=direction
+   ?[{transform:`translateX(clamp(-64px, ${direction*9}vw, 64px))`,opacity:.92},{transform:'translateX(0)',opacity:1}]
+   :[{opacity:.82},{opacity:1}];
+  const animation=root.animate(frames,{duration:direction?240:160,easing:'cubic-bezier(.22, 1, .36, 1)'});
   activeAnimation=animation;
   const clear=()=>{if(activeAnimation===animation)activeAnimation=null;};
   // Keep the real DOM interactive; readiness never waits for visual completion.

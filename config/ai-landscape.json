@@ -24,14 +24,14 @@
     },
     {
       "companyId": "google",
-      "city": "伦敦",
-      "latitude": 51.51,
-      "longitude": -0.13,
+      "city": "山景城（旧金山湾区）",
+      "latitude": 37.42,
+      "longitude": -122.08,
       "logo": "google",
-      "sourceUrl": "https://blog.google/company-news/inside-google/around-the-globe/google-europe/united-kingdom/platform-37-the-ai-exchange/",
-      "basis": "Google官方2026年公布的伦敦办公地；不代表Google集团唯一总部",
-      "label": "Google DeepMind",
-      "country": "英国"
+      "sourceUrl": "https://about.google/company-info/locations/",
+      "basis": "Google集团公开办公地 Googleplex；地图展示集团在湾区的位置",
+      "label": "Google",
+      "country": "美国"
     },
     {
       "companyId": "meta",
@@ -69,7 +69,7 @@
       "city": "杭州",
       "latitude": 30.27,
       "longitude": 120.16,
-      "logo": null,
+      "logo": "alibaba",
       "sourceUrl": "https://home.alibabagroup.com/en-US/faqs-corporate-information",
       "basis": "官方FAQ列示主要运营与行政办公室",
       "country": "中国",
@@ -90,7 +90,7 @@
       "city": "北京",
       "latitude": 39.9,
       "longitude": 116.4,
-      "logo": null,
+      "logo": "moonshot",
       "sourceUrl": "https://www.moonshot.cn/about",
       "basis": "官方关于页列示联系地址",
       "country": "中国",
@@ -112,7 +112,7 @@
       "city": "北京",
       "latitude": 39.9,
       "longitude": 116.4,
-      "logo": null,
+      "logo": "baidu",
       "sourceUrl": "https://home.baidu.com/home/index/contact_us",
       "basis": "公开主要办公联系地示意",
       "country": "中国"
@@ -122,7 +122,7 @@
       "city": null,
       "latitude": null,
       "longitude": null,
-      "logo": null,
+      "logo": "bytedance",
       "sourceUrl": "https://www.bytedance.com/en/",
       "basis": "全球多地研发；精确地图位置待核，不从组织账号位置推断",
       "country": "中国"
@@ -199,7 +199,7 @@
       "city": "特拉维夫",
       "latitude": 32.09,
       "longitude": 34.78,
-      "logo": null,
+      "logo": "ai21",
       "sourceUrl": "https://www.ai21.com/careers/technical-project-manager-post-training/95.47D/",
       "basis": "官方招聘列示研发办公城市",
       "curatedAt": "2026-11-12"
@@ -232,7 +232,7 @@
       "city": "弗赖堡",
       "latitude": 47.99,
       "longitude": 7.85,
-      "logo": null,
+      "logo": "black-forest-labs",
       "sourceUrl": "https://bfl.ai/legal/imprint",
       "basis": "官方登记地址所在城市",
       "curatedAt": "2026-11-12"
@@ -243,7 +243,7 @@
       "city": "纽约",
       "latitude": 40.71,
       "longitude": -74.01,
-      "logo": null,
+      "logo": "runway",
       "sourceUrl": "https://runway.com/about",
       "basis": "官方列示办公城市之一，非唯一研发地",
       "curatedAt": "2026-11-12"
@@ -254,7 +254,7 @@
       "city": "帕洛阿尔托",
       "latitude": 37.44,
       "longitude": -122.14,
-      "logo": null,
+      "logo": "luma",
       "sourceUrl": "https://lumalabs.ai/news/ray3",
       "basis": "官方模型发布资料列示公司城市",
       "curatedAt": "2026-11-12"
@@ -265,7 +265,7 @@
       "city": "旧金山",
       "latitude": 37.77,
       "longitude": -122.42,
-      "logo": null,
+      "logo": "midjourney",
       "sourceUrl": "https://www.midjourney.com/careers",
       "basis": "官方列示办公城市之一，公司采用分布式团队",
       "curatedAt": "2026-11-12"
@@ -276,7 +276,7 @@
       "city": "伦敦",
       "latitude": 51.51,
       "longitude": -0.13,
-      "logo": null,
+      "logo": "elevenlabs",
       "sourceUrl": "https://elevenlabs.io/blog/london-office-opening",
       "basis": "官方欧洲总部与运营中心，非全球唯一总部",
       "curatedAt": "2026-11-12"
@@ -287,7 +287,7 @@
       "city": "剑桥（马萨诸塞州）",
       "latitude": 42.37,
       "longitude": -71.11,
-      "logo": null,
+      "logo": "suno",
       "sourceUrl": "https://suno.com/careers",
       "basis": "官方招聘页列示总部城市",
       "curatedAt": "2026-11-12"
@@ -298,7 +298,7 @@
       "city": "圣何塞",
       "latitude": 37.34,
       "longitude": -121.89,
-      "logo": null,
+      "logo": "adobe",
       "sourceUrl": "https://www.adobe.com/about-adobe/contact/offices.html",
       "basis": "官方列示公司总部",
       "curatedAt": "2026-11-12"
@@ -320,7 +320,7 @@
       "city": "深圳",
       "latitude": 22.54,
       "longitude": 114.06,
-      "logo": null,
+      "logo": "tencent",
       "sourceUrl": "https://www.tencent.com/en-us/about.html.html",
       "basis": "官方列示深圳总部",
       "curatedAt": "2026-11-12"
@@ -331,7 +331,7 @@
       "city": "北京",
       "latitude": 39.9,
       "longitude": 116.4,
-      "logo": null,
+      "logo": "kuaishou",
       "sourceUrl": "https://ir.kuaishou.com/investor-resources/investor-faqs",
       "basis": "投资者FAQ列示北京总部",
       "curatedAt": "2026-11-12"
@@ -375,7 +375,7 @@
       "city": "合肥",
       "latitude": 31.82,
       "longitude": 117.23,
-      "logo": null,
+      "logo": "iflytek.png",
       "sourceUrl": "https://edu.iflytek.com/about-us/news/company-news/2933.html",
       "basis": "官方新闻明确合肥总部",
       "curatedAt": "2026-11-12"
@@ -386,7 +386,7 @@
       "city": "上海",
       "latitude": 31.23,
       "longitude": 121.47,
-      "logo": null,
+      "logo": "sensetime.png",
       "sourceUrl": "https://largemodel.sensetime.com/",
       "basis": "官网列示上海模型运营主体，非集团唯一办公地",
       "curatedAt": "2026-11-12"
@@ -397,7 +397,7 @@
       "city": "深圳",
       "latitude": 22.54,
       "longitude": 114.06,
-      "logo": null,
+      "logo": "huawei",
       "sourceUrl": "https://www.huawei.com/en/contact-us",
       "basis": "公开总部联系城市，非唯一研发地",
       "curatedAt": "2026-11-12"
@@ -430,7 +430,7 @@
       "city": "圣何塞",
       "latitude": 37.34,
       "longitude": -121.89,
-      "logo": null,
+      "logo": "figure.png",
       "sourceUrl": "https://www.figure.ai/careers",
       "basis": "官方招聘页当前列示圣何塞总部，不沿用历史Sunnyvale地址",
       "curatedAt": "2026-11-12"
@@ -452,7 +452,7 @@
       "city": "东京",
       "latitude": 35.68,
       "longitude": 139.69,
-      "logo": null,
+      "logo": "sakana",
       "sourceUrl": "https://sakana.ai/company-info/",
       "basis": "官方公司资料列示东京总部",
       "curatedAt": "2026-11-12"
@@ -463,7 +463,7 @@
       "city": "城南",
       "latitude": 37.42,
       "longitude": 127.13,
-      "logo": null,
+      "logo": "naver",
       "sourceUrl": "https://www.navercorp.com/en/company/about",
       "basis": "官方公司介绍列示城南总部",
       "curatedAt": "2026-11-12"
@@ -474,7 +474,7 @@
       "city": "首尔",
       "latitude": 37.57,
       "longitude": 126.98,
-      "logo": null,
+      "logo": "lg",
       "sourceUrl": "https://www.lgresearch.ai/careers/view?seq=176",
       "basis": "官方EXAONE实验室招聘列示首尔Magok研发地，非集团唯一总部",
       "curatedAt": "2026-11-12"
@@ -485,7 +485,7 @@
       "city": "伦敦",
       "latitude": 51.51,
       "longitude": -0.13,
-      "logo": null,
+      "logo": "wayve.png",
       "sourceUrl": "https://wayve.ai/contact/",
       "basis": "官方联系页列示伦敦总部",
       "curatedAt": "2026-11-12"
@@ -496,7 +496,7 @@
       "city": "埃默里维尔",
       "latitude": 37.83,
       "longitude": -122.29,
-      "logo": null,
+      "logo": "profluent.png",
       "sourceUrl": "https://www.profluent.bio/terms",
       "basis": "官方条款列示法律联系城市",
       "curatedAt": "2026-11-12"
