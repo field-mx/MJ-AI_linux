@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {publicCommunityPost} from './community.mjs';
+import {communityAvatarUrl,publicCommunityPost} from './community.mjs';
 
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
 const invalid=(message='讨论资料暂时无法读取，请稍后重试。',status=503)=>Object.assign(new Error(message),{status});
@@ -19,7 +19,7 @@ export function communityReplyDateValid(value){
 function publicAuthor(store,authorId){
  if(!Array.isArray(store.users))throw invalid();
  const matches=store.users.filter(x=>object(x)&&x.id===authorId),author=matches.length===1?matches[0]:null;
- return author&&typeof author.id==='string'&&ids.test(author.id)&&!author.disabledAt&&!author.isDemo&&communityReplyNameValid(author.name)?{id:author.id,name:author.name}:null;
+ return author&&typeof author.id==='string'&&ids.test(author.id)&&!author.disabledAt&&!author.isDemo&&communityReplyNameValid(author.name)?{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author)}:null;
 }
 function visibleRows(store,postId){
  return communityReplyRows(store).filter(row=>row.postId===postId&&row.status==='published'&&!row.moderationHidden).flatMap(row=>{
@@ -29,7 +29,7 @@ function visibleRows(store,postId){
  });
 }
 function reference(replyToId,visible){
- if(!replyToId)return null;const target=visible.find(x=>x.row.id===replyToId);
+ if(!replyToId)return null;const target=visible instanceof Map?visible.get(replyToId):visible.find(x=>x.row.id===replyToId);
  return {id:replyToId,available:!!target,author:target?{...target.author}:null};
 }
 function projection(entry,visible){const {row,author}=entry;return {id:row.id,postId:row.postId,body:row.body,author:{...author},replyTo:reference(row.replyToId,visible),publishedAt:row.publishedAt,updatedAt:row.updatedAt,version:row.version};}
@@ -52,8 +52,64 @@ export function publicCommunityDiscussion(store,postId,query={}){
  const item=publicCommunityPost(store,postId).item,visible=visibleRows(store,postId).sort((a,b)=>Date.parse(a.row.publishedAt)-Date.parse(b.row.publishedAt)||(a.row.id<b.row.id?-1:a.row.id>b.row.id?1:0));
  let {page,pageSize}=discussionPage(query);const selectedReplyId=query.replyId===undefined||query.replyId===''?null:query.replyId;
  if(selectedReplyId!==null&&(typeof selectedReplyId!=='string'||!ids.test(selectedReplyId)))throw invalid('回复定位标识无效。',400);
+ if(query.threaded==='1')return threadedDiscussion(item,visible,query,{page,pageSize,selectedReplyId});
  const selectedIndex=selectedReplyId?visible.findIndex(x=>x.row.id===selectedReplyId):-1;
  if(selectedIndex>=0&&(query.page===undefined||query.page===''))page=Math.floor(selectedIndex/pageSize)+1;
  const replies={items:visible.slice((page-1)*pageSize,page*pageSize).map(entry=>projection(entry,visible)),total:visible.length,page,pageSize,selectedReplyId,selectedReplyMissing:!!selectedReplyId&&selectedIndex<0};
  const data={item,replies};return {...data,revision:createHash('sha256').update(JSON.stringify(data)).digest('hex')};
+}
+
+
+// Group replies under their visible ancestor while preserving the actual reply target.
+// Removed parents create a new visible thread at the first remaining reply.
+function threadedDiscussion(item, visible, query, { page, pageSize, selectedReplyId }) {
+ const byId = new Map(visible.map(entry => [entry.row.id, entry]));
+ const roots = new Map();
+ for (const { row } of visible) {
+  const chain = new Set();
+  let cursor = row.id;
+  while (!roots.has(cursor) && byId.has(cursor) && !chain.has(cursor)) {
+   chain.add(cursor);
+   const parent = byId.get(cursor).row.replyToId;
+   if (!byId.has(parent)) break;
+   cursor = parent;
+  }
+  const root = roots.get(cursor) || cursor;
+  for (const id of chain) roots.set(id, root);
+ }
+ const groups = new Map();
+ for (const entry of visible) {
+  const root = roots.get(entry.row.id);
+  if (!groups.has(root)) groups.set(root, []);
+  if (root !== entry.row.id) groups.get(root).push(entry);
+ }
+ const rootIds = [...groups.keys()];
+ const selectedRoot = roots.get(selectedReplyId);
+ const activeThread = query.thread || selectedRoot;
+ if (query.thread && !ids.test(query.thread)) throw invalid('评论串标识无效。', 400);
+ const childrenPerPage = 8;
+ const index = rootIds.indexOf(activeThread);
+ if (index >= 0 && !query.page) page = Math.floor(index / pageSize) + 1;
+ const items = rootIds.slice((page - 1) * pageSize, page * pageSize);
+ const threads = items.filter(id => groups.get(id).length).map(id => {
+  const children = groups.get(id);
+  const active = id === activeThread;
+  const position = active ? children.findIndex(entry => entry.row.id === selectedReplyId) : -1;
+  const lastPage = Math.ceil(children.length / childrenPerPage);
+  const childPage = active
+   ? Math.min(lastPage, query.threadPage
+     ? discussionPage({page:query.threadPage}).page
+     : Math.max(1, Math.floor(position / childrenPerPage) + 1))
+   : 1;
+  return { id, open:active, total:children.length, page:childPage, pageSize:childrenPerPage,
+   items:children.slice((childPage - 1) * childrenPerPage, childPage * childrenPerPage)
+    .map(entry => projection(entry,byId)) };
+ });
+ const replies = {
+  items:items.map(id => projection(byId.get(id),byId)), threads, total:rootIds.length,
+  commentCount:visible.length, page, pageSize, selectedReplyId,
+  selectedReplyMissing:!!selectedReplyId && !selectedRoot
+ };
+ const data = {item,replies};
+ return {...data,revision:createHash('sha256').update(JSON.stringify(data)).digest('hex')};
 }

@@ -3,6 +3,7 @@ import{emptyContent,validateContent,publishContentSnapshot}from'../storage/conte
 import{withContentJobLock}from'../storage/content-job-lock.mjs';
 import{fetchSource}from'./fetch-source.mjs';import{normalizePublicFeed}from'./public-news.mjs';
 import {contentHash,mergeSourceNews,sourceContentHash} from './source-sync.mjs';
+import {syncDailyTimeline} from './timeline-daily.mjs';
 export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=async news=>news,now=Date.now,setIntervalImpl=setInterval,clearIntervalImpl=clearInterval}){
  const configured=sources.filter(s=>s.kind==='news'&&s.adapter==='public-rss'&&s.enabled!==false&&s.permissionStatus==='approved');
  const read=()=>existsSync(outputPath)?validateContent(JSON.parse(readFileSync(outputPath,'utf8'))):emptyContent();
@@ -35,6 +36,7 @@ export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=as
   for(const n of imaged){const item=byUrl.get(n.canonicalUrl);if(item&&item.sourceId===n.sourceId&&(item.originalTitle||item.displayTitle)===(n.originalTitle||n.displayTitle)&&n.imageFetch){const updated={...item,imageFetch:n.imageFetch};delete updated.sourceImage;byUrl.set(n.canonicalUrl,{...updated,...(n.sourceImage?{sourceImage:n.sourceImage}:{})});}}
   const completedAt=new Date(now()).toISOString(),succeeded=batches.filter(b=>b.ok).length;
   next.news=[...byUrl.values()];
+  if(succeeded)next.timelineDaily=syncDailyTimeline(next,configured,Date.parse(completedAt));
   const previousNews=new Map(current.news.map(n=>[n.id,n]));
   const added=next.news.filter(n=>!previousNews.has(n.id)).length,updated=next.news.filter(n=>previousNews.has(n.id)&&contentHash(previousNews.get(n.id))!==contentHash(n)).length,conflicts=next.news.filter(n=>n.sourceConflict?.checkedAt===at).length;
   const changed=contentHash(current.news)!==contentHash(next.news);

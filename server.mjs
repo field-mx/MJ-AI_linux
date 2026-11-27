@@ -19,6 +19,7 @@ import { pipeline } from "node:stream/promises";
 import { createBusinessStore } from "./server/storage/business-store.mjs";
 import { createContentStore } from "./server/storage/content-store.mjs";
 import {createNewsRefresh} from './server/content/news-refresh.mjs';
+import {createCapitalReader} from './server/content/learn-capital.mjs';
 import {createTimelineRefresh} from './server/content/timeline.mjs';
 import {createLandscapeRefresh} from './server/content/landscape.mjs';
 import {createCompanyRefresh} from './server/content/company-refresh.mjs';
@@ -26,9 +27,12 @@ import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCommunity} from './server/routes/community.mjs';
+import {handleCommunityPeople} from './server/routes/community-people.mjs';
 import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs';
 import {handleCommunityDiscussion} from './server/routes/community-discussion.mjs';
 import {handlePublicReferences} from './server/routes/public-references.mjs';
+import {communityPlatformRole} from './server/domain/community-editorial-identity.mjs';
+import {startCommunityEditorialJobs} from './server/content/community-editorial-jobs.mjs';
 import {messageIntent,commitChatMessage} from './server/domain/chat-messages.mjs';
 
 const root = resolve(import.meta.dirname);
@@ -38,6 +42,7 @@ const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(
 const dataDir = dirname(storePath);
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
 const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
+const readCapital=createCapitalReader(process.env.CONTENT_DATA_PATH||join(dataDir,"content-store.json"));
 const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
@@ -865,7 +870,7 @@ function parseCookies(req) {
 function sessionUser(req, store) {
   const token = parseCookies(req).mijie_session;
   const userId = token ? sessions.get(token) : null;
-  return store.users.find((item) => item.id === userId) || null;
+  return userId ? store.users.find((item) => item.id === userId && !communityPlatformRole(item)) || null : null;
 }
 
 function requireAuth(req, store) {
@@ -1134,7 +1139,7 @@ async function handleAuth(req, res, path) {
     requireFields(body, ["email", "password"]);
     const email = normalizeEmail(body.email);
     const user = store.users.find((item) => normalizeEmail(item.email) === email);
-    if (!user || !verifyPassword(String(body.password), user)) throw new HttpError(401, "邮箱或密码错误");
+    if (!user || communityPlatformRole(user) || !verifyPassword(String(body.password), user)) throw new HttpError(401, "邮箱或密码错误");
     createSession(res, user.id);
     return sendJson(res, 200, { user: publicUser(user) });
   }
@@ -1147,6 +1152,11 @@ async function handleAuth(req, res, path) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(path==='/api/public/learn-capital'){
+    if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取资本动态'},{allow:'GET'});
+    return sendJson(res,200,readCapital(),{'cache-control':'public, max-age=60'});
+  }
+  if(await handleCommunityPeople(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityAuthoring(req,res,url,{readStore,readContent,applicationConfig,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunity(req,res,url,{readStore,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
@@ -1783,6 +1793,9 @@ server.listen(port, "0.0.0.0", () => {
   if((production||process.env.LANDSCAPE_REFRESH_ENABLED==='1')&&process.env.LANDSCAPE_REFRESH_ENABLED!=='0')landscapeRefresh.start();
   if((production||process.env.DIRECTIONS_REFRESH_ENABLED==='1')&&process.env.DIRECTIONS_REFRESH_ENABLED!=='0')directionsRefresh.start();
   if((production||process.env.APPLICATIONS_REFRESH_ENABLED==='1')&&process.env.APPLICATIONS_REFRESH_ENABLED!=='0')applicationsRefresh.start();
+  if((production||process.env.COMMUNITY_EDITORIAL_JOBS_ENABLED==='1')&&process.env.COMMUNITY_EDITORIAL_JOBS_ENABLED!=='0'){
+    startCommunityEditorialJobs({root,dataDir,readStore,readContent,mutateBusinessStore}).catch(error=>console.error('社区编辑任务未启动：'+error.message));
+  }
   console.log("AI 需求对接 Demo 已启动");
   console.log(`本机访问：http://localhost:${server.address().port}`);
   for (const entries of Object.values(networkInterfaces())) {

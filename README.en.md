@@ -115,4 +115,4 @@ Stories and rankings retain their sources and update dates. Scores from differen
 
 [Visit Mijie AI](https://mijie.work/) · [Explore applications](https://mijie.work/?view=info) · [Post a task](https://mijie.work/?view=publish) · [Discuss a partnership](https://github.com/field-mx/MJ-AI_linux/issues/new?title=Partnership%20inquiry)
 
-<sub>Product version 0.17.15 · Updated November 16, 2026 · [简体中文](README.md) · [Release history](CHANGELOG.md) · [Engineering and deployment](docs/TECHNICAL_GUIDE.md)</sub>
+<sub>Product version 0.17.17 · Updated November 18, 2026 · [简体中文](README.md) · [Release history](CHANGELOG.md) · [Engineering and deployment](docs/TECHNICAL_GUIDE.md)</sub>

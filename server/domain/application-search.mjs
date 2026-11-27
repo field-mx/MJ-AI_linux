@@ -2,9 +2,11 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {publicApplications,applicationTaskTypes} from './applications.mjs';
 import {industries} from './industries.mjs';
+import {practiceCases,practiceInterval} from './ai-practices.mjs';
 import {presentNews} from '../content/news-media.mjs';
 import {publicContentStatus} from '../content/source-sync.mjs';
 
+const sections=new Set(['recommended','industry','cases','solo','research']);
 const defaultConfig=JSON.parse(readFileSync(new URL('../../config/application-search.json',import.meta.url),'utf8'));
 const object=v=>Boolean(v&&typeof v==='object'&&!Array.isArray(v));
 const str=(v,max=12000)=>typeof v==='string'&&v.length<=max;
@@ -50,12 +52,13 @@ function queryOf(input,config){
  const get=(key,max=100)=>{const v=input[key]??'';if(!str(v,max))throw fail('检索条件格式无效：'+key);return normalize(v);};
  const q=get('q',240),terms=fold(q).split(' ').filter(Boolean);if(terms.length>12||terms.some(x=>x.length>80))throw fail('请缩短关键词，最多使用12个检索词');
  const industry=get('industry'),task=get('task'),sourceType=get('sourceType'),topic=get('topic'),sort=get('sort')||'relevance',presentation=get('presentation',20);
- if(presentation&&!['text','feed'].includes(presentation))throw fail('内容展示方式无效');
+ const section=get('section',20);
+ if(presentation&&!['text','feed','section'].includes(presentation)||presentation==='section'&&!sections.has(section)||section&&presentation!=='section')throw fail('内容展示方式无效');
  for(const [name,value,directory]of[['行业',industry,industries],['任务',task,applicationTaskTypes],['来源类型',sourceType,config.sourceTypes],['主题',topic,config.topics]])if(value&&value!=='all'&&!directory.some(x=>x.id===value))throw fail(name+'筛选无效');
  if(sort==='views')throw fail(config.viewsReason||'没有同口径的浏览指标，暂不提供浏览量排序',400,'views_unavailable');
  if(!['relevance','newest'].includes(sort))throw fail('排序方式无效');
  const number=(key,defaultValue,max)=>{const v=input[key]??defaultValue;if(!(typeof v==='number'&&Number.isSafeInteger(v)||typeof v==='string'&&/^\d{1,8}$/.test(v)))throw fail('分页参数无效');const n=Number(v);if(n<1||n>max)throw fail('分页参数无效');return n;};
- return{q,industry:industry==='all'?'':industry,task:task==='all'?'':task,sourceType:sourceType==='all'?'':sourceType,topic:topic==='all'?'':topic,sort,...(presentation==='feed'?{presentation}:{}),page:number('page',1,10000),limit:Math.min(number('limit',15,50),presentation==='feed'?12:50)};
+ return{q,industry:industry==='all'?'':industry,task:task==='all'?'':task,sourceType:sourceType==='all'?'':sourceType,topic:topic==='all'?'':topic,sort,...(presentation==='feed'?{presentation}:presentation==='section'?{presentation,section}:{}),page:number('page',1,10000),limit:Math.min(number('limit',15,50),['feed','section'].includes(presentation)?12:50)};
 }
 const uniqueRows=items=>{const counts=new Map();for(const row of rows(items))if(str(row.id,160))counts.set(row.id,(counts.get(row.id)||0)+1);return rows(items).filter(row=>str(row.id,160)&&counts.get(row.id)===1);};
 function validApp(row,now){
@@ -98,20 +101,21 @@ function newsChecks(snapshot,now){
 function topicsFor(raw,item,config){
  const rule=config.recordRules.find(r=>object(r)&&r.id===item.id&&(!r.kind||r.kind===item.kind)&&(!r.canonicalUrl||canonical(r.canonicalUrl)===item.source?.url));
  // An explicit editorial array (including []) overrides the finite default map.
- const values=raw.editorial===true&&Object.hasOwn(raw,'topicIds')?raw.topicIds:rule?.topicIds||[];
+ const values=(raw.practice||raw.editorial===true)&&Object.hasOwn(raw,'topicIds')?raw.topicIds:rule?.topicIds||[];
  return ordered(Array.isArray(values)?values:[],config.topics);
 }
-function appRecords(snapshot,applicationConfig,status,config,registry,now){
+function appRecords(snapshot,applicationConfig,status,config,registry,now,includePractices){
  const candidates=uniqueRows(snapshot.applications),badIds=new Set(rows(snapshot.applications).filter(r=>!candidates.includes(r)||!validApp(r,now)).map(r=>r.id));
  const applications=candidates.filter(r=>validApp(r,now)),cases=uniqueRows(applicationConfig.cases).filter(r=>validApp(r,now)&&!badIds.has(r.id));
- const safe={applications,applicationSources:rows(snapshot.applicationSources).filter(s=>str(s.id,160)).map(s=>({id:s.id,...safeCheck(s,now)})),models:[],industries,applicationsRefresh:object(snapshot.applicationsRefresh)?snapshot.applicationsRefresh:undefined};
- const dto=publicApplications(safe,{cases,sources:rows(applicationConfig.sources)},status).items,rawById=new Map([...cases,...applications].map(x=>[x.id,x]));
+ const practices=includePractices?practiceCases(snapshot).filter(r=>validApp(r,now)):[];
+ const safe={applications,...(includePractices&&snapshot.practiceIndex?{practiceIndex:{...snapshot.practiceIndex,records:practices}}:{}),applicationSources:rows(snapshot.applicationSources).filter(s=>str(s.id,160)).map(s=>({id:s.id,...safeCheck(s,now)})),models:[],industries,applicationsRefresh:object(snapshot.applicationsRefresh)?snapshot.applicationsRefresh:undefined};
+ const dto=publicApplications(safe,{cases,sources:rows(applicationConfig.sources)},status).items,rawById=new Map([...cases,...applications,...practices].map(x=>[x.id,x]));
  return dto.map(a=>{
   const raw=rawById.get(a.id),url=a.kind==='source_case'?canonical(a.source?.url):null;if(a.kind==='source_case'&&!url)return null;
-  const role=a.kind==='editorial_guide'?{sourceType:'editorial-guide',name:'本站编辑',nature:'本站编辑的起步指南，输出为期望示例，不是实际交付或效果证明。'}:sourceRole(a.source.id,url,a.kind,config,registry);
+  const role=a.practice?{sourceType:a.practice.role,name:a.practice.sourceName,nature:a.sourceNature}:a.kind==='editorial_guide'?{sourceType:'editorial-guide',name:'本站编辑',nature:'本站编辑的起步指南，输出为期望示例，不是实际交付或效果证明。'}:sourceRole(a.source.id,url,a.kind,config,registry);
   const d=dates({...raw,publishedAt:a.publishedAt,sourceUpdatedAt:a.sourceUpdatedAt,curatedAt:a.curatedAt},now,{guide:a.kind==='editorial_guide'});if(!d)return null;
-  const item={id:a.id,kind:a.kind,title:a.title,titleNature:'本站整理标题',task:a.task,inputExample:a.inputExample,aiAssistedSteps:a.aiAssistedSteps,outputExample:a.outputExample,resultScope:a.resultScope,limitations:a.limitations,industryId:a.industryId,industryIds:a.industryIds,taskIds:a.taskIds,topicIds:[],sourceType:role.sourceType,sourceTypeLabel:config.sourceTypes.find(t=>t.id===role.sourceType).name,sourceNature:role.sourceType==='unknown'?role.nature:a.sourceNature||role.nature,source:{id:a.source?.id||'site-editorial',name:role.name,url,title:a.source?.title||null,excerpt:a.source?.excerpt||null,check:safeCheck(a.source?.check,now)},...d,annotationMayBeOutdated:a.annotationMayBeOutdated,needsCheck:a.needsCheck,views:null};
-  item.topicIds=topicsFor(raw,item,config);return{item,titleQuoted:false,fields:fieldsOf(item,config),raw};
+  const item={id:a.id,kind:a.kind,title:a.title,titleNature:a.practice?.origin==='feed'?'来源原文短题':'本站整理标题',task:a.task,inputExample:a.inputExample,aiAssistedSteps:a.aiAssistedSteps,outputExample:a.outputExample,resultScope:a.resultScope,limitations:a.limitations,industryId:a.industryId,industryIds:a.industryIds,taskIds:a.taskIds,topicIds:[],sourceType:role.sourceType,sourceTypeLabel:config.sourceTypes.find(t=>t.id===role.sourceType).name,sourceNature:role.sourceType==='unknown'?role.nature:a.sourceNature||role.nature,source:{id:a.source?.id||'site-editorial',name:role.name,url,title:a.source?.title||null,excerpt:a.source?.excerpt||null,check:safeCheck(a.source?.check,now)},...d,annotationMayBeOutdated:a.annotationMayBeOutdated,needsCheck:a.needsCheck,...(a.practice?{practice:a.practice,classificationNote:a.classificationNote}:{}),views:null};
+  item.topicIds=topicsFor(raw,item,config);return{item,titleQuoted:a.practice?.origin==='feed',fields:fieldsOf(item,config),raw};
  }).filter(Boolean);
 }
 function newsRecords(snapshot,applicationConfig,newsConfig,config,registry,now,feed=false){
@@ -160,22 +164,41 @@ function quotedOutput(group){
  item.related=group.members.slice(1).map(m=>({id:m.item.id,kind:m.item.kind,title:m.titleQuoted?take(m.item.title)||'相关原记录（题目见详情）':m.item.title}));return item;
 }
 
+function sectionIncludes(item,section){
+ switch(section){
+  case 'cases':return item.kind==='source_case'&&item.topicIds.includes('public-practice');
+  case 'solo':return item.topicIds.includes('solo-business');
+  case 'research':return item.practice?.type==='research'||!item.practice&&item.kind==='source_case'&&(item.industryIds.includes('research')||item.taskIds.includes('research'));
+  default:return true;
+ }
+}
+
 export function searchApplications(snapshot,{applicationConfig={cases:[],sources:[]},newsConfig={},sources=[],applicationsStatus,newsStatus,now=Date.now(),searchConfig=defaultConfig}={},query={}){
  const config=configuration(searchConfig),q=queryOf(query,config),at=typeof now==='function'?now():typeof now==='string'?Date.parse(now):now;if(!Number.isFinite(at))throw fail('检索时间暂不可用',503,'invalid_clock');
  if(!object(snapshot))throw fail('公开资料暂不可读取',503,'invalid_snapshot');
  if(['news','applications','sources','applicationSources'].some(k=>snapshot[k]!==undefined&&!Array.isArray(snapshot[k])))throw fail('公开资料暂不可读取',503,'invalid_snapshot');
  if(!object(applicationConfig)||!object(newsConfig)||!Array.isArray(sources)||['cases','sources'].some(k=>applicationConfig[k]!==undefined&&!Array.isArray(applicationConfig[k]))||newsConfig.drafts!==undefined&&!Array.isArray(newsConfig.drafts))throw fail('检索来源配置暂不可用',503,'invalid_configuration');
  const registry=new Map([...rows(sources),...rows(applicationConfig.sources)].filter(s=>str(s.id,160)).map(s=>[s.id,s]));
- const records=[...appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at),...newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,q.presentation==='feed')],allGroups=groupRecords(records,config),groups=q.presentation==='feed'?allGroups.map(originalImageGroup).filter(Boolean):allGroups,terms=fold(q.q).split(' ').filter(Boolean);
+ const isFeed=q.presentation==='feed',isSection=q.presentation==='section';
+ const records=[...appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at,!isFeed),...(isSection?[]:newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,isFeed))];
+ const allGroups=groupRecords(records,config),groups=isFeed?allGroups.map(originalImageGroup).filter(Boolean):isSection?allGroups.filter(g=>sectionIncludes(g.item,q.section)):allGroups,terms=fold(q.q).split(' ').filter(Boolean);
  const facets={industries:industries.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.industryIds.includes(id)).length})),taskTypes:applicationTaskTypes.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.taskIds.includes(id)).length})),sourceTypes:config.sourceTypes.map(({id,name,connected})=>{const indexedCount=groups.filter(g=>g.item.sourceType===id).length;return{id,name,indexedCount,availability:indexedCount?'available':connected?'no_records':'not_connected'};}),topics:config.topics.map(({id,name,description})=>{const indexedCount=groups.filter(g=>g.item.topicIds.includes(id)).length;return{id,name,description,indexedCount,availability:indexedCount?'available':'no_records'};})};
  const selected=groups.filter(g=>(!q.industry||g.item.industryIds.includes(q.industry))&&(!q.task||g.item.taskIds.includes(q.task))&&(!q.sourceType||g.item.sourceType===q.sourceType)&&(!q.topic||g.item.topicIds.includes(q.topic))).map(g=>matchGroup(g,terms)).filter(Boolean);
  const compare=(a,b)=>a<b?-1:a>b?1:0,time=g=>g.item.publishedAt?Date.parse(g.item.publishedAt):-Infinity;
- selected.sort((a,b)=>(q.sort==='relevance'?b.score-a.score||b.proximity-a.proximity||b.structure-a.structure:0)||(time(b)===time(a)?0:time(b)>time(a)?1:-1)||compare(a.item.id,b.item.id));
+ const sectionPriority=g=>g.item.practice?1:0;
+ selected.sort((a,b)=>(q.sort==='relevance'?b.score-a.score||(isSection?sectionPriority(b)-sectionPriority(a):0)||b.proximity-a.proximity||b.structure-a.structure:0)||(time(b)===time(a)?0:time(b)>time(a)?1:-1)||compare(a.item.id,b.item.id));
+ if(isSection&&q.sort==='relevance'&&!terms.length){
+  const editorial=selected.filter(g=>g.item.practice?.origin==='seed').slice(0,3);
+  const chosen=new Set(editorial);
+  selected.splice(0,selected.length,...editorial,...selected.filter(group=>!chosen.has(group)));
+ }
  const items=selected.slice((q.page-1)*q.limit,q.page*q.limit).map(g=>({...quotedOutput(g),matchedFields:g.matchedFields,sortReasons:[...(terms.length?['关键词命中：'+g.matchedFields.join('、')]:[]),q.sort==='newest'?'按原始发表日期排列，未知日期后置。':terms.length?'先按关键词相关程度，再按来源接近程度与资料结构排列。':'未限定关键词，按来源接近程度与资料结构排列。',config.sourceTypes.find(t=>t.id===g.item.sourceType).reason||'来源角色保持明确。',g.item.kind==='source_case'?'按作者资料整理，以当前披露的输入、方法和尺度为准；缺失保持未知，非本站实测。':g.item.kind==='editorial_guide'?'编辑指南提供起步步骤，输出是期望示例。':'资讯原文索引未补造任务方法或效果。',g.item.publishedAt?'原始发表日期：'+g.item.publishedAt:'原始发表日期未知，不以检查、仓库或整理日期冒充。']}));
  const relevantIds=new Set([...records.map(r=>r.item.source.id),...rows(sources).filter(s=>s.kind==='news').map(s=>s.id),...rows(applicationConfig.sources).map(s=>s.id)]),stateError=[...rows(snapshot.sources),...rows(snapshot.applicationSources)].some(s=>relevantIds.has(s.id)&&Boolean(s.lastError));
- const hasError=Boolean(snapshot.readError||applicationsStatus?.lastError||newsStatus?.lastError||snapshot.applicationsRefresh?.lastError||snapshot.newsRefresh?.lastError||stateError);
+ const practiceStates=snapshot.practiceIndex?.sources||[];
+ const hasPracticeError=Boolean(snapshot.practiceReadError||practiceStates.some(source=>source.status!=='ready'));
+ const hasError=Boolean(snapshot.readError||(isSection?hasPracticeError:!isFeed&&snapshot.practiceReadError)||applicationsStatus?.lastError||newsStatus?.lastError||snapshot.applicationsRefresh?.lastError||snapshot.newsRefresh?.lastError||stateError);
  const coverage={scopeText:config.scopeText,exclusions:config.exclusions||[],indexedCount:groups.length,indexedRecords:records.length,sourceCaseCount:records.filter(r=>r.item.kind==='source_case').length,editorialGuideCount:records.filter(r=>r.item.kind==='editorial_guide').length,newsCount:records.filter(r=>r.item.kind==='news').length,countMeaning:'总数按当前公开原文链接或编辑指南归组，不是客户交付数量或使用量。',groupingText:'同一原文优先展示结构化应用，来源类别按主记录计数和筛选；关联记录保留原ID，关键词可命中组内公开字段。'};
- const meta={query:q,coverage,metrics:{views:{available:false,reason:config.viewsReason}},sort:{effective:q.sort,reason:q.sort==='newest'?'按原始发表日期排列，未知日期后置，以稳定ID打破平局；不使用检查或整理时间。':'每个关键词均需命中公开字段；先看关键词相关程度，再看来源接近程度、资料结构和原始发表日期，最后以稳定ID打破平局。'},hasError};
- meta.searchRevision=hash({query:q,index:groups.map(g=>({item:quotedOutput(g),fields:g.fields})),policy:config,facets,coverage,sort:meta.sort,metrics:meta.metrics,hasError});
+ const meta={query:q,coverage,...(isSection?{practice:{intervalSeconds:practiceInterval/1000,lastCheckedAt:snapshot.practiceIndex?.lastCheckedAt||null,lastContentChangeAt:snapshot.practiceIndex?.lastContentChangeAt||null,sourceCount:practiceStates.length}}:{}),metrics:{views:{available:false,reason:config.viewsReason}},sort:{effective:q.sort,reason:q.sort==='newest'?'按原始发表日期排列，未知日期后置，以稳定ID打破平局；不使用检查或整理时间。':'每个关键词均需命中公开字段；先看关键词相关程度，再看来源接近程度、资料结构和原始发表日期，最后以稳定ID打破平局。'},hasError};
+ meta.searchRevision=hash({query:q,index:groups.map(g=>({item:(()=>{const item=quotedOutput(g);if(item.practice&&item.source.check){const {status,lastCheckOutcome,needsCheck}=item.source.check;item.source.check={status,lastCheckOutcome,needsCheck};}return item;})(),fields:g.fields})),policy:config,facets,coverage,sort:meta.sort,metrics:meta.metrics,hasError});
  return{items,total:selected.length,page:q.page,pageSize:q.limit,facets,meta};
 }

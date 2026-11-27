@@ -115,4 +115,4 @@
 
 [进入觅解 AI](https://mijie.work/) · [探索应用](https://mijie.work/?view=info) · [发布需求](https://mijie.work/?view=publish) · [合作交流](https://github.com/field-mx/MJ-AI_linux/issues/new?title=合作交流)
 
-<sub>产品版本 0.17.15 · 本页更新于 2026-11-16 · [English](README.en.md) · [版本记录](CHANGELOG.md) · [工程与部署资料](docs/TECHNICAL_GUIDE.md)</sub>
+<sub>产品版本 0.17.17 · 本页更新于 2026-11-18 · [English](README.en.md) · [版本记录](CHANGELOG.md) · [工程与部署资料](docs/TECHNICAL_GUIDE.md)</sub>

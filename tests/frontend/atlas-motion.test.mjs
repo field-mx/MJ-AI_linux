@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {placeAtlasBubbles} from '../../src/modules/company-atlas.js';
+import {atlasAnchors,placeAtlasBubbles,wrapAtlasX} from '../../src/modules/company-atlas.js';
 import {sectionSlideDirection} from '../../src/modules/section-navigation.js';
 
 test('a dense atlas gives each company space and holds the active marker at rest',()=>{
@@ -31,4 +31,24 @@ test('top-level sections and community tabs follow their visible order',()=>{
  assert.equal(sectionSlideDirection({view:'market'},{view:'community'}),1);
  assert.equal(sectionSlideDirection({view:'community',q:'old'},{view:'community',q:'new'}),0);
  assert.equal(sectionSlideDirection({view:'market'},{view:'task'}),0);
+});
+
+test('atlas anchors repeat in both directions over the full zoomed world width',()=>{
+ const locations=[179.8,-179.8,0].map((longitude,index)=>({
+  company:{id:String(index)},location:{longitude,latitude:35},
+ }));
+ for(const zoom of [1,2.5]){
+  const size={width:400,height:460,zoom,y:-40,x:-155};
+  const reference=atlasAnchors(locations,size);
+  assert.ok(reference.length);
+  for(const turns of [-5,-1,1,6]){
+   const repeat=atlasAnchors(locations,{...size,x:size.x+turns*size.width*zoom});
+   assert.deepEqual(repeat.map(row=>row.company.id),reference.map(row=>row.company.id));
+   for(let i=0;i<repeat.length;i++)assert.ok(Math.abs(repeat[i].x-reference[i].x)<1e-8);
+   assert.equal(new Set(repeat.map(row=>row.company.id)).size,repeat.length);
+  }
+ }
+ assert.equal(wrapAtlasX(-130,100),70);
+ assert.equal(wrapAtlasX(-100,100),0);
+ assert.equal(wrapAtlasX(100,100),0);
 });

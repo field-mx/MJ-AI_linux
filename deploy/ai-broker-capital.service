@@ -1,0 +1,12 @@
+[Unit]
+Description=Check official filings for tracked Mijie AI IPOs
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maxon/workspace/AI_Broker
+Environment=CONTENT_DATA_PATH=/home/maxon/workspace/AI_Broker/data/content-store.json
+Environment="SEC_EDGAR_USER_AGENT=Mijie AI public filings watcher https://mijie.work/"
+ExecStart=/home/maxon/workspace/.runtime/node-v24.21.0-linux-x64/bin/node scripts/refresh-learn-capital.mjs
+TimeoutStartSec=120
+Nice=5

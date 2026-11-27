@@ -7,7 +7,8 @@ test('discovery has one content-channel row and old news landing links use the n
   assert.equal((nav.match(/<a /g)||[]).length,5);assert.match(nav,/>推荐<\/a>/);assert.match(nav,/>研究资料<\/a>/);assert.doesNotMatch(html,/pitch-hero|discover-rankings|rd-publish-strip|portal-journey/);
   assert.equal(calls[0].path,'/api/public/application-search');
   assert.equal(calls.filter(call=>call.path==='/api/public/rankings').length,1);
-  assert.equal((html.match(/data-info-ranking-entry/g)||[]).length,2);
+  assert.equal((html.match(/data-info-ranking-entry/g)||[]).length,1);
+  assert.equal((html.match(/data-info-model-group=/g)||[]).length,2);
   assert.ok(html.indexOf('data-info-ranking-entry')<html.indexOf('data-info-results'));
   assert.match(html,/查看完整榜单/);
  }

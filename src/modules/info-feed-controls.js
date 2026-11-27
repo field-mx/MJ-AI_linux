@@ -1,17 +1,20 @@
 import {request,queryPath} from './api-client.js';
-import {loadInfoFeed,infoFeedSignature,infoFeedRoute,infoItemKey} from './info-feed-data.js';
+import {loadInfoFeed,infoFeedSignature,infoItemKey,infoSection} from './info-feed-data.js';
 import {renderInfoFeedResults,renderInfoFeedCards,infoFeedOptions} from '../pages/info-feed.js';
 import {createInfoFeedStream} from './info-feed-stream.js';
 import {mountInfoFeedMasonry} from './info-feed-masonry.js';
 import {captureInfoFeed,restoreInfoFeed} from './info-feed-state.js';
 import {newsRefreshMessage} from './news-feed-controls.js';
 import {hasOriginalNewsImage} from './news-card.js';
-import {loadInfoRankings,renderInfoRankingPreview} from './info-ranking-preview.js';
+import {loadInfoRankings,observeInfoRankingChart,renderInfoRankingPreview} from './info-ranking-preview.js';
+import {renderModelPerformanceContent} from './info-model-performance.js';
 
 export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false,initialFocus}={}){
  const stream=root.querySelector('[data-info-feed]');if(!stream)return()=>{};
+ const section=infoSection(route);
  const doc=root.ownerDocument,view=doc.defaultView,region=stream.querySelector('[data-info-results]'),notice=stream.querySelector('[data-info-notice]'),preview=stream.querySelector('[data-info-ranking-preview]'),topButton=stream.querySelector('[data-info-top]'),abort=new AbortController();
- let rankingSignature=JSON.stringify(c.infoRankingDashboard);
+ let rankingSignature=JSON.stringify(c.infoRankingDashboard),performanceGroup=preview?.querySelector('[data-info-model-group][aria-pressed="true"]')?.dataset.infoModelGroup;
+ let rankingChartObserver=observeInfoRankingChart(preview,c.infoRankingDashboard);
  let active=true,busy=false,sourceBusy=false,deferred=false,resumeTimer,signature=c.infoFeedSnapshot?.payload&&!c.infoFeedSnapshot.payload.readFailure?infoFeedSignature(c.infoFeedSnapshot.payload):null;
  let loadingMore=false,loadFailed=false,loadTimer,observer;
  const feed=createInfoFeedStream(c.infoFeedSnapshot.payload,page=>loadInfoFeed({...route,page},(path,query)=>request(queryPath(path,query),{signal:abort.signal})));
@@ -35,6 +38,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    const result=await feed.more();if(!current())return;
    masonry.append(renderInfoFeedCards(result.added,route));
    stream.dataset.infoLoadedPages=String(result.payload.loadedPages);
+   const total=region.querySelector('.info-practice-heading span');if(total)total.textContent=result.payload.total+' 份';
    c.infoFeedSnapshot={route,payload:result.payload};signature=infoFeedSignature(result.payload);
    save();
   }catch(error){if(current()&&error.name!=='AbortError')loadFailed=true;}
@@ -55,7 +59,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    // A stable original-URL group does not establish that its old primary record is still public.
    if(item&&before&&(item.id!==before.id||item.kind!==before.kind))item=null;
    if(!item&&!denied){if(!before){uncertain=true;return;}
-    try{const data=await request('/api/public/'+(before.kind==='news'?'news/':'applications/')+encodeURIComponent(before.id),{signal:abort.signal});if(!data?.item||data.item.id!==before.id||before.kind==='news'&&typeof data.item.cardEligible!=='boolean')throw Error('Unverified public item');if(before.kind==='news'&&!data.item.cardEligible)denied=true;else if(before.kind==='news')item={...before,infoMedia:data.item};else{const original=before.infoMedia?.id;if(!original){denied=true;}else{const media=await request('/api/public/news/'+encodeURIComponent(original),{signal:abort.signal});if(!media.item?.cardEligible||!hasOriginalNewsImage(media.item))denied=true;else item={...before,infoMedia:media.item};}}}
+    try{const data=await request('/api/public/'+(before.kind==='news'?'news/':'applications/')+encodeURIComponent(before.id),{signal:abort.signal});if(!data?.item||data.item.id!==before.id||before.kind==='news'&&typeof data.item.cardEligible!=='boolean')throw Error('Unverified public item');if(before.kind==='news'&&!data.item.cardEligible)denied=true;else if(before.kind==='news')item={...before,infoMedia:data.item};else if(section)item=before;else{const original=before.infoMedia?.id;if(!original){denied=true;}else{const media=await request('/api/public/news/'+encodeURIComponent(original),{signal:abort.signal});if(!media.item?.cardEligible||!hasOriginalNewsImage(media.item))denied=true;else item={...before,infoMedia:media.item};}}}
     catch(error){if(error.status===404)denied=true;else if(error.name!=='AbortError')uncertain=true;}
    }
    if(!current())return;
@@ -84,7 +88,9 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    const nextRanking=JSON.stringify(rankings);
    if(preview&&!rankings.unavailable&&nextRanking!==rankingSignature&&!preview.contains(doc.activeElement)){
     const readingBelow=view.scrollY>preview.getBoundingClientRect().bottom+view.scrollY,oldTop=region.getBoundingClientRect().top;
-    preview.innerHTML=renderInfoRankingPreview(rankings,route);rankingSignature=nextRanking;c.infoRankingDashboard=rankings;
+    rankingChartObserver?.disconnect();
+    preview.innerHTML=renderInfoRankingPreview(rankings,route,performanceGroup);rankingSignature=nextRanking;c.infoRankingDashboard=rankings;
+    rankingChartObserver=observeInfoRankingChart(preview,rankings);
     if(readingBelow)view.scrollBy({top:region.getBoundingClientRect().top-oldTop,behavior:'instant'});
    }
   }catch(error){if(current()&&error.name!=='AbortError')message('本次读取未完成，已保留当前内容。可在收录范围处重新读取。');}
@@ -95,18 +101,26 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
   try{let state=await request('/api/public/news/refresh',{method:'POST',body:'{}',signal:abort.signal});while(current()&&state.status==='running'){await new Promise(resolve=>{const done=()=>{clearTimeout(timer);abort.signal.removeEventListener('abort',done);resolve();},timer=setTimeout(done,1500);abort.signal.addEventListener('abort',done,{once:true});});if(!current())return;state=await request('/api/public/news/status',{signal:abort.signal});}if(!current())return;if(state.lastError)throw Error('Source refresh failed');await refresh();message(newsRefreshMessage(state));}catch(error){if(current()&&error.name!=='AbortError')message('来源核对暂未完成，已保留当前资料，可稍后重试。');}finally{sourceBusy=false;if(active){button.disabled=false;button.setAttribute('aria-busy','false');}}
  }
  const save=()=>captureInfoFeed(stream,route);
- function click(event){if(event.target.closest('[data-info-load-retry]')){event.preventDefault();loadMore(true);}if(event.target.closest('[data-info-top]')){event.preventDefault();stream.querySelector('h1')?.focus({preventScroll:true});view.scrollTo({top:0,behavior:view.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}if(event.target.closest('[data-info-retry]')){event.preventDefault();refresh();}if(event.target.closest('[data-info-source-refresh]')){event.preventDefault();refreshSources();}if(event.target.closest('a[data-route]'))save();}
- function submit(event){if(event.target.id!=='info-feed-filters')return;event.preventDefault();const values=new FormData(event.target);save();c.navigate(infoFeedRoute(route,{q:String(values.get('q')||'').trim(),industry:String(values.get('industry')||''),task:String(values.get('task')||''),page:1}));}
+ function click(event){
+  const group=event.target.closest('[data-info-model-group]');
+  if(group&&preview?.contains(group)){
+   performanceGroup=group.dataset.infoModelGroup;
+   for(const button of preview.querySelectorAll('[data-info-model-group]'))button.setAttribute('aria-pressed',String(button===group));
+   preview.querySelector('[data-info-model-content]').innerHTML=renderModelPerformanceContent(c.infoRankingDashboard,performanceGroup);
+   return;
+  }
+if(event.target.closest('[data-info-load-retry]')){event.preventDefault();loadMore(true);}if(event.target.closest('[data-info-top]')){event.preventDefault();stream.querySelector('h1')?.focus({preventScroll:true});view.scrollTo({top:0,behavior:view.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}if(event.target.closest('[data-info-retry]')){event.preventDefault();refresh();}if(event.target.closest('[data-info-source-refresh]')){event.preventDefault();refreshSources();}if(event.target.closest('a[data-route]'))save();}
+
  function resume(){if(!current()||interacting())return;queueMore();if(!deferred)return;clearTimeout(resumeTimer);resumeTimer=setTimeout(refresh,0);}
  function toggle(event){if(!event.target.matches?.('.info-stream-filter,.info-stream-more'))return;if(event.target.open)for(const details of stream.querySelectorAll('.info-stream-tools>details'))if(details!==event.target)details.open=false;resume();}
  const visible=()=>{if(!doc.hidden)refresh();};
  const scroll=()=>{if(topButton)topButton.hidden=view.scrollY<400;if(!observer)queueMore();};
  if(typeof view.IntersectionObserver==='function'){observer=new view.IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))loadMore();},{rootMargin:'0px 0px 500px 0px'});watchEnd();}
  view.addEventListener('scroll',scroll,{passive:true});scroll();
- stream.addEventListener('click',click);stream.addEventListener('submit',submit);stream.addEventListener('toggle',toggle,true);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',visible);view.addEventListener('focus',visible);
+ stream.addEventListener('click',click);stream.addEventListener('toggle',toggle,true);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',visible);view.addEventListener('focus',visible);
  const channels=stream.querySelector('.info-stream-channels'),selected=channels?.querySelector('[aria-current]');if(selected){const box=channels.getBoundingClientRect(),item=selected.getBoundingClientRect();channels.scrollLeft+=item.left<box.left?item.left-box.left:item.right>box.right?item.right-box.right:0;}
  if(restore)restoreInfoFeed(stream,route,{preserveViewport,initialFocus});
  loadingState();queueMore();
  const timer=setInterval(refresh,60000);
- return()=>{save();active=false;abort.abort();observer?.disconnect();masonry.destroy();clearInterval(timer);clearTimeout(resumeTimer);clearTimeout(loadTimer);view.removeEventListener('scroll',scroll);stream.removeEventListener('click',click);stream.removeEventListener('submit',submit);stream.removeEventListener('toggle',toggle,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',visible);view.removeEventListener('focus',visible);};
+ return()=>{save();active=false;abort.abort();observer?.disconnect();rankingChartObserver?.disconnect();masonry.destroy();clearInterval(timer);clearTimeout(resumeTimer);clearTimeout(loadTimer);view.removeEventListener('scroll',scroll);stream.removeEventListener('click',click);stream.removeEventListener('toggle',toggle,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',visible);view.removeEventListener('focus',visible);};
 }

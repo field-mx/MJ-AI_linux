@@ -1,6 +1,6 @@
 {
   "name": "ai-demand-match-platform",
-  "version": "0.17.16",
+  "version": "0.17.36",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,10 +1,11 @@
+import {hideBrokenCommunityAvatar} from './community-avatar.js';
 import {request,queryPath} from './api-client.js';
 import {h} from './shared-ui.js';
 import {communityQuery,validateCommunityPayload,communitySignature} from './community-data.js';
 import {renderCommunityResults,renderCommunityPost,communityUnavailable} from '../pages/community.js';
 import {mountCommunityDiscussion} from './community-discussion.js';
 
-export function mountCommunity(c){
+export function mountCommunity(c,{revalidate=false}={}){
  if(c.route?.view==='post')return mountCommunityDiscussion(c);
  const doc=globalThis.document,root=doc?.querySelector('#redesign-content'),route=c.route;
  if(!root||!['community','post'].includes(route?.view))return()=>{};
@@ -14,8 +15,8 @@ export function mountCommunity(c){
  const current=()=>active&&c.route===route&&region.isConnected;
  const interacting=()=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.querySelector('dialog[open]');
  function setNotice(text){if(text===noticeText)return;noticeText=text;const inside=notice.contains(doc.activeElement);notice.classList?.toggle('community-notice-quiet',!detail&&/^(已核对最新公开内容|已核对公开内容)/.test(text));notice.innerHTML=h(text)+' <button type="button" class="text-button" data-community-retry>重新读取</button>';if(inside)notice.focus({preventScroll:true});}
- function imageError(event){const img=event.target;if(!img.matches?.('.community-image img'))return;img.hidden=true;const figure=img.closest('.community-image');figure?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}
- function checkImages(){for(const img of region.querySelectorAll('.community-image img'))if(img.complete&&img.naturalWidth===0)imageError({target:img});}
+ function imageError(event){hideBrokenCommunityAvatar(event);const img=event.target;if(!img.matches?.('.community-image img'))return;img.hidden=true;const figure=img.closest('.community-image');figure?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}
+ function checkImages(){for(const img of region.querySelectorAll('[data-community-avatar]'))if(img.complete&&!img.naturalWidth)img.hidden=true;for(const img of region.querySelectorAll('.community-image img'))if(img.complete&&img.naturalWidth===0&&img.currentSrc)imageError({target:img});}
  function paint(html){
   const focused=doc.activeElement,inside=region.contains(focused),post=focused?.closest?.('[data-post-id]')?.dataset.postId,href=focused?.getAttribute?.('href'),scroll=view.scrollY;
   const visible=[...region.querySelectorAll('[data-post-id]')].find(n=>n.getBoundingClientRect().bottom>0),anchor=visible?{id:visible.dataset.postId,top:visible.getBoundingClientRect().top}:null;
@@ -86,7 +87,7 @@ export function mountCommunity(c){
   }
  }
  root.addEventListener('click',click);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',refresh);view.addEventListener('focus',refresh);
- const timer=setInterval(refresh,60000);checkImages();
+ const timer=setInterval(refresh,60000);checkImages();if(revalidate)refresh();
  const channels=root.querySelector('.community-topics'),selected=channels?.querySelector('[aria-current="page"]');
  if(selected){const box=channels.getBoundingClientRect(),activeBox=selected.getBoundingClientRect();channels.scrollLeft+=activeBox.left<box.left?activeBox.left-box.left:activeBox.right>box.right?activeBox.right-box.right:0;}
  return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(resumeTimer);root.removeEventListener('click',click);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',refresh);view.removeEventListener('focus',refresh);};

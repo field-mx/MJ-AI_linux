@@ -16,7 +16,7 @@ class RankingV14(p.PortalUI):
   self.assertTrue(all(r['near']<=180 for r in layout['rows']),layout);self.assertEqual(layout['overlaps'],[],layout['overlaps'])
   self.assertNotIn('深入查看评测数据',self.js("return document.querySelector('#redesign-content').textContent"))
   self.assertTrue(self.js("return document.querySelector('[data-purpose-section]').compareDocumentPosition(document.querySelector('[data-ranking-compare]')) & Node.DOCUMENT_POSITION_FOLLOWING"))
-  self.assertIn('00:00、12:00',self.js("return document.querySelector('.ranking-sync-note').textContent"))
+  self.assertIn('每小时整点',self.js("return document.querySelector('.ranking-sync-note').textContent"))
   for purpose in ['strategy','legal','medical','engineering','economics']:
    self.click('.lb-purpose-tabs a[href*="purpose='+purpose+'"]');self.ready();self.assertGreater(self.js("return document.querySelectorAll('[data-purpose-section] [data-point-label]').length"),20)
   for width in [320,390,768,1024,1600]:

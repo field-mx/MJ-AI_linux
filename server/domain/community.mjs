@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 import {normalizePostReferences} from './public-reference-types.mjs';
 import {toPublicProvider} from './provider-public.mjs';
+import {communityPlatformRole} from './community-editorial-identity.mjs';
 
 export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
  {id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}
 ]);
-export const communityLimits=Object.freeze({query:100,title:200,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000});
+export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000});
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
 const topics=new Map(communityTopics.map(topic=>[topic.id,topic.name]));
 const mimeExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
@@ -29,6 +30,17 @@ export function communityMediaRecord(row){
 const mediaRecord=communityMediaRecord;
 export function communityPostReferences(post){try{return normalizePostReferences(post.references??[]);}catch{throw invalid();}}
 function authorPublicProfile(store,authorId){const profiles=(Array.isArray(store.providerPublicProfiles)?store.providerPublicProfiles:[]).filter(p=>p&&p.ownerId===authorId).map(p=>toPublicProvider(p,store)).filter(p=>p&&typeof p.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(p.id)&&validText(p.displayName,40));return profiles.length===1?{publicProfile:{id:profiles[0].id,displayName:profiles[0].displayName}}:{};}
+function publicEditorialFields(post,author){
+ const role=communityPlatformRole(author);if(!role)return {};
+ const sourceLinks=(Array.isArray(post.sourceLinks)?post.sourceLinks:[]).slice(0,8).flatMap(entry=>{
+  if(!validText(entry?.label,110)||!validText(entry?.url,2048))return [];
+  try{const url=new URL(entry.url);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?[{label:entry.label,url:url.href}]:[];}catch{return [];}
+ });
+ return {editorial:true,automation:role==='bot',sourceLinks};
+}
+export function communityAvatarUrl(user){
+ return user.avatarAt && /^[a-zA-Z0-9-]{1,64}$/.test(user.id) ? "/api/public/community/avatars/"+user.id+"?v="+encodeURIComponent(user.avatarAt) : null;
+}
 function published(store){
  if(!object(store))throw invalid();
  const posts=unique(collection(store,'communityPosts')),media=unique(collection(store,'communityMedia')),users=collection(store,'users');
@@ -37,7 +49,7 @@ function published(store){
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
   if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
   const images=(post.imageIds||[]).flatMap(id=>{const item=mediaRecord(media.find(item=>item.id===id));return item&&item.ownerId===post.authorId?[{id:item.id,url:'/api/public/community/media/'+item.id,alt:item.alt,width:item.width,height:item.height}]:[];});
-  return [{id:post.id,title:post.title,body:post.body,topic:post.topic,topicName:topics.get(post.topic),images,references:communityPostReferences(post),author:{id:author.id,name:author.name,...authorPublicProfile(store,author.id)},publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
+  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),...authorPublicProfile(store,author.id)},publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
  });
 }
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -50,10 +62,14 @@ function queryValues(query){
 }
 export function publicCommunityPosts(store,query={}){
  const {q,topic,page,limit}=queryValues(query),words=q.split(' ').filter(Boolean);
- const selected=published(store).filter(post=>(topic==='all'||post.topic===topic)&&words.every(word=>(post.title+' '+post.body).normalize('NFKC').toLowerCase().includes(word))).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||(a.id<b.id?1:a.id>b.id?-1:0));
+ if(query.format!==undefined&&!['illustrated','text','all'].includes(query.format))throw invalid('社区内容类型无效。',400);
+ const selected=published(store).filter(post=>(query.format==='illustrated'?post.images.length>0:query.format==='text'?post.images.length===0:true)&&(topic==='all'||post.topic===topic)&&words.every(word=>(post.title+' '+post.subtitle+' '+post.body).normalize('NFKC').toLowerCase().includes(word))).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||(a.id<b.id?1:a.id>b.id?-1:0));
  const items=selected.slice((page-1)*limit,page*limit).map(({body,...post})=>({...post,excerpt:Array.from(body.replace(/\s+/g,' ').trim()).slice(0,160).join(''),cover:post.images[0]||null}));
  const result={items,total:selected.length,page,pageSize:limit,topics:communityTopics.map(topic=>({...topic}))};
  return {...result,revision:revision(result)};
+}
+export function publicCommunityAuthors(store){
+ return new Map(published(store).filter(post=>!post.isTest&&!post.editorial).map(post=>[post.author.id, post.author]));
 }
 export function publicCommunityPost(store,id){
  if(typeof id!=='string'||!ids.test(id))throw missing();

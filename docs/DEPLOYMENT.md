@@ -68,7 +68,7 @@ HTTPS 由反向代理提供，应用服务可只在受控网络中暴露。私�
 
 `deploy/` 提供 systemd 用户任务样例。它们包含原部署机的绝对路径；复制前将 `WorkingDirectory`、Node 路径、缓存路径及可选环境文件位置改为部署机实际值。
 
-- `ai-broker-rankings.service`／`.timer`：每天北京时间 00:00、12:00 检查自动排名来源。
+- `ai-broker-rankings.service`／`.timer`：北京时间每小时整点检查自动排名来源。 当前生产机的榜单采集通过直连访问已配置来源。换主机前应实测各来源连通性。
 - 生产应用内每 60 秒采集四个中文 RSS 来源，并处理对应原报道图片；支持页面手动刷新。检查不保证原站每分钟产生新内容。
 - `ai-broker-content.service`／`.timer`：其他资讯与目录更新样例，是否启用由部署环境决定，避免重复调度。
 - 浏览器每 60 秒检查榜单缓存 revision，有新数据时提示重新加载。
@@ -95,3 +95,19 @@ AA 公开页面采集与人工快照分别管理：公开页面只覆盖默认�
 - 私密聊天密钥保存在当前浏览器，清理浏览器或更换设备会影响读取旧密文；尚无跨设备密钥备份服务。
 
 本次 Git 整理停止跟踪运行数据，未改写历史。早期提交曾包含业务库，应将历史也视为可能含旧身份及消息的资料，勿把删除当前文件理解为历史清除。
+
+### 应用资料的五分钟任务
+
+使用 `deploy/ai-broker-practices.service`、`deploy/ai-broker-practices.timer` 用户单元，每个北京时间整五分钟执行。安装单元前核对 `WorkingDirectory`、Node 路径和 `CONTENT_DATA_PATH` 与站点实际环境一致；安装后运行 `systemctl --user daemon-reload`、`systemctl --user enable --now ai-broker-practices.timer`，用 `systemctl --user start ai-broker-practices.service` 首次收录。通过 `systemctl --user list-timers ai-broker-practices.timer` 和该服务的 journal 核对运行；日志有各来源扫描和收录数，非全部来源仍可使用上次有效缓存。
+
+隔离检查可运行 `node scripts/refresh-ai-practices.mjs --output /tmp/practice-check/content-store.json --seed-only`。去掉 `--seed-only` 可测实际检索，`--dry-run` 只看结果，不写缓存。回退时停用新增 timer 并按常规回退代码和构建；独立的公开资料缓存与原内容缓存、账号和其它业务数据无需互相覆盖。
+
+## 社区编辑部和每日早读
+
+社区编辑帖保存在现有业务库中，以便和其他帖子共用讨论与举报处理。确认运行服务的 `DATA_PATH` 后，通过该项目目录运行 `node scripts/publish-community-editorial.mjs --seed` 归档首批内容；重复执行不改动已发布或审核隐藏的帖子。发布须由网站进程通过同 UID 的私有套接字处理，避免另起进程覆盖现场业务数据；不要用开发库替换业务库。需要关闭这条入口时设置 `COMMUNITY_EDITORIAL_JOBS_ENABLED=0` 后重启网站。线上网络端口不接收编辑任务。
+
+安装 `deploy/ai-broker-community-editorial.service` 与 `deploy/ai-broker-community-editorial.timer` 用户单元，核对 `DATA_PATH` 与 Node 路径，执行 `systemctl --user daemon-reload`、`systemctl --user enable --now ai-broker-community-editorial.timer`。北京时间每天 09:10 检查一次；停机漏掉的检查不补跑。可事先尝试 `node scripts/publish-community-editorial.mjs --dry-run`，这不会改库；受控触发后查看 该服务 journal。每个北京时间日期至多一篇，来源不够或数据读取异常时跳过。
+
+### AI 资本动态
+
+生产使用 `deploy/ai-broker-capital.{service,timer}` 用户单元。安装后执行 `systemctl --user daemon-reload`、`systemctl --user enable --now ai-broker-capital.timer`、`systemctl --user start ai-broker-capital.service`，然后通过 `systemctl --user list-timers ai-broker-capital.timer` 和 `journalctl --user -u ai-broker-capital.service` 核验。官方提交 API 检查按北京时间每整点，失败退避最长六小时。调试时可运行 `node scripts/refresh-learn-capital.mjs --dry-run --output /tmp/mijie-capital-check.json`。服务沿用 `CONTENT_DATA_PATH` 目录，写入专用的 `*.capital.json` 和上版备份；不会改写主内容缓存或业务库。可通过 `SEC_EDGAR_USER_AGENT` 指定生产站点标识与已知联系邮箱，未配置时使用站点 URL。

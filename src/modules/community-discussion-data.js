@@ -6,8 +6,15 @@ export function validateReply(item,{ownerId,postId,replyId,owned=false}={}){
  else if(!item.author||!id(item.author.id)||!text(item.author.name)||!(item.replyTo===null||item.replyTo&&id(item.replyTo.id)&&typeof item.replyTo.available==='boolean'&&(!item.replyTo.available||item.replyTo.author&&id(item.replyTo.author.id)&&text(item.replyTo.author.name))))throw Error('公开回复关系暂时无法确认。');return item;
 }
 export function validateReplyPage(data,options={}){if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('讨论列表暂时无法确认。');const seen=new Set();for(const item of data.items){validateReply(item,options);if(seen.has(item.id))throw Error('重复回复标识。');seen.add(item.id);}return data;}
-export function validateDiscussion(data,postId){validateCommunityPayload(data,{detail:true,postId});validateReplyPage(data.replies,{postId});return data;}
+export function validateDiscussion(data,postId){validateCommunityPayload(data,{detail:true,postId});validateReplyPage(data.replies,{postId});
+ if(data.replies.threads!==undefined){
+  if(!Array.isArray(data.replies.threads)||data.replies.threads.some(thread=>!data.replies.items.some(item=>item.id===thread.id)||typeof thread.open!=='boolean'))throw Error('评论串暂时无法确认。');
+  for(const thread of data.replies.threads)validateReplyPage(thread,{postId});
+ }
+ return data;}
 export function validateNotifications(data){
  if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.unreadCount)||data.unreadCount<0||data.unreadCount>data.total||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('通知列表暂时无法确认。');
  for(const n of data.items)if(!n||!id(n.id)||!id(n.postId)||!id(n.replyId)||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||typeof n.available!=='boolean'||n.available&&(!text(n.postTitle)||!text(n.excerpt)||!n.actor||!id(n.actor.id)||!text(n.actor.name)))throw Error('通知内容暂时无法确认。');return data;
 }
+
+export const discussionReplies = data => [...data.items,...(data.threads||[]).flatMap(thread=>thread.items)];

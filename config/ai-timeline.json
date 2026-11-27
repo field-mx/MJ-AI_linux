@@ -480,6 +480,56 @@
       "sourceName": "OpenAI产品发布",
       "canonicalUrl": "https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/",
       "sourceId": "history-gpt6-broader-2026"
+    },
+    {
+      "id": "artificial-neuron-1943",
+      "eventDate": "1943",
+      "dateLabel": "1943年",
+      "title": "人工神经元的数学模型",
+      "meaning": "麦卡洛克与皮茨用逻辑运算描述简化的神经元，展示如何用相互连接的单元完成逻辑计算。这为后来用网络表示计算提供了早期理论基础。",
+      "sourceId": "history-artificial-neuron-1943",
+      "sourceName": "Bulletin of Mathematical Biophysics",
+      "canonicalUrl": "https://doi.org/10.1007/BF02478259"
+    },
+    {
+      "id": "perceptron-1958",
+      "eventDate": "1958-11",
+      "dateLabel": "1958年11月",
+      "title": "感知机论文发表",
+      "meaning": "弗兰克·罗森布拉特发表感知机论文，探讨怎样让系统通过经验调整连接并对输入做分类。这是早期研究机器如何从样本中学习的一条路线。",
+      "sourceId": "history-perceptron-1958",
+      "sourceName": "Psychological Review",
+      "canonicalUrl": "https://doi.org/10.1037/h0042519"
+    },
+    {
+      "id": "neocognitron-1980",
+      "eventDate": "1980-04",
+      "dateLabel": "1980年4月",
+      "title": "新认知机尝试识别移位图案",
+      "meaning": "福岛邦彦提出分层视觉网络 Neocognitron。论文通过模拟展示，即使图案在输入中的位置发生变化，网络也能识别同类形状。这种分层设计预示了后来卷积网络的一些思路。",
+      "sourceId": "history-neocognitron-1980",
+      "sourceName": "Biological Cybernetics",
+      "canonicalUrl": "https://doi.org/10.1007/BF00344251"
+    },
+    {
+      "id": "lstm-1997",
+      "eventDate": "1997-11",
+      "dateLabel": "1997年11月",
+      "title": "长短期记忆网络（LSTM）问世",
+      "meaning": "霍赫赖特与施密德胡伯在论文中提出 LSTM，用可学习的门控机制在序列中保留信息，改善当时循环网络难以利用远距离线索的问题。",
+      "sourceId": "history-lstm-1997",
+      "sourceName": "Neural Computation",
+      "canonicalUrl": "https://doi.org/10.1162/neco.1997.9.8.1735"
+    },
+    {
+      "id": "deep-belief-nets-2006",
+      "eventDate": "2006-07",
+      "dateLabel": "2006年7月",
+      "title": "深度置信网络逐层训练",
+      "meaning": "辛顿、奥辛德罗与特发表逐层训练深度置信网络的方法，并在手写数字上演示如何学习多层表示。论文重新推动了面向多层神经网络的训练研究。",
+      "sourceId": "history-deep-belief-nets-2006",
+      "sourceName": "Neural Computation",
+      "canonicalUrl": "https://doi.org/10.1162/neco.2006.18.7.1527"
     }
   ],
   "sources": [
@@ -667,7 +717,7 @@
       ],
       "releaseRule": "openai",
       "since": "2025-01-01",
-      "intervalSeconds": 86400
+      "intervalSeconds": 3600
     },
     {
       "id": "releases-deepmind",
@@ -686,7 +736,7 @@
       ],
       "releaseRule": "deepmind",
       "since": "2025-01-01",
-      "intervalSeconds": 86400
+      "intervalSeconds": 3600
     },
     {
       "id": "history-imagenet-2009",
@@ -1266,6 +1316,225 @@
         "2026年10月7日",
         "智能界面"
       ]
+    },
+    {
+      "id": "history-artificial-neuron-1943",
+      "name": "Bulletin of Mathematical Biophysics",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1007/BF02478259",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "A logical calculus of the ideas immanent in nervous activity"
+      ],
+      "expectedDOI": "10.1007/BF02478259",
+      "expectedDatePrefix": [
+        1943
+      ]
+    },
+    {
+      "id": "history-perceptron-1958",
+      "name": "Psychological Review",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1037/h0042519",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "The perceptron"
+      ],
+      "expectedDOI": "10.1037/h0042519",
+      "expectedDatePrefix": [
+        1958
+      ]
+    },
+    {
+      "id": "history-neocognitron-1980",
+      "name": "Biological Cybernetics",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1007/BF00344251",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Neocognitron: A self-organizing neural network model"
+      ],
+      "expectedDOI": "10.1007/BF00344251",
+      "expectedDatePrefix": [
+        1980,
+        4
+      ]
+    },
+    {
+      "id": "history-lstm-1997",
+      "name": "Neural Computation",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1162/neco.1997.9.8.1735",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "Long Short-Term Memory"
+      ],
+      "expectedDOI": "10.1162/neco.1997.9.8.1735",
+      "expectedDatePrefix": [
+        1997,
+        11
+      ]
+    },
+    {
+      "id": "history-deep-belief-nets-2006",
+      "name": "Neural Computation",
+      "type": "history",
+      "format": "json",
+      "endpoint": "https://api.crossref.org/works/10.1162/neco.2006.18.7.1527",
+      "allowedHosts": [
+        "api.crossref.org"
+      ],
+      "intervalSeconds": 86400,
+      "requiredText": [
+        "A Fast Learning Algorithm for Deep Belief Nets"
+      ],
+      "expectedDOI": "10.1162/neco.2006.18.7.1527",
+      "expectedDatePrefix": [
+        2006,
+        7
+      ]
+    }
+  ],
+  "dailyHighlights": [
+    {
+      "id": "rh-lean-verification-2026",
+      "eventDate": "2026-11-21",
+      "title": "Claude 辅助的黎曼猜想证明通过 Lean 核验",
+      "meaning": "11 月 20 日，数学家 Levent Alpöge 公布与 Claude 合作得到的黎曼猜想证明及 Lean 形式化代码。11 月 21 日，Lean 与 Mathlib 社区联合声明，确认核对了定理陈述，并用多套证明检查器验过证明。MIT 数学家 Andrew Sutherland 也公开了独立核验记录。截至 2026 年 11 月 22 日，克雷数学研究所仍将该题列在未解名录，千禧年大奖的认定另有程序。",
+      "sourceName": "Lean 与 Mathlib 联合声明",
+      "canonicalUrl": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+      "verification": "形式化核验",
+      "logo": "anthropic",
+      "evidence": [
+        {
+          "title": "Levent Alpöge 原始公告",
+          "url": "https://alpo.ge/remark.pdf"
+        },
+        {
+          "title": "MIT 独立核验记录",
+          "url": "https://math.mit.edu/~drew/grh/"
+        },
+        {
+          "title": "克雷数学研究所的问题状态",
+          "url": "https://www.claymath.org/millennium/riemann-hypothesis/"
+        }
+      ],
+      "reportAliases": [
+        "黎曼猜想",
+        "Riemann Hypothesis"
+      ]
+    },
+    {
+      "id": "gemini-4-neon-2026",
+      "eventDate": "2026-11-18",
+      "title": "Google 发布 Gemini 4 Neon",
+      "meaning": "Google 公布 Gemini 4 Neon，并在 Gemini API、Google AI Studio 和部分产品中推出，用于软件工程、知识工作和科学工作流。公告引用了第三方基准和 Google 内部测试。",
+      "sourceName": "Google 官方公告",
+      "canonicalUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/",
+      "verification": "官方发布",
+      "logo": "google",
+      "evidence": [],
+      "reportAliases": [
+        "Gemini 4 Neon",
+        "Neon 接入 Antigravity",
+        "Gemini新模型Neon"
+      ]
+    },
+    {
+      "id": "gpt-6-2-astra-sol-2026",
+      "eventDate": "2026-11-17",
+      "title": "OpenAI 发布 GPT-6.2 Astra 和 Sol",
+      "meaning": "Astra 面向更困难的推理与编程任务，Sol 面向日常工作与智能体流程。两款模型同日在 OpenAI API 更新日志中公布，实际可用范围取决于入口与账号。",
+      "sourceName": "OpenAI 官方公告",
+      "canonicalUrl": "https://openai.com/index/introducing-gpt-6-2-astra-sol/",
+      "verification": "官方发布",
+      "logo": "openai",
+      "evidence": [
+        {
+          "title": "OpenAI API 发布记录",
+          "url": "https://developers.openai.com/api/docs/changelog"
+        }
+      ],
+      "reportAliases": [
+        "GPT-6.2 Astra",
+        "GPT-6.2 Sol"
+      ]
+    },
+    {
+      "id": "claude-fable-mythos-5-2-2026",
+      "eventDate": "2026-11-09",
+      "title": "Anthropic 发布 Claude Fable 5.2 和 Mythos 5.2",
+      "meaning": "Anthropic 公布同一基础模型的两个版本。Fable 面向更广泛的用户开放，Mythos 采用资格受限的访问方式。两者的实际可用范围以官方公告为准。",
+      "sourceName": "Anthropic 官方公告",
+      "canonicalUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "verification": "官方发布",
+      "logo": "anthropic",
+      "evidence": [],
+      "reportAliases": [
+        "Claude Fable 5.2",
+        "Claude Mythos 5.2"
+      ]
+    },
+    {
+      "id": "navier-stokes-research-2026",
+      "eventDate": "2026-09-08",
+      "title": "OpenAI 公布 Navier–Stokes 方程奇点证明稿",
+      "meaning": "OpenAI 公布由内部模型生成的数学证明稿，主张某类三维 Navier–Stokes 流体方程解可在有限时间内形成奇点。条目记录的是证明稿公开及其主张。",
+      "sourceName": "OpenAI 研究公告",
+      "canonicalUrl": "https://openai.com/index/navier-stokes-solution/",
+      "verification": "研究主张",
+      "logo": "openai",
+      "evidence": [],
+      "reportAliases": []
+    },
+    {
+      "id": "claude-zeta-lower-bound-2026",
+      "eventDate": "2026-08-10",
+      "title": "Claude 将 ζ 函数零点的已知比例下界提高到 67.2%",
+      "meaning": "Anthropic 发布论文与 Lean 形式化材料。根据公告，模型把黎曼 ζ 函数非平凡零点处在临界线上的已知渐近比例下界，从约 41.6% 提高到 67.2%。这里的结果针对比例下界。",
+      "sourceName": "Anthropic 研究公告",
+      "canonicalUrl": "https://www.anthropic.com/research/riemann-zeta",
+      "verification": "研究发布",
+      "logo": "anthropic",
+      "evidence": [],
+      "reportAliases": []
+    },
+    {
+      "id": "erdos-unit-distance-disproof-2026",
+      "eventDate": "2026-05-20",
+      "title": "OpenAI 研究模型给出 Erdős 单位距离猜想的反例",
+      "meaning": "一组平面点构造表明，单位距离点对数可以超过旧猜想的上界。OpenAI 同时公开了模型生成的证明和外部数学家撰写的评注。",
+      "sourceName": "OpenAI 研究公告",
+      "canonicalUrl": "https://openai.com/index/model-disproves-discrete-geometry-conjecture/",
+      "verification": "研究发布",
+      "logo": "openai",
+      "evidence": [
+        {
+          "title": "原始证明",
+          "url": "https://cdn.openai.com/pdf/74c24085-19b0-4534-9c90-465b8e29ad73/unit-distance-proof.pdf"
+        },
+        {
+          "title": "外部数学家评注",
+          "url": "https://cdn.openai.com/pdf/00191fd2-3b93-47a3-aff3-6e8bcf787959/unit-distance-proof.pdf"
+        }
+      ],
+      "reportAliases": []
     }
   ]
 }

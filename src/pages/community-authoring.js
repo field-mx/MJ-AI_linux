@@ -21,7 +21,34 @@ export async function renderPostEditor(route,c){
  const conflict=Boolean(item&&draft.baseVersion!==item.version||missing&&draft.baseVersion>0);
  const referenceItems=await readPublicReferences(draft.references||[],c.get);
  c.communityWriter={ownerId:owner,id:draft.id,draft,item,referenceItems,conflict,latest:item,missing:missing&&draft.baseVersion>0,busy:false,uploading:false,sequence:0,storageFailed:!save.persisted};
- return `<header class="learn-intro"><p class="portal-kicker">AI社区 · 本人写作</p><h1>${item?'编辑帖子':'写一篇新帖子'}</h1><p>草稿保存在当前账号、本设备。点击发布后，标题、正文、主题、配图、公开称呼和明确附带的资料引用可供访客阅读。</p>${link('我的帖子与草稿',{view:'my-posts'},'secondary-button')}${link('返回社区',{view:'community'},'text-button')}</header>${c.communityComposeNotice?.ownerId===owner&&c.communityComposeNotice.id===draft.id?'<p class="section-note" role="status">'+h(c.communityComposeNotice.text)+'</p>':''}<form id="community-editor" class="community-editor portal-form" data-post-id="${h(draft.id)}"><p data-community-writer-status role="status">${!save.persisted?'浏览器未能保存草稿，当前仅本页内存可用，请复制正文备份。':conflict?'远端状态已有变化，当前输入已保留；发布前请核对最新版本。':'本设备草稿已保存，尚未发布本次修改。'}</p><p data-community-server-state>${item?h(labels[item.status]||'未公开')+(item.moderationHidden?' · 管理隐藏，不能重新发布':''):'新帖子尚未公开'}</p><div data-community-conflict ${conflict?'':'hidden'}><p>先查看最新记录，再明确决定使用哪份内容。不会自动覆盖服务器的新版本。</p>${button('查看最新版本','community-view-latest')}${button('保留本地内容，基于最新版本继续','community-rebase')}${button('载入最新内容替换本地稿','community-load-latest')}</div>${renderWriterReferences(draft,referenceItems)}<label>标题<input name="title" maxlength="200" required value="${h(draft.title)}" placeholder="写清你想讨论的问题或经验"></label><label>正文<textarea name="body" maxlength="20000" rows="12" required placeholder="输入条件、做法、观察与仍不确定的地方">${h(draft.body)}</textarea></label><label>AI主题<select name="topic">${communityTopics.map(topic=>`<option value="${topic.id}" ${draft.topic===topic.id?'selected':''}>${topic.name}</option>`).join('')}</select></label><section class="community-editor-media"><h2>可选配图</h2><p>最多9张。选择后处理为JPEG并上传到本人私有区，发布引用后才公开；不要选择无权公开的图片。</p><label>添加图片<input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp" multiple></label><div data-community-writer-images>${renderWriterImages(draft)}</div><p data-community-upload-status role="status"></p></section><p data-community-writer-error role="alert"></p><label class="community-public-confirm"><input type="checkbox" name="confirmPublic"><span>我确认本次文字、配图和所选资料引用可公开，愿意以我的公开称呼发布</span></label><div class="portal-actions"><button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布本次修改':'发布帖子'}</button>${button('保存本设备草稿','community-save-draft')}${item?.status==='published'?button('撤回当前公开版本','community-withdraw',`data-id="${h(item.id)}"`):''}</div><p class="section-note">草稿不会自动发布。已公开版本在你明确发布修改或撤回前保持原样。配图上传未完成时需等待或取消；保存到本设备不等于跨设备同步。</p></form>`;
+ return `<section class="community-compose" aria-labelledby="community-compose-heading">
+  <header class="community-compose-heading"><div>${link('返回社区',{view:'community'},'text-button community-compose-back')}<h1 id="community-compose-heading">${item?'编辑帖子':'发布帖子'}</h1></div>${link('我的帖子与草稿',{view:'my-posts'},'secondary-button')}</header>
+  ${c.communityComposeNotice?.ownerId===owner&&c.communityComposeNotice.id===draft.id?'<p class="section-note" role="status">'+h(c.communityComposeNotice.text)+'</p>':''}
+  <form id="community-editor" class="community-editor portal-form" data-post-id="${h(draft.id)}">
+   <div class="community-compose-state"><p data-community-writer-status role="status">${!save.persisted?'浏览器未能保存草稿，当前仅本页内存可用，请复制正文备份。':conflict?'远端状态已有变化，当前输入已保留；发布前请核对最新版本。':'草稿自动保存在本设备。'}</p><p data-community-server-state>${item?h(labels[item.status]||'未公开')+(item.moderationHidden?' · 管理隐藏，不能重新发布':''):'尚未发布'}</p></div>
+   <div data-community-conflict ${conflict?'':'hidden'}><p>先查看最新记录，再明确决定使用哪份内容。不会自动覆盖服务器的新版本。</p>${button('查看最新版本','community-view-latest')}${button('保留本地内容，基于最新版本继续','community-rebase')}${button('载入最新内容替换本地稿','community-load-latest')}</div>
+   <div class="community-compose-fields">
+    <section class="community-editor-media" aria-labelledby="community-compose-images">
+     <h2 id="community-compose-images">配图 <small>可选</small></h2>
+     <label class="community-upload-zone" for="community-image-input"><span class="community-upload-icon" aria-hidden="true">+</span><strong>添加图片</strong><span>最多 9 张，支持 JPG、PNG 和 WebP</span><input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp" multiple></label>
+     <p class="community-upload-hint">图片在发布前仅自己可见。请上传你有权公开的图片。</p>
+     <div data-community-writer-images>${renderWriterImages(draft)}</div><p data-community-upload-status role="status"></p>
+    </section>
+    <div class="community-compose-copy">
+     <label>标题<input name="title" maxlength="200" required value="${h(draft.title)}" placeholder="你想分享什么？"></label>
+     <label>小标题（可选）<input name="subtitle" maxlength="60" value="${h(draft.subtitle||'')}" placeholder="一句话介绍这篇帖子"></label>
+     <label>正文<textarea name="body" maxlength="20000" rows="8" required placeholder="你做了什么、怎么做的、结果怎样？也可以直接提出问题。">${h(draft.body)}</textarea></label>
+     <label>AI主题<select name="topic">${communityTopics.map(topic=>`<option value="${topic.id}" ${draft.topic===topic.id?'selected':''}>${topic.name}</option>`).join('')}</select></label>
+     ${renderWriterReferences(draft,referenceItems)}
+    </div>
+   </div>
+   <div class="community-compose-footer">
+    <p data-community-writer-error role="alert"></p>
+    <label class="community-public-confirm"><input type="checkbox" name="confirmPublic"><span>我确认这些文字、图片和引用可以公开，并以我的公开称呼发布。</span></label>
+    <div class="portal-actions"><button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布本次修改':'发布帖子'}</button>${button('保存本设备草稿','community-save-draft')}${item?.status==='published'?button('撤回当前公开版本','community-withdraw',`data-id="${h(item.id)}"`):''}</div>
+   </div>
+  </form>
+ </section>`;
 }
 export async function renderMyPosts(route,c){
  const drafts=c.communityDrafts.list(c.user.id);let data=null;try{data=validateOwnedCommunityList(await c.get('/api/me/community/posts',{status:route.status||'all',page:route.page||1,limit:20}),c.user.id);}catch(e){if(e.name==='AbortError')throw e;data=null;}

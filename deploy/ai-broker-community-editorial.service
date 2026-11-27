@@ -1,0 +1,11 @@
+[Unit]
+Description=Publish Mijie AI community morning reading
+After=ai-broker.service
+Requires=ai-broker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maxon/workspace/AI_Broker
+Environment=DATA_PATH=/home/maxon/workspace/AI_Broker/data/store.json
+ExecStart=/home/maxon/workspace/.runtime/node-v24.21.0-linux-x64/bin/node scripts/publish-community-editorial.mjs --daily
+TimeoutStartSec=20

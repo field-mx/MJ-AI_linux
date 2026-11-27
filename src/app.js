@@ -509,6 +509,7 @@ function renderHeader() {
   $("#identity-name").textContent = user.name;
   $("#identity-role").textContent = `可发布 · 可接单 · ${user.company}`;
   setAvatarElement("#identity-avatar", user);
+  redesign?.syncMobileAccount();
   $("#new-demand-button").classList.remove("is-hidden");
   $("#stat-demands").textContent = state.data.stats.openDemands;
   $("#stat-rooms").textContent = state.data.stats.activeRooms;
