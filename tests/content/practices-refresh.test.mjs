@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {emptyContent,createContentStore} from '../../server/storage/content-store.mjs';
+import {practiceIndexPath} from '../../server/storage/practices-store.mjs';
+import {practiceConfig} from '../../server/domain/ai-practices.mjs';
+import {selectPracticeFeed,refreshPractices} from '../../server/content/practices-refresh.mjs';
+
+const at=Date.parse('2026-11-23T12:00:00Z');
+const feed={id:'fixture-practice',name:'可信原始来源',role:'organization-author',endpoint:'https://example.org/feed',allowedHosts:['example.org'],articleHosts:['example.org'],articlePaths:['/articles/']};
+const rss=(rows)=>'<rss version="2.0"><channel>'+rows.map(([title,description,url])=>'<item><title><![CDATA['+title+']]></title><description><![CDATA['+description+']]></description><link>'+url+'</link><pubDate>Sun, 22 Nov 2026 03:00:00 GMT</pubDate><dc:creator>案例作者</dc:creator></item>').join('')+'</channel></rss>';
+const good=['独立开发者用 AI 为小团队搭建电商商品分类工作流','这个案例详细说明如何用模型搭建工作流和商品属性审核环节，展示输入是商品目录，输出是分类表，团队复核每条标签。','https://example.org/articles/shop?utm_campaign=feed'];
+const irrelevant=['某公司新融资：AI 改变电商','融资资讯，没有工作方法。','https://example.org/articles/funding'];
+const wrongHost=['AI for retail: a case study and workflow','The customer deployed an AI tool to run a workflow that categorizes products.','https://unrelated.example/articles/elsewhere'];
+const advert=['AI for e-commerce: buy now and save 90%','Read about the workflow and deployment before buying tickets.','https://example.org/articles/ads'];
+const vague=['AI for software and ecommerce','The weekly podcast talks about the latest trends and ideas.','https://example.org/articles/vague'];
+const input=rss([good,[...good.slice(0,2),'https://example.org/articles/shop?utm_medium=rss'],irrelevant,wrongHost,advert,vague]);
+test('RSS selection keeps verifiable application scope and rejects duplicate, advertising, unrelated and off-site links',()=>{
+ const result=selectPracticeFeed(input,feed,at);
+ assert.equal(result.scanned,6);
+ assert.equal(result.rows.length,1);
+ assert.equal(result.rows[0].canonicalUrl,'https://example.org/articles/shop');
+ assert.deepEqual(result.rows[0].industryIds,['commerce']);
+ assert.deepEqual(result.rows[0].topicIds,['public-practice','solo-business']);
+ assert.equal(result.rows[0].publishedAt,'2026-11-22T03:00:00.000Z');
+ assert.match(result.rows[0].classificationNote,/商品|电商/);
+ assert.equal(result.rows[0].practice.author,'案例作者');
+ assert.throws(()=>selectPracticeFeed('<!DOCTYPE rss><rss><channel/></rss>',feed,at),/Invalid/);
+});
+test('checks are five minutes apart, conditional fetches retain effective rows, failures never replace last good data',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'mijie-practice-'));
+ t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ const outputPath=join(directory,'content.json'),snapshot={...emptyContent(),revision:7,unrelated:{persist:true}};
+ writeFileSync(outputPath,JSON.stringify(snapshot));
+ const configuration={...practiceConfig,feeds:[feed],seeds:[]};
+ const requests=[],fetchImpl=async (_url,init)=>{
+  requests.push(init);
+  if(requests.length===1)return new Response(input,{headers:{etag:'"cached"'}});
+  if(requests.length===2)return new Response(null,{status:304});
+  throw Error('offline');
+ };
+ let time=at;
+ const run=()=>refreshPractices({configuration,outputPath,fetchImpl,now:()=>time});
+ const stored=()=>JSON.parse(readFileSync(practiceIndexPath(outputPath),'utf8'));
+ const read=createContentStore(outputPath);
+ await run();const first=stored();
+ assert.deepEqual(JSON.parse(readFileSync(outputPath,'utf8')),snapshot);
+ assert.deepEqual(read().practiceIndex,first);
+ assert.equal(first.records.length,1);
+ assert.equal(first.sources[0].status,'ready');
+ time+=299000;await run();assert.equal(requests.length,1);assert.deepEqual(stored(),first);
+ time+=1000;await run();const second=stored();
+ assert.equal(requests[1].headers['if-none-match'],'"cached"');
+ assert.deepEqual(second.records,first.records);
+ assert.equal(second.lastContentChangeAt,first.lastContentChangeAt);
+ time+=300000;await run();const stale=stored();
+ assert.deepEqual(stale.records,first.records);
+ assert.equal(stale.sources[0].status,'stale');
+ assert.equal(stale.sources[0].lastSuccessAt,second.lastCheckedAt);
+ assert.deepEqual(read().practiceIndex,stale);
+ writeFileSync(practiceIndexPath(outputPath),'{unreadable');
+ assert.deepEqual(read().practiceIndex,stale);
+ assert.equal(read().practiceReadError,true);
+});
+
+test('editorial labels separate an engineering management tutorial and ignore metaphorical factories',()=>{
+ const opinion=['AI 时代到底该怎么管一个工程团队','Fiona Fung 以 Claude Code 团队实践说明，AI 时代的软件工程不再卡在写代码，而是卡在验证、评审、跨职能协作和安全边界。真正需要重构的是流程、组织结构、知识共享方式和衡量指标。','https://example.org/articles/management'];
+ const metaphor=['Cogent and OpenAI build cyber defense factories for enterprises','Cogent combines OpenAI models with enterprise context to help automatically remediate vulnerabilities with agents.','https://example.org/articles/defense'];
+ const named=['Acme software team adopts AI in its testing workflow','Acme deployed a Copilot implementation to generate testing fixtures and write automated software development checks.','https://example.org/articles/team'];
+ const {rows}=selectPracticeFeed(rss([opinion,metaphor,named]),feed,at);
+ assert.deepEqual(rows.map(row=>[row.canonicalUrl.split('/').at(-1),row.practice.type]),[['management','tutorial'],['team','case']]);
+});

@@ -1,8 +1,8 @@
 import {isPostReferences,referenceId} from './public-references.js';
 export const communityTopics=[{id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},{id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}];
-export function communityQuery(route={}){return {q:route.q||'',topic:route.topic||'all',page:route.page||1,limit:route.limit||12};}
-export function communityReturnRoute(route={}){return {view:'community',q:route.communityQ||undefined,topic:route.communityTopic||undefined,page:route.communityPage||undefined,limit:route.communityLimit||undefined};}
-export function communityPostRoute(id,route={}){const q=communityQuery(route);return {view:'post',id,communityQ:q.q||undefined,communityTopic:q.topic==='all'?undefined:q.topic,communityPage:q.page,communityLimit:q.limit};}
+export function communityQuery(route={}){return {q:route.q||'',topic:route.topic||'all',page:route.page||1,limit:route.limit||12,format:['text','illustrated'].includes(route.format)?route.format:'all'};}
+export function communityReturnRoute(route={}){return {view:'community',q:route.communityQ||undefined,topic:route.communityTopic||undefined,page:route.communityPage||undefined,limit:route.communityLimit||undefined,format:route.communityFormat||undefined};}
+export function communityPostRoute(id,route={}){const q=communityQuery(route);return {view:'post',id,communityQ:q.q||undefined,communityTopic:q.topic==='all'?undefined:q.topic,communityPage:q.page,communityLimit:q.limit,communityFormat:q.format==='all'?undefined:q.format};}
 export const communityKey=route=>{const q=communityQuery(route);return JSON.stringify({...q,page:String(q.page),limit:String(q.limit)});};
 const id=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const str=value=>typeof value==='string';

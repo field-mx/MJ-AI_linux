@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {publicCommunityPost} from './community.mjs';
+import {communityPlatformRole} from './community-editorial-identity.mjs';
 import {communityReplyRows,communityReplyNameValid,publicCommunityReply,publicCommunityReplyReference,discussionPage,communityReplyDateValid} from './community-discussion-public.mjs';
 import {communityError,enabledCommunityActor,requireCommunityRequestActor,previousCommunityOperation,checkCommunityQuota,recordCommunityOperation} from './community-authoring.mjs';
 
@@ -27,7 +28,7 @@ export function ownCommunityReplies(store,actorId,query={},replyId){
 }
 function notifyFirstPublication(store,reply,parent,replyTo,at){
  const recipients=new Set([parent.author.id,replyTo?.author.id].filter(Boolean)),users=store.users||[],existing=notificationRows(store),created=[];
- for(const recipientId of recipients){if(recipientId===reply.authorId)continue;const matches=users.filter(x=>x.id===recipientId),recipient=matches.length===1?matches[0]:null;if(!recipient||recipient.disabledAt||recipient.isDemo)continue;if(existing.some(x=>x.type==='community_reply'&&x.replyId===reply.id&&x.recipientId===recipientId))continue;
+ for(const recipientId of recipients){if(recipientId===reply.authorId)continue;const matches=users.filter(x=>x.id===recipientId),recipient=matches.length===1?matches[0]:null;if(!recipient||recipient.disabledAt||recipient.isDemo||communityPlatformRole(recipient))continue;if(existing.some(x=>x.type==='community_reply'&&x.replyId===reply.id&&x.recipientId===recipientId))continue;
   created.push({id:randomUUID(),type:'community_reply',recipientId,actorId:reply.authorId,postId:reply.postId,replyId:reply.id,createdAt:at,readAt:null});
  }
  store.communityNotifications=[...existing,...created];

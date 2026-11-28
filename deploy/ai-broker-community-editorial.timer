@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for Mijie AI community reading material each morning
+
+[Timer]
+OnCalendar=*-*-* 09:10:00 Asia/Shanghai
+AccuracySec=1s
+Persistent=false
+Unit=ai-broker-community-editorial.service
+
+[Install]
+WantedBy=timers.target

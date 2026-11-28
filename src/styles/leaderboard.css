@@ -192,3 +192,36 @@
 
 .ranking-compare form input { border:1px solid #bcc7b6; border-radius:7px; padding:10px 12px; color:#3e503e; background:#fff; font-size:13px; }
 .ranking-compare form input:focus-visible { outline:2px solid #6f8568; outline-offset:2px; }
+
+/* Both scatter layouts keep the real scale. Labels move independently of points. */
+.lb-responsive-scatter { min-width:0; color:#304438; }
+.lb-scatter-metric { margin:0; padding:6px 16px 3px; font-size:13px; font-weight:600; }
+.lb-scatter-variant { min-width:0; width:100%; }
+.lb-responsive-scatter .lb-scatter-svg { display:block; height:auto; width:100%; min-width:0; max-width:100%; overflow:visible; }
+.lb-scatter-grid { fill:none; stroke:#dce7df; stroke-dasharray:3 4; pointer-events:none; }
+.lb-scatter-axis { fill:#4b5d50; font-size:12px; pointer-events:none; }
+.lb-scatter-hit { pointer-events:all; }
+.lb-scatter-mark,.lb-scatter-ring { pointer-events:none; }
+.lb-scatter-svg [role="button"] { cursor:pointer; outline:none; }
+.lb-scatter-svg [data-scatter-dot]:is(:hover,:focus-visible) > .lb-scatter-mark { stroke:#254331; stroke-width:2; }
+.lb-scatter-index:focus-visible circle { stroke:#254331; stroke-width:2.5; }
+.lb-scatter-index text { font-size:10px; font-weight:700; fill:#213e32; pointer-events:none; }
+.lb-scatter-svg .lb-point-name { fill:#26352e; font-size:13px; font-weight:600; paint-order:stroke; stroke:#fff; stroke-width:3px; stroke-linejoin:round; pointer-events:none; }
+.lb-scatter-svg .lb-label-guide { stroke-width:1; opacity:.48; }
+.lb-scatter-key,.lb-scatter-model-index ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:5px; padding:0; margin:0 16px 10px; list-style:none; }
+.lb-scatter-key button,.lb-scatter-model-index button { display:flex; align-items:center; gap:8px; justify-content:flex-start; width:100%; min-height:44px; padding:6px 8px; text-align:left; border:1px solid #dfe8e0; background:#f8faf7; color:#273f34; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.lb-scatter-key button > span:last-child > span { display:block; }
+.lb-scatter-key-number { display:grid; place-items:center; min-width:23px; height:23px; border-radius:50%; color:#284639; background:#e3eee5; font-weight:700; font-size:11px; flex-shrink:0; }
+.lb-scatter-model-index { margin:0 16px 12px; }
+.lb-scatter-model-index summary { align-content:center; min-height:44px; cursor:pointer; font-size:13px; color:#3d5949; font-weight:600; }
+.lb-scatter-model-index ul { margin:0; }
+.lb-scatter-model-index button { justify-content:space-between; }
+.lb-scatter-model-index button > span { flex-shrink:0; }
+.lb-responsive-scatter .lb-chart-note { text-align:left; font-size:12px; color:#536559; }
+@media(max-width:767px) {
+ .lb-scatter-metric { padding-inline:11px; }
+ .lb-scatter-key,.lb-scatter-model-index { margin-inline:11px; }
+ .lb-scatter-key { grid-template-columns:1fr; }
+ .lb-scatter-svg .lb-point-name { font-size:13px; }
+ .lb-scatter-model-index button > span { white-space:normal; }
+}

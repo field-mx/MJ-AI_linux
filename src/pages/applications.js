@@ -26,7 +26,13 @@ export function applicationListRoute(route={},meta={}){
  const industry=route.view==='industry'?(route.industry??route.id??meta.industry):activeIndustry(route,meta),task=activeTask(route,meta);
  return{view:'info',...(industry&&industry!=='all'?{industry}:{}),...(task&&task!=='all'?{task}:{})};
 }
+const practiceTypes={case:'应用案例',tutorial:'实践教程',research:'研究资料'};
+function practiceCard(item,route,meta,detailed){
+ const {practice,source}=item,heading=detailed?'h2':'h4',target=detailRoute(item,route,meta);
+ return `<article class="application-card${detailed?' application-card-detailed':''}" id="application-${h(item.id)}" data-application-id="${h(item.id)}" data-application-kind="source_case"><header><span class="application-kind">${h(practiceTypes[practice.type])}</span><${heading}>${h(detailed?'资料要点':item.title)}</${heading}><p class="application-nature">${h(practice.summary)}</p></header><p class="application-note">${h(practice.sourceName)}${practice.author&&practice.author!==practice.sourceName?' · '+h(practice.author):''}${item.publishedAt?' · '+shownDate(item.publishedAt):''}</p>${detailed?`<p class="application-classification">${h(item.classificationNote)}</p><p class="application-note">${h(item.limitations)}</p><div class="application-actions">${external(source.url,'阅读原文').replace('<a ','<a class="secondary-button" ')}${button('带这份公开资料到社区提问','community-compose',`data-kind="application" data-id="${h(item.id)}"`,'text-button')}</div>${practice.origin==='feed'?sourceDetails(item):''}`:target?link('了解详情',target,'secondary-button'):''}</article>`;
+}
 function card(item,route,meta,detailed){
+ if(item.practice)return practiceCard(item,route,meta,detailed);
  const sourced=item.kind==='source_case',heading=detailed?'h3':'h4',target=detailRoute(item,route,meta),fields=detailed?[
   ['任务',item.task],['输入资料',item.inputExample],['方法 · '+(sourced?'作者说明':'编辑建议'),null],
   [sourced?'作者展示的产出':'期望输出示例',item.outputExample],['结果尺度与前提',item.resultScope],['限制与人工复核',item.limitations],

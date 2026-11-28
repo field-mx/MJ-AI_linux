@@ -1,0 +1,140 @@
+{
+  "posts": [
+    {
+      "id": "editorial-notebook",
+      "topic": "tools",
+      "title": "先问出处，再让 AI 总结",
+      "subtitle": "用 NotebookLM 整理一份能复查的资料",
+      "body": "资料读不完时，我建议先做个小练习：只放进三份资料，一份原始文档、一份解释材料、一份你自己的笔记。试着让 NotebookLM 按同一个问题列出每份材料的答案，并标出对应出处。\n\nGoogle 的入门指南演示了怎样从上传的资料中提问，再点引文回到原始段落。真正省时间的地方是核对：先抽查一句数字、一句因果判断和一句容易断章取义的话。三处有一处对不上，就继续追问来源。\n\n可以直接试这句话：“围绕这个问题，分开写资料明确说了什么、哪些地方互相矛盾、还有什么无法判断。每条标出出处。”如果你只能让 AI 帮你做一件资料工作，会选找答案，还是找证据？",
+      "sources": [
+        {
+          "label": "Google：NotebookLM 入门指南",
+          "url": "https://blog.google/innovation-and-ai/products/notebooklm/notebooklm-beginner-tips/"
+        }
+      ],
+      "image": {
+        "file": "notebook.png",
+        "alt": "觅解原创示意图：三份资料连接到带引文的回答，再核对原文。"
+      }
+    },
+    {
+      "id": "editorial-build",
+      "topic": "practice",
+      "title": "构建失败时，让 AI 先解释日志",
+      "subtitle": "软件开发实战：把问题缩小再修",
+      "body": "一次构建失败后，上百行日志常常只有几行能说明问题。Google Cloud 发布的 Wayfair 案例介绍了一种做法：把构建日志、上下文和过去的故障线索一起提供给 AI，由它先解释失败并给出建议。\n\n小团队可以从一条流水线开始：先去掉令牌与密钥，把第一条报错和前后相关行交给 AI；要求它分出已知事实、怀疑对象、下一步验证。等复现了，再决定要不要改代码。\n\n我会用两个指标评价这个流程：定位到第一条有效线索用了多久？误判把人带偏了几次？你们团队遇到构建红灯，第一步会查日志、依赖，还是最近的提交？",
+      "sources": [
+        {
+          "label": "Google Cloud：Wayfair 的构建故障处理案例",
+          "url": "https://cloud.google.com/customers/wayfair-developer"
+        }
+      ],
+      "image": {
+        "file": "build.png",
+        "alt": "觅解原创示意图：终端报错、排查节点与待验证清单。"
+      }
+    },
+    {
+      "id": "editorial-catalog",
+      "topic": "industry",
+      "title": "让 AI 给商品打标签，从 30 件开始",
+      "subtitle": "先试颜色和风格，再决定是否扩到全量",
+      "body": "Wayfair 在 Google Cloud 的公开案例里提到，用 Gemini 帮新商品标注颜色、风格等属性。这类工作适合先试一小批：结果可以逐条对照，改错成本也低。\n\n如果你在运营一家小店，可以选 30 件商品，特意混进同色异名、材质难从照片判断、边界风格等例子。给模型一张可选标签表，额外加一个“看不出来”；用人工标注对照，把最常错的标签先修清楚。\n\n验收时优先看顾客靠这些标签能否筛到想要的东西。上新节省了多少时间，可以等确认归类没有拖累搜索后再算。",
+      "sources": [
+        {
+          "label": "Google Cloud：Wayfair 商品目录案例",
+          "url": "https://cloud.google.com/customers/wayfair-ai"
+        }
+      ],
+      "image": {
+        "file": "catalog.png",
+        "alt": "觅解原创示意图：商品图进入标注流程，得到颜色与风格标签。"
+      }
+    },
+    {
+      "id": "editorial-tutor",
+      "topic": "question",
+      "title": "AI 辅导应该在哪一步给提示？",
+      "subtitle": "给一条线索，还是直接给答案？",
+      "body": "Khan Academy 当初试用 Khanmigo 时，把它做成学生辅导助手和教师辅助工具。OpenAI 的案例也记录了试点参与者需要留意错误，数学题尤其需要核对。\n\n这里有道值得讨论的设计题：学生连续两次答错时，系统应该指出错误所在、提出一个问题，还是直接示范？我的建议是先问学生自己走到了哪一步，然后给一个能让下一步继续的提示。\n\n如果你愿意试，用同一道题分别要“只提一个问题”和“直接给完整解法”，然后隔天做一道相似题。欢迎带着题目和结果来讨论；请去掉学生的姓名和个人信息。",
+      "sources": [
+        {
+          "label": "OpenAI：Khan Academy 的 Khanmigo 试点",
+          "url": "https://openai.com/index/khan-academy/"
+        }
+      ],
+      "image": {
+        "file": "tutor.png",
+        "alt": "觅解原创示意图：一道题在逐步提示与直接解答之间分岔。"
+      }
+    },
+    {
+      "id": "editorial-forecast",
+      "topic": "works",
+      "title": "把天气预报做成两张对照图",
+      "subtitle": "从 GraphCast 公开项目学一种展示方法",
+      "body": "GraphCast 是 Google DeepMind 公布的全球天气预报模型，团队公开了代码、权重与示例。读它的文章时，一个实用的展示方法是把同一时刻的两个结果放在一起看。\n\n想做个小作品，可以挑一个公开事例：左边画当时能看到的预报，右边画事后观测。注明发布时间、地点、预报时效和绘图单位，两个图尽量用同一色标。再加一句：“这里偏在哪里？”\n\n天气预报的结果会受区域、变量和时效影响。作品里挑一个好看的案例做说明可以，但尽量把对不上、画不清的地方也留下。",
+      "sources": [
+        {
+          "label": "Google DeepMind：GraphCast 研究介绍",
+          "url": "https://deepmind.google/blog/graphcast-ai-model-for-faster-and-more-accurate-global-weather-forecasting/"
+        },
+        {
+          "label": "Google DeepMind：GraphCast 开源项目",
+          "url": "https://github.com/google-deepmind/graphcast"
+        }
+      ],
+      "image": {
+        "file": "forecast.png",
+        "alt": "觅解原创示意图：同一色标的两张天气图，用于对照预报与观测；非真实天气数据。"
+      }
+    },
+    {
+      "id": "editorial-eval",
+      "topic": "general",
+      "title": "换模型前，先写一张小考卷",
+      "subtitle": "从 10 个真实任务开始做自己的 AI 测评",
+      "body": "社区经常有人问哪个模型更强。面向自己的工作，先写 10 道真实题可能更管用：选五道常见任务、三道容易办错的难题、两道必须拒绝猜测的题。每道写一句合格标准。\n\n把模型名字藏起来比较输出。判断三件事：答对了没有，能不能直接交付，让你补了多少工作。对结果不稳定的题，多跑几次，再决定是否值得换工具。\n\nOpenAI Evals 的文档展示了如何定义样本和评测方式，可以当作组织题库的参考。你的工作里，有没有一道最能区分 AI 好坏的题？欢迎发一个去掉隐私的版本。",
+      "sources": [
+        {
+          "label": "OpenAI Evals：如何构建评测",
+          "url": "https://github.com/openai/evals/blob/main/docs/build-eval.md"
+        }
+      ]
+    },
+    {
+      "id": "editorial-alt",
+      "topic": "practice",
+      "title": "用 AI 写图片描述，哪些细节要留？",
+      "subtitle": "一张图，三种使用场景",
+      "body": "同一张商品照片放在不同地方，需要的文字描述会变。商品详情里可以写颜色、形状和关键功能；靠图标完成的按钮应该说它做什么；纯装饰图则可能根本不需要读出来。\n\nW3C 的图片指南按功能给了几种分法。把它变成 AI 写图注的第一句提示：“这是哪个页面，读者靠这张图要做什么？”之后让模型只写它能从图里确认的内容。\n\n最后读一遍：不看图，能否完成同样的判断？对于有重要文字的图，再人工核对有没有抄错。",
+      "sources": [
+        {
+          "label": "W3C：Web 无障碍图片指南",
+          "url": "https://www.w3.org/WAI/tutorials/images/"
+        }
+      ]
+    },
+    {
+      "id": "editorial-ocean",
+      "topic": "industry",
+      "title": "OceanLake 发布了，开源的是哪一部分？",
+      "subtitle": "11 月 24 日发布会速读：分清平台与数据库",
+      "body": "OceanBase 在 11 月 24 日宣布推出 OceanLake 数据平台，同时开放 AI 数据库 OceanSeek 的源码。看快讯时容易把两个名字读成一件事。按发布方的原文，一个是整合多种数据能力的平台，一个是面向 AI 应用的数据库。\n\n如果你想做个试验，可以先拿一批允许公开的文档，测试三个场景：能否找到带关键词的段落、能否找到意思相近的段落、普通用户能否查到无权限资料。结果比发布会上的功能列表更能说明这个方案适不适合你。\n\n目前链接是发布方公告，功能介绍以其描述为准。准备使用时，建议再逐项查代码仓库、许可和文档。你最想先测的是检索、权限，还是把图片和文档放在一起找？",
+      "sources": [
+        {
+          "label": "OceanBase：OceanLake 发布与 OceanSeek 开源公告",
+          "url": "https://www.prnewswire.com/apac/news-releases/oceanbase-international-revenue-doubles-as-global-expansion-accelerates-launches-integrated-lakebase-ai-data-platform-302949155.html"
+        }
+      ],
+      "image": {
+        "file": "ocean.png",
+        "alt": "觅解原创示意图：平台与数据库是两部分，图示不代表产品界面。"
+      }
+    }
+  ],
+  "dailyImage": {
+    "file": "daily.png",
+    "alt": "觅解原创小报插图：打开的笔记本与资料索引，不代表报道现场。"
+  }
+}

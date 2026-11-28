@@ -1,9 +1,28 @@
+import {communityAvatar} from '../modules/community-avatar.js';
 import {h,link,date} from '../modules/shared-ui.js';
 import {validateReply,validateReplyPage,validateNotifications} from '../modules/community-discussion-data.js';
 import {newReplyDraft,replyDraftFromOwned} from '../modules/community-reply-drafts.js';
 
 function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-label="讨论分页">${data.page>1?link('上一页',{...route,[key]:data.page-1},'secondary-button'):''}<span>共 ${h(data.total)} 条 · 第 ${h(data.page)} 页</span>${data.page*data.pageSize<data.total?link('下一页',{...route,[key]:data.page+1},'secondary-button'):''}</nav>`;}
-export function renderReplies(data,route,ownerId){return `${data.items.length?data.items.map(item=>`<article class="community-reply" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${h(item.author.name)}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button" data-reply-to="${h(item.id)}">回复 ${h(item.author.name)}</button>${item.author.id===ownerId?link('编辑这条回复',{...route,editReply:item.id,reply:undefined},'text-button'):''}${link('举报回复',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`).join(''):'<div class="rd-empty"><strong>暂时没有公开回复</strong><p>可以提出具体问题，或分享你的做法。</p></div>'}${pages(data,{...route,reply:undefined},'replyPage')}`;}
+function replyRow(item,route,ownerId){
+ return `<article class="community-reply" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${communityAvatar(item.author)}<strong>${h(item.author.name)}</strong>${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button" data-reply-to="${h(item.id)}">回复 ${h(item.author.name)}</button>${item.author.id===ownerId?link('编辑这条回复',{...route,editReply:item.id,reply:undefined},'text-button'):''}${link('举报回复',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
+}
+export function renderReplies(data,route,ownerId){
+ if(!data.items.length)return data.total>0
+  ? '<div class="rd-empty">这一页暂无公开评论</div>'+pages(data,{...route,reply:undefined,thread:undefined,threadPage:undefined},'replyPage')
+  : '<div class="rd-empty">暂时没有公开评论</div>';
+ const threads = new Map((data.threads||[]).map(thread=>[thread.id,thread]));
+ const reset={...route,reply:undefined,thread:undefined,threadPage:undefined};
+ return data.items.map(item=>{
+  const thread=threads.get(item.id);
+  const children=thread?`<details class="community-reply-thread" data-thread-id="${h(item.id)}" ${thread.open?'open':''}>
+   <summary>展开 ${h(thread.total)} 条回复</summary>
+   ${thread.items.map(child=>replyRow(child,route,ownerId)).join('')}
+   ${thread.total>thread.pageSize?pages(thread,{...reset,replyPage:data.page,thread:item.id},'threadPage'):''}
+  </details>`:'';
+  return `<div class="community-reply-group">${replyRow(item,route,ownerId)}${children}</div>`;
+ }).join('')+(data.total>data.pageSize||data.page>1?pages(data,reset,'replyPage'):'');
+}
 export async function prepareReplyEditor(route,c){
  c.replyWriter=null;if(!c.user)return null;const owner=c.user.id,local=c.replyDrafts.get(owner,route.id);let draft=local,item=null,error=null;
  if(route.editReply){try{const data=await c.get('/api/me/community/replies/'+encodeURIComponent(route.editReply));item=validateReply(data.item,{ownerId:owner,postId:route.id,replyId:route.editReply,owned:true});if(local&&local.id!==item.id&&local.body){error='已有另一份未提交回复稿。请先处理当前草稿，再编辑另一条回复。';}else if(!local||local.id!==item.id)draft=replyDraftFromOwned(item,owner);}catch(e){if(e.name==='AbortError')throw e;error=e.status===403?'当前账号无权编辑这条回复。':'这条本人回复暂时无法读取，请先回到“我的回复”核对；已有稿件保持。';}}

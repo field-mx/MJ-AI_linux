@@ -1,0 +1,16 @@
+{
+  "symbols": [
+    {"id":"nasdaq-nvda","name":"英伟达","symbol":"NVDA","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/nvda","theme":"AI 芯片"},
+    {"id":"nasdaq-ant","name":"Anthropic","symbol":"ANT","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/ant","theme":"基础模型"},
+    {"id":"nasdaq-msft","name":"微软","symbol":"MSFT","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/msft","theme":"云服务与 AI 应用"},
+    {"id":"nasdaq-googl","name":"Alphabet","symbol":"GOOGL","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/googl","theme":"Google 的上市母公司"},
+    {"id":"nasdaq-cbrs","name":"Cerebras Systems","symbol":"CBRS","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/cbrs","theme":"AI 算力"},
+    {"id":"nasdaq-crwv","name":"CoreWeave","symbol":"CRWV","exchange":"Nasdaq","currency":"USD","url":"https://www.nasdaq.com/market-activity/stocks/crwv","theme":"AI 云基础设施"}
+  ],
+  "ipos": [
+    {"id":"anthropic-ipo-2026","company":"Anthropic","market":"美国 · Nasdaq","stage":"listed","date":"2026-11-19","dateKind":"actual","url":"https://www.nasdaq.com/newsroom/anthropic-marks-ipo-at-nasdaq","source":"Nasdaq","note":"Nasdaq 确认于 11 月 19 日开始交易，代码 ANT。","secCik":"0002130357","secFileNumber":"333-299633"},
+    {"id":"dayone-ipo-2026","company":"DayOne Data Centers","market":"美国 · 拟 Nasdaq","stage":"filed","date":"2026-10-05","dateKind":"actual","url":"https://www.sec.gov/Archives/edgar/data/2118192/000119312526414188/0001193125-26-414188-index.html","source":"SEC EDGAR","note":"公开递交 F-1；递表日期不是上市日期，未确认定价或交易日期。","secCik":"0002118192","secFileNumber":"333-299299"},
+    {"id":"cerebras-ipo-2026","company":"Cerebras Systems","market":"美国 · Nasdaq","stage":"listed","date":"2026-05-14","dateKind":"actual","url":"https://www.sec.gov/Archives/edgar/data/2021728/000162828026044981/cbrs-20260331.htm","source":"SEC EDGAR · 发行人 10-Q","note":"发行人报告确认于 5 月 14 日开始交易，代码 CBRS。","secCik":"0002021728","secFileNumber":"333-295145"},
+    {"id":"minimax-ipo-2026","company":"MiniMax","market":"香港 · 港交所","stage":"listed","date":"2026-01-09","dateKind":"actual","url":"https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/Participant-and-Members-Circulars/HKSCC/2026/ce_HKSCC_SKA_006_2026.pdf","source":"港交所 · 香港结算","note":"香港结算公告列明上市日期为 1 月 9 日，股份代号 00100。"}
+  ]
+}

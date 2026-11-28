@@ -1,6 +1,8 @@
+export const learnChapters=[['past','过去'],['present','现在'],['future','将来']];
 export const learnSection=route=>['past','present','future'].includes(route.section)?route.section:'past';
 export async function loadLearnExperience(route,get){
- const section=learnSection(route),failed=[],load=async(path,query)=>{try{const data=await get(path,query);if(!data||typeof data!=='object'||!data.meta||typeof data.meta!=='object')throw Error('Invalid public knowledge data');const invalid=path==='/api/public/landscape'?!Array.isArray(data.locations)||!Array.isArray(data.conferences)||!Array.isArray(data.stories):!Array.isArray(data.items)||data.items.some(row=>!row||typeof row.id!=='string');if(invalid)throw Error('Invalid public knowledge data');return data;}catch(error){if(error.name==='AbortError')throw error;failed.push(path);return {items:[],meta:{hasError:true}};}};
+ const section=learnSection(route),failed=[],load=async(path,query)=>{try{const data=await get(path,query);if(!data||typeof data!=='object'||!data.meta||typeof data.meta!=='object')throw Error('Invalid public knowledge data');const invalid=path==='/api/public/landscape'?!Array.isArray(data.locations)||!Array.isArray(data.conferences)||!Array.isArray(data.stories):!Array.isArray(data.items)||data.items.some(row=>!row||typeof row.id!=='string');const invalidChart=path==='/api/public/timeline'&&['chartItems','dailyItems'].some(key=>data[key]!==undefined&&(!Array.isArray(data[key])||data[key].some(row=>!row||typeof row.id!=='string'||typeof row.eventDate!=='string')));
+ if(invalid||invalidChart)throw Error('Invalid public knowledge data');return data;}catch(error){if(error.name==='AbortError')throw error;failed.push(path);return {items:[],meta:{hasError:true}};}};
  const data={section,failed};
  if(section==='past')[data.timeline,data.landscape]=await Promise.all([load('/api/public/timeline'),load('/api/public/landscape')]);
  if(section==='present'){

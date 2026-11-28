@@ -4,6 +4,7 @@ import {industries,scenarios} from '../domain/industries.mjs';
 import {validateDirections} from '../domain/company-directions.mjs';
 import {validateApplications} from '../domain/applications.mjs';
 import {validateLandscape} from '../domain/landscape.mjs';
+import {createPracticeReader} from './practices-store.mjs';
 export function emptyContent(){return {contentSchemaVersion:1,revision:0,generatedAt:null,sources:[],news:[],models:[],modelAliases:[],priceOffers:[],rankings:[],industries:industries.map(({application,...x})=>x),applications:industries.map(x=>x.application),scenarios};}
 export function validateContent(data){
   validateDirections(data);
@@ -24,14 +25,31 @@ export function validateContent(data){
   }
   for(const source of data.companySources||[]){if(!source||typeof source!=='object'||Array.isArray(source)||typeof source.id!=='string'||typeof source.name!=='string')throw Error('Invalid company source');for(const key of ['status','lastAttemptAt','lastSuccessAt','lastContentChangeAt'])if(!textOrNull(source[key]))throw Error('Invalid company source field');}
   for(const item of data.timeline||[])if(!item.id||!item.sourceId||!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(item.eventDate||'')||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid timeline event');
+  if(data.timelineMonthly!==undefined){
+   const months=data.timelineMonthly?.months;
+   if(!months||typeof months!=='object'||Array.isArray(months))throw Error('Invalid timeline months');
+   for(const [month,entry] of Object.entries(months)){
+    if(!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)||!entry||!Array.isArray(entry.picks)||entry.picks.length>3||
+     !(entry.archivedAt===null||typeof entry.archivedAt==='string'&&Number.isFinite(Date.parse(entry.archivedAt))))
+     throw Error('Invalid timeline month');
+    if(entry.picks.some(pick=>typeof pick?.id!=='string'||typeof pick.reason!=='string'||!Array.isArray(pick.evidence)||
+     pick.evidence.some(report=>!https(report?.url))||pick.event&&(!pick.event.eventDate?.startsWith(month+'-')||pick.event.id!==pick.id||!https(pick.event.canonicalUrl))))
+     throw Error('Invalid timeline pick');
+   }
+  }
+  if(data.timelineDaily!==undefined){
+   const daily=data.timelineDaily;
+   if(!daily||!/^\d{4}-(?:0[1-9]|1[0-2])-\d{2}$/.test(daily.day)||!Number.isFinite(Date.parse(daily.syncedAt))||
+    !Array.isArray(daily.ids)||daily.ids.some(id=>typeof id!=='string'))throw Error('Invalid daily timeline');
+  }
   for(const item of data.news)if(!item.id||!item.sourceId||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid news item');
   return {...emptyContent(),...data};
 }
-export function createContentStore(path){let previous=emptyContent();return ()=>{
+export function createContentStore(path){let previous=emptyContent();const readPractices=createPracticeReader(path);return ()=>{
   try{if(existsSync(path))previous=validateContent(JSON.parse(readFileSync(path,'utf8')));}
-  catch{ return {...previous,readError:'内容缓存暂时无法读取，显示上次有效版本'}; }
+  catch{ return {...previous,...readPractices(),readError:'内容缓存暂时无法读取，显示上次有效版本'}; }
   const sources=previous.sources.map(source=>({...source,status:source.status==='disabled'?'disabled':source.lastSuccessAt&&Date.now()-new Date(source.lastSuccessAt).getTime()>(source.staleAfterSeconds||86400)*1000?'stale':source.status}));
-  return {...previous,sources,scenarios};
+  return {...previous,sources,scenarios,...readPractices()};
 };}
 export function publishContentSnapshot(snapshot,{targetPath,expectedRevision}={}){
   if(!targetPath)throw Error('Explicit output path is required');validateContent(snapshot);mkdirSync(dirname(targetPath),{recursive:true});

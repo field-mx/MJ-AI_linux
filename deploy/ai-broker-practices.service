@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh Mijie AI public application practices
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/maxon/workspace/AI_Broker
+UnsetEnvironment=NODE_USE_ENV_PROXY HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+Environment=CONTENT_DATA_PATH=/home/maxon/workspace/AI_Broker/data/content-store.json
+ExecStart=/home/maxon/workspace/.runtime/node-v24.21.0-linux-x64/bin/node scripts/refresh-ai-practices.mjs
+TimeoutStartSec=150
+Nice=5
