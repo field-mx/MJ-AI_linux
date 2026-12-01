@@ -12,7 +12,10 @@ export function validateContent(data){
   validateLandscape(data);
   if(data.contentSchemaVersion!==1)throw Error('Unsupported content schema');
   for(const key of ['sources','news','models','priceOffers','rankings'])if(!Array.isArray(data[key]))throw Error('Missing content collection '+key);
-  for(const key of ['timeline','timelineSources','companies','companySources'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);
+  for(const key of ['timeline','timelineSources','companies','companySources','newsLocalizations'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw Error('Invalid optional content collection '+key);
+  for(const loc of data.newsLocalizations||[]){
+   if(!loc||typeof loc!=='object'||Array.isArray(loc)||typeof loc.id!=='string'||!loc.id||typeof loc.status!=='string'||!Number.isSafeInteger(loc.revision)||loc.revision<0||typeof loc.displayTitle!=='string')throw Error('Invalid news localization');
+  }
   const textOrNull=value=>value===undefined||value===null||typeof value==='string';
   const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};
   for(const company of data.companies||[]){

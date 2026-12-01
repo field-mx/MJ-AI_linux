@@ -15,9 +15,9 @@ test('industry is the primary task filter and intersects type, search, budget an
  assert.equal((await fetch(s.baseUrl+'/api/public/tasks?industry=bad')).status,400);assert.equal(readFileSync(s.paths.business,'utf8'),before);
 });
 test('new task industry is validated and persisted, with unclassified legacy publishing retained',async t=>{
- const s=await startTestServer();t.after(s.stop);const login=await fetch(s.baseUrl+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'publisher@mijie.demo',password:'Demo123456'})});const cookie=login.headers.getSetCookie().find(x=>x.startsWith('mijie_session=')).split(';')[0];
+ const s=await startTestServer();t.after(s.stop);const login=await fetch(s.baseUrl+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json',origin:s.baseUrl},body:JSON.stringify({email:'publisher@mijie.demo',password:'Demo123456'})});const cookie=login.headers.getSetCookie().find(x=>x.startsWith('mijie_session=')).split(';')[0];
  const body={category:'quick',industryId:'commerce',title:'商品资料整理',description:'整理商品标题并交付表格',budget:100,deadline:'一周内',requestId:'industry-fixture'};
- const post=b=>fetch(s.baseUrl+'/api/demands',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(b)});
+ const post=b=>fetch(s.baseUrl+'/api/demands',{method:'POST',headers:{cookie,origin:s.baseUrl,'content-type':'application/json'},body:JSON.stringify(b)});
  const r=await post(body);assert.equal(r.status,201);const task=await r.json();assert.equal(task.industryId,'commerce');assert.equal((await(await post(body)).json()).id,task.id);
  const filtered=await(await fetch(s.baseUrl+'/api/public/tasks?industry=commerce&category=quick')).json();assert.equal(filtered.items[0].id,task.id);
  assert.equal((await post({...body,requestId:'invalid-industry',industryId:'not-real'})).status,400);

@@ -97,6 +97,12 @@
 .learn-dialog.is-marker-card .marker-card-heading h2 {margin:0;font-size:21px;line-height:1.35}
 .learn-dialog.is-marker-card .marker-card-heading p {margin:0 0 2px;font-size:11px;line-height:1.5}
 .learn-dialog.is-marker-card [data-learn-dialog-body] > p {font-size:13px;line-height:1.8}
+.learn-dialog.is-marker-card .marker-card-actions {margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.learn-dialog.is-marker-card .marker-card-actions > a {display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid #c6d3c5;border-radius:999px;background:#f4f7f2;color:#304b3c;font-size:12px;font-weight:500;white-space:nowrap}
+.learn-dialog.is-marker-card .marker-card-actions > a:hover {background:#e7efe4;border-color:#9db49d}
+.learn-dialog.is-marker-card .marker-card-source {margin-top:14px;padding-top:10px;border-top:1px solid #e7ede6;font-size:11px;color:#78887b}
+.learn-dialog.is-marker-card .marker-card-source > summary {cursor:pointer;min-height:32px;display:flex;align-items:center;color:#6c7d6f}
+.learn-dialog.is-marker-card .marker-card-source p {margin:6px 0 0;font-size:11px;line-height:1.65;color:#78887b}
 
 @media (prefers-reduced-motion:reduce) {
  .learn-dialog.is-marker-card::backdrop,

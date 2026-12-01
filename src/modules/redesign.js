@@ -109,9 +109,20 @@ export function createRedesign(bridge){
   $('#identity-button').setAttribute('aria-label',c.user?'账户菜单：'+(c.user.name||'当前用户'):'登录或注册');
   if(!c.user){$('#identity-avatar').textContent='登录';$('#identity-avatar').classList.remove('has-img');}
   else if(!$('#identity-avatar').classList.contains('has-img'))$('#identity-avatar').textContent=c.user.name?.slice(0,1)||'我';
-  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){if(!$('#operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="operator-entry" data-route href="?view=editorial&tab=company-directions">内容管理</a>');}else $('#operator-entry')?.remove();
-  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){if(!$('#community-operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="community-operator-entry" data-route href="?view=community-admin">社区举报管理</a>');}else $('#community-operator-entry')?.remove();
-  if(c.user?.isAdmin&&!c.user.isDemo){if(!$('#trade-operator-entry'))$('.global-account').insertAdjacentHTML('afterbegin','<a id="trade-operator-entry" data-route href="?view=trade-admin">交易协调</a>');}else $('#trade-operator-entry')?.remove();
+  const adminLinks=[];
+  if(c.user?.isAdmin&&!c.user.isDemo)adminLinks.push('<a id="trade-operator-entry" data-route href="?view=trade-admin">交易协调</a>');
+  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){
+   adminLinks.push('<a id="community-operator-entry" data-route href="?view=community-admin">社区举报管理</a>');
+   adminLinks.push('<a id="operator-entry" data-route href="?view=editorial&tab=company-directions">内容管理</a>');
+   adminLinks.push('<a id="editorial-workbench-entry" data-route href="?view=editorial">中文内容工作台</a>');
+  }
+  const existingMenu=$('#operator-menu');
+  if(adminLinks.length){
+   const menuHtml=`<details id="operator-menu" class="operator-menu"><summary>管理 ▾</summary><div class="operator-menu-list">${adminLinks.join('')}</div></details>`;
+   if(!existingMenu)$('.global-account').insertAdjacentHTML('afterbegin',menuHtml);
+   else if(existingMenu.querySelector('.operator-menu-list')?.innerHTML!==adminLinks.join(''))existingMenu.outerHTML=menuHtml;
+   else existingMenu.removeAttribute('open');
+  }else existingMenu?.remove();
   const float=Boolean(section);
   $('#floating-actions').classList.toggle('is-hidden',!float);$('.main').classList.toggle('has-floating-actions',float);
   $('.quick-toggle').classList.toggle('is-hidden',!float);
@@ -476,8 +487,9 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   const dock=document.createElement('aside');
   dock.id='floating-actions';dock.setAttribute('aria-label','常用操作');
   dock.innerHTML=button('发布任务','publish','','floating-action')+button('消息中心','messages','','floating-action')+
-   link('我的订单',{view:'orders'},'floating-action')+button('APP下载','app','','floating-action');
+   link('我的订单',{view:'orders'},'floating-action')+button('APP下载','app','hidden data-app-download-button','floating-action');
   document.body.append(dock);
+  request('/api/public/config').then(cfg=>{const appBtn=dock.querySelector('[data-app-download-button]');if(appBtn)appBtn.hidden=!cfg?.appAvailable;}).catch(()=>{});
   const quick=document.createElement('button');
   quick.type='button';quick.className='quick-toggle';quick.dataset.action='quick-toggle';
   quick.setAttribute('aria-expanded','false');quick.setAttribute('aria-controls','floating-actions');
@@ -495,7 +507,7 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   const dialog=document.createElement('dialog');dialog.id='rd-dialog';dialog.className='modal rules-modal';document.body.append(dialog);
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);
   document.addEventListener('error',event=>{const image=event.target;if(image.matches?.('[data-news-image],[data-news-cover]')&&!image.dataset.fallback){image.dataset.fallback='1';image.hidden=true;const container=image.closest('.news-cover');if(container){container.classList.add('image-unavailable');const note=document.createElement('span');note.className='image-unavailable-note';note.textContent=container.dataset.newsCoverKind==='editorial'?'封面暂时无法加载，文字仍可阅读':'原文图片暂时无法加载，点击阅读报道';container.append(note);}const label=container?.querySelector('.cover-credit,figcaption');if(label)label.textContent=container?.dataset.newsCoverKind==='editorial'?'栏目封面暂不可用':'原文配图暂不可用';}else if(image.matches?.('[data-ai-logo]'))image.hidden=true;},true);
-  document.addEventListener('click',event=>{Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
+  document.addEventListener('click',event=>{if(!event.target.closest('#operator-menu')||event.target.closest('#operator-menu a'))$('#operator-menu')?.removeAttribute('open');Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
   $('#global-search').addEventListener('submit',event=>{event.preventDefault();const scope=$('#search-scope').value,q=$('#site-search').value.trim();if(scope==='applications'){navigate(applicationSearchRoute(c.route.view==='info'&&c.route.mode==='search'?c.route:{industry:c.route.industry,task:c.route.task},{q,page:1}));return;}const view={community:'community',news:'info',tasks:'market',models:'models',rankings:'rankings'}[scope];navigate({...(view===c.route.view&&c.route.mode!=='search'?c.route:{}),view,q,page:1});});
   document.addEventListener('submit',async event=>{const form=event.target;
    if(form.id==='info-feed-filters'){

@@ -46,7 +46,7 @@
       "eventDate": "1997-05",
       "dateLabel": "1997年5月",
       "title": "Deep Blue 赢下与卡斯帕罗夫的六局比赛",
-      "meaning": "IBM官方历史页记录DeepBlue在1997年5月以3.5比2.5赢下标准用时的六局对抗。 专门设计的搜索、评估和算力系统可以在规则明确的任务中击败顶尖人类。 国际象棋领域的成功不代表具备通用理解、日常常识或其他领域的专家能力。",
+      "meaning": "IBM官方历史页记录DeepBlue在1997年5月以3.5比2.5赢下标准用时的六局对抗，展示了专用搜索、评估与算力系统在规则明确博弈中的突破。",
       "sourceId": "history-deep-blue-1997",
       "sourceName": "IBM",
       "canonicalUrl": "https://www.ibm.com/history/deep-blue"
@@ -76,7 +76,7 @@
       "eventDate": "2015-12-11",
       "dateLabel": "2015年12月11日",
       "title": "OpenAI宣布成立",
-      "meaning": "OpenAI在官方创立公告中说明研究宗旨与早期组织方向。机构成立是AI产业的一项历史事件，不代表后来产品的能力已在当时实现。",
+      "meaning": "OpenAI在官方创立公告中提出推动安全通用人工智能的研究宗旨与早期组织方向。",
       "sourceId": "history-openai-founded-2015",
       "sourceName": "OpenAI创立公告",
       "canonicalUrl": "https://openai.com/index/introducing-openai/"
@@ -126,7 +126,7 @@
       "eventDate": "2023-04-07",
       "dateLabel": "2023年4月7日",
       "title": "通义千问开启企业邀请测试",
-      "meaning": "阿里云2023年4月11日的官方通知回顾：通义千问于4月7日开启企业邀请测试，提供问答、创作和代码等能力的体验入口。这是早期邀测节点，不代表当时已向所有用户开放，也不是后来Qwen开放权重的日期。",
+      "meaning": "阿里云官方通知记录通义千问于2023年4月7日开启企业邀请测试，开放问答、创作与代码等早期体验入口。",
       "sourceName": "阿里云创业服务官方通知",
       "canonicalUrl": "https://startup.aliyun.com/city/sh/notice/1645704943035387906.html",
       "sourceId": "history-qwen-invite-2023"

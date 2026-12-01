@@ -5828,10 +5828,10 @@ body.auth-pending {
 .global-brand-slot .brand-copy small { display:none; }
 .global-nav { display:flex; gap:4px; align-items:center; }
 .global-nav .nav-item { min-height:42px; padding:10px 13px; white-space:nowrap; gap:7px; border-radius:8px; font-size:14px; }
-#global-search { display:flex; flex:1; min-width:180px; max-width:500px; height:42px; border:1px solid var(--line-strong); border-radius:8px; overflow:hidden; background:var(--surface-subtle); }
-#global-search input { min-width:0; flex:1; border:0; outline:0; background:transparent; padding:8px; }
-#global-search select { width:66px; border:0; background:transparent; font-size:12px; padding-left:6px; }
-#global-search button { border:0; color:var(--blue-dark); background:var(--blue-soft); padding:0 12px; }
+#global-search { display:flex; align-items:stretch; flex:1; min-width:180px; max-width:500px; min-height:44px; height:auto; border:1px solid var(--line-strong); border-radius:8px; overflow:hidden; background:var(--surface-subtle); }
+#global-search input { min-width:0; flex:1; border:0; outline:0; background:transparent; padding:8px 10px; }
+#global-search select { width:auto; min-width:116px; flex:0 0 auto; border:0; background:transparent; font-size:14px; padding:0 10px 0 12px; cursor:pointer; }
+#global-search button { border:0; color:var(--blue-dark); background:var(--blue-soft); padding:0 16px; white-space:nowrap; flex-shrink:0; }
 .global-account { display:flex; align-items:center; gap:14px; margin-left:auto; }
 .global-account > a { white-space:nowrap; font-size:13px; color:var(--ink-soft); text-decoration:none; }
 .global-account .identity-card { margin:0; padding:0; width:auto; background:transparent; border:0; }
@@ -6005,7 +6005,7 @@ body.auth-pending {
  .global-account { gap:10px; }
  .global-account > a { font-size:12px; }
  .global-account .identity-card > span:not(.avatar) { display:none; }
- #global-search { flex-basis:100%; order:4; height:42px; }
+ #global-search { flex-basis:100%; order:4; min-height:44px; height:auto; }
  #global-nav { position:fixed; left:0; right:0; bottom:0; z-index:35; display:grid; grid-template-columns:repeat(4,1fr); padding:6px 8px max(7px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--surface); }
  #global-nav .nav-item { min-height:46px; justify-content:center; display:flex; }
  .redesign-active .main { padding:20px 14px 100px; }

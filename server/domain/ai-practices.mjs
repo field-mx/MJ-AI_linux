@@ -9,9 +9,9 @@ const tasks = new Set([...scenarios.map(t=>t.id),'forecast','research']);
 const topics = new Set(['public-practice','solo-business']);
 export const practiceTypes = Object.freeze({case:'应用案例',tutorial:'实践教程',research:'研究资料'});
 const sourceRoles = Object.freeze({
- 'organization-author':'机构公开材料，案例与数据由发布方披露。',
- 'author-community':'公开平台作者材料，作者背景和应用边界以原文为准。',
- 'individual-author':'个人作者的经验或译介，实际效果需分别核对。'
+ 'organization-author':'机构公开资料',
+ 'author-community':'社区作者专栏',
+ 'individual-author':'个人实践与译介'
 });
 const object = value => Boolean(value && typeof value==='object' && !Array.isArray(value));
 const text = (value,max) => typeof value==='string' && value.trim() && value.length<=max;
@@ -33,7 +33,7 @@ export function canonicalPracticeUrl(value){
 export const practiceUrlKey = value => canonicalPracticeUrl(value)?.replace(/\/(?=\?|$)/,'');
 export const practiceId = value => 'app-practice-'+createHash('sha256').update(practiceUrlKey(value)).digest('hex').slice(0,20);
 export function practiceSourceNature({type,role}){
- return (type==='case'?'来源介绍的应用过程，非本站实测。':type==='research'?'作者公开的研究方法或评测，结论以原研究条件为准。':'原文提供的操作方法或参考范例，不代表已投入商用。')+' '+sourceRoles[role];
+ return (type==='case'?'官方案例':type==='research'?'研究报告':'实践教程')+' · '+sourceRoles[role];
 }
 
 export function editorialPractice(seed,at){

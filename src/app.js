@@ -2307,16 +2307,6 @@ elements.quoteForm.addEventListener("submit", async (event) => {
   }
 });
 
-$("#advance-order-button").addEventListener("click", async (event) => {
-  if (event.currentTarget.disabled) return;
-  try {
-    await api(`/api/orders/${event.currentTarget.dataset.orderId}/advance`, { method: "POST", body: "{}" });
-    await loadData();
-    render();
-    toast("订单状态已更新");
-  } catch (error) { toast(error.message, "error"); }
-});
-
 elements.messageForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = elements.messageInput.value.trim();
@@ -2420,8 +2410,8 @@ elements.fileInput.addEventListener("change", async () => {
     elements.fileInput.value = "";
     return;
   }
-  if (file.size > 200 * 1024 * 1024) {
-    toast("文件不能超过 200 MB", "error");
+  if (file.size > 100 * 1024 * 1024) {
+    toast("单文件上传不能超过 100 MB（受公网接入网关单次上传上限限制）", "error");
     elements.fileInput.value = "";
     return;
   }

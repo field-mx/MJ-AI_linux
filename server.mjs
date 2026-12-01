@@ -11,7 +11,8 @@ import { createServer } from "node:http";
 import {createCanonicalSitePolicy} from './server/security/canonical-site.mjs';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
 import { Transform } from "node:stream";
@@ -26,6 +27,8 @@ import {createCompanyRefresh} from './server/content/company-refresh.mjs';
 import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
+import { handleEditorial } from "./server/routes/editorial.mjs";
+import { SANDBOX_CSP, createBoundedWindowLimiter, decodePathParam, requireSameOrigin, safeDecodeURIComponent, safeDownloadContentType, validateResumeMagic } from "./server/security/http-guard.mjs";
 import {handleCommunity} from './server/routes/community.mjs';
 import {handleCommunityPeople} from './server/routes/community-people.mjs';
 import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs';
@@ -35,14 +38,17 @@ import {communityPlatformRole} from './server/domain/community-editorial-identit
 import {startCommunityEditorialJobs} from './server/content/community-editorial-jobs.mjs';
 import {messageIntent,commitChatMessage} from './server/domain/chat-messages.mjs';
 
+const scryptAsync = promisify(scrypt);
 const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
+const bindHost = process.env.HOST || (production ? "127.0.0.1" : "0.0.0.0");
 const publicRoot = production && process.env.STATIC_ROOT ? resolve(process.env.STATIC_ROOT) : join(root, production ? "dist" : "src");
 const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(root, "data", "store.json");
 const dataDir = dirname(storePath);
+const contentDataPath = process.env.CONTENT_DATA_PATH ? resolve(process.env.CONTENT_DATA_PATH) : join(dataDir, "content-store.json");
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
-const readContent = createContentStore(process.env.CONTENT_DATA_PATH || join(dataDir, "content-store.json"));
-const readCapital=createCapitalReader(process.env.CONTENT_DATA_PATH||join(dataDir,"content-store.json"));
+const readContent = createContentStore(contentDataPath);
+const readCapital=createCapitalReader(contentDataPath);
 const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
@@ -70,10 +76,46 @@ const largeFileThresholdBytes = Math.max(0, Number(process.env.FILE_LARGE_THRESH
 const smallFileRetentionDays = Math.max(0, Number(process.env.FILE_SMALL_RETENTION_DAYS ?? 7));
 const largeFileRetentionDays = Math.max(0, Number(process.env.FILE_LARGE_RETENTION_DAYS ?? 3));
 const maxResumeBytes = 10 * 1024 * 1024;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_SESSIONS = Math.max(10, Number(process.env.MAX_SESSIONS || 10_000));
+const DEVICE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_DEVICES = Math.max(10, Number(process.env.MAX_DEVICES || 2_000));
+const MAX_SSE_PER_DEVICE = Math.max(1, Number(process.env.MAX_SSE_PER_DEVICE || 4));
+const MAX_SSE_PER_IP = Math.max(1, Number(process.env.MAX_SSE_PER_IP || 8));
+const MAX_SSE_GLOBAL = Math.max(1, Number(process.env.MAX_SSE_GLOBAL || 500));
 const sessions = new Map();
 const devices = new Map();
 const deviceConnections = new Map();
+const sseByIp = new Map();
+let totalSseConnections = 0;
+const loginIpLimiter = createBoundedWindowLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: Math.max(1, Number(process.env.LOGIN_IP_MAX_FAILURES || 20)), maxEntries: 5000 });
+const loginAccountLimiter = createBoundedWindowLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: Math.max(1, Number(process.env.LOGIN_ACCOUNT_MAX_FAILURES || 25)), maxEntries: 5000 });
+const authCodeIpLimiter = createBoundedWindowLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: Math.max(1, Number(process.env.AUTH_CODE_IP_MAX || 15)), maxEntries: 5000 });
+const DUMMY_SALT = "00000000000000000000000000000000";
+const DUMMY_HASH = Buffer.alloc(64);
 let shutdownRequested = false;
+
+function siteOriginFor(url) {
+  return process.env.PUBLIC_SITE_URL ? new URL(process.env.PUBLIC_SITE_URL).origin : url.origin;
+}
+
+function pruneRuntimeState() {
+  const now = Date.now();
+  for (const [token, entry] of sessions) {
+    if (!entry || entry.expiresAt <= now) sessions.delete(token);
+  }
+  for (const [deviceId, device] of devices) {
+    if (!deviceConnections.has(deviceId) && now - device.lastSeen > DEVICE_TTL_MS) {
+      devices.delete(deviceId);
+    }
+  }
+  for (const [email, entry] of emailCodes) {
+    if (!entry || entry.expiresAt <= now) emailCodes.delete(email);
+  }
+  loginIpLimiter.prune(now);
+  loginAccountLimiter.prune(now);
+  authCodeIpLimiter.prune(now);
+}
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -358,9 +400,24 @@ function trackDevice(req, res, path) {
   }
 
   const now = Date.now();
-  const userId = cookies.mijie_session ? sessions.get(cookies.mijie_session) || null : null;
+  const sessionEntry = cookies.mijie_session ? sessions.get(cookies.mijie_session) : null;
+  const userId = sessionEntry && sessionEntry.expiresAt > now ? sessionEntry.userId : null;
   const description = describeUserAgent(req.headers["user-agent"] || "");
   const existing = devices.get(deviceId);
+  if (existing) {
+    devices.delete(deviceId);
+  } else if (devices.size >= MAX_DEVICES) {
+    for (const [candidateId] of devices) {
+      if (!deviceConnections.has(candidateId)) {
+        devices.delete(candidateId);
+        if (devices.size < MAX_DEVICES) break;
+      }
+    }
+    if (devices.size >= MAX_DEVICES) {
+      const oldest = devices.keys().next().value;
+      if (oldest !== undefined && !deviceConnections.has(oldest)) devices.delete(oldest);
+    }
+  }
   devices.set(deviceId, {
     id: deviceId,
     ipAddress: normalizeRemoteAddress(clientAddress(req)),
@@ -374,7 +431,14 @@ function trackDevice(req, res, path) {
 }
 
 function openDeviceConnection(req, res) {
+  const ip = normalizeRemoteAddress(clientAddress(req));
   const deviceId = req.mijieDeviceId || trackDevice(req, res, "/api/device/events");
+  const currentIpCount = sseByIp.get(ip) || 0;
+  const currentDeviceCount = deviceConnections.get(deviceId)?.size || 0;
+  if (totalSseConnections >= MAX_SSE_GLOBAL || currentIpCount >= MAX_SSE_PER_IP || currentDeviceCount >= MAX_SSE_PER_DEVICE) {
+    return sendJson(res, 429, { error: "实时连接数已达上限，请关闭多余标签页后重试" }, { "retry-after": "30" });
+  }
+
   const connectionId = randomUUID();
   let connections = deviceConnections.get(deviceId);
   const isNewConnectionSession = !connections?.size;
@@ -383,6 +447,9 @@ function openDeviceConnection(req, res) {
     deviceConnections.set(deviceId, connections);
   }
   connections.set(connectionId, res);
+  sseByIp.set(ip, currentIpCount + 1);
+  totalSseConnections += 1;
+
   const device = devices.get(deviceId);
   if (device && isNewConnectionSession) device.connectedAt = Date.now();
 
@@ -401,14 +468,23 @@ function openDeviceConnection(req, res) {
   }, 20_000);
   heartbeat.unref();
 
-  req.on("close", () => {
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
     clearInterval(heartbeat);
     const active = deviceConnections.get(deviceId);
     active?.delete(connectionId);
     if (!active?.size) deviceConnections.delete(deviceId);
+    const nextIpCount = (sseByIp.get(ip) || 1) - 1;
+    if (nextIpCount <= 0) sseByIp.delete(ip);
+    else sseByIp.set(ip, nextIpCount);
+    totalSseConnections = Math.max(0, totalSseConnections - 1);
     const device = devices.get(deviceId);
     if (device) device.lastSeen = Date.now();
-  });
+  };
+  req.on("close", cleanup);
+  res.on("close", cleanup);
 }
 
 function currentDevices(store) {
@@ -448,7 +524,7 @@ function serverStatus() {
     mode: production ? "production" : "development",
     pid: process.pid,
     port,
-    bindAddress: "0.0.0.0",
+    bindAddress: bindHost,
     uptimeSeconds,
     startedAt: new Date(Date.now() - uptimeSeconds * 1000).toISOString(),
     memory: {
@@ -696,10 +772,19 @@ function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return { salt, passwordHash: scryptSync(password, salt, 64).toString("hex") };
 }
 
-function verifyPassword(password, user) {
-  if (!user.passwordHash || !user.passwordSalt) return false;
+async function hashPasswordAsync(password, salt = randomBytes(16).toString("hex")) {
+  const derived = await scryptAsync(password, salt, 64);
+  return { salt, passwordHash: derived.toString("hex") };
+}
+
+async function verifyPasswordAsync(password, user) {
+  if (!user?.passwordHash || !user?.passwordSalt) {
+    const dummy = await scryptAsync(password, DUMMY_SALT, 64);
+    timingSafeEqual(DUMMY_HASH, dummy);
+    return false;
+  }
   const expected = Buffer.from(user.passwordHash, "hex");
-  const actual = scryptSync(password, user.passwordSalt, 64);
+  const actual = await scryptAsync(password, user.passwordSalt, 64);
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -855,22 +940,47 @@ function publicUser(user) {
   };
 }
 
+function publicDirectoryUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    company: user.company,
+    memberType: user.memberType || "member",
+    hasPublicKey: Boolean(user.publicKey),
+    hasAvatar: Boolean(user.avatarAt),
+    avatarAt: user.avatarAt || null
+  };
+}
+
 function validPublicKey(value) {
   return value && typeof value === "object" && value.kty === "EC" && value.crv === "P-256"
     && typeof value.x === "string" && typeof value.y === "string" && !value.d;
 }
 
 function parseCookies(req) {
-  return Object.fromEntries((req.headers.cookie || "").split(";").map((part) => part.trim()).filter(Boolean).map((part) => {
+  const result = {};
+  for (const rawPart of (req.headers.cookie || "").split(";")) {
+    const part = rawPart.trim();
+    if (!part) continue;
     const index = part.indexOf("=");
-    return [decodeURIComponent(part.slice(0, index)), decodeURIComponent(part.slice(index + 1))];
-  }));
+    if (index <= 0) continue;
+    const name = safeDecodeURIComponent(part.slice(0, index));
+    const value = safeDecodeURIComponent(part.slice(index + 1));
+    if (name !== null && value !== null) result[name] = value;
+  }
+  return result;
 }
 
 function sessionUser(req, store) {
   const token = parseCookies(req).mijie_session;
-  const userId = token ? sessions.get(token) : null;
-  return userId ? store.users.find((item) => item.id === userId && !communityPlatformRole(item)) || null : null;
+  if (!token) return null;
+  const entry = sessions.get(token);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+  return store.users.find((item) => item.id === entry.userId && !communityPlatformRole(item)) || null;
 }
 
 function requireAuth(req, store) {
@@ -880,8 +990,19 @@ function requireAuth(req, store) {
 }
 
 function createSession(res, userId) {
+  const now = Date.now();
+  if (sessions.size >= MAX_SESSIONS) {
+    for (const [key, item] of sessions) {
+      if (!item || item.expiresAt <= now) sessions.delete(key);
+    }
+    while (sessions.size >= MAX_SESSIONS) {
+      const oldest = sessions.keys().next().value;
+      if (oldest === undefined) break;
+      sessions.delete(oldest);
+    }
+  }
   const token = randomBytes(32).toString("hex");
-  sessions.set(token, userId);
+  sessions.set(token, { userId, createdAt: now, expiresAt: now + SESSION_TTL_MS });
   const secure = secureCookies ? "; Secure" : "";
   appendSetCookie(res, `mijie_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`);
 }
@@ -889,7 +1010,8 @@ function createSession(res, userId) {
 function clearSession(req, res) {
   const token = parseCookies(req).mijie_session;
   if (token) sessions.delete(token);
-  appendSetCookie(res, "mijie_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+  const secure = secureCookies ? "; Secure" : "";
+  appendSetCookie(res, `mijie_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
 }
 
 function ensureSellerProfile(store, user) {
@@ -1037,7 +1159,7 @@ function bootstrap(store, user) {
   const roomIds = new Set(rooms.map((room) => room.id));
   return {
     user: publicUser(user),
-    users: store.users.filter((item) => item.email).map(publicUser),
+    users: store.users.filter((item) => item.email).map(publicDirectoryUser),
     demands: store.demands.map(d=>{if(d.buyerId===user.id)return d;const {requestFingerprint,requestId,...visible}=d;return {...visible,journeyContext:publicJourneyRefs(d.journeyContext)};}),
     sellers: store.sellers,
     rooms,
@@ -1058,12 +1180,20 @@ function roomForUser(store, roomId, userId) {
   return room;
 }
 
-async function handleAuth(req, res, path) {
+async function handleAuth(req, res, url) {
+  const path = url.pathname;
   const store = readStore();
   if (req.method === "GET" && path === "/api/auth/me") {
     const user = sessionUser(req, store);
     if (!user) throw new HttpError(401, "未登录");
     return sendJson(res, 200, { user: publicUser(user) });
+  }
+  const siteOrigin = siteOriginFor(url);
+  if (!["GET", "HEAD"].includes(req.method)) {
+    requireSameOrigin(req, url, siteOrigin, {
+      requireJson: path !== "/api/auth/logout",
+      message: "账号操作需要来自本站"
+    });
   }
   if (req.method === "PATCH" && path === "/api/auth/me") {
     const user = requireAuth(req, store);
@@ -1082,28 +1212,40 @@ async function handleAuth(req, res, path) {
     return sendJson(res, 200, { user: publicUser(user) });
   }
   if (req.method === "POST" && path === "/api/auth/send-code") {
+    const ip = normalizeRemoteAddress(clientAddress(req));
+    const ipCheck = authCodeIpLimiter.check(ip);
+    if (!ipCheck.allowed) {
+      return sendJson(res, 429, { error: "请求过于频繁，请稍后再试" }, { "retry-after": String(ipCheck.retryAfterSeconds) });
+    }
+    authCodeIpLimiter.hit(ip);
     const body = await readBody(req);
     requireFields(body, ["email"]);
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
-    if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册，请直接登录");
-    await sendVerificationCode(email, clientAddress(req));
+    if (store.users.some((item) => normalizeEmail(item.email) === email)) {
+      throw new HttpError(400, "无法向该邮箱发送注册验证码，请检查邮箱或直接登录");
+    }
+    await sendVerificationCode(email, ip);
     return sendJson(res, 200, { ok: true, cooldown: 60 });
   }
   if (req.method === "POST" && path === "/api/auth/verify-code") {
+    const ip = normalizeRemoteAddress(clientAddress(req));
+    const ipCheck = authCodeIpLimiter.check(ip);
+    if (!ipCheck.allowed) {
+      return sendJson(res, 429, { error: "请求过于频繁，请稍后再试" }, { "retry-after": String(ipCheck.retryAfterSeconds) });
+    }
+    authCodeIpLimiter.hit(ip);
     const body = await readBody(req);
     requireFields(body, ["email", "code"]);
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) throw new HttpError(400, "请输入有效邮箱");
-    if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册，请直接登录");
+    if (store.users.some((item) => normalizeEmail(item.email) === email)) {
+      throw new HttpError(400, "验证码无效或该邮箱不可注册");
+    }
     verifyEmailCode(email, body.code);
     return sendJson(res, 200, { ok: true, expiresInMinutes: 10 });
   }
   if(req.method==='POST'&&['/api/auth/operator/send-code','/api/auth/operator/verify-email'].includes(path)){
-    let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw new HttpError(403,'验证操作需来自本站');}
-    const expected=process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:new URL(`http://${req.headers.host||'localhost'}`).origin;
-    if(origin!==expected||req.headers['sec-fetch-site']==='cross-site')throw new HttpError(403,'验证操作需来自本站');
-    if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new HttpError(415,'请使用JSON请求');
     const body=await readBody(req),fresh=readStore(),member=requireAuth(req,fresh);
     if(!member.isAdmin||member.isDemo||!validEmail(member.email||''))throw new HttpError(403,'仅已授权的真实管理员可验证运营邮箱');
     const ownEmail=normalizeEmail(member.email);
@@ -1120,7 +1262,7 @@ async function handleAuth(req, res, path) {
     if (String(body.password).length < 8) throw new HttpError(400, "密码至少需要 8 位");
     if (store.users.some((item) => normalizeEmail(item.email) === email)) throw new HttpError(409, "该邮箱已经注册");
     consumeVerifiedEmail(email);
-    const hashed = hashPassword(String(body.password));
+    const hashed = await hashPasswordAsync(String(body.password));
     const user = {
       id: randomUUID(), email, name: String(body.name).trim().slice(0, 30),
       company: String(body.company || "个人用户").trim().slice(0, 50),
@@ -1135,11 +1277,26 @@ async function handleAuth(req, res, path) {
     return sendJson(res, 201, { user: publicUser(user) });
   }
   if (req.method === "POST" && path === "/api/auth/login") {
+    const ip = normalizeRemoteAddress(clientAddress(req));
+    const ipCheck = loginIpLimiter.check(ip);
+    if (!ipCheck.allowed) {
+      return sendJson(res, 429, { error: "登录尝试过于频繁，请稍后再试" }, { "retry-after": String(ipCheck.retryAfterSeconds) });
+    }
     const body = await readBody(req);
     requireFields(body, ["email", "password"]);
     const email = normalizeEmail(body.email);
+    const accountCheck = loginAccountLimiter.check(email);
+    if (!accountCheck.allowed) {
+      return sendJson(res, 429, { error: "该账号登录尝试过多，请稍后再试" }, { "retry-after": String(accountCheck.retryAfterSeconds) });
+    }
     const user = store.users.find((item) => normalizeEmail(item.email) === email);
-    if (!user || communityPlatformRole(user) || !verifyPassword(String(body.password), user)) throw new HttpError(401, "邮箱或密码错误");
+    const ok = Boolean(user && !communityPlatformRole(user) && await verifyPasswordAsync(String(body.password), user));
+    if (!ok) {
+      loginIpLimiter.hit(ip);
+      loginAccountLimiter.hit(email, { lockAfterFailures: 5 });
+      throw new HttpError(401, "邮箱或密码错误");
+    }
+    loginAccountLimiter.reset(email);
     createSession(res, user.id);
     return sendJson(res, 200, { user: publicUser(user) });
   }
@@ -1174,10 +1331,12 @@ async function handleApi(req, res, url) {
   }
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
+  const siteOrigin = siteOriginFor(url);
+  if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
-  if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson}))return;
+  if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
-    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin, avatarsDir })) return;
+    if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin, avatarsDir })) return;
   }
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
@@ -1205,16 +1364,25 @@ async function handleApi(req, res, url) {
     }, 250);
     return;
   }
-  if (path.startsWith("/api/auth/")) return handleAuth(req, res, path);
+  if (path.startsWith("/api/auth/")) return handleAuth(req, res, url);
 
   const store = readStore();
   const user = requireAuth(req, store);
 
+  if (!["GET", "HEAD"].includes(req.method)) {
+    const isBinaryOrBodyless = req.method === "DELETE"
+      || (req.method === "POST" && (path === "/api/profile/resume" || /^\/api\/rooms\/[^/]+\/files$/.test(path)));
+    requireSameOrigin(req, url, siteOrigin, {
+      requireJson: !isBinaryOrBodyless,
+      message: "业务操作需要来自本站"
+    });
+  }
+
   if (req.method === "GET" && path.startsWith("/api/avatar/")) {
-    const targetId = decodeURIComponent(path.slice("/api/avatar/".length));
+    const targetId = decodePathParam(path.slice("/api/avatar/".length), "头像编号无效");
     const file = join(avatarsDir, `${targetId}.jpg`);
     if (!/^[a-zA-Z0-9-]{1,64}$/.test(targetId) || !existsSync(file)) throw new HttpError(404, "头像不存在");
-    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=60" });
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff" });
     createReadStream(file).pipe(res);
     return;
   }
@@ -1270,6 +1438,10 @@ async function handleApi(req, res, url) {
       if (existsSync(temporaryFile)) unlinkSync(temporaryFile);
       throw new HttpError(400, "简历内容长度与文件信息不一致");
     }
+    if (!validateResumeMagic(temporaryFile, extension)) {
+      if (existsSync(temporaryFile)) unlinkSync(temporaryFile);
+      throw new HttpError(400, "简历文件内容与格式不符，请上传有效的 PDF、DOC 或 DOCX 文件");
+    }
     renameSync(temporaryFile, storedFilePath(storageFile));
 
     try {
@@ -1314,11 +1486,12 @@ async function handleApi(req, res, url) {
     const file = storedFilePath(resume.storageFile);
     if (!existsSync(file)) throw new HttpError(410, "简历文件不存在，请重新上传");
     res.writeHead(200, {
-      "content-type": resume.contentType || "application/octet-stream",
+      "content-type": safeDownloadContentType(resume.contentType),
       "content-length": statSync(file).size,
       "content-disposition": downloadDisposition(resume.name),
       "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff"
+      "x-content-type-options": "nosniff",
+      "content-security-policy": SANDBOX_CSP
     });
     const stream = createReadStream(file);
     stream.on("error", () => res.destroy());
@@ -1507,11 +1680,12 @@ async function handleApi(req, res, url) {
     if (!existsSync(file)) throw new HttpError(410, "文件已过期或已被清理");
     const storedSize = statSync(file).size;
     res.writeHead(200, {
-      "content-type": freshRoom.chatMode === "standard" ? message.file.contentType : "application/octet-stream",
+      "content-type": freshRoom.chatMode === "standard" ? safeDownloadContentType(message.file.contentType) : "application/octet-stream",
       "content-length": storedSize,
       "content-disposition": downloadDisposition(message.file.name),
       "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff"
+      "x-content-type-options": "nosniff",
+      "content-security-policy": SANDBOX_CSP
     });
     const stream = createReadStream(file);
     stream.on("error", () => res.destroy());
@@ -1703,38 +1877,11 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, room);
   }
 
-  if (req.method === "POST" && path === "/api/orders") {
-    const body = await readBody(req);
-    requireFields(body, ["roomId", "amount"]);
-    const order=mutateBusinessStore(fresh=>{
-      const member=requireAuth(req,fresh),room=roomForUser(fresh,body.roomId,member.id);
-      if(room.type==='direct'||room.buyerId!==member.id)throw new HttpError(403,'只有任务发布者可以生成订单');
-      const amount=validatedAmount(body.amount),existing=fresh.orders.find(item=>item.roomId===room.id);if(existing)return existing;
-      const created={id:randomUUID(),roomId:room.id,buyerId:room.buyerId,sellerId:room.sellerId,amount,commission:Math.round(amount*.08*100)/100,status:'awaiting_deposit',createdAt:new Date().toISOString()};
-      fresh.orders.unshift(created);room.status='ordered';return created;
-    });
-    return sendJson(res, 201, order);
-  }
-
-  const orderRoute = path.match(/^\/api\/orders\/([^/]+)\/advance$/);
-  if (req.method === "POST" && orderRoute) {
-    const order = store.orders.find((item) => item.id === orderRoute[1]);
-    if (!order || ![order.buyerId, order.sellerId].includes(user.id)) throw new HttpError(404, "订单不存在");
-    const allowed = (order.status === "awaiting_deposit" && order.buyerId === user.id)
-      || (order.status === "in_progress" && order.sellerId === user.id)
-      || (order.status === "delivered" && order.buyerId === user.id);
-    if (!allowed) throw new HttpError(403, "当前用户不能推进此订单状态");
-    const stages = ["awaiting_deposit", "in_progress", "delivered", "completed"];
-    order.status = stages[Math.min(stages.indexOf(order.status) + 1, stages.length - 1)];
-    writeStore(store);
-    return sendJson(res, 200, order);
-  }
-
   throw new HttpError(404, "接口不存在");
 }
 
 function serveStatic(res, url) {
-  const clean = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const clean = decodePathParam(url.pathname, "页面路径编码无效").replace(/^\/+/, "");
   const candidate = resolve(publicRoot, clean || "index.html");
   const relativePath = relative(publicRoot,candidate);
   const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
@@ -1759,6 +1906,7 @@ ensureStoreSchema();
 if (!production) ensureDemoAccounts();
 cleanupExpiredAttachments();
 setInterval(cleanupExpiredAttachments, 60 * 60 * 1000).unref();
+setInterval(pruneRuntimeState, 5 * 60 * 1000).unref();
 
 const canonicalRedirect=createCanonicalSitePolicy({siteUrl:process.env.PUBLIC_SITE_URL,enabled:production});
 const server = createServer(async (req, res) => {
@@ -1779,14 +1927,16 @@ const server = createServer(async (req, res) => {
     } else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
     else serveStatic(res, url);
   } catch (error) {
-    if (!(error instanceof HttpError)) console.error(error);
-    sendJson(res, error.status || 500, { error: error.message || "请求失败" });
+    if (!(error instanceof HttpError) && !error?.status) console.error(error);
+    sendJson(res, error.status || 500, { error: error.message || "请求失败" }, error.headers || {});
   }
 });
 
 server.requestTimeout = 15 * 60 * 1000;
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 
-server.listen(port, "0.0.0.0", () => {
+server.listen(port, bindHost, () => {
   if((production||process.env.NEWS_REFRESH_ENABLED==='1')&&process.env.NEWS_REFRESH_ENABLED!=='0')newsRefresh.start();
   if((production||process.env.TIMELINE_REFRESH_ENABLED==='1')&&process.env.TIMELINE_REFRESH_ENABLED!=='0')timelineRefresh.start();
   if((production||process.env.COMPANY_REFRESH_ENABLED==='1')&&process.env.COMPANY_REFRESH_ENABLED!=='0')companyRefresh.start();

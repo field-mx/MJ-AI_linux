@@ -146,7 +146,7 @@ export function mountCompanyAtlas(root,getData){
   if(suppressClick&&event.target.closest('[data-atlas-stage]')){
    event.preventDefault();event.stopImmediatePropagation();suppressClick=false;return;
   }
-  const action=mobile.matches?null:event.target.closest('[data-atlas-zoom]')?.dataset.atlasZoom;
+  const action=event.target.closest('[data-atlas-zoom]')?.dataset.atlasZoom;
   if(action==='reset')reset();
   else if(action)zoomTo(state.zoom*(action==='in'?1.7:1/1.7));
  },{capture:true});
@@ -161,7 +161,8 @@ export function mountCompanyAtlas(root,getData){
  on('input',change);
  on('change',change);
  on('pointerdown',event=>{
-  if(mobile.matches||!event.target.closest('[data-atlas-stage]')||event.target.closest('button,a,input,select')||event.button>0)return;
+  if(!event.target.closest('[data-atlas-stage]')||event.target.closest('button,a,input,select')||event.button>0)return;
+  if(mobile.matches&&event.pointerType==='touch'&&state.zoom<=1&&pointers.size===0)return;
   clearTimeout(clickTimer);
   clearHover();
   pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -223,8 +224,7 @@ export function mountCompanyAtlas(root,getData){
  on('error',event=>{if(event.target===land?.[0])stage.querySelector('[data-atlas-error]').hidden=false;},{capture:true});
  const setMapInput=()=>{
   if(!stage)return;
-  if(mobile.matches)reset();
-  stage.setAttribute('aria-label',mobile.matches?'AI 公司地图，点按标记查看公司，也可按国家地区或公司筛选。':'可循环横向拖动的 AI 公司地图，方向键平移，加减键缩放，0 复位');
+  stage.setAttribute('aria-label',mobile.matches?'AI 公司地图，可点按加减按钮缩放并拖动浏览，点按标记查看公司。':'可循环横向拖动的 AI 公司地图，方向键平移，加减键缩放，0 复位');
  };
  mobile.addEventListener('change',setMapInput,{signal:controller.signal});
  refresh();

@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
 const dist = process.env.BUILD_DIR ? resolve(process.env.BUILD_DIR) : join(root, "dist");
-if (dist === src || dist === root || !dist.startsWith(root + '/dist')) throw new Error('Build output must be a dist directory inside the project');
+if (dist === src || dist === root || !dist.startsWith(join(root, 'dist'))) throw new Error('Build output must be a dist directory inside the project');
 
 if (!existsSync(src)) {
   throw new Error("src directory does not exist.");

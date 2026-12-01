@@ -12,6 +12,7 @@ import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContex
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
 import {readFileSync} from 'node:fs';
 import {presentNews} from '../content/news-media.mjs';
+import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
 const newsPresentation=JSON.parse(readFileSync(new URL('../../config/news-presentation.json',import.meta.url),'utf8'));
 import {createReadStream,existsSync} from 'node:fs';
 import {join} from 'node:path';
@@ -37,7 +38,7 @@ export async function handleRedesign(req,res,url,c){
  // Public information must survive faults in the unrelated private business store.
  const needsBusiness=!path.startsWith('/api/public/')||/^\/api\/public\/(tasks|avatar)(\/|$)/.test(path);
  const store=needsBusiness?c.readStore():null;
- const visibleNews=path.startsWith('/api/public/news')?content.news.map(n=>presentNews(n,newsPresentation)):content.news;
+ const visibleNews=path.startsWith('/api/public/news')?content.news.map(n=>presentNews(n,{...newsPresentation,localizations:rawContent.newsLocalizations||[]})):content.news;
  const selectedCompany=q.companyId?publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),{company:q.companyId}).items[0]:null;
  const meta={revision:content.revision,newsRefresh:c.newsRefresh?.status(),generatedAt:content.generatedAt,sourceStates:content.sources,newsCategories:[...new Set(content.news.map(n=>n.category).filter(Boolean))],readError:content.readError||null,...(q.companyId?{companyFilter:{id:q.companyId,name:selectedCompany?.name||null,known:Boolean(selectedCompany)}}:{})};
  const send=data=>{c.sendJson(res,200,data,{'cache-control':'private, no-store'});return true;};
@@ -47,23 +48,23 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/landscape'){if(c.landscapeRefresh?.status().scheduled)c.landscapeRefresh.trigger();return send(publicLandscape(rawContent,c.landscapeConfig,publicCompanies(rawContent,companyConfig,c.companyRefresh?.status()),c.landscapeRefresh?.status(),newsPresentation));}
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
-  if(path==='/api/public/application-search')return send(searchApplications(rawContent,{applicationConfig,newsConfig:newsPresentation,sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q));
+  if(path==='/api/public/application-search')return send(searchApplications(rawContent,{applicationConfig,newsConfig:{...newsPresentation,localizations:rawContent.newsLocalizations||[]},sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q));
   if(path==='/api/public/applications')return send(publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),q));
-  if(path.startsWith('/api/public/applications/')){let id;try{id=decodeURIComponent(path.slice('/api/public/applications/'.length));}catch{throw invalid('应用地址格式无效');}const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
+  if(path.startsWith('/api/public/applications/')){const id=decodePathParam(path.slice('/api/public/applications/'.length),'应用地址格式无效');const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=visibleNews.filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,meta));}
-  if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodeURIComponent(path.slice(17))&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}
+  if(path.startsWith('/api/public/news/')){const item=visibleNews.find(x=>x.id===decodePathParam(path.slice(17),'资讯编号无效')&&x.published!==false);if(!item)throw invalid('资讯不存在或已下架',404);return send({item,meta});}
   if(path==='/api/public/models/compare'){const ids=[...new Set(String(q.ids||'').split(',').filter(Boolean))];if(ids.length<2||ids.length>4)throw invalid('请选择2—4个模型');const matrix=buildComparisonMatrix(content,ids);return send({items:matrix.models,invalidIds:matrix.invalidIds,matrix,meta});}
   if(path==='/api/public/models'){const result=selectModels(content.models,content.priceOffers,content.rankings,q);return send(paged(result.items.map(m=>({...m,entities:(content.productEntities||[]).filter(e=>e.id===m.entityId).map(e=>({id:e.id,name:e.name,logoUrl:content.mediaAssets?.find(a=>a.id===e.logoAssetId)?.src||null}))})),p,meta));}
-  if(path.startsWith('/api/public/models/')){const item=content.models.find(x=>x.id===decodeURIComponent(path.slice(19)));if(!item)throw invalid('模型不存在',404);return send({item:{...item,offers:content.priceOffers.filter(o=>o.modelId===item.id),rankings:content.rankings.filter(r=>r.entries.some(e=>e.modelId===item.id))},meta});}
+  if(path.startsWith('/api/public/models/')){const item=content.models.find(x=>x.id===decodePathParam(path.slice(19),'模型编号无效'));if(!item)throw invalid('模型不存在',404);return send({item:{...item,offers:content.priceOffers.filter(o=>o.modelId===item.id),rankings:content.rankings.filter(r=>r.entries.some(e=>e.modelId===item.id))},meta});}
   if(path==='/api/public/rankings/purposes')return send({...resolvePurposeRankings(content,q),revision:content.revision,rankingRevision:rankingRevision(content),meta});
   if(path==='/api/public/rankings/status')return send({revision:content.revision,rankingRevision:rankingRevision(content),generatedAt:content.generatedAt});
   if(path==='/api/public/rankings')return send({...((q.dashboard==='1'||q.sources!==undefined)?resolveRankingDashboard(content,q):resolveRankingSnapshot(content,q)),revision:content.revision,rankingRevision:rankingRevision(content),scenarios:content.scenarios,meta});
   if(path==='/api/public/industries')return send({items:content.industries.map(({id,name,description})=>({id,name,description})),meta:{revision:content.revision,hasError:Boolean(rawContent.readError)}});
-  if(path.startsWith('/api/public/industries/')){const id=decodeURIComponent(path.slice(23)),industry=content.industries.find(x=>x.id===id);if(!industry)throw invalid('行业不存在',404);const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{industry:id,task:q.task,id:q.applicationId});return send({item:{id:industry.id,name:industry.name,description:industry.description,applications:data.items},meta:{...data.meta,sourceStates:publicContentStatus(rawContent).sources},industries:data.industries,taskTypes:data.taskTypes});}
+  if(path.startsWith('/api/public/industries/')){const id=decodePathParam(path.slice(23),'行业编号无效'),industry=content.industries.find(x=>x.id===id);if(!industry)throw invalid('行业不存在',404);const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{industry:id,task:q.task,id:q.applicationId});return send({item:{id:industry.id,name:industry.name,description:industry.description,applications:data.items},meta:{...data.meta,sourceStates:publicContentStatus(rawContent).sources},industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/tasks/recommended'){const items=publicTasks(store,p);return send({items:items.slice(0,6),total:items.length,meta});}
   if(path==='/api/public/tasks')return send(paged(publicTasks(store,p),p,meta));
-  if(path.startsWith('/api/public/tasks/')){const task=store.demands.find(t=>t.id===decodeURIComponent(path.slice(18)));if(!task)throw invalid('任务不存在',404);return send({item:toPublicTask(task,store.users.find(u=>u.id===task.buyerId)),meta});}
+  if(path.startsWith('/api/public/tasks/')){const task=store.demands.find(t=>t.id===decodePathParam(path.slice(18),'任务编号无效'));if(!task)throw invalid('任务不存在',404);return send({item:toPublicTask(task,store.users.find(u=>u.id===task.buyerId)),meta});}
   if(path.startsWith('/api/public/avatar/')){const id=path.slice(19);if(!/^[\w-]{1,64}$/.test(id)||!store.demands.some(t=>t.buyerId===id))throw invalid('头像不存在',404);const file=join(c.avatarsDir,id+'.jpg');if(!existsSync(file))throw invalid('头像不存在',404);res.writeHead(200,{'content-type':'image/jpeg','x-content-type-options':'nosniff'});createReadStream(file).pipe(res);return true;}
   throw invalid('公开接口不存在',404);
  }
@@ -71,9 +72,7 @@ export async function handleRedesign(req,res,url,c){
   const operator=c.requireOperator(req);
   if(req.method==='GET')return send(c.directionsRefresh.listCandidates({state:q.state==='all'?'all':'pending'}));
   if(req.method!=='POST')throw invalid('不支持的方向处理操作',405);
-  let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw invalid('处理操作需要来自本站',403);}
-  if(origin!==(c.siteOrigin||url.origin)||req.headers['sec-fetch-site']==='cross-site')throw invalid('处理操作需要来自本站',403);
-  if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw invalid('请使用JSON请求',415);
+  requireSameOrigin(req,url,c.siteOrigin,{requireJson:true,message:'处理操作需要来自本站'});
   const body=await c.readBody(req);return send(await c.directionsRefresh.reviewCandidate(body,c.requireOperator(req)));
  }
  const matches=path.match(/^\/api\/demands\/([^/]+)\/status$/);
@@ -82,6 +81,7 @@ export async function handleRedesign(req,res,url,c){
   if(req.method==='GET'&&path==='/api/me/tasks')return send(paged(publicTasks(store,p,user.id),p,meta));
   if(req.method==='GET'&&path==='/api/me/orders')return send(paged(store.orders.filter(o=>[o.buyerId,o.sellerId].includes(user.id)&&(!q.status||q.status==='all'||o.status===q.status)),p,meta));
   if(req.method==='POST'&&path==='/api/demands'){
+   requireSameOrigin(req,url,c.siteOrigin,{requireJson:true,message:'发布任务需要来自本站'});
    const body=await c.readBody(req),validated=validateTask(body);
    const safeContext=normalizeTaskSourceContext(body.context||null);
    rejectExampleReferences(body);const journeyContext=normalizeJourneyContext(body.journeyContext);
@@ -92,7 +92,7 @@ export async function handleRedesign(req,res,url,c){
      const created={...validated,id:randomUUID(),buyerId:actor.id,status:'matching',createdAt:new Date().toISOString(),context:safeContext,journeyContext,...(body.requestId?{requestId:body.requestId,requestFingerprint:fingerprint}:{})};fresh.demands.unshift(created);return created;});
    c.sendJson(res,201,task);return true;
   }
-  if(matches&&req.method==='PATCH'){const body=await c.readBody(req);if(body.status!=='closed')throw invalid('仅支持关闭招募');const task=c.mutateBusinessStore(fresh=>{const t=fresh.demands.find(t=>t.id===matches[1]);if(!t)throw invalid('任务不存在',404);if(t.buyerId!==user.id)throw invalid('只能管理自己的任务',403);t.status='closed';return t;});return send(task);}
+  if(matches&&req.method==='PATCH'){requireSameOrigin(req,url,c.siteOrigin,{requireJson:true,message:'更新任务状态需要来自本站'});const demandId=decodePathParam(matches[1],'任务编号无效');const body=await c.readBody(req);if(body.status!=='closed')throw invalid('仅支持关闭招募');const task=c.mutateBusinessStore(fresh=>{const t=fresh.demands.find(t=>t.id===demandId);if(!t)throw invalid('任务不存在',404);if(t.buyerId!==user.id)throw invalid('只能管理自己的任务',403);t.status='closed';return t;});return send(task);}
  }
  return false;
 }
