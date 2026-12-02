@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {resolvePublicReference} from '../domain/public-references.mjs';
 import {communityMediaExtension,validateCommunityImage} from '../domain/community.mjs';
-import {communityError,communityAuthoringLimits,enabledCommunityActor,ownCommunityPosts,saveCommunityPost,prepareCommunityUpload,commitCommunityUpload,ownCommunityMedia,reportCommunityPost,adminCommunityReports,moderateCommunityReport,adminCommunityReportMedia} from '../domain/community-authoring.mjs';
+import {communityError,communityAuthoringLimits,enabledCommunityActor,ownCommunityPosts,saveCommunityPost,deleteCommunityPost,prepareCommunityUpload,commitCommunityUpload,ownCommunityMedia,reportCommunityPost,adminCommunityReports,moderateCommunityReport,adminCommunityReportMedia} from '../domain/community-authoring.mjs';
 
 // Limit the actual wire bytes before UTF-8/JSON parsing, including chunked bodies.
 export async function readCommunityJson(req,maxBytes){
@@ -24,8 +24,8 @@ export async function handleCommunityAuthoring(req,res,url,c){
  try{
   const ownList=path==='/api/me/community/posts',ownPost=/^\/api\/me\/community\/posts\/([^/]+)$/.exec(path),upload=path==='/api/me/community/media',ownMedia=/^\/api\/me\/community\/media\/([^/]+)$/.exec(path),report=path==='/api/me/community/reports',adminList=path==='/api/admin/community/reports',adminMedia=/^\/api\/admin\/community\/reports\/([^/]+)\/media\/([^/]+)$/.exec(path),adminPost=/^\/api\/admin\/community\/reports\/([^/]+)$/.exec(path);
   if(!ownList&&!ownPost&&!upload&&!ownMedia&&!report&&!adminList&&!adminMedia&&!adminPost)return send(404,{error:'社区接口不存在。'});
-  const method=req.method,read=method==='GET',write=ownPost&&method==='PUT'||(upload||report||adminPost)&&method==='POST';
-  if(!read&&!write)return send(405,{error:'不支持的社区操作。'},{allow:ownPost?'GET, PUT':upload||report?'POST':adminPost?'GET, POST':'GET'});
+  const method=req.method,read=method==='GET',del=ownPost&&method==='DELETE',write=ownPost&&method==='PUT'||(upload||report||adminPost)&&method==='POST';
+  if(!read&&!write&&!del)return send(405,{error:'不支持的社区操作。'},{allow:ownPost?'GET, PUT, DELETE':upload||report?'POST':adminPost?'GET, POST':'GET'});
   if(read&&(upload||report))return send(405,{error:'不支持的社区操作。'},{allow:'POST'});
   const decode=value=>{try{return decodeURIComponent(value);}catch{throw communityError('社区地址无效。',404);}};
   const postId=ownPost?decode(ownPost[1]):null,reportId=adminPost?decode(adminPost[1]):adminMedia?decode(adminMedia[1]):null;
@@ -34,7 +34,8 @@ export async function handleCommunityAuthoring(req,res,url,c){
    if(adminList||adminPost)return send(200,adminCommunityReports(store,actor.id,Object.fromEntries(url.searchParams),reportId));
    const media=ownMedia?ownCommunityMedia(store,actor.id,decode(ownMedia[1])):adminCommunityReportMedia(store,actor.id,reportId,decode(adminMedia[2]));const bytes=readImage(c.communityMediaDir,media);res.writeHead(200,{...headers,'content-type':media.mimeType,'content-length':bytes.length});res.end(bytes);return true;
   }
-  requireCommunitySameOrigin(req,url,c);const body=await readCommunityJson(req,upload?communityAuthoringLimits.uploadBodyBytes:communityAuthoringLimits.ordinaryBodyBytes),now=Date.now();
+  requireCommunitySameOrigin(req,url,c);
+  if(del){const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);return deleteCommunityPost(store,actor.id,postId,Date.now());});return send(200,result);}const body=await readCommunityJson(req,upload?communityAuthoringLimits.uploadBodyBytes:communityAuthoringLimits.ordinaryBodyBytes),now=Date.now();
   if(upload){const prepared=prepareCommunityUpload(body),tracked={};try{const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);return commitCommunityUpload(store,actor.id,prepared,now,(media,bytes)=>{mkdirSync(c.communityMediaDir,{recursive:true});const final=fileFor(c.communityMediaDir,media);if(existsSync(final))throw communityError('图片存储暂时不可用。',503);tracked.id=media.id;tracked.temp=final+'.'+randomUUID()+'.tmp';writeFileSync(tracked.temp,bytes,{flag:'wx'});renameSync(tracked.temp,final);tracked.temp=null;tracked.final=final;});});return send(200,result);}catch(error){compensate(c,tracked);throw error;}}
   const result=c.mutateBusinessStore(store=>{const actor=c.requireAuth(req,store);let content;const resolveReference=ref=>resolvePublicReference(ref,{readStore:()=>store,readContent:()=>content??=(c.readContent?.()),applicationConfig:c.applicationConfig,now});if(ownPost)return saveCommunityPost(store,actor.id,postId,body,now,{resolveReference});if(report)return reportCommunityPost(store,actor.id,body,now);return moderateCommunityReport(store,actor.id,reportId,body,now);});return send(200,result);
  }catch(error){const status=[400,401,403,404,405,409,413,415,429].includes(error.status)?error.status:503;return send(status,{error:status===503?'社区操作暂时无法完成，请保留输入并重试。':error.message});}

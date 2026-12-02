@@ -2,6 +2,11 @@ import {lstatSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {publicCommunityPosts,publicCommunityPost,resolveCommunityMedia,validateCommunityImage} from '../domain/community.mjs';
 
+function tryViewerId(req,store,c){
+ if(typeof c.requireAuth!=='function')return null;
+ try{return c.requireAuth(req,store)?.id||null;}catch{return null;}
+}
+
 export async function handleCommunity(req,res,url,c){
  const path=url.pathname;if(!path.startsWith('/api/public/community/'))return false;
  const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
@@ -12,8 +17,9 @@ export async function handleCommunity(req,res,url,c){
   if(!list&&!detail&&!image)return send(404,{error:'帖子不存在或未公开。'});
   let id;try{id=detail||image?decodeURIComponent((detail||image)[1]):null;}catch{return send(404,{error:'帖子不存在或未公开。'});}
   let store;try{store=c.readStore();}catch{return send(503,{error:'社区资料暂时无法读取，请稍后重试。'});}
-  if(list)return send(200,publicCommunityPosts(store,Object.fromEntries(url.searchParams)));
-  if(detail)return send(200,publicCommunityPost(store,id));
+  const viewerId=list||detail?tryViewerId(req,store,c):null;
+  if(list)return send(200,publicCommunityPosts(store,Object.fromEntries(url.searchParams),viewerId));
+  if(detail)return send(200,publicCommunityPost(store,id,viewerId));
   const media=resolveCommunityMedia(store,id);
   if(typeof c.communityMediaDir!=='string')return send(503,{error:'社区图片暂时无法读取，请稍后重试。'});
   let bytes;

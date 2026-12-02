@@ -4,6 +4,7 @@ import {h} from './shared-ui.js';
 import {communityQuery,validateCommunityPayload,communitySignature} from './community-data.js';
 import {renderCommunityResults,renderCommunityPost,communityUnavailable} from '../pages/community.js';
 import {mountCommunityDiscussion} from './community-discussion.js';
+import {openCommunityShareDialog} from './community-share.js';
 
 export function mountCommunity(c,{revalidate=false}={}){
  if(c.route?.view==='post')return mountCommunityDiscussion(c);
@@ -77,13 +78,36 @@ export function mountCommunity(c,{revalidate=false}={}){
   }finally{busy=false;if(current()&&deferred&&!interacting())resume();}
  }
  function resume(){if(!current()||!deferred||interacting())return;clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(current())refresh();},0);}
+ async function togglePostLike(btn){
+  const id=btn.dataset.communityLike;
+  if(!id||btn.disabled)return;
+  if(!c.user||c.user.isDemo){c.communityAuthenticate?c.communityAuthenticate(route,null):c.toast?.('请先登录正式账号后再点赞');return;}
+  const wasLiked=btn.getAttribute('aria-pressed')==='true';
+  const countEl=btn.querySelector('[data-like-count]');
+  const prevCount=Number(countEl?.textContent||0);
+  const nextLiked=!wasLiked;
+  const paint=(liked,count)=>{btn.classList.toggle('is-active',liked);btn.setAttribute('aria-pressed',liked?'true':'false');btn.innerHTML=`${liked?'♥':'♡'} <span data-like-count>${count}</span>`;};
+  paint(nextLiked,Math.max(0,prevCount+(nextLiked?1:-1)));
+  btn.disabled=true;
+  try{
+   const res=await request('/api/me/community/posts/'+encodeURIComponent(id)+'/like',{method:'PUT',body:JSON.stringify({liked:nextLiked}),signal:controller.signal});
+   if(current())paint(Boolean(res.liked),res.likeCount??Math.max(0,prevCount+(nextLiked?1:-1)));
+  }catch(e){
+   if(e.name!=='AbortError'&&current()){paint(wasLiked,prevCount);c.toast?.(e.message||'点赞失败，请稍后重试');}
+  }finally{btn.disabled=false;}
+ }
  async function click(event){
+  const likeBtn=event.target.closest('[data-community-like]');
+  if(likeBtn){event.preventDefault();togglePostLike(likeBtn);return;}
   if(event.target.closest('[data-community-retry]')){event.preventDefault();refresh();}
   if(event.target.closest('a[href="#community-discussion-heading"]')){event.preventDefault();const heading=region.querySelector('#community-discussion-heading');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start',behavior:'instant'});}
   if(event.target.closest('[data-community-share]')){
-   const status=root.querySelector('[data-community-share-status]'),url=new URL(location.href);url.search='';url.searchParams.set('view','post');url.searchParams.set('id',route.id||'');url.hash='';
-   try{await view.navigator.clipboard.writeText(url.href);if(current())status.textContent='帖子链接已复制，可分享给未登录的读者。';}
-   catch{if(!current())return;status.innerHTML='<label>复制这个帖子地址<input class="community-share-link" readonly value="'+h(url.href)+'"></label>';const input=status.querySelector('input');input.focus();input.select();}
+   const url=new URL(location.href);url.search='';url.searchParams.set('view','post');url.searchParams.set('id',route.id||'');url.hash='';
+   const item=c.communitySnapshot?.payload?.item;
+   if(item){openCommunityShareDialog(item,{c,url:url.href});return;}
+   const status=root.querySelector('[data-community-share-status]');
+   try{await view.navigator.clipboard.writeText(url.href);if(current()&&status)status.textContent='帖子链接已复制，可分享给未登录的读者。';}
+   catch{if(!current()||!status)return;status.innerHTML='<label>复制这个帖子地址<input class="community-share-link" readonly value="'+h(url.href)+'"></label>';const input=status.querySelector('input');input.focus();input.select();}
   }
  }
  root.addEventListener('click',click);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',refresh);view.addEventListener('focus',refresh);

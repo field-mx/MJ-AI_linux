@@ -7,8 +7,9 @@ export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
  {id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}
 ]);
-export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000});
+export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000,tags:5,tagLength:20});
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
+const tagChars=/^[\u4e00-\u9fff\p{L}\p{N}_-]{1,20}$/u;
 const topics=new Map(communityTopics.map(topic=>[topic.id,topic.name]));
 const mimeExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 export const communityMediaExtension=mimeType=>Object.hasOwn(mimeExtensions,mimeType)?mimeExtensions[mimeType]:null;
@@ -16,6 +17,60 @@ const invalid=(message='社区资料暂时无法读取，请稍后重试。',sta
 const missing=()=>invalid('帖子不存在或未公开。',404);
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const validText=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
+export function normalizeCommunityTags(tags){
+ if(tags===undefined||tags===null)return [];
+ if(!Array.isArray(tags))throw invalid('话题标签格式无效。',400);
+ const out=[],seen=new Set();
+ for(const raw of tags){
+  if(typeof raw!=='string')throw invalid('话题标签格式无效。',400);
+  const cleaned=raw.trim().replace(/^#+/,'').trim();
+  if(!cleaned)continue;
+  if(cleaned.length>communityLimits.tagLength||!tagChars.test(cleaned))throw invalid('单个话题标签须为 1—20 字（支持中英文、数字、_、-）。',400);
+  const key=cleaned.toLowerCase();
+  if(seen.has(key))continue;
+  seen.add(key);
+  out.push(cleaned);
+  if(out.length>communityLimits.tags)throw invalid('最多添加 5 个话题标签。',400);
+ }
+ return out;
+}
+function isRealOperator(store,userId){
+ if(!userId||!Array.isArray(store?.users))return false;
+ const u=store.users.find(x=>object(x)&&x.id===userId);
+ return Boolean(u&&u.isAdmin&&!u.isDemo&&u.emailVerifiedAt&&!u.disabledAt);
+}
+export function communityLikeStats(store,viewerId=null){
+ const postCounts=new Map(),replyCounts=new Map(),viewerPosts=new Set(),viewerReplies=new Set();
+ for(const row of collection(store,'communityLikes')){
+  if(row.targetType==='post'&&typeof row.targetId==='string'){
+   postCounts.set(row.targetId,(postCounts.get(row.targetId)||0)+1);
+   if(viewerId&&row.actorId===viewerId)viewerPosts.add(row.targetId);
+  }else if(row.targetType==='reply'&&typeof row.targetId==='string'){
+   replyCounts.set(row.targetId,(replyCounts.get(row.targetId)||0)+1);
+   if(viewerId&&row.actorId===viewerId)viewerReplies.add(row.targetId);
+  }
+ }
+ return {postCounts,replyCounts,viewerPosts,viewerReplies};
+}
+export function communityBookmarkStats(store,viewerId=null){
+ const counts=new Map(),viewerBookmarks=new Set();
+ for(const row of collection(store,'communityBookmarks')){
+  if(typeof row.postId==='string'){
+   counts.set(row.postId,(counts.get(row.postId)||0)+1);
+   if(viewerId&&row.actorId===viewerId)viewerBookmarks.add(row.postId);
+  }
+ }
+ return {counts,viewerBookmarks};
+}
+export function communityCommentCounts(store){
+ const counts=new Map();
+ for(const row of collection(store,'communityReplies')){
+  if(row.status==='published'&&!row.moderationHidden&&!row.deletedAt&&typeof row.postId==='string'){
+   counts.set(row.postId,(counts.get(row.postId)||0)+1);
+  }
+ }
+ return counts;
+}
 function collection(store,key){const rows=store[key];if(rows===undefined)return[];if(!Array.isArray(rows)||rows.some(row=>!object(row)))throw invalid();return rows;}
 function unique(rows){const seen=new Set();for(const row of rows){if(typeof row.id==='string'&&seen.has(row.id))throw invalid();seen.add(row.id);}return rows;}
 function date(value){
@@ -44,36 +99,59 @@ export function communityAvatarUrl(user){
 function published(store){
  if(!object(store))throw invalid();
  const posts=unique(collection(store,'communityPosts')),media=unique(collection(store,'communityMedia')),users=collection(store,'users');
- return posts.filter(post=>post.status==='published'&&post.visibility==='public'&&!post.moderationHidden).flatMap(post=>{
+ const likes=communityLikeStats(store),bookmarks=communityBookmarkStats(store),comments=communityCommentCounts(store);
+ return posts.filter(post=>post.status==='published'&&post.visibility==='public'&&!post.moderationHidden&&!post.deletedAt).flatMap(post=>{
   const authors=users.filter(user=>user.id===post.authorId),author=authors.length===1?authors[0]:null;
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
   if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
   const images=(post.imageIds||[]).flatMap(id=>{const item=mediaRecord(media.find(item=>item.id===id));return item&&item.ownerId===post.authorId?[{id:item.id,url:'/api/public/community/media/'+item.id,alt:item.alt,width:item.width,height:item.height}]:[];});
-  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),...authorPublicProfile(store,author.id)},publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
+  const tags=Array.isArray(post.tags)?post.tags.filter(t=>typeof t==='string'&&t.trim()).slice(0,communityLimits.tags):[];
+  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),tags,images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),...authorPublicProfile(store,author.id)},likeCount:likes.postCounts.get(post.id)||0,commentCount:comments.get(post.id)||0,bookmarkCount:bookmarks.counts.get(post.id)||0,publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
  });
 }
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function queryValues(query){
  if(!object(query))throw invalid('社区筛选条件无效。',400);
- const q=query.q??'',topic=query.topic||'all';
+ const q=query.q??'',topic=query.topic||'all',sort=query.sort||'latest',rawTag=query.tag??'';
  if(typeof q!=='string'||q.length>communityLimits.query||typeof topic!=='string'||topic!=='all'&&!topics.has(topic))throw invalid('社区筛选条件无效。',400);
+ if(typeof sort!=='string'||!['latest','hot','bookmarked'].includes(sort))throw invalid('社区排序方式无效。',400);
+ if(typeof rawTag!=='string'||rawTag.trim().replace(/^#+/,'').trim().length>communityLimits.tagLength)throw invalid('社区标签筛选无效。',400);
+ const tag=rawTag.trim().replace(/^#+/,'').trim().toLowerCase();
  const integer=(value,fallback,max)=>{if(value===undefined||value==='')return fallback;if(typeof value!=='string'&&typeof value!=='number'||!/^\d+$/.test(String(value)))throw invalid('社区分页条件无效。',400);const n=Number(value);if(!Number.isSafeInteger(n)||n<1||n>max)throw invalid('社区分页条件无效。',400);return n;};
- return {q:q.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),topic,page:integer(query.page,1,communityLimits.maxPage),limit:integer(query.limit,communityLimits.pageSize,communityLimits.maxPageSize)};
+ return {q:q.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),topic,sort,tag,page:integer(query.page,1,communityLimits.maxPage),limit:integer(query.limit,communityLimits.pageSize,communityLimits.maxPageSize)};
 }
-export function publicCommunityPosts(store,query={}){
- const {q,topic,page,limit}=queryValues(query),words=q.split(' ').filter(Boolean);
+export function publicCommunityPosts(store,query={},viewerId=null){
+ const {q,topic,sort,tag,page,limit}=queryValues(query),words=q.split(' ').filter(Boolean);
  if(query.format!==undefined&&!['illustrated','text','all'].includes(query.format))throw invalid('社区内容类型无效。',400);
- const selected=published(store).filter(post=>(query.format==='illustrated'?post.images.length>0:query.format==='text'?post.images.length===0:true)&&(topic==='all'||post.topic===topic)&&words.every(word=>(post.title+' '+post.subtitle+' '+post.body).normalize('NFKC').toLowerCase().includes(word))).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||(a.id<b.id?1:a.id>b.id?-1:0));
- const items=selected.slice((page-1)*limit,page*limit).map(({body,...post})=>({...post,excerpt:Array.from(body.replace(/\s+/g,' ').trim()).slice(0,160).join(''),cover:post.images[0]||null}));
+ const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
+ const selected=published(store).filter(post=>{
+  if(sort==='bookmarked'&&(!viewerId||!bookmarks.viewerBookmarks.has(post.id)))return false;
+  if(query.format==='illustrated'&&post.images.length===0)return false;
+  if(query.format==='text'&&post.images.length>0)return false;
+  if(topic!=='all'&&post.topic!==topic)return false;
+  if(tag&&!post.tags.some(t=>t.toLowerCase()===tag))return false;
+  const searchable=(post.title+' '+post.subtitle+' '+post.body+' '+post.tags.join(' ')).normalize('NFKC').toLowerCase();
+  return words.every(word=>searchable.includes(word));
+ }).sort((a,b)=>{
+  if(sort==='hot'){
+   const scoreA=a.likeCount*2+a.commentCount*3+a.bookmarkCount*2;
+   const scoreB=b.likeCount*2+b.commentCount*3+b.bookmarkCount*2;
+   if(scoreB!==scoreA)return scoreB-scoreA;
+  }
+  return Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||(a.id<b.id?1:a.id>b.id?-1:0);
+ });
+ const items=selected.slice((page-1)*limit,page*limit).map(({body,...post})=>({...post,excerpt:Array.from(body.replace(/\s+/g,' ').trim()).slice(0,160).join(''),cover:post.images[0]||null,liked:Boolean(viewerId&&likes.viewerPosts.has(post.id)),bookmarked:Boolean(viewerId&&bookmarks.viewerBookmarks.has(post.id))}));
  const result={items,total:selected.length,page,pageSize:limit,topics:communityTopics.map(topic=>({...topic}))};
  return {...result,revision:revision(result)};
 }
 export function publicCommunityAuthors(store){
  return new Map(published(store).filter(post=>!post.isTest&&!post.editorial).map(post=>[post.author.id, post.author]));
 }
-export function publicCommunityPost(store,id){
+export function publicCommunityPost(store,id,viewerId=null){
  if(typeof id!=='string'||!ids.test(id))throw missing();
- const item=published(store).find(post=>post.id===id);if(!item)throw missing();
+ const found=published(store).find(post=>post.id===id);if(!found)throw missing();
+ const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
+ const item={...found,liked:Boolean(viewerId&&likes.viewerPosts.has(found.id)),bookmarked:Boolean(viewerId&&bookmarks.viewerBookmarks.has(found.id)),canDelete:Boolean(viewerId&&(found.author.id===viewerId||isRealOperator(store,viewerId)))};
  return {item,revision:revision(item)};
 }
 export function resolveCommunityMedia(store,id){

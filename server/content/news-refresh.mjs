@@ -4,6 +4,8 @@ import{withContentJobLock}from'../storage/content-job-lock.mjs';
 import{fetchSource}from'./fetch-source.mjs';import{normalizePublicFeed}from'./public-news.mjs';
 import {contentHash,mergeSourceNews,sourceContentHash} from './source-sync.mjs';
 import {syncDailyTimeline} from './timeline-daily.mjs';
+import {isTemplateSummary} from './article-extract.mjs';
+import {isDeepSeekEnabled,generateNewsBriefWithDeepSeek} from './news-deepseek.mjs';
 export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=async news=>news,now=Date.now,setIntervalImpl=setInterval,clearIntervalImpl=clearInterval}){
  const configured=sources.filter(s=>s.kind==='news'&&s.adapter==='public-rss'&&s.enabled!==false&&s.permissionStatus==='approved');
  const read=()=>existsSync(outputPath)?validateContent(JSON.parse(readFileSync(outputPath,'utf8'))):emptyContent();
@@ -33,7 +35,8 @@ export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=as
     for(const item of batch.news){const existing=byUrl.get(item.canonicalUrl);if(!existing)byUrl.set(item.canonicalUrl,mergeSourceNews(null,item,at));else if(existing.sourceId===item.sourceId)byUrl.set(item.canonicalUrl,mergeSourceNews(existing,item,at));}
    }
   }
-  for(const n of imaged){const item=byUrl.get(n.canonicalUrl);if(item&&item.sourceId===n.sourceId&&(item.originalTitle||item.displayTitle)===(n.originalTitle||n.displayTitle)&&n.imageFetch){const updated={...item,imageFetch:n.imageFetch};delete updated.sourceImage;byUrl.set(n.canonicalUrl,{...updated,...(n.sourceImage?{sourceImage:n.sourceImage}:{})});}}
+  for(const n of imaged){const item=byUrl.get(n.canonicalUrl);if(item&&item.sourceId===n.sourceId&&(item.originalTitle||item.displayTitle)===(n.originalTitle||n.displayTitle)){const updated={...item};if(n.imageFetch)updated.imageFetch=n.imageFetch;delete updated.sourceImage;if(n.sourceImage)updated.sourceImage=n.sourceImage;if(n.extracted){updated.extracted=n.extracted;if(isTemplateSummary(item.summary)&&n.extracted.lead)updated.summary=n.extracted.lead;}byUrl.set(n.canonicalUrl,updated);}}
+  if(isDeepSeekEnabled()){const candidates=[...byUrl.values()].filter(n=>n.published!==false&&!n.aiBrief&&n.extracted?.rawSnippet?.length>=80).slice(0,3);for(const n of candidates){const brief=await generateNewsBriefWithDeepSeek({title:n.originalTitle||n.displayTitle,rawSnippet:n.extracted.rawSnippet,headings:n.extracted.headings||[],originalLanguage:n.originalLanguage||'zh',sourceName:n.sourceId},{fetchImpl});if(brief)byUrl.set(n.canonicalUrl,{...n,aiBrief:brief});}}
   const completedAt=new Date(now()).toISOString(),succeeded=batches.filter(b=>b.ok).length;
   next.news=[...byUrl.values()];
   if(succeeded)next.timelineDaily=syncDailyTimeline(next,configured,Date.parse(completedAt));

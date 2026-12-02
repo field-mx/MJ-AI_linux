@@ -33,6 +33,7 @@ import {handleCommunity} from './server/routes/community.mjs';
 import {handleCommunityPeople} from './server/routes/community-people.mjs';
 import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs';
 import {handleCommunityDiscussion} from './server/routes/community-discussion.mjs';
+import {handleCommunityInteractions} from './server/routes/community-interactions.mjs';
 import {handlePublicReferences} from './server/routes/public-references.mjs';
 import {communityPlatformRole} from './server/domain/community-editorial-identity.mjs';
 import {startCommunityEditorialJobs} from './server/content/community-editorial-jobs.mjs';
@@ -1314,9 +1315,10 @@ async function handleApi(req, res, url) {
     return sendJson(res,200,readCapital(),{'cache-control':'public, max-age=60'});
   }
   if(await handleCommunityPeople(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
+  if(await handleCommunityInteractions(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityAuthoring(req,res,url,{readStore,readContent,applicationConfig,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
-  if(await handleCommunity(req,res,url,{readStore,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
+  if(await handleCommunity(req,res,url,{readStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
   if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
   if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(),{'cache-control':'no-store'});

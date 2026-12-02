@@ -1,8 +1,8 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {publicCommunityPost} from './community.mjs';
+import {publicCommunityPost,communityCommentCounts} from './community.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 import {communityReplyRows,communityReplyNameValid,publicCommunityReply,publicCommunityReplyReference,discussionPage,communityReplyDateValid} from './community-discussion-public.mjs';
-import {communityError,enabledCommunityActor,requireCommunityRequestActor,previousCommunityOperation,checkCommunityQuota,recordCommunityOperation} from './community-authoring.mjs';
+import {communityError,enabledCommunityActor,communityCanModerate,requireCommunityRequestActor,previousCommunityOperation,checkCommunityQuota,recordCommunityOperation} from './community-authoring.mjs';
 
 const ids=/^[a-zA-Z0-9_-]{1,80}$/,randomIds=/^[a-zA-Z0-9_-]{16,80}$/;
 const fail=(message,status=400)=>{throw communityError(message,status);};
@@ -13,7 +13,7 @@ function shape(input,allowed){if(!object(input)||Object.keys(input).some(k=>!all
 function version(value){if(!Number.isSafeInteger(value)||value<0)fail('回复版本无效。');return value;}
 function time(now){const n=typeof now==='string'?Date.parse(now):Number(now);if(!Number.isFinite(n))fail('社区时间暂时不可用。',503);return new Date(n).toISOString();}
 function notificationRows(store){const rows=store.communityNotifications;if(rows===undefined)return[];if(!Array.isArray(rows)||rows.some(x=>!object(x)))fail('社区通知暂时不可读取。',503);const seen=new Set();for(const row of rows){if(typeof row.id==='string'&&seen.has(row.id))fail('社区通知暂时不可读取。',503);seen.add(row.id);}return rows;}
-function ownReply(store,actorId,replyId){identity(replyId);const row=communityReplyRows(store).find(x=>x.id===replyId);if(!row)fail('本人回复不存在。',404);if(row.authorId!==actorId)fail('只能管理本人的回复。',403);return row;}
+function ownReply(store,actorId,replyId){identity(replyId);const row=communityReplyRows(store).find(x=>x.id===replyId);if(!row||row.deletedAt)fail('本人回复不存在。',404);if(row.authorId!==actorId)fail('只能管理本人的回复。',403);return row;}
 function parentOrNull(store,postId){try{return publicCommunityPost(store,postId).item;}catch(error){if(error.status===404)return null;throw error;}}
 export function ownCommunityReplyDTO(store,row){
  const parent=parentOrNull(store,row.postId),users=Array.isArray(store.users)?store.users:[],authors=users.filter(x=>x.id===row.authorId),author=authors.length===1?authors[0]:null,nameValid=author&&!author.disabledAt&&!author.isDemo&&communityReplyNameValid(author.name);
@@ -23,8 +23,27 @@ export function ownCommunityReplyDTO(store,row){
 export function ownCommunityReplies(store,actorId,query={},replyId){
  enabledCommunityActor(store,actorId);if(replyId)return {item:ownCommunityReplyDTO(store,ownReply(store,actorId,replyId))};
  const status=query.status||'all';if(!['all','published','withdrawn'].includes(status))fail('回复状态无效。');if(query.postId!==undefined)identity(query.postId);
- const {page,pageSize}=discussionPage(query,20),rows=communityReplyRows(store).filter(x=>x.authorId===actorId&&(status==='all'||x.status===status)&&(!query.postId||x.postId===query.postId)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))||b.id.localeCompare(a.id));
+ const {page,pageSize}=discussionPage(query,20),rows=communityReplyRows(store).filter(x=>x.authorId===actorId&&!x.deletedAt&&(status==='all'||x.status===status)&&(!query.postId||x.postId===query.postId)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))||b.id.localeCompare(a.id));
  return {items:rows.slice((page-1)*pageSize,page*pageSize).map(x=>ownCommunityReplyDTO(store,x)),total:rows.length,page,pageSize,limits:{body:5000}};
+}
+export function deleteCommunityReply(store,actorId,replyId,now=Date.now()){
+ const actor=enabledCommunityActor(store,actorId);identity(replyId);
+ const row=communityReplyRows(store).find(x=>x.id===replyId);
+ if(!row)fail('评论不存在。',404);
+ const post=(Array.isArray(store.communityPosts)?store.communityPosts:[]).find(p=>p&&p.id===row.postId);
+ const isAuthor=row.authorId===actor.id;
+ const isPostOwner=Boolean(post&&post.authorId===actor.id);
+ if(!isAuthor&&!isPostOwner&&!communityCanModerate(store,actor.id))fail('仅评论作者、帖主或管理员可删除此评论。',403);
+ if(!row.deletedAt){
+  const at=time(now);
+  row.status='withdrawn';
+  row.deletedAt=at;
+  row.deletedBy=actor.id;
+  row.version=(row.version||0)+1;
+  row.updatedAt=at;
+ }
+ const counts=communityCommentCounts(store);
+ return {deleted:true,id:row.id,postId:row.postId,commentCount:counts.get(row.postId)||0};
 }
 function notifyFirstPublication(store,reply,parent,replyTo,at){
  const recipients=new Set([parent.author.id,replyTo?.author.id].filter(Boolean)),users=store.users||[],existing=notificationRows(store),created=[];

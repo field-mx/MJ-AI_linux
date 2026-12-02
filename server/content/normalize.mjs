@@ -31,7 +31,9 @@ export function normalizeFeed(xml,source,now){
   const title=field(item[1],'title'),url=field(item[1],'link');
   if(!title||!url.startsWith('https://huggingface.co/blog/'))continue;
   const imageTag=item[1].match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/i)?.[0]||'';const imageUrl=imageTag.match(/\burl=["']([^"']+)["']/i)?.[1]||item[1].match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];const coverImageUrl=trustedNewsImage(imageUrl?.replace(/&amp;/g,'&'));
-  news.push({coverImageUrl,id:id('blog',url),displayTitle:title,summary:'Hugging Face 官方技术资讯。可阅读原文了解新模型、工具和应用方法；本站提供来源索引与行业应用入口。',editorialInsight:'先确认它能帮助哪项具体工作，再核对使用条件、资料要求与人工复核环节。你可以从行业应用模板开始描述需求。',sourceId:source.id,canonicalUrl:url,category:'AI资讯',industryIds:[],publishedAt:date(field(item[1],'pubDate')),fetchedAt:now,published:true,dataMode:'live_cache',originalLanguage:'en'});
+  const desc=field(item[1],'description');
+  const summary=desc&&desc.length>20?desc.slice(0,220):`${title}（Hugging Face 官方技术资讯）`;
+  news.push({coverImageUrl,id:id('blog',url),displayTitle:title,summary,editorialInsight:null,sourceId:source.id,canonicalUrl:url,category:'AI资讯',industryIds:[],publishedAt:date(field(item[1],'pubDate')),fetchedAt:now,published:true,dataMode:'live_cache',originalLanguage:'en'});
   if(news.length>=8)break;
  }
  if(!news.length)throw Error('Invalid or empty RSS feed');return {news:[...new Map(news.map(n=>[n.canonicalUrl,n])).values()]};

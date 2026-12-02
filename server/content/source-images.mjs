@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
+import {extractArticleFromHtml} from './article-extract.mjs';
 const MAX_IMAGE=8*1024*1024,MAX_HTML=4*1024*1024;
 const decode=s=>s.replace(/&(?:amp|quot|apos|lt|gt|#(\d+)|#x([a-f0-9]+));/gi,(m,n,x)=>n||x?String.fromCodePoint(Math.min(0x10ffff,parseInt(n||x,x?16:10))):({'&amp;':'&','&quot;':'"','&apos;':"'",'&lt;':'<','&gt;':'>'}[m.toLowerCase()]||m));
 function attributes(tag){const a={};for(const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g))a[m[1].toLowerCase()]=decode(m[2]??m[3]??m[4]);return a;}
@@ -44,14 +45,17 @@ export function createSourceImageCollector({sources,cacheDir,fetchImpl=fetch,now
   await Promise.all(Array.from({length:Math.min(queue.length,4)},async()=>{while(queue.length&&!signal.aborted){const {n,index}=queue.shift(),source=byId.get(n.sourceId),at=new Date(now()).toISOString();
    try{
     const articleUrl=approvedUrl(n.canonicalUrl,n.canonicalUrl,source.articleHosts);if(!articleUrl||!source.articlePaths.some(p=>new URL(articleUrl).pathname.startsWith(p)))throw Error('Article URL rejected');
-    const html=(await fetchBytes(articleUrl,{fetchImpl,signal,maxBytes:MAX_HTML,accept:'text/html'})).toString('utf8');let image=null;
+    const html=(await fetchBytes(articleUrl,{fetchImpl,signal,maxBytes:MAX_HTML,accept:'text/html'})).toString('utf8');
+    const parsed=extractArticleFromHtml(html);
+    const extracted=parsed.rawSnippet?parsed:null;
+    let image=null;
     for(const originalImageUrl of extractArticleImages(html,articleUrl,source).slice(0,4)){
      try{const bytes=await fetchBytes(originalImageUrl,{fetchImpl,signal,maxBytes:MAX_IMAGE,accept:'image/png,image/jpeg,image/webp',referer:articleUrl}),info=imageInfo(bytes),sha256=createHash('sha256').update(bytes).digest('hex'),file=sha256+'.'+info.ext,path=join(cacheDir,file);
       if(!existsSync(path)){const tmp=path+'.'+randomUUID()+'.tmp';writeFileSync(tmp,bytes);renameSync(tmp,path);}
       image={src:'/api/public/news-media/'+file,kind:'source_image',articleUrl,originalTitle:n.originalTitle||n.displayTitle,originalImageUrl,width:info.width,height:info.height,sha256,fetchedAt:at,credit:source.name,rightsStatus:'unverified'};break;
      }catch{if(signal.aborted)break;}
     }
-    const updated={...n,imageFetch:{checkedAt:at,originalTitle:n.originalTitle||n.displayTitle,status:image?'ready':'unavailable'}};delete updated.sourceImage;results[index]={...updated,...(image?{sourceImage:image}:{})};
+    const updated={...n,imageFetch:{checkedAt:at,originalTitle:n.originalTitle||n.displayTitle,status:image?'ready':'unavailable'},...(extracted?{extracted}:{})};delete updated.sourceImage;results[index]={...updated,...(image?{sourceImage:image}:{})};
    }catch{const updated={...n,imageFetch:{checkedAt:at,originalTitle:n.originalTitle||n.displayTitle,status:'unavailable'}};delete updated.sourceImage;results[index]=updated;}
   }}));return results;
  };

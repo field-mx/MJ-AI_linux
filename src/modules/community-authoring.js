@@ -45,6 +45,32 @@ export function mountCommunityAuthoring(c){
  function showConflict(item,missing=false){if(!writerCurrent())return;writer.latest=item;writer.conflict=true;writer.missing=missing;if(item){root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('h1').textContent='编辑帖子';}root.querySelector('[data-community-conflict]')?.removeAttribute('hidden');writerMessage(root,missing?'这条本人记录已不可用，输入仍保存在本设备，请核对账号和记录。':'远端记录已变化，当前文字与配图草稿保持；请查看最新版本后明确继续。');if(missing)root.querySelector('[data-community-publish]').disabled=true;}
  function imageError(event){const image=event.target;if(!image.matches?.('[data-writer-image] img,.community-image img'))return;image.hidden=true;image.closest('figure')?.querySelector('[data-writer-image-error],[data-community-image-error]')?.removeAttribute('hidden');}
  function paintImages(){if(!writerCurrent())return;root.querySelector('[data-community-writer-images]').innerHTML=renderWriterImages(writer.draft);for(const image of root.querySelectorAll('[data-writer-image] img'))if(image.complete&&!image.naturalWidth)imageError({target:image});}
+ function paintTags(){
+  if(!writerCurrent())return;
+  const tags=writer.draft.tags||[];
+  const box=root.querySelector('[data-community-selected-tags]');
+  if(box)box.innerHTML=tags.map(t=>`<span class="community-tag-chip">#${h(t)} <button type="button" data-community-tag-remove="${h(t)}" aria-label="移除标签 ${h(t)}">×</button></span>`).join('');
+  for(const btn of root.querySelectorAll('[data-community-tag-pick]'))btn.classList.toggle('is-selected',tags.includes(btn.dataset.communityTagPick));
+ }
+ function addTag(raw){
+  if(!writerCurrent())return;
+  const tag=String(raw||'').trim().replace(/^#+/,'').replace(/\s+/g,' ').slice(0,20);
+  if(!tag)return;
+  const tags=[...(writer.draft.tags||[])];
+  if(tags.some(t=>t.toLowerCase()===tag.toLowerCase()))return;
+  if(tags.length>=5){writerMessage(root,'最多添加 5 个标签。',true);return;}
+  tags.push(tag);
+  writer.draft={...writer.draft,tags};
+  c.communityDrafts.save(ownerId,writer.draft);
+  paintTags();
+ }
+ function updateCharCounts(){
+  if(!form)return;
+  const titleCount=form.querySelector('[data-char-count="title"]');
+  const bodyCount=form.querySelector('[data-char-count="body"]');
+  if(titleCount)titleCount.textContent=`${form.elements.title.value.length}/200`;
+  if(bodyCount)bodyCount.textContent=`${form.elements.body.value.length}/20000`;
+ }
  async function readState(){
   if(!current()||doc.hidden)return;if(busyRead){pendingRead=true;return;}busyRead=true;
   try{
@@ -101,11 +127,19 @@ export function mountCommunityAuthoring(c){
   if(removeReference&&writerCurrent()){event.preventDefault();captureCommunityEditor(c,root);referenceSequence++;writer.referencesLoading=false;writer.draft={...writer.draft,references:(writer.draft.references||[]).filter(ref=>ref.kind!==removeReference.dataset.kind||ref.id!==removeReference.dataset.id)};writer.referenceItems=(writer.referenceItems||[]).filter(ref=>ref.kind!==removeReference.dataset.kind||ref.id!==removeReference.dataset.id);captureCommunityEditor(c,root,{force:true});paintReferences();return;}
   if(event.target.closest('[data-community-reference-retry]')&&writerCurrent()){event.preventDefault();try{await recheckReferences();}catch(error){if(error.name!=='AbortError'&&writerCurrent())root.querySelector('[data-community-reference-status]').textContent='引用暂时未能重新核对，正文保持。';}return;}
 
+  const tagRemove=event.target.closest('[data-community-tag-remove]');
+  if(tagRemove&&writerCurrent()){event.preventDefault();writer.draft={...writer.draft,tags:(writer.draft.tags||[]).filter(t=>t!==tagRemove.dataset.communityTagRemove)};c.communityDrafts.save(ownerId,writer.draft);paintTags();return;}
+  const tagPick=event.target.closest('[data-community-tag-pick]');
+  if(tagPick&&writerCurrent()){event.preventDefault();const t=tagPick.dataset.communityTagPick;if((writer.draft.tags||[]).includes(t)){writer.draft={...writer.draft,tags:(writer.draft.tags||[]).filter(x=>x!==t)};c.communityDrafts.save(ownerId,writer.draft);paintTags();}else addTag(t);return;}
+  if(event.target.closest('[data-community-tag-add]')&&writerCurrent()){event.preventDefault();const inp=root.querySelector('[data-community-tag-input]');addTag(inp?.value);if(inp)inp.value='';return;}
   const node=event.target.closest('[data-action]');if(event.target.closest('[data-community-author-retry]')){event.preventDefault();readState();}if(!node)return;
   const action=node.dataset.action;if(!action.startsWith('community-'))return;
   try{
    if(action==='community-save-draft'){captureCommunityEditor(c,root,{force:true});c.toast(writer?.storageFailed?'尚未保存到设备，请复制正文备份。':'本设备草稿已保存，未发布。');}
    if(action==='community-remove-image'&&writerCurrent()){captureCommunityEditor(c,root);writer.draft.images=writer.draft.images.filter(i=>i.id!==node.dataset.id);c.communityDrafts.save(ownerId,writer.draft);paintImages();}
+   if(action==='community-cover-image'&&writerCurrent()){captureCommunityEditor(c,root);const idx=writer.draft.images.findIndex(i=>i.id===node.dataset.id);if(idx>0){const [picked]=writer.draft.images.splice(idx,1);writer.draft.images.unshift(picked);c.communityDrafts.save(ownerId,writer.draft);paintImages();}}
+   if(action==='community-move-image'&&writerCurrent()){captureCommunityEditor(c,root);const idx=writer.draft.images.findIndex(i=>i.id===node.dataset.id),next=idx+Number(node.dataset.dir);if(idx>=0&&next>=0&&next<writer.draft.images.length){[writer.draft.images[idx],writer.draft.images[next]]=[writer.draft.images[next],writer.draft.images[idx]];c.communityDrafts.save(ownerId,writer.draft);paintImages();}}
+   if(action==='community-preview'&&writerCurrent()){const draft=captureCommunityEditor(c,root)||writer.draft;c.showDialog('笔记预览',`<article class="community-post-preview">${draft.images?.length?`<img class="community-preview-cover" src="/api/me/community/media/${h(draft.images[0].id)}" alt="">`:''}<h3>${h(draft.title||'未填写标题')}</h3>${draft.subtitle?`<p class="muted">${h(draft.subtitle)}</p>`:''}${(draft.tags||[]).length?`<p class="community-post-tags">${draft.tags.map(t=>`<span class="community-tag">#${h(t)}</span>`).join(' ')}</p>`:''}<div class="community-body">${h(draft.body||'尚未填写正文')}</div></article>`);}
    if(action==='community-cancel-upload'&&writerCurrent()){writer.sequence++;writer.uploadAbort?.abort();writer.uploading=false;writer.uploadRetry=null;root.querySelector('#community-image-input').disabled=false;root.querySelector('[data-community-upload-status]').textContent='已取消未完成配图，已成功上传的配图与文字草稿保持。';}
    if(action==='community-retry-upload'&&writerCurrent()&&writer.uploadRetry)await uploadFiles([],true);
    if(action==='community-discard-draft'&&globalThis.confirm('仅删除当前账号在本设备保存的这份草稿，不会撤回服务端帖子。确定删除？')){const ok=c.communityDrafts.remove(ownerId,node.dataset.id);c.toast(ok?'本设备草稿已删除':'设备删除未成功，本页已忽略，请稍后重试');await c.navigate(route,{replace:true,force:true});}
@@ -135,9 +169,10 @@ export function mountCommunityAuthoring(c){
   }catch(error){if(current()&&error.name!=='AbortError'){result.textContent=error.message+(error.status===409?' 当前输入保持，请重新打开核对最新版本后再处理。':'');captureCommunityEditor(c,root);if(error.status===401)c.communityAuthenticate(route,ownerId);if(error.status===403&&target.id==='community-admin-form')root.innerHTML='<div class="rd-empty"><strong>当前账号已没有正式运营权限</strong><p>原举报内容与操作已移除，未提交说明仅在原账号本页内存中保留。</p></div>';}}
   finally{if(current())buttons.forEach(b=>b.disabled=false);}
  }
- function input(event){if(event.target.closest('#community-editor,#community-report-form,#community-admin-form'))captureCommunityEditor(c,root);}
+ function input(event){if(event.target.closest('#community-editor,#community-report-form,#community-admin-form')){captureCommunityEditor(c,root);updateCharCounts();}}
+ const keydown=event=>{if(event.target.matches('[data-community-tag-input]')&&event.key==='Enter'){event.preventDefault();addTag(event.target.value);event.target.value='';}};
  const change=event=>{if(event.target.id==='community-image-input'&&writerCurrent())uploadFiles([...event.target.files]);};
  const beforeUnload=event=>{if(!writerCurrent())return;captureCommunityEditor(c,root);if(writer.storageFailed||writer.uploading){event.preventDefault();event.returnValue='';}};
- root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('change',change);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',readState);view.addEventListener('focus',readState);view.addEventListener('beforeunload',beforeUnload);const timer=setInterval(readState,60000);
- return()=>{captureCommunityEditor(c,root);active=false;controller.abort();if(writer){writer.sequence++;writer.uploadAbort?.abort();}clearInterval(timer);root.removeEventListener('click',click);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',readState);view.removeEventListener('focus',readState);view.removeEventListener('beforeunload',beforeUnload);};
+ root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('keydown',keydown);root.addEventListener('change',change);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',readState);view.addEventListener('focus',readState);view.addEventListener('beforeunload',beforeUnload);const timer=setInterval(readState,60000);
+ return()=>{captureCommunityEditor(c,root);active=false;controller.abort();if(writer){writer.sequence++;writer.uploadAbort?.abort();}clearInterval(timer);root.removeEventListener('click',click);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('keydown',keydown);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',readState);view.removeEventListener('focus',readState);view.removeEventListener('beforeunload',beforeUnload);};
 }

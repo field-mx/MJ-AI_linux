@@ -3,6 +3,7 @@ import { emptyContent, publishContentSnapshot, validateContent } from '../storag
 import { withContentJobLock } from '../storage/content-job-lock.mjs';
 import { decodePathParam, requireSameOrigin } from '../security/http-guard.mjs';
 import { invalid } from '../domain/task-category.mjs';
+import { isDeepSeekEnabled, translateAndSummarizeWithDeepSeek } from '../content/news-deepseek.mjs';
 
 const newsPresentation = JSON.parse(readFileSync(new URL('../../config/news-presentation.json', import.meta.url), 'utf8'));
 const ALLOWED_STATUSES = new Set(['pending', 'draft', 'review', 'approved', 'withdrawn', 'rejected', 'failed']);
@@ -144,7 +145,7 @@ export async function handleEditorial(req, res, url, c) {
     return send({
       entities: newsPresentation.productEntities || [],
       mediaAssets: newsPresentation.mediaAssets || [],
-      translationAvailable: false
+      translationAvailable: isDeepSeekEnabled()
     });
   }
 
@@ -229,7 +230,53 @@ export async function handleEditorial(req, res, url, c) {
     const id = decodePathParam(actionMatch[1], '稿件编号编码无效');
     const action = actionMatch[2];
     if (action === 'translate') {
-      throw invalid('自动翻译尚未配置，请人工填写中文内容', 501);
+      if (!isDeepSeekEnabled()) {
+        throw invalid('自动翻译尚未配置，请人工填写中文内容', 501);
+      }
+      const snapshot = readRawContentFile(c.contentPath);
+      const news = (snapshot.news || []).find((n) => n.id === id);
+      if (!news) throw invalid('稿件不存在', 404);
+      const translated = await translateAndSummarizeWithDeepSeek({
+        title: news.originalTitle || news.displayTitle,
+        rawSnippet: news.extracted?.rawSnippet || news.summary || '',
+        headings: news.extracted?.headings || [],
+        originalLanguage: news.originalLanguage || 'en',
+        sourceName: news.sourceId || ''
+      });
+      if (!translated) throw invalid('自动翻译调用失败或原文摘录不足，请人工填写', 502);
+      const updated = await withContentJobLock(c.contentPath, async () => {
+        const current = readRawContentFile(c.contentPath);
+        const target = (current.news || []).find((n) => n.id === id);
+        if (!target) throw invalid('稿件不存在', 404);
+        const existingList = Array.isArray(current.newsLocalizations) ? current.newsLocalizations : [];
+        const existing = existingList.find((entry) => entry.id === id) || null;
+        const base = buildRecord(target, existing);
+        const now = new Date().toISOString();
+        const nextEntry = {
+          ...(existing || {}),
+          id,
+          displayTitle: translated.displayTitle,
+          capabilityHeadline: translated.capabilityHeadline,
+          summary: translated.summary,
+          insightText: translated.editorialInsight || base.insightText || '',
+          entityIds: base.entityIds,
+          coverAssetId: base.coverAssetId,
+          capabilityEvidenceUrls: base.capabilityEvidenceUrls,
+          status: existing?.status === 'approved' ? 'approved' : 'draft',
+          revision: Number(base.revision || 0) + 1,
+          updatedAt: now,
+          updatedBy: operator.id,
+          publishedAt: existing?.publishedAt || null
+        };
+        const next = structuredClone(current);
+        next.news = (current.news || []).map((n) => n.id === id ? { ...n, aiBrief: translated.aiBrief } : n);
+        next.newsLocalizations = existingList.filter((entry) => entry.id !== id).concat(nextEntry);
+        next.revision = Number(current.revision || 0) + 1;
+        next.generatedAt = now;
+        publishContentSnapshot(next, { targetPath: c.contentPath, expectedRevision: current.revision });
+        return buildRecord(target, nextEntry);
+      });
+      return send({ item: updated });
     }
     if (!['submit', 'approve', 'publish', 'withdraw'].includes(action)) {
       throw invalid('不支持的审核操作', 404);

@@ -1,6 +1,6 @@
 import {validateOwnedCommunityPost,validateOwnedCommunityList,validateCommunityReportItem,validateCommunityReportList} from '../modules/community-authoring-data.js';
 import {h,link,date,button} from '../modules/shared-ui.js';
-import {communityTopics} from '../modules/community-data.js';
+import {communityTopics,popularCommunityTags} from '../modules/community-data.js';
 import {newCommunityDraft,draftFromOwnedPost} from '../modules/community-drafts.js';
 import {validateDiscussion} from '../modules/community-discussion-data.js';
 import {readPublicReferences,renderReferenceItems} from '../modules/public-references.js';
@@ -9,7 +9,7 @@ const reportLabels={pending:'待处理',dismissed:'已结束处理',hidden:'已�
 export const reportReasons={spam:'垃圾或重复内容',unsafe:'不适当或有风险的内容',rights:'侵权或隐私问题',other:'其他问题'};
 export function renderOwnedPostCard(item){return `<article class="community-owned-card" data-owned-post="${h(item.id)}"><h2>${h(item.title||'未命名帖子')}</h2><p>${h(labels[item.status]||'未公开')}${item.moderationHidden?' · 管理隐藏中':''}</p><p>${item.publishedAt?'原发布 '+h(date(item.publishedAt)):'尚未公开'}</p>${item.moderationHidden?`<p>处理说明：${h(item.moderationNote||'暂不可公开，请核对内容。')}</p>`:''}<div class="portal-actions">${link('编辑与查看状态',{view:'post-edit',id:item.id},'secondary-button')}${item.isPublic?link('打开公开帖子',{view:'post',id:item.id},'text-button'):''}${item.status==='published'?button('撤回帖子','community-withdraw',`data-id="${h(item.id)}"`):''}</div></article>`;}
 export function renderOwnedResults(data,route={}){return `<p>服务端共有 ${h(data.total)} 篇本人帖子</p>${data.items.length?data.items.map(renderOwnedPostCard).join(''):'<div class="rd-empty"><strong>当前没有这个状态的本人帖子</strong><p>本设备的未发布草稿在上方单独列出。</p></div>'}<nav class="rd-pagination" aria-label="我的帖子分页">${data.page>1?link('上一页',{...route,view:'my-posts',page:data.page-1},'secondary-button'):''}${data.total>data.pageSize?`<span>第 ${h(data.page)} 页</span>`:''}${data.page*data.pageSize<data.total?link('下一页',{...route,view:'my-posts',page:data.page+1},'secondary-button'):''}</nav>`;}
-export function renderWriterImages(draft){return draft.images.map(image=>`<figure data-writer-image="${h(image.id)}"><img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'本人配图')}" width="${h(image.width||200)}" height="${h(image.height||150)}"><figcaption>${h(image.alt||'本人配图')} ${button('从当前稿移除','community-remove-image',`data-id="${h(image.id)}"`,'text-button')}<span data-writer-image-error hidden>图片暂时无法读取，文字仍在。</span></figcaption></figure>`).join('');}
+export function renderWriterImages(draft){return draft.images.map((image,i)=>`<figure data-writer-image="${h(image.id)}">${i===0?'<span class="community-cover-badge">封面</span>':''}<img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'本人配图')}" width="${h(image.width||200)}" height="${h(image.height||150)}"><figcaption><span class="community-writer-image-actions">${i>0?button('设为封面','community-cover-image',`data-id="${h(image.id)}"`,'text-button'):''}${i>0?button('←','community-move-image',`data-id="${h(image.id)}" data-dir="-1"`,'text-button'):''}${i<draft.images.length-1?button('→','community-move-image',`data-id="${h(image.id)}" data-dir="1"`,'text-button'):''}${button('移除','community-remove-image',`data-id="${h(image.id)}"`,'text-button')}</span><span data-writer-image-error hidden>图片暂时无法读取，文字仍在。</span></figcaption></figure>`).join('');}
 export function renderWriterReferences(draft,items){return `<details class="community-writer-references" ${items.length?'open':''}><summary>${items.length?'核对附带的 '+items.length+' 份公开资料':'可选：为问题附带公开资料'}</summary><p>只公开所选资料的引用，不带入私人整理、会话或合同。这里是本次打开或手动核对结果，发布时服务器会再次核验。</p><ul data-community-reference-items>${items.length?renderReferenceItems(items,{editable:true}):'<li>当前没有附带资料引用。</li>'}</ul><p data-community-reference-status role="status" tabindex="-1"></p><div class="portal-actions"><button type="button" class="secondary-button" data-community-reference-retry>重新核对引用</button>${button('到应用与资讯选择资料','community-select-source','data-view="info"','text-button')}${button('到任务广场选择公开任务','community-select-source','data-view="market"','text-button')}${button('到模型库选择型号','community-select-source','data-view="models"','text-button')}</div></details>`;}
 export async function renderPostEditor(route,c){
  const owner=c.user.id,local=c.communityDrafts.get(owner,route.id);let item=null,missing=false,error=null;
@@ -35,17 +35,27 @@ export async function renderPostEditor(route,c){
      <div data-community-writer-images>${renderWriterImages(draft)}</div><p data-community-upload-status role="status"></p>
     </section>
     <div class="community-compose-copy">
-     <label>标题<input name="title" maxlength="200" required value="${h(draft.title)}" placeholder="你想分享什么？"></label>
-     <label>小标题（可选）<input name="subtitle" maxlength="60" value="${h(draft.subtitle||'')}" placeholder="一句话介绍这篇帖子"></label>
-     <label>正文<textarea name="body" maxlength="20000" rows="8" required placeholder="你做了什么、怎么做的、结果怎样？也可以直接提出问题。">${h(draft.body)}</textarea></label>
-     <label>AI主题<select name="topic">${communityTopics.map(topic=>`<option value="${topic.id}" ${draft.topic===topic.id?'selected':''}>${topic.name}</option>`).join('')}</select></label>
+     <label>标题 <span class="community-char-count" data-char-count="title">${draft.title.length}/200</span><input name="title" maxlength="200" required value="${h(draft.title)}" placeholder="填写一个清晰有吸引力的标题"></label>
+     <label>小标题（可选）<input name="subtitle" maxlength="60" value="${h(draft.subtitle||'')}" placeholder="一句话补充亮点"></label>
+     <label>正文 <span class="community-char-count" data-char-count="body">${draft.body.length}/20000</span><textarea name="body" maxlength="20000" rows="8" required placeholder="分享你的真实经验、踩坑过程或想讨论的问题…">${h(draft.body)}</textarea></label>
+     <label>频道分类<select name="topic">${communityTopics.map(topic=>`<option value="${topic.id}" ${draft.topic===topic.id?'selected':''}>${topic.name}</option>`).join('')}</select></label>
+     <div class="community-tags-editor" data-community-tags-editor>
+      <label>话题标签（最多 5 个）
+       <div class="community-tag-input-row">
+        <input type="text" data-community-tag-input maxlength="20" placeholder="输入标签后回车，或点击下方推荐">
+        <button type="button" class="secondary-button" data-community-tag-add>添加</button>
+       </div>
+      </label>
+      <div class="community-selected-tags" data-community-selected-tags>${(draft.tags||[]).map(t=>`<span class="community-tag-chip">#${h(t)} <button type="button" data-community-tag-remove="${h(t)}" aria-label="移除标签 ${h(t)}">×</button></span>`).join('')}</div>
+      <div class="community-suggested-tags"><span class="muted small">热门标签：</span>${popularCommunityTags.map(t=>`<button type="button" class="community-tag-suggest${(draft.tags||[]).includes(t)?' is-selected':''}" data-community-tag-pick="${h(t)}">#${h(t)}</button>`).join('')}</div>
+     </div>
      ${renderWriterReferences(draft,referenceItems)}
     </div>
    </div>
    <div class="community-compose-footer">
     <p data-community-writer-error role="alert"></p>
-    <label class="community-public-confirm"><input type="checkbox" name="confirmPublic"><span>我确认这些文字、图片和引用可以公开，并以我的公开称呼发布。</span></label>
-    <div class="portal-actions"><button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布本次修改':'发布帖子'}</button>${button('保存本设备草稿','community-save-draft')}${item?.status==='published'?button('撤回当前公开版本','community-withdraw',`data-id="${h(item.id)}"`):''}</div>
+    <label class="community-public-confirm"><input type="checkbox" name="confirmPublic" checked><span>我已核对内容，确认公开发布到社区。</span></label>
+    <div class="portal-actions"><button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布本次修改':'发布笔记'}</button>${button('预览效果','community-preview','','secondary-button')}${button('存草稿','community-save-draft')}${item?.status==='published'?button('撤回当前公开版本','community-withdraw',`data-id="${h(item.id)}"`):''}</div>
    </div>
   </form>
  </section>`;
