@@ -46,7 +46,7 @@ async function main() {
     const needsExtract = args.force || !n.extracted?.rawSnippet;
     const needsBrief = (args.useDeepseek && isDeepSeekEnabled()) && (args.force || !n.aiBrief);
     return needsExtract || needsBrief;
-  });
+  }).sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
   const candidates = args.limit === 0 ? allCandidates : allCandidates.slice(0, args.limit);
 
   const summary = { processed: candidates.length, extracted: 0, enriched: 0, skipped: 0, failed: 0, dryRun: args.dryRun };
