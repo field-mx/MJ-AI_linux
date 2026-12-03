@@ -9,11 +9,11 @@ export function normalizeOpenRouter(raw,source,now){
  const models=[],priceOffers=[];
  for(const item of raw.data){if(!item.id||!item.name)continue;const modelId=id('or',item.id),creator=item.id.split('/')[0],url='https://openrouter.ai/'+item.id;
   const evidence=[];
-  if(/(?:coder|coding|code[-:/ ])/i.test(item.id+' '+item.name))evidence.push({capability:'coding',kind:'official_metadata',description:'提供商目录将该版本标为代码模型；不代表独立编程排名。',sourceUrl:url});
+  if(/(?:coder|coding|code[-:/ ])/i.test(item.id+' '+item.name))evidence.push({capability:'coding',kind:'official_metadata',description:'提供商目录将该版本标为代码模型',sourceUrl:url});
   if((item.architecture?.output_modalities||[]).includes('image'))evidence.push({capability:'image',kind:'official_metadata',description:'目录标注支持图像输出；画质和设计能力暂无同口径评分。',sourceUrl:url});
   if(/research/i.test(item.id+' '+item.name))evidence.push({capability:'research',kind:'official_metadata',description:'目录名称标注研究用途，结果仍需核验。',sourceUrl:url});
   models.push({id:modelId,sourceKey:item.id,displayName:item.name,creatorName:creator,creatorRegion:regions[creator]||null,versionLabel:item.id,configurationLabel:'OpenRouter 目录版本 '+item.id,description:'提供商公开模型目录。能力标签取自明确的目录元数据，具体适用性请查看官方说明。',contextWindow:item.context_length||null,accessModes:['api'],openness:item.hugging_face_id?'open_weights':'unknown',licenseUrl:item.hugging_face_id?'https://huggingface.co/'+item.hugging_face_id:null,officialUrl:url,capabilityEvidence:evidence,sourceRefs:[source.id],releasedAt:item.created?date(new Date(item.created*1000).toISOString()):null,verifiedAt:now,active:true});
-  if((item.architecture?.output_modalities||[]).includes('text'))priceOffers.push({id:id('price',item.id),modelId,providerId:'openrouter',pricingMode:'api',currency:'USD',inputPerMillion:price(item.pricing?.prompt),outputPerMillion:price(item.pricing?.completion),isTrial:item.id.endsWith(':free'),officialPriceUrl:url,billingConditions:'USD/百万输入、输出 token；可能另收缓存、工具、图像等费用。:free 版本有额度和使用限制，不代表长期免费。',fetchedAt:now,sourceId:source.id});
+  if((item.architecture?.output_modalities||[]).includes('text'))priceOffers.push({id:id('price',item.id),modelId,providerId:'openrouter',pricingMode:'api',currency:'USD',inputPerMillion:price(item.pricing?.prompt),outputPerMillion:price(item.pricing?.completion),isTrial:item.id.endsWith(':free'),officialPriceUrl:url,billingConditions:'USD/百万输入、输出 token；可能另收缓存、工具、图像等费用。:free 版本有额度和使用限制',fetchedAt:now,sourceId:source.id});
  }
  if(!models.length)throw Error('No valid catalog rows');return {models,priceOffers};
 }

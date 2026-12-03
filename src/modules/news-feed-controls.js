@@ -3,7 +3,7 @@ export function newsRefreshMessage(state){
  const r=state.lastResult;if(!r)return '尚无来源检查记录，可手动刷新。';
  if(r.succeeded===0)return '本次来源暂不可用，已保留原有资讯。';
  const changes=[r.added?`新增 ${r.added} 条`:'',r.updated?`更新 ${r.updated} 条`:''].filter(Boolean).join('，');
- return (changes?`已同步：${changes}，当前筛选已保留。`:'已检查来源，暂未发现新的公开内容变化。')+(r.failed?` ${r.failed} 个来源暂不可用，已保留其历史内容。`:'')+(r.conflicts?' 存在与本站编辑不同的源字段，已保留编辑内容，请核对原文。':'');
+ return (changes?`已同步：${changes}，当前筛选已保留。`:'已检查来源，暂未发现新的公开内容变化。')+(r.failed?` ${r.failed} 个来源暂不可用，已保留其历史内容。`:'')+(r.conflicts?' 存在与本站编辑不同的源字段，已保留编辑内容':'');
 }
 export function mountNewsFeedControls(root,{onUpdated,onNotice=()=>{}}){
  const feed=root.querySelector('[data-news-feed]');if(!feed)return()=>{};

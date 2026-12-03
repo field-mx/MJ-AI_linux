@@ -568,16 +568,11 @@
         <button type="button" data-auth-tab="register">注册</button>
       </div>
       <form class="auth-form" id="login-form">
-        <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="name@example.com…" /></label>
+        <label><span>手机号或邮箱</span><input name="email" type="text" autocomplete="username" spellcheck="false" required placeholder="手机号或 name@example.com…" /></label>
         <label><span>密码</span><input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="至少 8 位…" /></label>
         <button class="primary-button auth-submit" type="submit">登录</button>
-        <details class="demo-accounts">
-          <summary>体验演示账号</summary>
-          <button type="button" data-demo-email="publisher@mijie.demo"><b>任务发布者</b><span>publisher@mijie.demo</span></button>
-          <button type="button" data-demo-email="provider@mijie.demo"><b>任务接单者</b><span>provider@mijie.demo</span></button>
-          <small>两个账号密码均为 Demo123456</small>
-        </details>
       </form>
+      <div class="sms-auth-bar" data-sms-auth-bar hidden></div>
       <form class="auth-form is-hidden" id="register-form">
         <label><span>邮箱</span><input name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required placeholder="每个邮箱只能注册一次…" /></label>
         <label><span>邮箱验证码</span>

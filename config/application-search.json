@@ -5,7 +5,7 @@
   "viewsReason": "暂未接入统一阅读量统计，当前按相关性与更新时间排序。",
   "sourceTypes": [
     {"id":"organization-author","name":"组织作者资料","connected":true,"proximity":4,"reason":"来源为已核组织作者材料，仍需区分作者示例与独立验证。"},
-    {"id":"technology-media","name":"技术媒体","connected":true,"proximity":2,"reason":"技术媒体报道保留出处，报道不等于本站验证效果。"},
+    {"id":"technology-media","name":"技术媒体","connected":true,"proximity":2,"reason":"技术媒体报道保留出处"},
     {"id":"author-community","name":"作者社区","connected":true,"proximity":2,"reason":"平台作者文章，具体作者和材料性质以原文为准。"},
     {"id":"individual-author","name":"个人作者／译介","connected":true,"proximity":2,"reason":"个人作者解读或译介，与被引用机构的直接声明分开理解。"},
     {"id":"model-metadata","name":"模型仓库元数据","connected":true,"proximity":1,"reason":"模型仓库元数据可供查阅，不提供应用效果证明。"},

@@ -19,7 +19,7 @@
       "aiAssistedSteps": [
         "组合4个预训练模型；比较等影响概率组合与按预测区间宽度加权的方法，示例不重新拟合聚合权重。"
       ],
-      "outputExample": "作者在97个GIFT-Eval配置报告：默认组合MASE 0.683，所列最佳单成员0.685；改进幅度较小，不等于需求预测已在用户业务验证。",
+      "outputExample": "作者在97个GIFT-Eval配置报告：默认组合MASE 0.683，所列最佳单成员0.685",
       "limitations": "多变量通道独立预测；4个成员增加运行与内存成本。名义80%区间覆盖不保证实际校准，分布变化仍需回测与监控。",
       "resultScope": "作者在97个GIFT-Eval配置上的对照，原文标注截至2026-10-20；MASE越低越好，不是销售或库存收益。",
       "classificationNote": "适用于电商与制造领域的时序预测场景。",
@@ -68,7 +68,7 @@
       ],
       "outputExample": "作者并列表中设备耗时约为2355、403和376微秒；这是特定RMSNorm比较，不是完整模型或线上系统6倍提速保证。",
       "limitations": "依赖Trainium、Neuron工具和同步/预热设置；设备时间与CPU开销不同，教程没有证明所有业务工作流的端到端收益。",
-      "resultScope": "Trainium上同一4×512 BF16输入的RMSNorm教程。设备时间不等于CPU时间或完整业务流程耗时。",
+      "resultScope": "Trainium上同一4×512 BF16输入的RMSNorm教程。设备时间",
       "classificationNote": "适用于软件工程与科研推理性能优化场景。",
       "sourceNature": "AWS Trainium 性能分析教程",
       "evidenceUrls": [

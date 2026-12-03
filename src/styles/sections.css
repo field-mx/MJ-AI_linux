@@ -269,3 +269,13 @@ html:has(.learn-experience[data-learn-experience="past"] .learn-dialog[open]){ov
 @media(max-width:760px){
  .major-events-tabs button,.major-events-filter-group button,.major-event-sources-btn,.major-event-copy,.major-event-entity{min-height:44px}
 }
+
+/* v0.21 Present Stories & Breaking Events Bar */
+.present-breaking-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin-bottom:16px;border:1px solid #dae6de;border-radius:12px;background:#f5f8f5}
+.present-breaking-label{font-weight:700;font-size:13px;color:#215b44;white-space:nowrap}
+.present-breaking-items{display:flex;flex-wrap:wrap;gap:6px 12px;flex:1;min-width:0}
+.present-breaking-item{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#1f2328;text-decoration:none;min-height:32px}
+.present-breaking-item:hover{color:#215b44;text-decoration:underline}
+@media(max-width:760px){
+ .present-breaking-item{min-height:44px}
+}

@@ -15,11 +15,11 @@ const newsPresentation=JSON.parse(readFileSync(new URL('../../config/news-presen
 const entityNames=new Map((newsPresentation.productEntities||[]).map(({id,name})=>[id,name]));
 const states=new Set(['filed','review','priced','listed','withdrawn']);
 const forms=new Map([
- ['S-1',['filed','公开递交 S-1 注册声明；递表不代表已经上市。']],
- ['F-1',['filed','公开递交 F-1 注册声明；递表不代表已经上市。']],
- ['S-1/A',['review','公开递交 S-1 修订；修订不代表审核通过。']],
- ['F-1/A',['review','公开递交 F-1 修订；修订不代表审核通过。']],
- ['EFFECT',['review','SEC 公告注册声明生效；生效不代表已经上市。']],
+ ['S-1',['filed','公开递交 S-1 注册声明']],
+ ['F-1',['filed','公开递交 F-1 注册声明']],
+ ['S-1/A',['review','公开递交 S-1 修订']],
+ ['F-1/A',['review','公开递交 F-1 修订']],
+ ['EFFECT',['review','SEC 公告注册声明生效']],
  ['424B4',['priced','该发行的最终招股书已公开；以招股书中的发行条款为准。']],
  ['RW',['withdrawn','EDGAR 已披露该发行的注册撤回申请；以监管后续披露为准。']],
 ]);

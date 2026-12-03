@@ -37,6 +37,9 @@ import {handleCommunityInteractions} from './server/routes/community-interaction
 import {handlePublicReferences} from './server/routes/public-references.mjs';
 import {createEventsStore} from './server/events/store.mjs';
 import {handleEvents} from './server/routes/events.mjs';
+import {buildPresentStories} from './server/content/present-stories.mjs';
+import {isSmsAuthConfigured,sendAliyunVerifySms} from './server/auth/aliyun-sms.mjs';
+import {createPhoneVerificationStore,maskPhone,normalizeChinaPhone} from './server/auth/phone-verification.mjs';
 import {communityPlatformRole} from './server/domain/community-editorial-identity.mjs';
 import {startCommunityEditorialJobs} from './server/content/community-editorial-jobs.mjs';
 import {messageIntent,commitChatMessage} from './server/domain/chat-messages.mjs';
@@ -71,6 +74,7 @@ const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
 const eventsStore=createEventsStore({dbPath:join(dataDir,'events.sqlite')});
+const phoneVerifyStore=createPhoneVerificationStore({filePath:join(dataDir,'phone-verification.json')});
 const port = Number(process.env.PORT || 4173);
 const secureCookies = process.env.COOKIE_SECURE === "1";
 const imageRetentionDays = Math.max(0, Number(process.env.IMAGE_RETENTION_DAYS ?? 7));
@@ -932,6 +936,9 @@ function publicUser(user) {
   return {
     id: user.id,
     email: user.email || null,
+    phoneMasked: user.phone ? maskPhone(user.phone) : null,
+    hasPhone: Boolean(user.phone),
+    hasEmail: Boolean(user.email),
     name: user.name,
     company: user.company,
     memberType: user.memberType || "member",
@@ -1102,6 +1109,7 @@ function publicPortfolio(store, userId) {
 }
 
 function ensureDemoAccounts() {
+  if (production || process.env.ENABLE_DEMO_ACCOUNTS !== "1") return;
   const store = readStore();
   const accounts = [
     { id: "buyer-1", email: "publisher@mijie.demo", name: "林予安", company: "澄明制造", memberType: "publisher" },
@@ -1114,7 +1122,7 @@ function ensureDemoAccounts() {
       user = { id: account.id, publicKey: null };
       store.users.push(user);
     }
-    Object.assign(user, account, { role: "member", isDemo: true, isAdmin: true });
+    Object.assign(user, account, { role: "member", isDemo: true, isAdmin: false });
     if (!user.passwordHash || !user.passwordSalt) {
       const hashed = hashPassword("Demo123456");
       user.passwordSalt = hashed.salt;
@@ -1280,6 +1288,119 @@ async function handleAuth(req, res, url) {
     createSession(res, user.id);
     return sendJson(res, 201, { user: publicUser(user) });
   }
+  if (req.method === "GET" && path === "/api/auth/capabilities") {
+    return sendJson(res, 200, { smsEnabled: isSmsAuthConfigured(), emailEnabled: true });
+  }
+  if (req.method === "POST" && path === "/api/auth/sms/send-code") {
+    requireSameOrigin(req, url, siteOriginFor(url), { requireJson: true });
+    if (!isSmsAuthConfigured()) throw new HttpError(503, "短信服务尚未配置");
+    const body = await readBody(req);
+    const purpose = String(body?.purpose || "").trim();
+    const phone = normalizeChinaPhone(body?.phone);
+    if (!phone) throw new HttpError(400, "仅支持中国大陆 +86 手机号");
+    const existing = store.users.find((u) => u.phone === phone);
+    if (purpose === "register" && existing) throw new HttpError(409, "该手机号已注册，请直接登录");
+    if (purpose === "bind") {
+      requireAuth(req, store);
+      if (existing) throw new HttpError(409, "该手机号已被其他账号绑定");
+    }
+    if ((purpose === "login" || purpose === "reset") && !existing) {
+      throw new HttpError(404, "该手机号尚未注册，请先注册");
+    }
+    const ip = normalizeRemoteAddress(clientAddress(req));
+    const issued = phoneVerifyStore.checkAndIssue({ phone, ip, purpose });
+    await sendAliyunVerifySms({ phone: issued.phone, code: issued.code });
+    return sendJson(res, 200, { ok: true, expiresInSeconds: issued.expiresInSeconds });
+  }
+  if (req.method === "POST" && path === "/api/auth/register-phone") {
+    requireSameOrigin(req, url, siteOriginFor(url), { requireJson: true });
+    const body = await readBody(req);
+    const phone = normalizeChinaPhone(body?.phone);
+    if (!phone) throw new HttpError(400, "仅支持中国大陆 +86 手机号");
+    const password = String(body?.password || "");
+    if (password.length < 8) throw new HttpError(400, "密码至少需要 8 位");
+    const name = String(body?.name || "").trim().slice(0, 40) || `用户${phone.slice(-4)}`;
+    phoneVerifyStore.verifyAndConsume({ phone, code: body?.code, purpose: "register" });
+    if (store.users.some((u) => u.phone === phone)) throw new HttpError(409, "该手机号已注册");
+    const { salt, passwordHash } = hashPassword(password);
+    const user = {
+      id: randomUUID(),
+      email: null,
+      phone,
+      phoneVerifiedAt: new Date().toISOString(),
+      name,
+      company: String(body?.company || "").trim().slice(0, 60),
+      memberType: ["publisher", "provider"].includes(body?.memberType) ? body.memberType : "member",
+      role: "member",
+      isAdmin: false,
+      isDemo: false,
+      publicKey: null,
+      passwordSalt: salt,
+      passwordHash,
+      createdAt: new Date().toISOString()
+    };
+    store.users.push(user);
+    writeStore(store);
+    createSession(res, user.id);
+    return sendJson(res, 201, { user: publicUser(user) });
+  }
+  if (req.method === "POST" && path === "/api/auth/login-sms") {
+    requireSameOrigin(req, url, siteOriginFor(url), { requireJson: true });
+    const ip = normalizeRemoteAddress(clientAddress(req));
+    const ipCheck = loginIpLimiter.check(ip);
+    if (!ipCheck.allowed) return sendJson(res, 429, { error: "登录尝试过于频繁，请稍后再试" }, { "retry-after": String(ipCheck.retryAfterSeconds) });
+    const body = await readBody(req);
+    const phone = normalizeChinaPhone(body?.phone);
+    if (!phone) throw new HttpError(400, "仅支持中国大陆 +86 手机号");
+    const accountCheck = loginAccountLimiter.check(phone);
+    if (!accountCheck.allowed) return sendJson(res, 429, { error: "该账号登录尝试过多，请稍后再试" }, { "retry-after": String(accountCheck.retryAfterSeconds) });
+    const user = store.users.find((u) => u.phone === phone && !communityPlatformRole(u));
+    if (!user) throw new HttpError(404, "该手机号尚未注册，请先注册");
+    try {
+      phoneVerifyStore.verifyAndConsume({ phone, code: body?.code, purpose: "login" });
+    } catch (err) {
+      loginIpLimiter.hit(ip);
+      loginAccountLimiter.hit(phone, { lockAfterFailures: 5 });
+      throw err;
+    }
+    loginAccountLimiter.reset(phone);
+    createSession(res, user.id);
+    return sendJson(res, 200, { user: publicUser(user) });
+  }
+  if (req.method === "POST" && path === "/api/auth/reset-password-sms") {
+    requireSameOrigin(req, url, siteOriginFor(url), { requireJson: true });
+    const body = await readBody(req);
+    const phone = normalizeChinaPhone(body?.phone);
+    if (!phone) throw new HttpError(400, "仅支持中国大陆 +86 手机号");
+    const newPassword = String(body?.newPassword || "");
+    if (newPassword.length < 8) throw new HttpError(400, "新密码至少需要 8 位");
+    const user = store.users.find((u) => u.phone === phone && !communityPlatformRole(u));
+    if (!user) throw new HttpError(404, "该手机号尚未注册");
+    phoneVerifyStore.verifyAndConsume({ phone, code: body?.code, purpose: "reset" });
+    const { salt, passwordHash } = hashPassword(newPassword);
+    user.passwordSalt = salt;
+    user.passwordHash = passwordHash;
+    writeStore(store);
+    for (const [sid, sess] of sessions) {
+      if (sess?.userId === user.id) sessions.delete(sid);
+    }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (req.method === "POST" && path === "/api/auth/bind-phone") {
+    requireSameOrigin(req, url, siteOriginFor(url), { requireJson: true });
+    const actor = requireAuth(req, store);
+    const body = await readBody(req);
+    const phone = normalizeChinaPhone(body?.phone);
+    if (!phone) throw new HttpError(400, "仅支持中国大陆 +86 手机号");
+    if (store.users.some((u) => u.phone === phone && u.id !== actor.id)) {
+      throw new HttpError(409, "该手机号已被其他账号绑定");
+    }
+    phoneVerifyStore.verifyAndConsume({ phone, code: body?.code, purpose: "bind" });
+    actor.phone = phone;
+    actor.phoneVerifiedAt = new Date().toISOString();
+    writeStore(store);
+    return sendJson(res, 200, { user: publicUser(actor) });
+  }
   if (req.method === "POST" && path === "/api/auth/login") {
     const ip = normalizeRemoteAddress(clientAddress(req));
     const ipCheck = loginIpLimiter.check(ip);
@@ -1287,20 +1408,25 @@ async function handleAuth(req, res, url) {
       return sendJson(res, 429, { error: "登录尝试过于频繁，请稍后再试" }, { "retry-after": String(ipCheck.retryAfterSeconds) });
     }
     const body = await readBody(req);
-    requireFields(body, ["email", "password"]);
-    const email = normalizeEmail(body.email);
-    const accountCheck = loginAccountLimiter.check(email);
+    const rawIdentifier = String(body?.identifier ?? body?.email ?? "").trim();
+    if (!rawIdentifier || !body?.password) throw new HttpError(400, "请填写账号和密码");
+    const phone = normalizeChinaPhone(rawIdentifier);
+    const email = phone ? null : normalizeEmail(rawIdentifier);
+    const rateKey = phone || email;
+    const accountCheck = loginAccountLimiter.check(rateKey);
     if (!accountCheck.allowed) {
       return sendJson(res, 429, { error: "该账号登录尝试过多，请稍后再试" }, { "retry-after": String(accountCheck.retryAfterSeconds) });
     }
-    const user = store.users.find((item) => normalizeEmail(item.email) === email);
+    const user = phone
+      ? store.users.find((item) => item.phone === phone)
+      : store.users.find((item) => item.email && normalizeEmail(item.email) === email);
     const ok = Boolean(user && !communityPlatformRole(user) && await verifyPasswordAsync(String(body.password), user));
     if (!ok) {
       loginIpLimiter.hit(ip);
-      loginAccountLimiter.hit(email, { lockAfterFailures: 5 });
-      throw new HttpError(401, "邮箱或密码错误");
+      loginAccountLimiter.hit(rateKey, { lockAfterFailures: 5 });
+      throw new HttpError(401, "账号或密码错误");
     }
-    loginAccountLimiter.reset(email);
+    loginAccountLimiter.reset(rateKey);
     createSession(res, user.id);
     return sendJson(res, 200, { user: publicUser(user) });
   }
@@ -1313,6 +1439,11 @@ async function handleAuth(req, res, url) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(path==='/api/public/present-stories'){
+    if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取首页资讯'},{allow:'GET'});
+    eventsStore.ensureBootstrapped({timelineConfig,contentPath:contentDataPath});
+    return sendJson(res,200,buildPresentStories({contentSnapshot:readContent(),eventStore:eventsStore}),{'cache-control':'no-store'});
+  }
   if(path==='/api/public/learn-capital'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取资本动态'},{allow:'GET'});
     return sendJson(res,200,readCapital(readContent()),{'cache-control':'public, max-age=60'});

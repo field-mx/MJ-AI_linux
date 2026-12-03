@@ -16,7 +16,7 @@
       "eventDate": "1956",
       "dateLabel": "1956年夏",
       "title": "达特茅斯夏季研究项目讨论人工智能",
-      "meaning": "一组研究者在 Dartmouth 讨论人工智能研究问题；原提案署名日期为1955-08-31，计划在1956年夏举行。 让人工智能成为有共同名称和研究议程的领域。 研究愿景不等于当时已实现机器语言、抽象推理或自我改进；不能把1955提案日期当作1956会议开始日。",
+      "meaning": "一组研究者在 Dartmouth 讨论人工智能研究问题；原提案署名日期为1955-08-31，计划在1956年夏举行。 让人工智能成为有共同名称和研究议程的领域。 研究愿景不能把1955提案日期当作1956会议开始日。",
       "sourceId": "history-dartmouth-1956",
       "sourceName": "Dartmouth / Stanford archive",
       "canonicalUrl": "https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html"
@@ -56,7 +56,7 @@
       "eventDate": "2009",
       "dateLabel": "2009年",
       "title": "ImageNet公开大规模图像数据库",
-      "meaning": "ImageNet团队在CVPR 2009介绍按WordNet层级组织的大规模图像数据库，为后续视觉识别研究提供共同数据基础。数据集建立不是人工智能历史的起点，也不等于所有视觉任务都已解决。",
+      "meaning": "ImageNet团队在CVPR 2009介绍按WordNet层级组织的大规模图像数据库，为后续视觉识别研究提供共同数据基础。数据集建立不是人工智能历史的起点，也",
       "sourceId": "history-imagenet-2009",
       "sourceName": "ImageNet项目",
       "canonicalUrl": "https://www.image-net.org/about.php"
@@ -66,7 +66,7 @@
       "eventDate": "2012",
       "dateLabel": "2012年",
       "title": "AlexNet 论文展示深度卷积网络的图像分类能力",
-      "meaning": "Krizhevsky、Sutskever、Hinton 的 ImageNet Classification with Deep Convolutional Neural Networks 收录于NIPS2012。 展示大规模数据、GPU训练与深度卷积网络结合改善特定图像分类任务的路线。 ImageNet分类结果不等于开放环境视觉理解，也不能外推为所有任务上的准确率。",
+      "meaning": "Krizhevsky、Sutskever、Hinton 的 ImageNet Classification with Deep Convolutional Neural Networks 收录于NIPS2012。 展示大规模数据、GPU训练与深度卷积网络结合改善特定图像分类任务的路线。 ImageNet分类",
       "sourceId": "history-alexnet-2012",
       "sourceName": "NeurIPS 2012",
       "canonicalUrl": "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
@@ -86,7 +86,7 @@
       "eventDate": "2016-03",
       "dateLabel": "2016年3月",
       "title": "AlphaGo 以4比1赢下与李世石的比赛",
-      "meaning": "GoogleDeepMind官方项目页记录2016年3月在首尔以4比1战胜李世石。 展示神经网络与搜索等方法结合处理复杂棋类决策的能力。 这是围棋任务中的成绩；不等于系统能胜任任意现实决策，不能与之后的AlphaGoZero混为同一版本。",
+      "meaning": "GoogleDeepMind官方项目页记录2016年3月在首尔以4比1战胜李世石。 展示神经网络与搜索等方法结合处理复杂棋类决策的能力。 这是围棋任务中的成绩",
       "sourceId": "history-alphago-2016",
       "sourceName": "Google DeepMind",
       "canonicalUrl": "https://deepmind.google/research/alphago/"
@@ -116,7 +116,7 @@
       "eventDate": "2025-01-20",
       "dateLabel": "2025年1月20日",
       "title": "DeepSeek-R1 发布并开放模型权重",
-      "meaning": "DeepSeek官方公告日期2025-01-20，发布R1和相关权重，技术报告介绍强化学习推理路线。 展示通过后训练改善推理能力并让研究者使用开放权重进行研究的一条路线。 性能对比是发布者在具体评测条件下的报告，不视为所有任务独立复现；R1不等于只用纯RL训练的R1-Zero。",
+      "meaning": "DeepSeek官方公告日期2025-01-20，发布R1和相关权重，技术报告介绍强化学习推理路线。 展示通过后训练改善推理能力并让研究者使用开放权重进行研究的一条路线。 性能对比是发布者在具体评测条件下的报告，不视为所有任务独立复现；R1",
       "sourceId": "history-deepseek-r1-2025",
       "sourceName": "DeepSeek",
       "canonicalUrl": "https://www.deepseek.com/news/deepseek-r1/"
@@ -356,7 +356,7 @@
       "eventDate": "2021-06-29",
       "dateLabel": "2021年6月29日",
       "title": "GitHub Copilot开启AI编程技术预览",
-      "meaning": "GitHub发布Copilot技术预览，根据正在编写的代码上下文给出代码建议。它将模型辅助编程带入开发流程，预览发布不等于当时已经向所有人正式开放。",
+      "meaning": "GitHub发布Copilot技术预览，根据正在编写的代码上下文给出代码建议。它将模型辅助编程带入开发流程，预览发布",
       "sourceName": "GitHub官方博客",
       "canonicalUrl": "https://github.blog/news-insights/product-news/introducing-github-copilot-ai-pair-programmer/",
       "sourceId": "history-copilot-preview-2021"

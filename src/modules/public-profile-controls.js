@@ -47,7 +47,7 @@ export function mountPublicProfiles(c){
    if(mode==='provider')try{next.cases=publicProfileList(await request('/api/public/cases',{signal:controller.signal}),{cases:true});}catch(error){if(error.name==='AbortError')throw error;next.casesError=true;}
    if(!current())return;guardInvitation(false);
    if(held()){const uncertain=await redactCases(next);if(!current())return;deferred=publicProfileSignature(next)!==signature;say(uncertain?'部分旧项目材料尚未重新核验，当前输入保持。':next.casesError?'服务资料已核对，项目材料本次读取未完成，保留可靠内容。':deferred?'公开资料有变化，输入或操作结束后重新核对；已确认失效的项目入口已移除。':'已核对当前公开状态。');return;}
-   const nextSignature=publicProfileSignature(next);if(nextSignature!==signature){paint(mode==='provider'?renderProviderBody(item,next.cases):renderCaseBody(item));signature=nextSignature;}commit(next);say(next.casesError?'服务资料可继续阅读；项目材料本次未能核对，已保留上次可靠内容。':'已核对当前公开状态；资料不等于能力认证或成交保证。');
+   const nextSignature=publicProfileSignature(next);if(nextSignature!==signature){paint(mode==='provider'?renderProviderBody(item,next.cases):renderCaseBody(item));signature=nextSignature;}commit(next);say(next.casesError?'服务资料可继续阅读；项目材料本次未能核对，已保留上次可靠内容。':'已核对当前公开状态；资料');
   }catch(error){
    if(!current()||error.name==='AbortError')return;
    if(error.status===404){const next={route,mode,item:null,cases:null,missing:true,error:false,casesError:false};say('这份资料已不可公开读取，旧材料及邀请入口已移除。');if(publicProfileSignature(next)!==signature)paint(publicProfileUnavailable());known=next;c.publicResourceSnapshot=next;updatePublicProfileContext(c,next);guardInvitation(true);signature=publicProfileSignature(next);deferred=false;}

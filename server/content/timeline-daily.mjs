@@ -57,7 +57,7 @@ function formatUpdate(record,source){
  return {id:dailyId(record.id),kind:'daily-report',eventDate,dateLabel:eventDate+' · 报道日期',
   publishedAt:record.publishedAt,title:record.displayTitle,meaning:String(record.summary||'').trim().slice(0,180),
   sourceId:source.id,sourceName:source.name.split(' · ')[0],canonicalUrl:timelineUrl(record.canonicalUrl),
-  verification:/定理|猜想|数学难题|数学证明/.test(record.displayTitle)?'研究报道 · 待核验':'来源报道'};
+  verification:/定理|猜想|数学难题|数学证明/.test(record.displayTitle)?'研究报道':'来源报道'};
 }
 
 export function publicDailyTimeline(snapshot,highlights,configured,existing,now){

@@ -59,7 +59,7 @@ export function renderLearnCapital(){
     ${Object.entries(tabNames).map(([id,label])=>`<button type="button" role="tab" id="learn-market-tab-${id}" data-capital-tab="${id}" aria-controls="learn-market-panel" aria-selected="${id==='quotes'}" tabindex="${id==='quotes'?0:-1}">${label}</button>`).join('')}
   </div>
   <div class="learn-market-panel" id="learn-market-panel" role="tabpanel" tabindex="0" aria-labelledby="learn-market-tab-quotes" data-capital-panel aria-busy="true"><p class="learn-market-empty">正在读取市场资料…</p></div>
-  <p class="learn-market-disclosure">行情数据延迟约 15 分钟，公开资料整理仅供参考，不构成投资建议。</p>
+  <p class="learn-market-disclosure">行情数据延迟约 15 分钟，公开资料整理</p>
  </section>`;
 }
 

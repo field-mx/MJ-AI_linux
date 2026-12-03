@@ -106,7 +106,7 @@ export function createDirectionsRefresh({config,outputPath,fetchImpl,now=Date.no
    if(directionHash(comparable(field))!==c.baseFieldHash)throw error('公开字段已变化，请重新核对');
    if(c.baseSemanticHash&&c.baseSemanticHash!==approvalFieldHash(field,row.published!==false))throw error('字段整理已变化，请重新核对');
    if(input.action==='accept'){
-    if(!c.canApprove||!c.identityVerified||typeof c.proposalText!=='string'||!c.proposalText.trim()||input.confirmMeaning!==true||row.published===false||field.published===false)throw error('请核对原文含义；缺少可靠提议或已撤回内容不能采用',400);
+    if(!c.canApprove||!c.identityVerified||typeof c.proposalText!=='string'||!c.proposalText.trim()||input.confirmMeaning!==true||row.published===false||field.published===false)throw error('含义；缺少可靠提议或已撤回内容不能采用',400);
     row.fields[c.fieldKey]={...field,officialText:c.proposalText,sourceId:c.sourceId,sourceUrl:source.endpoint,sourcePublishedAt:field.sourcePublishedAt||c.sourcePublishedAt||null,sourceUpdatedAt:c.sourceUpdatedAt||null,sourceBaseline:{officialText:c.proposalText},summarySourceHash:field.summarySourceHash||field.editorialSourceHash||directionHash(field.sourceQuote),sourceSnapshot:{text:c.proposalText,hash:directionHash(c.proposalText),checkedAt:at,url:source.endpoint},sourceConflict:false,lastChangedAt:at};
     const adopted=row.fields[c.fieldKey];delete adopted.sourceApproval;if(c.sourceVersionHash)adopted.sourceApproval={sourceId:c.sourceId,sourcePolicyHash:c.sourcePolicyHash||directionHash({source,directions:seed.directions}),sourceVersionHash:c.sourceVersionHash,fieldHash:approvalFieldHash(adopted,true),reviewedAt:at,reviewedBy:actor.id};
     next.directionsRefresh={...next.directionsRefresh,lastContentChangeAt:at};

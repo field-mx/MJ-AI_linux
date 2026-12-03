@@ -9,7 +9,7 @@ export async function startTestServer({businessFixture,contentFixture,production
   const business=join(dir,'store.json'),content=join(dir,'content-store.json');
   writeFileSync(business,JSON.stringify(businessFixture??JSON.parse(readFileSync(join(root,'tests/fixtures/business-store.json')))));
   writeFileSync(content,JSON.stringify(contentFixture??{contentSchemaVersion:1,sources:[],news:[],models:[],priceOffers:[],rankings:[],industries:[],applications:[]}));
-  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:'0',PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{})},stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,['server.mjs',...(production?['--production']:[])],{cwd:root,env:{...process.env,NEWS_REFRESH_ENABLED:'0',...(production?{}:{ENABLE_DEMO_ACCOUNTS:'1'}),PORT:'0',DATA_PATH:business,CONTENT_DATA_PATH:content,...(staticRoot?{STATIC_ROOT:staticRoot}:{})},stdio:['ignore','pipe','pipe']});
   let logs='';child.stdout.on('data',x=>logs+=x);child.stderr.on('data',x=>logs+=x);
   const stop=async()=>{if(child.exitCode===null){child.kill();await once(child,'exit');}rmSync(dir,{recursive:true,force:true});};
   try {

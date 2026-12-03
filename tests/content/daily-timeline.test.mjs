@@ -50,7 +50,7 @@ test('the approved news collector publishes one daily timeline index per Beijing
  await restarted.settled();
  assert.equal(read().timelineDaily.day,'2026-11-23');
  assert.equal(view().dailyItems.length,2);
- assert.ok(view().dailyItems.some(row=>row.verification==='研究报道 · 待核验'));
+ assert.ok(view().dailyItems.some(row=>row.verification==='研究报道'));
  const recovered=read().timelineDaily;
  now+=10000;
  rows.push(event('later','AI 企业推出应用模型','2026-11-22T16:00:15Z'));

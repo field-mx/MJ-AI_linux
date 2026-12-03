@@ -758,7 +758,7 @@ function renderOrderProgress(order) {
   $('#order-amount').textContent=money(order.amount);
   $('#order-commission').textContent='历史演示订单，仅供查看';
   $('#progress-track').style.setProperty('--progress','0%');
-  const button=$('#advance-order-button');button.textContent='历史记录 · 不代表真实付款';button.disabled=true;
+  const button=$('#advance-order-button');button.textContent='历史记录 ·';button.disabled=true;
 }
 
 function renderAccount() {
@@ -1125,7 +1125,7 @@ function renderProfile() {
     },
     accepted: {
       title: "我沟通的任务",
-      subtitle: "查看已建立沟通的任务；建立沟通不代表承接或成交。",
+      subtitle: "查看已建立沟通的任务；建立沟通",
       rows: accepted.map((demand) => profileDemandRow(demand, {
         icon: "briefcase",
         description: `${demand.category === "qa" || demand.lane === "qa" ? "AI知识答疑" : demand.lane === "quick" ? "快修" : "大任务"} · ${demand.deadline}`,
@@ -2060,12 +2060,101 @@ $("#refresh-button").addEventListener("click", async (event) => {
 });
 
 document.querySelectorAll("[data-auth-tab]").forEach((button) => button.addEventListener("click", () => setAuthTab(button.dataset.authTab)));
-document.querySelectorAll("[data-demo-email]").forEach((button) => button.addEventListener("click", () => {
-  const form = $("#login-form");
-  form.elements.email.value = button.dataset.demoEmail;
-  form.elements.password.value = "Demo123456";
-  form.requestSubmit();
-}));
+fetch("/api/auth/capabilities").then((r) => r.ok ? r.json() : null).then((caps) => {
+  const bar = document.querySelector("[data-sms-auth-bar]");
+  if (!bar || !caps?.smsEnabled) return;
+  bar.hidden = false;
+  bar.innerHTML = `
+    <div class="sms-auth-tabs" role="tablist" aria-label="手机短信认证">
+      <button type="button" class="text-button is-active" data-sms-mode="login-sms">短信登录</button>
+      <button type="button" class="text-button" data-sms-mode="register-phone">手机注册</button>
+      <button type="button" class="text-button" data-sms-mode="reset-sms">忘记密码</button>
+      <button type="button" class="text-button" data-sms-mode="bind-phone">绑定手机</button>
+    </div>
+    <form class="auth-form" data-sms-form="login-sms">
+      <label><span>+86 手机号</span><input name="phone" type="tel" required placeholder="13800138000"></label>
+      <label><span>短信验证码</span><div class="code-row"><input name="code" inputmode="numeric" maxlength="6" required placeholder="6 位验证码"><button type="button" class="secondary-button" data-sms-send="login">发送验证码</button></div></label>
+      <button class="primary-button auth-submit" type="submit">验证码登录</button>
+    </form>
+    <form class="auth-form is-hidden" data-sms-form="register-phone">
+      <label><span>+86 手机号</span><input name="phone" type="tel" required placeholder="13800138000"></label>
+      <label><span>短信验证码</span><div class="code-row"><input name="code" inputmode="numeric" maxlength="6" required placeholder="6 位验证码"><button type="button" class="secondary-button" data-sms-send="register">发送验证码</button></div></label>
+      <label><span>昵称</span><input name="name" type="text" maxlength="40" placeholder="你的称呼"></label>
+      <label><span>设置密码</span><input name="password" type="password" minlength="8" required placeholder="至少 8 位"></label>
+      <button class="primary-button auth-submit" type="submit">手机号注册</button>
+    </form>
+    <form class="auth-form is-hidden" data-sms-form="reset-sms">
+      <label><span>+86 手机号</span><input name="phone" type="tel" required placeholder="已注册手机号"></label>
+      <label><span>短信验证码</span><div class="code-row"><input name="code" inputmode="numeric" maxlength="6" required placeholder="6 位验证码"><button type="button" class="secondary-button" data-sms-send="reset">发送验证码</button></div></label>
+      <label><span>新密码</span><input name="newPassword" type="password" minlength="8" required placeholder="至少 8 位"></label>
+      <button class="primary-button auth-submit" type="submit">重置密码</button>
+    </form>
+    <form class="auth-form is-hidden" data-sms-form="bind-phone">
+      <p class="portal-muted" data-sms-bind-status>登录后可绑定 +86 手机号</p>
+      <label><span>+86 手机号</span><input name="phone" type="tel" required placeholder="13800138000"></label>
+      <label><span>短信验证码</span><div class="code-row"><input name="code" inputmode="numeric" maxlength="6" required placeholder="6 位验证码"><button type="button" class="secondary-button" data-sms-send="bind">发送验证码</button></div></label>
+      <button class="primary-button auth-submit" type="submit">绑定手机号</button>
+    </form>
+    <p class="portal-muted" data-sms-feedback role="status" aria-live="polite"></p>
+  `;
+  const feedback = bar.querySelector("[data-sms-feedback]");
+  bar.addEventListener("click", async (e) => {
+    const modeBtn = e.target.closest("[data-sms-mode]");
+    if (modeBtn) {
+      const mode = modeBtn.dataset.smsMode;
+      bar.querySelectorAll("[data-sms-mode]").forEach((b) => b.classList.toggle("is-active", b === modeBtn));
+      bar.querySelectorAll("[data-sms-form]").forEach((f) => f.classList.toggle("is-hidden", f.dataset.smsForm !== mode));
+      return;
+    }
+    const sendBtn = e.target.closest("[data-sms-send]");
+    if (sendBtn && !sendBtn.disabled) {
+      const form = sendBtn.closest("form");
+      const phone = form?.elements.phone?.value?.trim();
+      if (!phone) { feedback.textContent = "请先输入手机号"; return; }
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/auth/sms/send-code", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ phone, purpose: sendBtn.dataset.smsSend })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "发送失败");
+        feedback.textContent = "验证码已发送，5 分钟内有效";
+        let left = 60;
+        const timer = setInterval(() => {
+          left -= 1;
+          if (!sendBtn.isConnected || left <= 0) { clearInterval(timer); sendBtn.disabled = false; sendBtn.textContent = "发送验证码"; }
+          else sendBtn.textContent = `${left}s`;
+        }, 1000);
+      } catch (err) {
+        sendBtn.disabled = false;
+        feedback.textContent = err.message || "发送失败";
+      }
+    }
+  });
+  bar.addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-sms-form]");
+    if (!form) return;
+    e.preventDefault();
+    const mode = form.dataset.smsForm;
+    const fd = new FormData(form);
+    const body = Object.fromEntries(fd);
+    const endpoint = mode === "login-sms" ? "/api/auth/login-sms"
+      : mode === "register-phone" ? "/api/auth/register-phone"
+      : mode === "reset-sms" ? "/api/auth/reset-password-sms"
+      : "/api/auth/bind-phone";
+    try {
+      const res = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "操作失败");
+      feedback.textContent = mode === "reset-sms" ? "密码已重置，请重新登录" : "操作成功";
+      if (mode !== "reset-sms") location.reload();
+    } catch (err) {
+      feedback.textContent = err.message || "操作失败";
+    }
+  });
+}).catch(() => {});
 
 
 $("#login-form").addEventListener("submit", async (event) => {

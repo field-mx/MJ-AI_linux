@@ -753,7 +753,7 @@
       },
       "displayTitle": "TorchTPU 让部分AI开发工具更容易使用TPU",
       "capabilityHeadline": "让开发者多一种运行AI的硬件选择",
-      "summary": "Hugging Face介绍了让常见模型开发库使用TPU硬件的工作。它帮助开发者衔接不同运行环境，但仍依赖相应硬件、软件版本和部署工作，不代表普通电脑自动提速。",
+      "summary": "Hugging Face介绍了让常见模型开发库使用TPU硬件的工作。它帮助开发者衔接不同运行环境",
       "insightText": "可以把你的实际资料、想解决的问题和期望交付写成需求，先与服务者沟通可行性；涉及重要决策时保留人工复核。",
       "entityIds": [
         "torchtpu"
