@@ -49,7 +49,6 @@ const dataDir = dirname(storePath);
 const contentDataPath = process.env.CONTENT_DATA_PATH ? resolve(process.env.CONTENT_DATA_PATH) : join(dataDir, "content-store.json");
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
 const readContent = createContentStore(contentDataPath);
-const readCapital=createCapitalReader(contentDataPath);
 const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
@@ -60,6 +59,7 @@ const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||joi
 const companyRefresh=createCompanyRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const landscapeConfig=JSON.parse(readFileSync(process.env.LANDSCAPE_CONFIG_PATH||join(root,'config/ai-landscape.json'),'utf8'));
 landscapeConfig.valuations=JSON.parse(readFileSync(join(root,'config/ai-valuations.json'),'utf8'));
+const readCapital=createCapitalReader(contentDataPath,{valuations:landscapeConfig.valuations,sourceNames:new Map(newsSources.map(({id,name})=>[id,name]))});
 const landscapeRefresh=createLandscapeRefresh({config:landscapeConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const directionsRefresh=createDirectionsRefresh({config:companyConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const applicationConfig=JSON.parse(readFileSync(process.env.APPLICATIONS_CONFIG_PATH||join(root,'config/ai-applications.json'),'utf8'));
@@ -1312,7 +1312,7 @@ async function handleApi(req, res, url) {
   const path = url.pathname;
   if(path==='/api/public/learn-capital'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取资本动态'},{allow:'GET'});
-    return sendJson(res,200,readCapital(),{'cache-control':'public, max-age=60'});
+    return sendJson(res,200,readCapital(readContent()),{'cache-control':'public, max-age=60'});
   }
   if(await handleCommunityPeople(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityInteractions(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;

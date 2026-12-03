@@ -1,23 +1,28 @@
-import {date,external,h} from './shared-ui.js';
+import {date,external,h,link} from './shared-ui.js';
 import {request} from './api-client.js';
 
 const path='/api/public/learn-capital';
 const stages={filed:'已递表',review:'审核阶段',effective:'登记生效',priced:'已定价',listed:'已上市',withdrawn:'已撤回'};
-const tabNames={quotes:'上市行情',ipos:'IPO 动态'};
+const tabNames={quotes:'核心行情',ipos:'IPO 动态',unicorns:'独角兽估值'};
+const markets={all:'全部精选',us:'美股 AI',hk:'港股 AI',cn:'A 股 AI'};
+const indicators=['NVDA','MSFT','00700.HK','688256.SH'];
+const defaultRowCount=8;
+const favoritesKey='mijie.learn-capital.favorites';
 const ranges={week:'近 5 个交易日',month:'近 1 月'};
 const modeNames={real_time:'实时',delayed:'延迟',eod:'日终'};
 const validText=(v,max=100)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9:_-]{1,100}$/.test(v);
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(v)&&Number.isFinite(Date.parse(v));
-const safeLink=value=>{try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}};
+const safeLink=value=>{try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url.href:null;}catch{return null;}};
 const formatPrice=v=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:4}):'—';
-const changeLabel=v=>Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'暂无涨跌';
+const changeLabel=v=>Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
+const changeDirection=value=>Number.isFinite(value)?Math.sign(value):0;
 const dateOnly=v=>v.slice(0,10);
 const closeToMap=root=>root.parentElement?.querySelector('[data-atlas-stage]');
 function normalizedQuote(row){
  const item=row.quote;
  if(!item||!Number.isFinite(item.price)||item.price<=0||!validDate(item.asOf)||!Object.hasOwn(modeNames,item.mode))return null;
- const history=(Array.isArray(item.history)?item.history:[]).filter(p=>p&&validDate(p.date)&&dateOnly(p.date)<=dateOnly(item.asOf)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(-400);
+ const history=(Array.isArray(item.history)?item.history:[]).filter(p=>p&&validDate(p.date)&&dateOnly(p.date)<=dateOnly(item.asOf)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(-400).map(({date,price})=>({date,price}));
  const percent=Number.isFinite(item.previousClose)&&item.previousClose>0?((item.price-item.previousClose)/item.previousClose)*100:item.changePercent;
  return {...item,history,changePercent:Number.isFinite(percent)?percent:null};
 }
@@ -26,9 +31,14 @@ export function readLearnCapital(payload){
  const {quotes,ipos}=payload||{};
  if(!Array.isArray(quotes?.symbols)||!Array.isArray(ipos?.items)||!['not_connected','ready','stale','unavailable'].includes(quotes.status)||!['ready','stale','unavailable','pending'].includes(ipos.status))throw Error('无效的资本动态数据');
  const quoteIds=new Set(),ipoIds=new Set();
- const symbols=quotes.symbols.filter(row=>row&&validId(row.id)&&validText(row.name)&&validText(row.symbol,24)&&validText(row.exchange,40)&&safeLink(row.url)&&!quoteIds.has(row.id)&&quoteIds.add(row.id)).slice(0,6).map(row=>({...row,quote:['ready','stale'].includes(quotes.status)&&validText(row.currency,12)?normalizedQuote(row):null}));
+ const symbols=quotes.symbols.filter(row=>row&&validId(row.id)&&validText(row.name)&&validText(row.symbol,24)&&validText(row.exchange,40)&&safeLink(row.url)&&!quoteIds.has(row.id)&&quoteIds.add(row.id)).slice(0,30).map(row=>{
+  const market=['us','hk','cn'].includes(row.market)?row.market:({USD:'us',HKD:'hk',CNY:'cn'})[row.currency];
+  const relatedNews=(Array.isArray(row.relatedNews)?row.relatedNews:[]).filter(item=>item&&validId(item.id)&&validText(item.title,400)&&validDate(item.publishedAt)&&validText(item.sourceName,160)).slice(0,2).map(({id,title,publishedAt,sourceName})=>({id,title,publishedAt,sourceName}));
+  return {...row,market,companyId:validId(row.companyId)?row.companyId:null,relatedNews,quote:['ready','stale'].includes(quotes.status)&&validText(row.currency,12)?normalizedQuote(row):null};
+ });
  const items=ipos.items.filter(row=>row&&validId(row.id)&&validText(row.company,160)&&validText(row.market,80)&&validText(row.source,120)&&Object.hasOwn(stages,row.stage)&&['actual','expected'].includes(row.dateKind)&&validDate(row.date)&&safeLink(row.url)&&!ipoIds.has(row.id)&&ipoIds.add(row.id)).slice(0,30);
- return {quotes:{status:quotes.status,lastSuccessAt:quotes.lastSuccessAt,symbols},ipos:{status:ipos.status,lastCheckedAt:ipos.lastCheckedAt,lastSuccessAt:ipos.lastSuccessAt,items}};
+ const unicorns=(Array.isArray(payload.unicorns)?payload.unicorns:[]).filter(row=>row&&validText(row.name,160)&&Number.isFinite(row.valuationUsd)&&row.valuationUsd>0&&validDate(row.date)&&safeLink(row.sourceUrl)).sort((a,b)=>b.valuationUsd-a.valuationUsd);
+ return {quotes:{status:quotes.status,lastSuccessAt:quotes.lastSuccessAt,symbols},ipos:{status:ipos.status,lastCheckedAt:ipos.lastCheckedAt,lastSuccessAt:ipos.lastSuccessAt,items},unicorns};
 }
 
 export function learnCapitalPoints(history,range){
@@ -43,12 +53,13 @@ export function learnCapitalPoints(history,range){
 
 export function renderLearnCapital(){
  return `<section class="learn-market" data-learn-capital aria-labelledby="learn-market-title">
-  <header class="learn-market-head"><h2 id="learn-market-title">AI 资本动态</h2>
-   <div class="learn-market-tabs" role="tablist" aria-label="AI 资本动态分类" data-capital-tabs>
+  <header class="learn-market-head"><h2 id="learn-market-title">AI 资本风向标</h2></header>
+  <div class="learn-market-indicators" data-capital-indicators hidden></div>
+  <div class="learn-market-tabs" role="tablist" aria-label="AI 资本风向标分类" data-capital-tabs>
     ${Object.entries(tabNames).map(([id,label])=>`<button type="button" role="tab" id="learn-market-tab-${id}" data-capital-tab="${id}" aria-controls="learn-market-panel" aria-selected="${id==='quotes'}" tabindex="${id==='quotes'?0:-1}">${label}</button>`).join('')}
-   </div>
-  </header>
+  </div>
   <div class="learn-market-panel" id="learn-market-panel" role="tabpanel" tabindex="0" aria-labelledby="learn-market-tab-quotes" data-capital-panel aria-busy="true"><p class="learn-market-empty">正在读取市场资料…</p></div>
+  <p class="learn-market-disclosure">行情数据延迟约 15 分钟，公开资料整理仅供参考，不构成投资建议。</p>
  </section>`;
 }
 
@@ -73,30 +84,71 @@ function renderChart(row,range){
  </div>`;
 }
 
-function renderQuotes(quotes,selection,range){
- const {symbols}=quotes;
- const selected=symbols.find(row=>row.id===selection&&row.quote)||symbols.find(row=>row.quote);
- if(!selected){
-  const state=quotes.status==='not_connected'?'本站行情暂未接入。可到交易所查看报价和走势。':'行情暂时不可用。可到交易所查看报价和走势。';
-  return `<p class="learn-market-empty learn-market-quote-note">${state}</p>
-  ${symbols.length?`<ul class="learn-market-outlinks">${symbols.map(row=>`<li><a href="${h(safeLink(row.url))}" target="_blank" rel="noopener noreferrer" aria-label="${h(row.name+' '+row.symbol+'：到 '+row.exchange+' 查看行情')}">
-  <span><strong>${h(row.name)}</strong><small>${h(row.exchange)} · ${h(row.symbol)}</small></span><span aria-hidden="true">↗</span>
-  </a></li>`).join('')}</ul>`:''}`;
- }
- const quote=selected.quote;
- const quoteMode=quote.mode==='delayed'&&Number.isFinite(quote.delayMinutes)&&quote.delayMinutes>0?`延迟 ${quote.delayMinutes} 分钟`:modeNames[quote.mode];
- const session=selected.marketStatus==='closed'?'休市':selected.marketStatus==='open'?'交易中':'';
- return `
- <div class="learn-market-quotes">
-  <ul class="learn-market-quotes-rows">${symbols.map(row=>`<li>${row.quote?`<button type="button" data-capital-symbol="${h(row.id)}" aria-pressed="${row===selected}"><span><strong>${h(row.name)}</strong><small>${h(row.exchange+' · '+row.symbol)}</small></span><span class="learn-market-numeric"><strong>${h(formatPrice(row.quote.price)+' '+row.currency)}</strong><small data-change="${Math.sign(row.quote.changePercent||0)}">${h(changeLabel(row.quote.changePercent))}</small></span></button>`:`<a href="${h(safeLink(row.url))}" target="_blank" rel="noopener noreferrer"><span><strong>${h(row.name)}</strong><small>${h(row.exchange+' · '+row.symbol)}</small></span><span>去交易所查看 ↗</span></a>`}</li>`).join('')}</ul>
-  <div class="learn-market-chart-pane">
-   <div class="learn-market-chart-title"><h3>${h(selected.name)} · ${h(selected.symbol)}</h3><span class="learn-market-badge">${h(quoteMode)}${session?' · '+session:''}</span></div>
-   <p class="learn-market-timestamp">${quotes.status==='stale'?'暂未同步，显示上次有效行情 · ':''}报价时间：<time datetime="${h(quote.asOf)}">${h(date(quote.asOf))}</time>（北京时间）</p>
-   ${validDate(quotes.lastSuccessAt)?`<p class="learn-market-timestamp">上次成功检查：<time datetime="${h(quotes.lastSuccessAt)}">${h(date(quotes.lastSuccessAt))}</time>（北京时间）</p>`:''}
-   <div class="learn-market-range" role="group" aria-label="股价图区间">${Object.entries(ranges).map(([id,label])=>`<button type="button" data-capital-range="${id}" aria-pressed="${range===id}">${label}</button>`).join('')}</div>
-   ${renderChart(selected,range)}${external(safeLink(selected.url),'交易所行情')}
-  </div>
+function renderIndicators(symbols){
+ const items=indicators.map(code=>symbols.find(row=>row.symbol===code)).filter(Boolean);
+ if(!items.length)return '';
+ return `<span class="learn-market-indicators-label">AI 资本温度计</span>${items.map(row=>`<button type="button" data-capital-indicator="${h(row.id)}"><span>${h(row.name)} <small>${h(row.symbol)}</small></span><strong data-change="${changeDirection(row.quote?.changePercent)}"${Number.isFinite(row.quote?.changePercent)?'':' aria-label="暂无涨跌幅"'}>${h(changeLabel(row.quote?.changePercent))}</strong></button>`).join('')}`;
+}
+
+function renderSparkline(quote){
+ const points=learnCapitalPoints(quote?.history||[],'week');
+ if(points.length<2)return '';
+ const prices=points.map(point=>point.price),low=Math.min(...prices),high=Math.max(...prices);
+ const line=prices.map((price,index)=>{
+  const x=2+index*44/(prices.length-1),y=16-(low===high?.5:(price-low)/(high-low))*14;
+  return `${index?'L':'M'}${x.toFixed(2)} ${y.toFixed(2)}`;
+ }).join(' ');
+ return `<svg class="learn-market-sparkline" viewBox="0 0 48 18" aria-hidden="true" focusable="false" data-change="${changeDirection(prices.at(-1)-prices[0])}"><path d="${line}"/></svg>`;
+}
+
+function renderQuoteRow(row,selected,favorite){
+ const {quote}=row;
+ return `<li><button type="button" class="learn-market-symbol" data-capital-symbol="${h(row.id)}" aria-pressed="${selected}">
+  <span class="learn-market-identity"><strong>${h(row.name)}</strong><small>${h(row.symbol)}</small></span>
+  ${validText(row.theme)?`<small class="learn-market-theme">${h(row.theme)}</small>`:''}
+  <span class="learn-market-numeric">${quote?`<strong>${h(formatPrice(quote.price)+' '+row.currency)}</strong><small data-change="${changeDirection(quote.changePercent)}"${Number.isFinite(quote.changePercent)?'':' aria-label="暂无涨跌幅"'}>${h(changeLabel(quote.changePercent))}</small>`:'<small>暂无报价</small>'}</span>
+  <span class="learn-market-spark">${renderSparkline(quote)}</span>
+ </button><button type="button" class="learn-market-favorite" data-capital-favorite="${h(row.id)}" aria-pressed="${favorite}" aria-label="${h(row.name+' '+row.symbol+' 自选')}">${favorite?'★':'☆'}</button></li>`;
+}
+
+function renderQuoteDetail(row,range,status){
+ const {quote}=row,marketStatus=quote?.marketStatus||row.marketStatus;
+ const quoteMode=quote?.mode==='delayed'&&Number.isFinite(quote.delayMinutes)&&quote.delayMinutes>0?`延迟 ${quote.delayMinutes} 分钟`:modeNames[quote?.mode];
+ const session=marketStatus==='closed'?'休市':marketStatus==='open'?'交易中':'';
+ const stale=quote?.status==='stale'||!quote?.status&&status==='stale';
+ return `<div class="learn-market-chart-pane" data-capital-detail>
+  <div class="learn-market-chart-title"><h3 data-capital-heading tabindex="-1">${h(row.name)} · ${h(row.symbol)}</h3>${quoteMode?`<span class="learn-market-badge">${h(quoteMode+(session?' · '+session:''))}</span>`:''}</div>
+  ${quote?`<p class="learn-market-timestamp">${stale?'暂未同步，显示上次有效行情 · ':''}报价时间：<time datetime="${h(quote.asOf)}">${h(date(quote.asOf))}</time>（北京时间）</p>
+  <div class="learn-market-range" role="group" aria-label="股价图区间">${Object.entries(ranges).map(([id,label])=>`<button type="button" data-capital-range="${id}" aria-pressed="${range===id}">${label}</button>`).join('')}</div>
+  ${renderChart(row,range)}`:'<p class="learn-market-empty">暂无站内报价，可查看交易所行情。</p>'}
+  <div class="learn-market-news"><h4>相关 AI 资讯</h4>${row.relatedNews.length?`<ul>${row.relatedNews.map(item=>`<li>${link(item.title,{view:'article',id:item.id})}<small>${h(item.sourceName)} · <time datetime="${h(item.publishedAt)}">${h(dateOnly(item.publishedAt))}</time></small></li>`).join('')}</ul>`:'<p class="learn-market-empty">暂无关联资讯。</p>'}</div>
+  <div class="learn-market-detail-links">${row.companyId?link('公司档案',{view:'learn',section:'present',scope:'global',company:row.companyId}):''}${external(safeLink(row.url),'交易所行情')}</div>
  </div>`;
+}
+
+function sortedSymbols(symbols,state){
+ return symbols.filter(row=>state.market==='all'||row.market===state.market).sort((a,b)=>Number(state.favorites.has(b.id))-Number(state.favorites.has(a.id)));
+}
+
+function renderQuotes(quotes,state){
+ const symbols=sortedSymbols(quotes.symbols,state),shown=state.quotesExpanded?symbols:symbols.slice(0,defaultRowCount);
+ const selected=symbols.find(row=>row.id===state.selected)||shown.find(row=>row.quote)||shown[0];
+ return `<div class="learn-market-filters" role="group" aria-label="按市场筛选">${Object.entries(markets).map(([id,label])=>`<button type="button" data-capital-market="${id}" aria-pressed="${id===state.market}">${label}</button>`).join('')}</div>
+ ${selected?`<div class="learn-market-quotes"><div>
+  <ul class="learn-market-quotes-rows">${shown.map(row=>renderQuoteRow(row,row===selected,state.favorites.has(row.id))).join('')}</ul>
+  ${symbols.length>defaultRowCount?`<button class="learn-market-more" type="button" data-capital-quotes-more aria-expanded="${state.quotesExpanded}">${state.quotesExpanded?'收起行情':'展开全部 '+h(symbols.length)+' 只'}</button>`:''}
+ </div>${renderQuoteDetail(selected,state.range,quotes.status)}</div>`:'<p class="learn-market-empty">该市场暂无收录标的。</p>'}`;
+}
+
+function renderUnicorns(rows){
+ if(!rows.length)return '<p class="learn-market-empty">暂无已核验的未上市公司估值。</p>';
+ const max=rows[0].valuationUsd;
+ const amount=value=>`${(value/1e8).toLocaleString('zh-CN',{maximumFractionDigits:2})} 亿美元`;
+ return `<ul class="learn-market-unicorns">${rows.map(row=>`<li>
+  <div class="learn-market-unicorn-heading"><strong>${h(row.name)}</strong><span>${h(amount(row.valuationUsd))}</span></div>
+  <meter min="0" max="${h(max)}" value="${h(row.valuationUsd)}" aria-label="${h(row.name+' 估值')}">${h(amount(row.valuationUsd))}</meter>
+  <div class="learn-market-unicorn-source"><time datetime="${h(row.date)}">${h(dateOnly(row.date))}</time>${external(safeLink(row.sourceUrl),'官方出处')}</div>
+ </li>`).join('')}</ul>`;
 }
 
 function renderIpos(ipos,expanded,loaded){
@@ -115,7 +167,7 @@ function renderIpos(ipos,expanded,loaded){
 
 function capitalizeSelection(root,state,payload,{interaction=false}={}){
  const panel=root.querySelector('[data-capital-panel]');
- const doc=root.ownerDocument,focused=doc.activeElement,tracks=['capitalSymbol','capitalRange','capitalMore','capitalRetry','capitalObservation'];
+ const doc=root.ownerDocument,focused=doc.activeElement,tracks=['capitalSymbol','capitalRange','capitalMore','capitalRetry','capitalObservation','capitalFavorite','capitalMarket','capitalQuotesMore','capitalHeading'];
  const canKeepFocus=!interaction&&panel.contains(focused)&&focused!==panel;
  const focusKey=canKeepFocus?tracks.find(key=>key in focused.dataset):null;
  const focusValue=focusKey?focused.dataset[focusKey]:null;
@@ -125,6 +177,13 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  const wasAbove=oldPosition!=null&&root.getBoundingClientRect().bottom<=0;
  const opened=new Set([...panel.querySelectorAll('[data-capital-note][open]')].map(node=>node.dataset.capitalNote));
  const observation=panel.querySelector('[data-capital-observation]')?.selectedOptions[0]?.textContent;
+ const temperature=root.querySelector('[data-capital-indicators]'),indicators=renderIndicators(payload?.quotes.symbols||[]);
+ if(indicators!==state.indicatorMarkup){
+  const activeIndicator=focused?.dataset.capitalIndicator,offset=temperature.scrollLeft;
+  temperature.innerHTML=indicators;temperature.hidden=!indicators;state.indicatorMarkup=indicators;
+  temperature.scrollLeft=offset;
+  if(activeIndicator)[...temperature.querySelectorAll('button')].find(button=>button.dataset.capitalIndicator===activeIndicator)?.focus({preventScroll:true});
+ }
  for(const button of root.querySelectorAll('[data-capital-tab]')){
   const selected=button.dataset.capitalTab===state.tab;
   button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
@@ -132,14 +191,17 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  panel.setAttribute('aria-labelledby','learn-market-tab-'+state.tab);
  panel.setAttribute('aria-busy',String(!payload&&!state.failed));
  if(!payload)panel.innerHTML=state.failed?`<p class="learn-market-empty">暂时无法读取市场资料。<button type="button" class="learn-market-more" data-capital-retry>重试</button></p>`:'<p class="learn-market-empty">正在读取市场资料…</p>';
- else panel.innerHTML=(state.tab==='quotes'?renderQuotes(payload.quotes,state.selected,state.range):renderIpos(payload.ipos,state.expanded,true))+(state.failed?'<p class="learn-market-timestamp">暂时未能刷新，保留已读资料。 <button class="learn-market-more" type="button" data-capital-retry>重试</button></p>':'');
+ else {
+  const content=state.tab==='quotes'?renderQuotes(payload.quotes,state):state.tab==='ipos'?renderIpos(payload.ipos,state.expanded,true):renderUnicorns(payload.unicorns);
+  panel.innerHTML=content+(state.failed?'<p class="learn-market-timestamp">暂时未能刷新，保留已读资料。 <button class="learn-market-more" type="button" data-capital-retry>重试</button></p>':'');
+ }
  for(const node of panel.querySelectorAll('[data-capital-note]'))if(opened.has(node.dataset.capitalNote))node.open=true;
  if(observation&&!interaction){
   const select=panel.querySelector('[data-capital-observation]'),same=Array.from(select?.options||[]).find(option=>option.textContent===observation);
   if(same){select.value=same.value;placeObservation(select);}
  }
  if(canKeepFocus){
-  const node=focusKey?[...panel.querySelectorAll('button,select')].find(node=>node.dataset[focusKey]===focusValue):focusHref?[...panel.querySelectorAll('a[href]')].find(link=>link.getAttribute('href')===focusHref):focusNote?[...panel.querySelectorAll('[data-capital-note]')].find(note=>note.dataset.capitalNote===focusNote)?.querySelector('summary'):null;
+  const node=focusKey?[...panel.querySelectorAll('button,select,[data-capital-heading]')].find(node=>node.dataset[focusKey]===focusValue):focusHref?[...panel.querySelectorAll('a[href]')].find(link=>link.getAttribute('href')===focusHref):focusNote?[...panel.querySelectorAll('[data-capital-note]')].find(note=>note.dataset.capitalNote===focusNote)?.querySelector('summary'):null;
   (node||panel).focus({preventScroll:true});
  }
  if(wasAbove&&scrollTarget.isConnected){
@@ -157,10 +219,18 @@ function placeObservation(select){
  output.textContent=option.dataset.price+' '+output.textContent.split(' ').at(-1);
 }
 
+function readFavorites(win){
+ try{
+  const saved=JSON.parse(win.localStorage.getItem(favoritesKey));
+  if(Array.isArray(saved))return new Set(saved.filter(validId).slice(0,30));
+ }catch{/* Favorites remain available for this mount if storage is blocked. */}
+ return new Set();
+}
+
 export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}={}){
  if(!root)return ()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,controller=new AbortController();
- const state={tab:'quotes',selected:'',range:'month',expanded:false,failed:false};
+ const state={tab:'quotes',selected:'',market:'all',range:'month',expanded:false,quotesExpanded:false,failed:false,favorites:readFavorites(win),indicatorMarkup:''};
  const {signal}=controller;
  let data=null,signature='',visible=false,last=0,busy=false,pending=false;
  const paint=options=>capitalizeSelection(root,state,data,options);
@@ -191,8 +261,25 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
   const button=event.target.closest('button');if(!button)return;
   if(button.dataset.capitalTab){activate(button.dataset.capitalTab);return;}
   if(button.hasAttribute('data-capital-retry')){void update(true);return;}
-  if(button.dataset.capitalSymbol)state.selected=button.dataset.capitalSymbol;
-  else if(button.dataset.capitalRange)state.range=button.dataset.capitalRange;
+  const {capitalIndicator,capitalSymbol,capitalMarket,capitalFavorite,capitalRange}=button.dataset;
+  if(capitalIndicator){
+   const row=data?.quotes.symbols.find(row=>row.id===capitalIndicator);
+   if(!row)return;
+   state.tab='quotes';state.selected=row.id;
+   if(state.market!=='all'&&state.market!==row.market)state.market=row.market||'all';
+   if(sortedSymbols(data.quotes.symbols,state).findIndex(item=>item.id===row.id)>=defaultRowCount)state.quotesExpanded=true;
+   paint({interaction:true});
+   root.querySelector('[data-capital-heading]')?.focus();
+   return;
+  }
+  if(capitalSymbol)state.selected=capitalSymbol;
+  else if(capitalMarket){state.market=capitalMarket;state.selected='';state.quotesExpanded=false;}
+  else if(capitalFavorite){
+   if(!state.favorites.delete(capitalFavorite))state.favorites.add(capitalFavorite);
+   try{win.localStorage.setItem(favoritesKey,JSON.stringify([...state.favorites]));}catch{/* Keep the in-memory selection. */}
+  }
+  else if(capitalRange)state.range=capitalRange;
+  else if(button.hasAttribute('data-capital-quotes-more'))state.quotesExpanded=!state.quotesExpanded;
   else if(button.hasAttribute('data-capital-more'))state.expanded=!state.expanded;
   else return;
   // Preserve focus when replacing a control by its corresponding selected state.
@@ -201,7 +288,8 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
  root.addEventListener('keydown',event=>{
   if(!event.target.matches('[data-capital-tab]')||!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const tab=event.key==='Home'?'quotes':event.key==='End'?'ipos':state.tab==='quotes'?'ipos':'quotes';
+  const tabs=Object.keys(tabNames),index=tabs.indexOf(state.tab),step=event.key==='ArrowRight'?1:-1;
+  const tab=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(index+step+tabs.length)%tabs.length];
   activate(tab,true);
  },{signal});
  root.addEventListener('change',event=>{if(event.target.matches('[data-capital-observation]'))placeObservation(event.target);},{signal});
