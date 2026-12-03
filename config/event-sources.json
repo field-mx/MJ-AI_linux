@@ -1,0 +1,194 @@
+[
+  {
+    "id": "openai-blog",
+    "name": "OpenAI Official Blog",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://openai.com/news/rss.xml",
+    "allowedHosts": ["openai.com"],
+    "enabled": true
+  },
+  {
+    "id": "deepmind-blog",
+    "name": "Google DeepMind Blog",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://deepmind.google/blog/rss.xml",
+    "allowedHosts": ["deepmind.google"],
+    "enabled": true
+  },
+  {
+    "id": "hf-blog",
+    "name": "Hugging Face Blog",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://huggingface.co/blog/feed.xml",
+    "allowedHosts": ["huggingface.co"],
+    "enabled": true
+  },
+  {
+    "id": "nvidia-ai-blog",
+    "name": "NVIDIA AI Blog",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://blogs.nvidia.com/feed/",
+    "allowedHosts": ["blogs.nvidia.com", "nvidianews.nvidia.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-deepseek-r1",
+    "name": "GitHub deepseek-ai/DeepSeek-R1",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/deepseek-ai/DeepSeek-R1/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-deepseek-v3",
+    "name": "GitHub deepseek-ai/DeepSeek-V3",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/deepseek-ai/DeepSeek-V3/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-vllm",
+    "name": "GitHub vllm-project/vllm",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/vllm-project/vllm/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-ollama",
+    "name": "GitHub ollama/ollama",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/ollama/ollama/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-qwen3",
+    "name": "GitHub QwenLM/Qwen3",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/QwenLM/Qwen3/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-openai-python",
+    "name": "GitHub openai/openai-python",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/openai/openai-python/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "gh-anthropic-sdk",
+    "name": "GitHub anthropics/anthropic-sdk-python",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "atom",
+    "endpoint": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+    "allowedHosts": ["github.com"],
+    "enabled": true
+  },
+  {
+    "id": "arxiv-cs-ai",
+    "name": "arXiv cs.AI",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://rss.arxiv.org/rss/cs.AI",
+    "allowedHosts": ["rss.arxiv.org", "arxiv.org"],
+    "requireEntityMatch": true,
+    "enabled": true
+  },
+  {
+    "id": "arxiv-cs-cl",
+    "name": "arXiv cs.CL",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://rss.arxiv.org/rss/cs.CL",
+    "allowedHosts": ["rss.arxiv.org", "arxiv.org"],
+    "requireEntityMatch": true,
+    "enabled": true
+  },
+  {
+    "id": "techmeme",
+    "name": "Techmeme",
+    "tier": 2,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://www.techmeme.com/feed.xml",
+    "allowedHosts": ["www.techmeme.com", "techmeme.com"],
+    "requireAiFilter": true,
+    "enabled": true
+  },
+  {
+    "id": "hacker-news",
+    "name": "Hacker News Top AI",
+    "tier": 2,
+    "lang": "en",
+    "adapter": "hn",
+    "endpoint": "https://hacker-news.firebaseio.com/v0/topstories.json",
+    "allowedHosts": ["hacker-news.firebaseio.com"],
+    "minScore": 150,
+    "enabled": true
+  },
+  {
+    "id": "techcrunch-ai",
+    "name": "TechCrunch AI",
+    "tier": 2,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "allowedHosts": ["techcrunch.com"],
+    "enabled": true
+  },
+  {
+    "id": "verge-ai",
+    "name": "The Verge AI",
+    "tier": 2,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "allowedHosts": ["www.theverge.com"],
+    "enabled": true
+  },
+  {
+    "id": "content-store-news",
+    "name": "站内已收录中文/开源资讯",
+    "tier": 2,
+    "lang": "zh",
+    "adapter": "content-store",
+    "allowedHosts": [],
+    "enabled": true
+  },
+  {
+    "id": "leaderboard-delta",
+    "name": "站内评测榜单异动监测",
+    "tier": 3,
+    "lang": "zh",
+    "adapter": "leaderboard-delta",
+    "allowedHosts": [],
+    "enabled": true
+  }
+]

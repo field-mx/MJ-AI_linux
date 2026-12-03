@@ -35,6 +35,8 @@ import {handleCommunityAuthoring} from './server/routes/community-authoring.mjs'
 import {handleCommunityDiscussion} from './server/routes/community-discussion.mjs';
 import {handleCommunityInteractions} from './server/routes/community-interactions.mjs';
 import {handlePublicReferences} from './server/routes/public-references.mjs';
+import {createEventsStore} from './server/events/store.mjs';
+import {handleEvents} from './server/routes/events.mjs';
 import {communityPlatformRole} from './server/domain/community-editorial-identity.mjs';
 import {startCommunityEditorialJobs} from './server/content/community-editorial-jobs.mjs';
 import {messageIntent,commitChatMessage} from './server/domain/chat-messages.mjs';
@@ -68,6 +70,7 @@ const applicationsRefresh=createApplicationsRefresh({config:applicationConfig,ou
 const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
+const eventsStore=createEventsStore({dbPath:join(dataDir,'events.sqlite')});
 const port = Number(process.env.PORT || 4173);
 const secureCookies = process.env.COOKIE_SECURE === "1";
 const imageRetentionDays = Math.max(0, Number(process.env.IMAGE_RETENTION_DAYS ?? 7));
@@ -1336,6 +1339,7 @@ async function handleApi(req, res, url) {
   const siteOrigin = siteOriginFor(url);
   if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
+  if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
     if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin, avatarsDir })) return;
@@ -1926,7 +1930,7 @@ const server = createServer(async (req, res) => {
       const file=join(newsMediaDir,name);if(!existsSync(file))throw new HttpError(404,'图片不存在');
       const etag='"'+name+'"';if(req.headers['if-none-match']===etag){res.writeHead(304,{'cache-control':'public, max-age=31536000, immutable',etag});res.end();}
       else{res.writeHead(200,{'content-type':mime[extname(file)],'content-length':statSync(file).size,'x-content-type-options':'nosniff','cache-control':'public, max-age=31536000, immutable',etag});if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);}
-    } else if (url.pathname.startsWith("/api/")) await handleApi(req, res, url);
+    } else if (url.pathname.startsWith("/api/") || url.pathname === "/feed/major-events.xml") await handleApi(req, res, url);
     else serveStatic(res, url);
   } catch (error) {
     if (!(error instanceof HttpError) && !error?.status) console.error(error);

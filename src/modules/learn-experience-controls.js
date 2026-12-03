@@ -1,4 +1,5 @@
 import {mountEventTimeline} from './event-timeline-controls.js';
+import {mountMajorEvents} from './major-events.js';
 import {mountCompanyAtlas} from './company-atlas-controls.js';
 import {createMarkerCardMotion} from './marker-card-motion.js';
 import {mountLearnCapital} from './learn-market.js';
@@ -13,6 +14,7 @@ export function mountLearnExperience(root,route,c,options={}){
  const capital=element.querySelector('[data-learn-capital]');
  const stopCapital=mountLearnCapital(capital,{isMapBusy:()=>atlas.isInteracting()||Boolean(document.querySelector('dialog[open]'))});
  const timeline=route.section==='past'?mountEventTimeline(root,()=>snapshot.timeline,controller.signal):null;
+ if(route.section==='past')mountMajorEvents(element,{signal:controller.signal,openDialog:(html)=>{fillDialog(html);const m=dialog();if(m&&!m.open)m.showModal();}});
  const get=(path,query)=>request(queryPath(path,query),{signal:controller.signal});
  const findEvent=id=>['chartItems','dailyItems','items'].map(key=>snapshot.timeline?.[key]?.find(row=>row.id===id)).find(Boolean);
  const eventContext=()=>[...(snapshot.timeline?.items||[]),...(snapshot.timeline?.dailyItems||[])];
