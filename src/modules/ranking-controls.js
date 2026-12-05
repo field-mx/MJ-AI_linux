@@ -1,4 +1,6 @@
+import {mountAgentModelGraph} from './agent-model-graph.js';
 export function mountRankingControls(root,{onCompare=()=>{},onRouteChange=()=>{}}={}){
+ const unmountGraph=mountAgentModelGraph(root);
  const tabs=root.querySelector('.lb-purpose-tabs'),activeTab=tabs?.querySelector('.is-active');if(tabs&&activeTab){const r=activeTab.getBoundingClientRect(),box=tabs.getBoundingClientRect();if(r.left<box.left||r.right>box.right)tabs.scrollLeft+=r.left-box.left-8;}
  const tooltip=document.createElement('div');tooltip.className='ranking-tooltip';tooltip.setAttribute('role','status');tooltip.hidden=true;root.append(tooltip);
  let lastPoint=null;
@@ -80,5 +82,5 @@ export function mountRankingControls(root,{onCompare=()=>{},onRouteChange=()=>{}
  };
  root.addEventListener('keydown',activate);root.addEventListener('click',click);root.addEventListener('click',tapDot,true);
  root.addEventListener('pointerover',highlight);root.addEventListener('pointermove',track);root.addEventListener('focusin',highlight);root.addEventListener('pointerout',clear);root.addEventListener('focusout',clear);root.addEventListener('change',change);
- return()=>{root.removeEventListener('keydown',activate);root.removeEventListener('click',click);root.removeEventListener('click',tapDot,true);root.removeEventListener('pointerover',highlight);root.removeEventListener('pointermove',track);root.removeEventListener('focusin',highlight);root.removeEventListener('pointerout',clear);root.removeEventListener('focusout',clear);root.removeEventListener('change',change);tooltip.remove();};
+ return()=>{unmountGraph();root.removeEventListener('keydown',activate);root.removeEventListener('click',click);root.removeEventListener('click',tapDot,true);root.removeEventListener('pointerover',highlight);root.removeEventListener('pointermove',track);root.removeEventListener('focusin',highlight);root.removeEventListener('pointerout',clear);root.removeEventListener('focusout',clear);root.removeEventListener('change',change);tooltip.remove();};
 }

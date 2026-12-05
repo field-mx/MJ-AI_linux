@@ -1,3 +1,4 @@
+import {validateAgentMatrix,saveAgentMatrix} from '../content/agent-matrix.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { emptyContent, publishContentSnapshot, validateContent } from '../storage/content-store.mjs';
 import { withContentJobLock } from '../storage/content-job-lock.mjs';
@@ -122,11 +123,12 @@ function validatePatch(patch) {
 
 export async function handleEditorial(req, res, url, c) {
   const path = url.pathname;
+  const isAgentMatrix = path === '/api/editorial/agent-matrix';
   const isOptions = path === '/api/admin/news-options';
   const isList = path === '/api/admin/news-localizations';
   const itemMatch = /^\/api\/admin\/news-localizations\/([^/]+)$/.exec(path);
   const actionMatch = /^\/api\/admin\/news-localizations\/([^/]+)\/([a-z-]+)$/.exec(path);
-  if (!isOptions && !isList && !itemMatch && !actionMatch) return false;
+  if (!isAgentMatrix && !isOptions && !isList && !itemMatch && !actionMatch) return false;
 
   const send = (data, status = 200) => {
     c.sendJson(res, status, data, { 'cache-control': 'no-store' });
@@ -138,6 +140,16 @@ export async function handleEditorial(req, res, url, c) {
 
   if (!['GET', 'HEAD'].includes(req.method)) {
     requireSameOrigin(req, url, c.siteOrigin, { requireJson: true, message: '内容管理操作需要来自本站' });
+  }
+
+  if (isAgentMatrix) {
+    if(req.method!=='PUT')throw invalid('仅支持维护原生支持关系',405);
+    const body=await c.readBody(req);
+    validateAgentMatrix(body);
+    // Recheck the current operator after receiving the body before publishing.
+    c.requireOperator(req);
+    const matrix=saveAgentMatrix(c.agentMatrixPath,body);
+    return send({ok:true,updatedAt:matrix.updatedAt});
   }
 
   if (isOptions) {

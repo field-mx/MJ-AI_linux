@@ -37,6 +37,7 @@ import {handleCommunityInteractions} from './server/routes/community-interaction
 import {handlePublicReferences} from './server/routes/public-references.mjs';
 import {createEventsStore} from './server/events/store.mjs';
 import {handleEvents} from './server/routes/events.mjs';
+import {loadAgentMatrix,buildAgentMatrixPayload} from './server/content/agent-matrix.mjs';
 import {buildPresentStories} from './server/content/present-stories.mjs';
 import {isSmsAuthConfigured,sendAliyunVerifySms} from './server/auth/aliyun-sms.mjs';
 import {createPhoneVerificationStore,maskPhone,normalizeChinaPhone} from './server/auth/phone-verification.mjs';
@@ -54,6 +55,7 @@ const dataDir = dirname(storePath);
 const contentDataPath = process.env.CONTENT_DATA_PATH ? resolve(process.env.CONTENT_DATA_PATH) : join(dataDir, "content-store.json");
 const { readStore, writeStore, mutateBusinessStore } = createBusinessStore(storePath);
 const readContent = createContentStore(contentDataPath);
+const agentMatrixPath=join(dirname(contentDataPath),'agent-model-matrix.json');
 const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
@@ -1439,6 +1441,11 @@ async function handleAuth(req, res, url) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(path==='/api/public/rankings/agent-matrix'){
+    if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取原生支持关系'},{allow:'GET'});
+    const scope=url.searchParams.get('scope')||'global';
+    return sendJson(res,200,buildAgentMatrixPayload({scope,contentSnapshot:readContent(),matrix:loadAgentMatrix({overridePath:agentMatrixPath})}),{'cache-control':'no-store'});
+  }
   if(path==='/api/public/present-stories'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取首页资讯'},{allow:'GET'});
     eventsStore.ensureBootstrapped({timelineConfig,contentPath:contentDataPath});
@@ -1468,7 +1475,7 @@ async function handleApi(req, res, url) {
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
-  if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
+  if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,agentMatrixPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
