@@ -26,43 +26,42 @@ export function vertical(snapshot,key,color=makerColor){
  return '<div class="desktop-data">'+chart(unit+'排行',body,330,257)+'</div>'+
   mobileMetricList(rows.map(e=>({label:name(e),value:number(e[key])+' '+unit,fraction:(e[key]-low)/span})));
 }
-const heroCompanies=new Set(['OpenAI','Anthropic','Google']);
-const priority=e=>heroCompanies.has(maker(e))||/^(?:Gemini|GPT(?:[-\s]|\d)|Claude)\b/i.test(name(e));
-const plotName=e=>{
- const config=e.configurationLabel?.trim();
- return config&&!name(e).toLowerCase().includes(config.toLowerCase())?name(e)+' · '+config:name(e);
+const compactPlotName=e=>{
+ const base=name(e),config=e.configurationLabel?.trim();
+ return config&&!base.toLowerCase().includes(config.toLowerCase())?`${base} (${config})`:base;
 };
 const pointDetailAttrs=(snapshot,ids)=>`data-action="ranking-point-details" data-point-source="${h(snapshot.sourceId)}" data-point-snapshot="${h(snapshot.id)}" data-point-ids="${h(JSON.stringify(ids))}"`;
 
+function makerLegend(points,color){
+ const seen=new Set(),makers=[];
+ for(const p of points){const m=maker(p);if(!seen.has(m)){seen.add(m);makers.push(m);}}
+ if(!makers.length)return '';
+ return `<div class="lb-maker-legend" aria-label="厂商颜色图例">${makers.map(m=>`<span class="lb-maker-legend-item"><i style="background:${color(m)}"></i>${h(m)}</span>`).join('')}</div>`;
+}
+
 function scatterPlot(snapshot,mode,points,bounds,{mobile=false,color=makerColor}={}){
  const {minX,maxX,bottom,ceiling}=bounds;
- const named=points.filter(priority),priorityGroups=new Map();
- for(const p of named){const key=p.xValue+':'+p.score;if(!priorityGroups.has(key))priorityGroups.set(key,[]);priorityGroups.get(key).push(p);}
- const numbered=mobile&&named.length>3;
- const width=mobile?320:1040,height=Math.max(mobile?295:475,priorityGroups.size*19+75);
- const left=mobile?40:62,top=25,right=width-(mobile?52:68),floor=height-47;
- const x=v=>left+(v-minX)/(maxX-minX||1)*(right-left),y=v=>floor-(v-bottom)/(ceiling-bottom||1)*(floor-top);
- const anchored=points.map(p=>({...p,sourceModelName:plotName(p),radius:mobile?5:6,px:x(p.xValue),py:y(p.score)}));
+ const width=mobile?820:1100;
+ const height=Math.max(mobile?440:480,points.length*(mobile?18:19)+80);
+ const left=mobile?48:64,top=26,floor=height-48;
+ const computeLayout=(rightPos,marginRight)=>{
+  const x=v=>left+(v-minX)/(maxX-minX||1)*(rightPos-left),y=v=>floor-(v-bottom)/(ceiling-bottom||1)*(floor-top);
+  const anchored=points.map(p=>({...p,sourceModelName:compactPlotName(p),radius:mobile?4.5:5.5,px:x(p.xValue),py:y(p.score)}));
+  const labelPositions=layoutPointLabels(anchored,{left:left+3,right:width-10,top:12,bottom:floor-4},{
+   requireAll:true,marginRight,maxWidth:mobile?140:175,leaderThreshold:14,fontSize:11,lineHeight:14,obstacles:anchored
+  });
+  return {right:rightPos,x,y,anchored,labelPositions};
+ };
+ let layout=computeLayout(width-(mobile?175:210),mobile?160:195);
+ if(![...layout.labelPositions.values()].some(l=>l.isCallout)){
+  const expanded=computeLayout(width-(mobile?28:65),0);
+  if(![...expanded.labelPositions.values()].some(l=>l.isCallout))layout=expanded;
+ }
+ const {right,x,y,anchored,labelPositions}=layout;
  const grouped=new Map();
  for(const row of anchored){const key=row.xValue+':'+row.score;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}
- const labelPositions=numbered?new Map():layoutPointLabels(anchored.filter(priority),{left:left+3,right:width-12,top:12,bottom:floor-3},{
-  maxLabels:named.length,maxWidth:mobile?116:215,obstacles:anchored
- });
- const rail=[];
- let i=0;
- for(const group of priorityGroups.values()){
-  const skipped=group.filter(row=>!labelPositions.has(row.modelId));
-  if(skipped.length){
-   const index=++i,first=skipped[0];
-   rail.push({index,px:x(first.xValue),py:y(first.score),items:skipped,pointIds:first.overlapIds});
-  }
- }
- rail.sort((a,b)=>a.py-b.py||a.index-b.index);
- // Stable labels slide along the rail; the plotted coordinates never move.
- for(let i=0;i<rail.length;i++)rail[i].y=Math.max(rail[i].py,i?rail[i-1].y+18:17);
- if(rail.length)for(let i=rail.length-1;i>=0;i--)rail[i].y=Math.min(rail[i].y,i===rail.length-1?floor-5:rail[i+1].y-18);
  let body='';
- const ticks=mobile?3:5;
+ const ticks=mobile?4:5;
  for(let i=0;i<ticks;i++){
   const portion=i/(ticks-1),xv=minX+(maxX-minX)*portion,yv=bottom+(ceiling-bottom)*portion,px=x(xv),py=y(yv);
   const xLabel=mode==='release'?new Date(xv).toISOString().slice(0,7):number(xv);
@@ -73,27 +72,28 @@ function scatterPlot(snapshot,mode,points,bounds,{mobile=false,color=makerColor}
  let leaderDraw='';
  for(const company of leaderConnections(points))leaderDraw+=`<polyline data-company-line data-line-maker="${h(company.maker)}" data-connected-models="${h(company.points.map(e=>e.modelId).join(','))}" points="${company.points.map(e=>x(e.xValue)+','+y(e.score)).join(' ')}" fill="none" stroke="${color(company.maker)}" stroke-width="2" stroke-opacity=".55" vector-effect="non-scaling-stroke"><title>${h(company.maker)} · ${company.points.length} 个模型</title></polyline>`;
  body+=leaderDraw;
- const describe=e=>`${plotName(e)} · ${maker(e)}：${number(e.score)} ${snapshot.scoreUnit||'分'}；${mode==='release'?'发布于 '+new Date(e.xValue).toISOString().slice(0,10):'任务成本 '+number(e.taskCost)+' '+(snapshot.taskCostUnit||'USD/评测任务')}${e.overlapIds.length>1?'；重合 '+e.overlapIds.length+' 个模型':''}`;
+ const describe=e=>`${compactPlotName(e)} · ${maker(e)}：${number(e.score)} ${snapshot.scoreUnit||'分'}；${mode==='release'?'发布于 '+new Date(e.xValue).toISOString().slice(0,10):'任务成本 '+number(e.taskCost)+' '+(snapshot.taskCostUnit||'USD/评测任务')}${e.overlapIds.length>1?'；重合 '+e.overlapIds.length+' 个模型':''}`;
  // Draw related rings once, then make a single focusable action per exact coordinate.
  for(const items of grouped.values()){
   const [e]=items;
   const px=e.px,py=e.py,col=color(maker(e));
   body+=`<g ${pointAttrs(e,describe(e))} role="button" ${pointDetailAttrs(snapshot,e.overlapIds)} data-scatter-dot data-point-rank="${e.position}" data-overlap-count="${items.length}" data-point-x="${px}" data-point-y="${py}"><title>${h(describe(e))}</title>
-  <circle class="lb-scatter-hit" cx="${px}" cy="${py}" r="${mobile?14:11}" fill="transparent"/>${items.length>1?`<circle class="lb-scatter-ring" cx="${px}" cy="${py}" r="${mobile?7:9}" fill="none" stroke="${col}" stroke-width="1.5"/>`:''}
-  <circle class="lb-scatter-mark" cx="${px}" cy="${py}" r="${mobile?4:5}" fill="${col}" stroke="white" stroke-width="1.2" />${items.map(p=>{
-   const label=labelPositions.get(p.modelId);if(!label)return'';
-   return `<path class="lb-label-guide" d="M${px} ${py}L${label.guideX} ${label.guideY}" fill="none" stroke="${color(maker(p))}" /><text class="lb-point-name" data-point-label="${h(p.modelId)}" x="${label.left}" y="${label.top+12}" aria-label="${h(plotName(p))}">${label.lines.map((line,i)=>`<tspan x="${label.left}" dy="${i?15:0}">${h(line)}</tspan>`).join('')}</text>`;
-  }).join('')}</g>`;
+  <circle class="lb-scatter-hit" cx="${px}" cy="${py}" r="${mobile?16:13}" fill="transparent"/>${items.length>1?`<circle class="lb-scatter-ring" cx="${px}" cy="${py}" r="${mobile?7:9}" fill="none" stroke="${col}" stroke-width="1.5"/>`:''}
+  <circle class="lb-scatter-mark" cx="${px}" cy="${py}" r="${mobile?4.5:5.5}" fill="${col}" stroke="white" stroke-width="1.2" /></g>`;
  }
- const railX=right+(mobile?31:39);
- for(const a of rail){
-  const c=color(maker(a.items[0]));
-  body+=`<g role="button" tabindex="0" class="lb-scatter-index" ${pointDetailAttrs(snapshot,a.pointIds)} aria-label="${h(a.index+' · '+a.items.map(plotName).join('、'))}">
-   <path class="lb-label-guide" d="M${a.px} ${a.py}L${railX-9} ${a.y}" fill="none" stroke="${c}"/><circle cx="${railX}" cy="${a.y}" r="10" fill="#fff" stroke="${c}"/><text x="${railX}" y="${a.y+4}" text-anchor="middle">${a.index}</text></g>`;
+ for(const p of anchored){
+  const label=labelPositions.get(p.modelId);
+  if(!label)continue;
+  const col=color(maker(p));
+  const guide=label.needsLeader?`<path class="lb-label-guide" data-label-guide="${h(p.modelId)}" d="M${p.px} ${p.py}L${label.guideX} ${label.guideY}" fill="none" stroke="${col}" />`:'';
+  body+=`<g class="lb-point-label-group" data-point-label-wrap="${h(p.modelId)}" data-model-highlight="${h(p.modelId)}" data-chart-tooltip="${h(describe(p))}" role="button" tabindex="0" ${pointDetailAttrs(snapshot,p.overlapIds)}>${guide}<text class="lb-point-name" data-point-label="${h(p.modelId)}" text-anchor="${label.align}" x="${label.textX}" y="${label.top+11}" aria-label="${h(compactPlotName(p))}">${label.lines.map((line,i)=>`<tspan x="${label.textX}" dy="${i?14:0}">${h(line)}</tspan>`).join('')}</text></g>`;
  }
  body+=`<text class="lb-scatter-axis" x="${(left+right)/2}" y="${height-7}" text-anchor="middle">${mode==='release'?'模型发布日期':h(snapshot.taskCostUnit||'USD/评测任务')}</text>`;
- const list=rail.length?`<ul class="lb-scatter-key" aria-label="御三家模型编号">${[...rail].sort((a,b)=>a.index-b.index).map(a=>`<li><button type="button" ${pointDetailAttrs(snapshot,a.pointIds)}><span class="lb-scatter-key-number">${a.index}</span><span>${a.items.map(p=>`<span data-point-label="${h(p.modelId)}">${h(plotName(p))}</span>`).join('')}</span></button></li>`).join('')}</ul>`:'';
- return `<div class="lb-scatter-variant ${mobile?'mobile-data':'desktop-data'}"><svg class="ranking-chart lb-scatter-svg" data-ranking-scatter role="group" aria-label="${h(snapshot.metricName)}与${mode==='release'?'发布时间':'任务成本'}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">${body}</svg>${list}</div>`;
+ const svg=`<svg class="ranking-chart lb-scatter-svg lb-svg" data-ranking-scatter role="group" aria-label="${h(snapshot.metricName)}与${mode==='release'?'发布时间':'任务成本'}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+ if(mobile){
+  return `<div class="lb-scatter-variant mobile-data"><div class="lb-landscape-scroll" tabindex="0" aria-label="模型散点图，可左右滑动查看全部模型">${svg}</div><p class="lb-scroll-tip">左右滑动查看全部模型 · 点击圆点或名称查看详情</p></div>`;
+ }
+ return `<div class="lb-scatter-variant desktop-data">${svg}</div>`;
 }
 
 export function landscape(snapshot,mode,color=makerColor){
@@ -104,9 +104,10 @@ export function landscape(snapshot,mode,color=makerColor){
  const minY=Math.min(...ys),maxY=Math.max(...ys),pad=Math.max((maxY-minY)*.16,1),range=snapshot.scoreRange||(snapshot.scoreUnit==='%'?[0,100]:null);
  const bottom=range?Math.max(range[0],minY-pad):minY-pad,ceiling=range?Math.min(range[1],maxY+pad):maxY+pad,bounds={minX,maxX,bottom,ceiling};
  return `<div class="lb-responsive-scatter"><p class="lb-scatter-metric">${h(snapshot.metricName)}（${h(snapshot.scoreUnit||'分')}）</p>
+  ${makerLegend(points,color)}
   ${scatterPlot(snapshot,mode,points,bounds,{color})}${scatterPlot(snapshot,mode,points,bounds,{mobile:true,color})}
-  <p class="lb-chart-note">${eligible.length>points.length?`按当前排序显示前 ${points.length} 个可绘制模型，共 ${eligible.length} 个；可用搜索缩小范围`:`${points.length} 个有效模型`}${entries.length>eligible.length?`；另有 ${entries.length-eligible.length} 个缺少成绩、${mode==='release'?'发布日期':'任务成本'}或可比数据，未绘制`:''}。点击圆点看详情，重合点一次列出全部模型。</p>
-  <details class="lb-scatter-model-index"><summary>按名称查看图中模型</summary><ul>${points.map(p=>`<li><button type="button" ${pointDetailAttrs(snapshot,p.overlapIds)}>${h(plotName(p))}<span>${h(number(p.score)+' '+(snapshot.scoreUnit||'分'))}</span></button></li>`).join('')}</ul></details></div>`;
+  <p class="lb-chart-note">${eligible.length>points.length?`按当前排序显示前 ${points.length} 个可绘制模型，共 ${eligible.length} 个；可用搜索缩小范围`:`${points.length} 个有效模型`}${entries.length>eligible.length?`；另有 ${entries.length-eligible.length} 个缺少成绩、${mode==='release'?'发布日期':'任务成本'}或可比数据，未绘制`:''}。点击圆点或模型名称查看详情，重合点一次列出全部模型。</p>
+  <details class="lb-scatter-model-index"><summary>按名称查看图中模型</summary><ul>${points.map(p=>`<li><button type="button" ${pointDetailAttrs(snapshot,p.overlapIds)}>${h(compactPlotName(p))}<span>${h(number(p.score)+' '+(snapshot.scoreUnit||'分'))}</span></button></li>`).join('')}</ul></details></div>`;
 }
 export function getLeaderboardBoard(route,data){
  return data.boards.find(b=>b.source.id===route.source)||data.boards.find(b=>b.source.id==='aa-public-page'&&b.snapshot)||data.boards.find(b=>b.source.id==='aa-public-snapshot'&&b.snapshot)||data.boards.find(b=>b.source.id===data.activeSourceId)||data.boards.find(b=>b.snapshot);

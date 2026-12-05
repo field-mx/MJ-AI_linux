@@ -61,13 +61,13 @@ function lineChart(snapshot,mode,width=540,height=350,measureText){
  const positioned=points.map(point=>({...point,px:x(point.xValue),py:y(point.score)}));
  const labelPoints=positioned.map(point=>({...point,sourceModelName:modelBaseName(point)}));
  const labels=layoutPointLabels(labelPoints,{left:left+4,right:width-9,top:top-6,bottom:bottom-5},
-  {maxLabels:compact?3:width<520?5:8,maxWidth:compact?105:166,measureText});
+  {requireAll:true,leaderThreshold:14,maxWidth:compact?105:155,fontSize:10.5,lineHeight:13,measureText});
  for(const group of leaderConnections(points))body+=`<polyline data-company-line data-line-maker="${h(group.maker)}" points="${group.points.map(point=>x(point.xValue)+','+y(point.score)).join(' ')}" stroke="${makerColor(group.maker)}" stroke-width="2.5" fill="none" stroke-opacity=".8"/>`;
  for(const point of [...positioned].reverse()){
   const {px,py}=point,label=labels.get(point.modelId),color=makerColor(company(point));
   const detail=release?new Date(point.xValue).toISOString().slice(0,10):number.format(point.xValue)+' '+costUnit;
   const title=originalName(point)+' · '+number.format(point.score)+' '+scoreUnit+' · '+detail;
-  body+=`<g><title>${h(title)}</title><circle cx="${px}" cy="${py}" r="${point.radius}" fill="${color}" fill-opacity="${point.opacity}" stroke="white" stroke-width="1.5"/>${label?`<path d="M${px} ${py}L${label.guideX} ${label.guideY}" fill="none" stroke="${color}" stroke-opacity=".5"/><text class="info-preview-point-label" data-point-label="${h(point.modelId)}" x="${label.left}" y="${label.top+12}">${label.lines.map((line,i)=>`<tspan x="${label.left}" dy="${i?15:0}">${h(line)}</tspan>`).join('')}</text>`:''}</g>`;
+  body+=`<g><title>${h(title)}</title><circle cx="${px}" cy="${py}" r="${point.radius}" fill="${color}" fill-opacity="${point.opacity}" stroke="white" stroke-width="1.5"/>${label?`${label.needsLeader?`<path class="lb-label-guide" d="M${px} ${py}L${label.guideX} ${label.guideY}" fill="none" stroke="${color}" stroke-opacity=".5"/>`:''}<text class="info-preview-point-label" data-point-label="${h(point.modelId)}" text-anchor="${label.align}" x="${label.textX}" y="${label.top+11}">${label.lines.map((line,i)=>`<tspan x="${label.textX}" dy="${i?13:0}">${h(line)}</tspan>`).join('')}</text>`:''}</g>`;
  }
  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="综合能力${release?'发展':'与成本'}折线图"><title>${h(snapshot.metricName)} · 当前来源成绩领先的 ${points.length} 个有效模型，按公司连线</title>${body}</svg>`;
 }
