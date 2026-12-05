@@ -89,10 +89,10 @@ export function observeInfoRankingChart(preview,data){
  observer.observe(graphic);
  return observer;
 }
-export function renderInfoRankingPreview(data,route={},performanceGroup){
+export function renderInfoRankingPreview(data,route={},performanceGroup,{returnContext=true}={}){
  const board=selectedBoard(data),snapshot=board?.snapshot,source=board?.source;
  const mode=plotMode(snapshot);
- const target={...infoRankingEntry(route),...(source?{source:source.id,plot:mode,scope:'global',dimension:'overall'}:{})};
+ const target={...(returnContext?infoRankingEntry(route):{view:'rankings'}),...(source?{source:source.id,plot:mode,scope:'global',dimension:'overall'}:{})};
  const href=h(routeUrl(target)),updated=snapshot?.sourceUpdatedAt||snapshot?.publishedAt||snapshot?.fetchedAt;
  const status=source?.accessMode==='manual'?'公开快照':source?.status==='stale'?'上次有效数据':'来源公开数据';
  const statusOnly=source?.status==='stale';

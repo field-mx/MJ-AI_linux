@@ -17,11 +17,11 @@ test('order filters preserve user isolation and paginate the selected status',as
  const result=selectOrderPage(orders,{status:'in_progress',page:2},'u');assert.equal(result.total,14);assert.equal(result.items.length,2);assert.equal(result.items[0].id,'12');
  assert.equal(selectOrderPage(orders,{role:'seller'},'u').total,0);
 });
-test('rankings and model comparison stay under applications and return to the original feed filters',async()=>{
+test('rankings and model comparison stay under the community section and return to the original feed filters',async()=>{
  const {infoRankingEntry,infoRankingReturnRoute,carryInfoRankingContext}=await import('../../src/modules/info-ranking-context.js');
  const {sectionFor}=await import('../../src/modules/section-navigation.js');
  const origin={view:'info',channel:'cases',q:'forecast',industry:'commerce',task:'forecast',page:3};
  const ranking=infoRankingEntry(origin),compare=carryInfoRankingContext({view:'compare',ids:'a,b'},ranking);
- assert.equal(sectionFor(ranking),'info');assert.equal(sectionFor(compare),'info');
+ assert.equal(sectionFor(ranking),'community');assert.equal(sectionFor(compare),'community');
  assert.deepEqual(infoRankingReturnRoute(compare),{...origin,feedResume:'1'});
 });

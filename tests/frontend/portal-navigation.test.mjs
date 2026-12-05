@@ -1,7 +1,21 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {parseRoute,isPublic} from '../../src/modules/router.js';
+import {sectionFor,renderSectionNavigation,sectionSlideDirection} from '../../src/modules/section-navigation.js';
 import {runContentTransition} from '../../src/modules/portal-interactions.js';
 test('new portal routes preserve legacy task semantics and protect the editorial page',()=>{
  assert.equal(parseRoute('?view=guide').view,'guide');assert.equal(parseRoute('?view=examples&type=chat').view,'examples');assert.equal(isPublic(parseRoute('?view=editorial')),false);assert.equal(isPublic(parseRoute('?view=expert&id=p')),true);assert.equal(parseRoute('?view=market&mode=publish').mode,undefined);assert.equal(isPublic(parseRoute('?view=market&mode=publish')),true);
+});
+test('the portal owns exactly three top-level sections and the works hub is their default landing view',()=>{
+ assert.equal(parseRoute('?view=works').view,'works');assert.equal(isPublic(parseRoute('?view=works')),true);
+ assert.equal(sectionFor({view:'learn'}),'learn');
+ assert.equal(sectionFor({view:'works'}),'works');assert.equal(sectionFor({view:'market'}),'works');assert.equal(sectionFor({view:'guide'}),'works');
+ assert.equal(sectionFor({view:'info'}),'community');assert.equal(sectionFor({view:'rankings'}),'community');assert.equal(sectionFor({view:'models'}),'community');
+ assert.equal(sectionSlideDirection({view:'learn'},{view:'works'}),1);
+ assert.equal(sectionSlideDirection({view:'works'},{view:'community'}),1);
+ assert.equal(sectionSlideDirection({view:'community'},{view:'works'}),-1);
+ const works=renderSectionNavigation({view:'works'});
+ assert.match(works,/AI 应用案例/);assert.match(works,/任务广场/);
+ const community=renderSectionNavigation({view:'community'});
+ assert.match(community,/AI 资讯/);assert.match(community,/帖子社区/);assert.match(community,/AI 榜单/);
 });
 test('page content is usable immediately even while its decorative animation is unfinished',async()=>{
  let rendered=0,resolveAnimation;

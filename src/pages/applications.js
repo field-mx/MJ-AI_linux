@@ -23,8 +23,8 @@ function detailRoute(item,route,meta){
 }
 export function applicationListRoute(route={},meta={}){
  const search=applicationSearchReturn(route);if(search)return search;
- const industry=route.view==='industry'?(route.industry??route.id??meta.industry):activeIndustry(route,meta),task=activeTask(route,meta);
- return{view:'info',...(industry&&industry!=='all'?{industry}:{}),...(task&&task!=='all'?{task}:{})};
+ // The application list now lives in the AI 应用案例 hub; legacy industry/task filters no longer have a list view of their own.
+ return{view:'works'};
 }
 const practiceTypes={case:'应用案例',tutorial:'实践教程',research:'研究资料'};
 function practiceCard(item,route,meta,detailed){

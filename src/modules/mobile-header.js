@@ -1,6 +1,9 @@
 const topButtonOffset = 400;
 const scrollThreshold = 16;
 
+// The three top-level portal sections; anything else leaves the header unbranded.
+const portalSections = new Set(['learn', 'works', 'community']);
+
 export const mobilePortalQuery = '(max-width: 767px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
 
 export function mountMobileHeader(header, mobile) {
@@ -95,8 +98,10 @@ export function mountMobileHeader(header, mobile) {
 
   return {
     setSection(nextSection) {
-      if (nextSection === section) return;
-      section = nextSection;
+      const normalized = portalSections.has(nextSection) ? nextSection : null;
+      if (normalized === section) return;
+      section = normalized;
+      header.dataset.portalSection = normalized || '';
       sync();
     },
     resetPosition() {

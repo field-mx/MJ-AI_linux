@@ -4,6 +4,7 @@ import {communityQuery,communityTopics,popularCommunityTags,communityPostRoute,c
 import {readPublicReferences,renderPostReferences} from '../modules/public-references.js';
 import {validateDiscussion} from '../modules/community-discussion-data.js';
 import {prepareReplyEditor,renderReplyComposer,renderReplies} from './community-discussion.js';
+import {loadInfoRankings,renderInfoRankingPreview} from '../modules/info-ranking-preview.js';
 
 function image(item,{cover=false,lazy=cover}={}){return `<figure class="community-image" data-community-image-id="${h(item.id)}" aria-label="${h(item.alt||'帖子配图')}"><img src="${h(item.url)}" alt="${h(item.alt)}" width="${h(item.width)}" height="${h(item.height)}" ${lazy?'loading="lazy"':''} decoding="async"><figcaption data-community-image-error hidden>图片暂时无法加载，正文仍可阅读。</figcaption>${cover?'':`<a class="community-original-image" href="${h(item.url)}" target="_blank" rel="noopener noreferrer">查看原图</a>`}</figure>`;}
 const badge=item=>item.automation===true?'<span class="community-robot">机器人</span>':item.editorial===true?'<span class="community-robot community-editorial">编辑精选</span>':'';
@@ -72,11 +73,15 @@ export async function renderCommunity(route,c){
  const query=communityQuery(route);let payload=null,error=false;
  try{payload=validateCommunityPayload(await c.get('/api/public/community/posts',query));}catch(e){if(e.name==='AbortError')throw e;error=true;}
  c.communitySnapshot={route,payload,error};
+ const rankings=await loadInfoRankings((path,query)=>c.get(path,query));
+ c.infoRankingDashboard=rankings;
+ const rankingPreview=`<div class="community-ranking-preview" data-info-ranking-preview>${renderInfoRankingPreview(rankings,route,undefined,{returnContext:false})}</div>`;
  const sideLinks=[['我的帖子与草稿','my-posts'],['我的回复与草稿','my-replies'],['讨论通知','community-notifications']];
  const topics=[{id:'all',name:'推荐'},...communityTopics];
  const sorts=[{id:'latest',name:'最新'},{id:'hot',name:'最热'},...(c.user?[{id:'bookmarked',name:'我的收藏'}]:[])];
  const tagOptions=[...new Set([...popularCommunityTags,...(query.tag&&!popularCommunityTags.includes(query.tag)?[query.tag]:[])])];
  return `<div class="community-stream">
+  ${rankingPreview}
   <aside class="community-sidebar">
    <div class="community-sidebar-intro"><div><h1 class="community-stream-heading">AI 社区</h1><p>分享做法，聊聊 AI 怎样解决实际问题。</p></div><a class="primary-button community-stream-write" data-route href="?view=post-edit"><span class="community-stream-write-icon" aria-hidden="true">+</span>发布笔记</a></div>
    <nav class="community-topics" aria-label="AI社区频道">${topics.map(t=>`<a data-route class="community-topic-link${query.topic===t.id?' is-active':''}" href="${h(postChannelHref(t.id,query,route))}"${query.topic===t.id?' aria-current="page"':''}>${h(t.name)}</a>`).join('')}</nav>

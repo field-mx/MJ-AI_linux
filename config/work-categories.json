@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "research",
+      "name": "科研辅助",
+      "subs": [
+        { "id": "science", "name": "理科" },
+        { "id": "engineering", "name": "工科" },
+        { "id": "humanities", "name": "文科" },
+        { "id": "medicine", "name": "医学" }
+      ]
+    },
+    {
+      "id": "content",
+      "name": "内容创作",
+      "subs": [
+        { "id": "writing", "name": "写作润色" },
+        { "id": "media", "name": "自媒体运营" },
+        { "id": "video-script", "name": "视频脚本" }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "美术设计",
+      "subs": [
+        { "id": "image", "name": "图像生成" },
+        { "id": "ui", "name": "UI/平面设计" },
+        { "id": "video", "name": "视频制作" }
+      ]
+    },
+    {
+      "id": "data",
+      "name": "数据处理",
+      "subs": [
+        { "id": "analysis", "name": "数据分析" },
+        { "id": "report", "name": "报表可视化" },
+        { "id": "automation", "name": "爬虫与自动化" }
+      ]
+    },
+    {
+      "id": "coding",
+      "name": "编程开发",
+      "subs": [
+        { "id": "engineering", "name": "软件工程" },
+        { "id": "agent", "name": "Agent 工具与插件" }
+      ]
+    },
+    {
+      "id": "office",
+      "name": "办公效率",
+      "subs": [
+        { "id": "doc", "name": "文档与总结" },
+        { "id": "ppt", "name": "PPT 演示" },
+        { "id": "service", "name": "客服与流程" }
+      ]
+    }
+  ],
+  "workTypes": [
+    { "id": "all", "name": "全部" },
+    { "id": "app", "name": "AI App / 软件" },
+    { "id": "skill", "name": "Skill / 提示词" },
+    { "id": "case", "name": "实战案例" }
+  ],
+  "legacyTaskMap": {
+    "art": { "category": "design", "sub": "image" },
+    "rendering": { "category": "design", "sub": "video" },
+    "forecast": { "category": "data", "sub": "analysis" },
+    "finance": { "category": "data", "sub": "report" },
+    "research": { "category": "research", "sub": "science" },
+    "programming": { "category": "coding", "sub": "engineering" },
+    "agents": { "category": "coding", "sub": "agent" },
+    "writing": { "category": "content", "sub": "writing" },
+    "office": { "category": "office", "sub": "doc" },
+    "media": { "category": "content", "sub": "media" }
+  },
+  "legacyTaskPriority": ["art", "rendering", "forecast", "finance", "research", "programming", "agents", "writing", "office", "media"],
+  "legacyIndustryMap": {
+    "research": { "category": "research", "sub": "science" },
+    "education": { "category": "research", "sub": "humanities" },
+    "software": { "category": "coding", "sub": "engineering" },
+    "manufacturing": { "category": "data", "sub": "analysis" },
+    "commerce": { "category": "office", "sub": "service" },
+    "marketing": { "category": "content", "sub": "media" }
+  },
+  "defaultCategory": { "category": "office", "sub": "doc" },
+  "legacyWorkTypeMap": {
+    "editorial_guide": "skill",
+    "source_case": "case"
+  },
+  "defaultWorkType": "case"
+}
