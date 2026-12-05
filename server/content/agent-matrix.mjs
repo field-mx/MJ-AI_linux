@@ -26,7 +26,7 @@ export function validateAgentMatrix(data){
   !data.agents.length||data.agents.length>80||!data.models.length||data.models.length>120||data.links.length>2000)throw invalid('Agent 与模型配置无效');
  for(const row of data.agents){
   if(!plain(row)||!identifier(row.id)||!text(row.name)||!regions.has(row.region)||!categories.has(row.category)||!https(row.url)||
-   row.tagline!==undefined&&!text(row.tagline,300))throw invalid('Agent 平台配置无效');
+   row.tagline!==undefined&&!text(row.tagline,300)||row.maker!==undefined&&!text(row.maker))throw invalid('Agent 平台配置无效');
   evidence(row);
  }
  for(const row of data.models){
@@ -54,7 +54,7 @@ function publicEvidence(row){
 }
 function publicConfig(data){
  return {updatedAt:data.updatedAt,
-  agents:data.agents.map(({id,name,region,category,url,tagline,...row})=>({id,name,region,category,url,...(tagline?{tagline}:{}),...publicEvidence(row)})),
+  agents:data.agents.map(({id,name,region,category,url,tagline,maker,...row})=>({id,name,region,category,url,...(tagline?{tagline}:{}),...(maker?{maker}:{}),...publicEvidence(row)})),
   models:data.models.map(({id,name,maker,region,matchKeywords,...row})=>({id,name,maker,region,matchKeywords:[...matchKeywords],...publicEvidence(row)})),
   links:data.links.map(({agentId,modelId,...row})=>({agentId,modelId,...publicEvidence(row)}))};
 }
@@ -116,11 +116,16 @@ export function buildAgentMatrixPayload({scope='global',contentSnapshot,matrix=l
  validateAgentMatrix(matrix);
  const selectedModels=matrix.models.filter(row=>scope==='global'||row.region==='cn');
  const modelIds=new Set(selectedModels.map(row=>row.id));
+ const visibleMakers=new Set(selectedModels.map(row=>canonicalMaker(row.maker)));
  const links=matrix.links.filter(row=>modelIds.has(row.modelId));
  const agentIds=new Set(links.map(row=>row.agentId));
  const count=(field,id)=>links.filter(row=>row[field]===id).length;
  return {updatedAt:matrix.updatedAt,scope,
-  agents:matrix.agents.filter(row=>agentIds.has(row.id)).map(({id,name,region,category,url,tagline,...row})=>({id,name,region,category,url,...(tagline?{tagline}:{}),connectedCount:count('agentId',id),...publicEvidence(row)})),
+  agents:matrix.agents.filter(row=>scope==='global'||agentIds.has(row.id)).map(({id,name,region,category,url,tagline,maker,...row})=>({
+   id,name,region,category,url,...(tagline?{tagline}:{}),
+   ...(maker&&visibleMakers.has(canonicalMaker(maker))?{makerColor:makerColor(maker)}:{}),
+   connectedCount:count('agentId',id),...publicEvidence(row)
+  })),
   models:selectedModels.map(({id,name,maker,region,...row})=>({id,name,maker,region,makerColor:makerColor(maker),connectedCount:count('modelId',id),...representativeScore({...row,maker},contentSnapshot),...publicEvidence(row)})),
   links:links.map(({agentId,modelId,...row})=>({agentId,modelId,...publicEvidence(row)}))};
 }

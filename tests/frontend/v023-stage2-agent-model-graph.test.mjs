@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {loadAgentMatrix,validateAgentMatrix,buildAgentMatrixPayload,saveAgentMatrix} from '../../server/content/agent-matrix.mjs';
-import {filterAgentModelGraph,toggleAgentModelSelection,agentModelSelectedLinks,renderAgentModelGraph} from '../../src/modules/agent-model-graph.js';
+import {filterAgentModelGraph,toggleAgentModelSelection,agentModelSelectedLinks,renderAgentModelGraph,orderedAgentModelNodes,moveAgentModelNode} from '../../src/modules/agent-model-graph.js';
 import {startTestServer} from '../helpers/test-server.mjs';
 
 const fixture=()=>({
@@ -24,7 +24,7 @@ const fixture=()=>({
 test('matrix config has HTTPS official links, unique references and global contains every domestic node',()=>{
  const matrix=loadAgentMatrix();
  assert.equal(validateAgentMatrix(matrix),matrix);
- assert.ok(matrix.agents.length>=12&&matrix.agents.length<=16);
+ assert.ok(matrix.agents.length>=12);
  assert.ok(matrix.models.length>=14&&matrix.models.length<=20);
  const global=buildAgentMatrixPayload({matrix}),domestic=buildAgentMatrixPayload({matrix,scope:'domestic'});
  assert.ok(domestic.models.length>0);
@@ -152,4 +152,39 @@ test('version-specific representative scores reject older versions and date suff
  assert.equal(result.models.find(row=>row.id==='gemini-4').score,91);
  assert.equal(result.models.find(row=>row.id==='glm-5').score,90);
  assert.equal(result.models.find(row=>row.id==='kimi-k3').score,89);
+});
+
+test('user-requested platform editions are present with native evidence for every connected edge',()=>{
+ const matrix=loadAgentMatrix();
+ for(const id of ['workbuddy-cn','workbuddy-global','trae-cn','trae-global','qoder','antigravity','claude-code','codex'])assert.ok(matrix.agents.some(row=>row.id===id),id);
+});
+test('matching owner platforms share model tint while unrelated platforms remain neutral',()=>{
+ const matrix=fixture();
+ matrix.agents[0].maker='Anthropic';
+ const payload=buildAgentMatrixPayload({matrix});
+ const agent=payload.agents.find(row=>row.id==='one'),model=payload.models.find(row=>row.id==='claude-sonnet');
+ assert.equal(agent.makerColor,model.makerColor);
+ assert.equal(payload.agents.find(row=>row.id==='two').makerColor,undefined);
+ const domestic=buildAgentMatrixPayload({matrix,scope:'domestic'});
+ assert.equal(domestic.agents.find(row=>row.id==='one').makerColor,undefined);
+ matrix.agents[0].maker=123;
+ assert.throws(()=>validateAgentMatrix(matrix));
+});
+test('compact graph colors complete cards without manufacturer text and keeps zero links by default',()=>{
+ const payload=buildAgentMatrixPayload({matrix:fixture()});
+ payload.agents[0].makerColor=payload.models[0].makerColor;
+ const html=renderAgentModelGraph(payload);
+ assert.match(html,/amg-node-tinted/);
+ assert.match(html,/--amg-maker:/);
+ assert.doesNotMatch(html,/<small>Anthropic<\/small>|amg-maker-dot|<path\b[^>]*class="amg-link"/);
+ assert.match(html,/aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown"/);
+});
+test('custom order handles partial scope lists, appends new IDs and reorders each column independently',()=>{
+ const rows=[{id:'a'},{id:'b'},{id:'c'}];
+ assert.deepEqual(orderedAgentModelNodes(rows,['b','a']).map(row=>row.id),['b','a','c']);
+ assert.deepEqual(orderedAgentModelNodes(rows.filter(row=>row.id!=='b'),['b','c','a']).map(row=>row.id),['c','a']);
+ const reordered=moveAgentModelNode(['a','b','c'],'a','c',true);
+ assert.deepEqual(reordered,['b','c','a']);
+ assert.deepEqual(moveAgentModelNode(reordered,'a','b'),['a','b','c']);
+ assert.deepEqual(moveAgentModelNode(reordered,'absent','b'),reordered);
 });
