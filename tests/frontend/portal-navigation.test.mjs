@@ -15,7 +15,8 @@ test('the portal owns exactly three top-level sections and the works hub is thei
  const works=renderSectionNavigation({view:'works'});
  assert.match(works,/AI 应用案例/);assert.match(works,/任务广场/);
  const community=renderSectionNavigation({view:'community'});
- assert.match(community,/AI 资讯/);assert.match(community,/帖子社区/);assert.match(community,/AI 榜单/);
+ assert.match(community,/AI 资讯/);assert.match(community,/AI 社区/);assert.doesNotMatch(community,/AI 榜单/);
+ assert.equal((community.match(/class="section-tab(?: is-active)?"/g)||[]).length,2);
 });
 test('page content is usable immediately even while its decorative animation is unfinished',async()=>{
  let rendered=0,resolveAnimation;

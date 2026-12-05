@@ -42,6 +42,8 @@ test('sectionSlideDirection follows the learn / works / community order',()=>{
  assert.equal(sectionSlideDirection({view:'community'},{view:'market'}),-1);
  assert.equal(sectionSlideDirection({view:'market'},{view:'community'}),1);
  assert.equal(sectionSlideDirection({view:'market'},{view:'task'}),0);
+ assert.equal(sectionSlideDirection({view:'info'},{view:'community'}),1);
+ assert.equal(sectionSlideDirection({view:'community'},{view:'info'}),-1);
 });
 
 test('renderSectionNavigation shows the works tabs and the community tabs',()=>{
@@ -52,7 +54,9 @@ test('renderSectionNavigation shows the works tabs and the community tabs',()=>{
  const plaza=renderSectionNavigation({view:'market'});
  assert.match(plaza,/任务广场/);assert.match(plaza,/aria-current="page"/);
  const community=renderSectionNavigation({view:'info'});
- assert.match(community,/AI 资讯/);assert.match(community,/帖子社区/);assert.match(community,/AI 榜单/);
+ assert.match(community,/AI 资讯/);assert.match(community,/AI 社区/);assert.doesNotMatch(community,/AI 榜单/);
+ assert.equal((community.match(/class="section-tab(?: is-active)?"/g)||[]).length,2);
+ assert.equal((renderSectionNavigation({view:'community'}).match(/class="section-tab(?: is-active)?"/g)||[]).length,2);
  assert.match(community,/section-tabs-community/);
  assert.doesNotMatch(community,/任务广场/);
  const models=renderSectionNavigation({view:'models'});
@@ -166,17 +170,17 @@ test('renderWorksHub reports a read failure without throwing',async()=>{
  assert.match(html,/data-action="retry"/);
 });
 
-test('the AI ranking preview sits above the community stream and above the news feed',async()=>{
+test('the community keeps its original sidebar and feed while news owns the ranking preview',async()=>{
  const posts={items:[{id:'p1',title:'标题',subtitle:'副',excerpt:'摘',topic:'ai-usage',topicName:'AI用法',author:{id:'u1',name:'作者'},images:[],tags:[],likeCount:0,commentCount:0,publishedAt:'2026-11-01T00:00:00Z'}],total:1,page:1,pageSize:12};
  const c={user:null,get:async path=>{if(path==='/api/public/rankings')return rankingData;if(path==='/api/public/community/posts')return posts;throw Error('unexpected '+path);}};
  const community=await renderCommunity({view:'community'},c);
- assert.match(community,/data-info-ranking-preview/);
- assert.match(community,/info-ranking-preview/);
- assert.ok(community.indexOf('data-info-ranking-preview')<community.indexOf('community-sidebar'));
- assert.match(community,/查看完整榜单/);
+ assert.doesNotMatch(community,/info-ranking-preview|community-ranking-preview|AI榜单/);
+ assert.match(community,/<div class="community-stream">\s*<aside class="community-sidebar">/);
+ assert.ok(community.indexOf('community-sidebar')<community.indexOf('community-feed-area'));
  assert.doesNotMatch(community,/returnTo=info-feed/);
  const feed=renderInfoFeed(feedPayload,{view:'info'},{rankingDashboard:rankingData});
  assert.match(feed,/data-info-ranking-preview/);
+ assert.match(feed,/view=rankings/);
  assert.ok(feed.indexOf('data-info-ranking-preview')<feed.indexOf('data-info-results'));
  assert.match(feed,/<h1 class="sr-only" tabindex="-1">AI 资讯<\/h1>/);
  const info=await renderInfo({view:'info'},{get:async path=>path==='/api/public/rankings'?rankingData:feedPayload});
@@ -224,7 +228,15 @@ test('works search clears its keyword while retaining selected filters and count
  const typeBar=restricted.match(/<nav class="works-hub-types"[\s\S]*?<\/nav>/)?.[0];
  assert.equal((typeBar.match(/works-hub-pill-count">0</g)||[]).length,4);
 });
-test('community chart teardown disconnects its observer through the cleanup callback',()=>{
+test('community layout exactly matches d4877ed and only the news feed owns ranking observers',()=>{
+ const baseline=readFileSync(new URL('../../src/pages/community.js',import.meta.url),'utf8');
+ assert.doesNotMatch(baseline,/loadInfoRankings|renderInfoRankingPreview/);
  const source=readFileSync(new URL('../../src/modules/redesign.js',import.meta.url),'utf8');
- assert.match(source,/unmountCommunityRanking=observer\?\(\)=>observer\.disconnect\(\):null/);
+ assert.doesNotMatch(source,/unmountCommunityRanking|observeInfoRankingChart|renderModelPerformanceContent/);
+ assert.match(source,/a\.dataset\.section \|\| parseRoute/);
+});
+
+test('news landing keeps the two community section tabs visible',()=>{
+ const css=readFileSync(new URL('../../src/styles/discover.css',import.meta.url),'utf8');
+ assert.doesNotMatch(css,/#section-navigation\s*\{\s*display\s*:\s*none/);
 });

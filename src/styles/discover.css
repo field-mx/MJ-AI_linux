@@ -71,8 +71,6 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .discover-rank-note a { color:#526b51; }
 .discover-chart-hint { display:none; }
 @media(max-width:767px) { .discover-chart-hint { display:block; font-size:10px; color:#74806e; padding:0 16px 12px; margin:0; } }
-/* Only the redesigned info landing page; shared header and other routes are unchanged. */
-body[data-view="info"]:has(#redesign-content .info-stream) #section-navigation{display:none}
 .info-stream{min-width:0;max-width:1440px;margin:0 auto;color:var(--portal-text)}
 .info-stream-toolbar{display:flex;align-items:start;gap:16px;min-width:0;margin-bottom:12px}
 .info-stream-channels{display:flex;flex:1;gap:4px;min-width:0;overflow-x:auto;padding:4px 3px 8px;scrollbar-width:thin}

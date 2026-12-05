@@ -55,13 +55,11 @@ import {runContentTransition} from './portal-interactions.js';
 import {carryInfoRankingContext} from './info-ranking-context.js';
 import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pages/editorial.js';
 import {renderWorksHub} from '../pages/works-hub.js';
-import {observeInfoRankingChart} from './info-ranking-preview.js';
-import {renderModelPerformanceContent} from './info-model-performance.js';
 export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const renderers={learn:renderLearn,works:renderWorksHub,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
- let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityRanking=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
+ let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
  let renderedRoute=null,mobileHeader,mobileAccount,communityNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
@@ -280,7 +278,7 @@ export function createRedesign(bridge){
   if(routeUrl(c.route)!==routeUrl(route))closeQuickActions();
   const direction=sectionSlideDirection(renderedRoute||c.route,route);
   c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
-  clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountCommunityRanking?.();unmountCommunityRanking=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
+  clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
@@ -320,10 +318,7 @@ export function createRedesign(bridge){
     }else if(restoreCommunity)content.replaceChildren(...leaving.background.childNodes);
     else content.innerHTML=html;
     if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='chart'?'chart':'table');
-   if(route.view==='community'){
-    const observer=observeInfoRankingChart(content.querySelector('[data-info-ranking-preview]'),c.infoRankingDashboard);
-    unmountCommunityRanking=observer?()=>observer.disconnect():null;
-   }
+
     contentReplaced=true;renderedRoute=route;
     if(infoFeedPendingScroll!==null){content.getBoundingClientRect();if(window.scrollY!==infoFeedPendingScroll)window.scrollTo({top:infoFeedPendingScroll,behavior:'instant'});}
     if(preservingRankingDraft)for(const saved of rankingOpen){const node=content.querySelector('details.'+saved.name);if(node&&typeof saved.open==='boolean')node.open=saved.open;}
@@ -479,9 +474,9 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   }
  }
  function mount(){
-  const header=document.createElement('header');header.className='global-header';header.innerHTML=`<div class="global-primary-navigation"><div class="global-brand-slot"></div><nav id="global-nav" class="global-nav" aria-label="主导航">${link('AI是什么',{view:'learn'},'nav-item')}${link('AI能做什么',{view:'works'},'nav-item')}${link('AI社区',{view:'community'},'nav-item')}</nav></div><form id="global-search"><label class="sr-only" for="search-scope">搜索范围</label><select id="search-scope"><option value="works">应用案例</option><option value="applications">检索资料</option><option value="news">资讯</option><option value="community">社区帖子</option><option value="tasks">任务</option><option value="models">模型</option><option value="rankings">榜单</option></select><label class="sr-only" for="site-search">搜索</label><input id="site-search" type="search" placeholder="搜索资讯、模型或任务"/><button type="submit" aria-label="搜索">搜索</button></form><div class="global-account"><a data-route data-view="profile" href="?view=profile">个人中心</a><a data-route href="?view=rooms" aria-label="消息中心">消息</a><a data-route href="?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a><a id="global-orders" href="?view=orders">我的订单</a><div id="global-account-slot"></div></div>`;
+  const header=document.createElement('header');header.className='global-header';header.innerHTML=`<div class="global-primary-navigation"><div class="global-brand-slot"></div><nav id="global-nav" class="global-nav" aria-label="主导航">${link('AI是什么',{view:'learn'},'nav-item')}${link('AI能做什么',{view:'works'},'nav-item')}${link('AI社区',{view:'info'},'nav-item').replace('<a ','<a data-section="community" ')}</nav></div><form id="global-search"><label class="sr-only" for="search-scope">搜索范围</label><select id="search-scope"><option value="works">应用案例</option><option value="applications">检索资料</option><option value="news">资讯</option><option value="community">社区帖子</option><option value="tasks">任务</option><option value="models">模型</option><option value="rankings">榜单</option></select><label class="sr-only" for="site-search">搜索</label><input id="site-search" type="search" placeholder="搜索资讯、模型或任务"/><button type="submit" aria-label="搜索">搜索</button></form><div class="global-account"><a data-route data-view="profile" href="?view=profile">个人中心</a><a data-route href="?view=rooms" aria-label="消息中心">消息</a><a data-route href="?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a><a id="global-orders" href="?view=orders">我的订单</a><div id="global-account-slot"></div></div>`;
   $('.app-shell').prepend(header);$('.global-brand-slot').append($('.brand'));$('#global-account-slot').append($('#identity-button'));
-  document.querySelectorAll('#global-nav a').forEach(a => { a.dataset.view = parseRoute(new URL(a.href,location.href).search).view; });
+  document.querySelectorAll('#global-nav a').forEach(a => { a.dataset.view = a.dataset.section || parseRoute(new URL(a.href,location.href).search).view; });
   $('.global-account a[href="?view=rooms"]').append($('#message-unread-dot'));
   $('.brand').href='?view=learn';$('.brand').setAttribute('data-route','');
   const sectionNav=document.createElement('div');sectionNav.id='section-navigation';$('.main').prepend(sectionNav);
@@ -516,13 +511,6 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);
   document.addEventListener('error',event=>{const image=event.target;if(image.matches?.('[data-news-image],[data-news-cover]')&&!image.dataset.fallback){image.dataset.fallback='1';image.hidden=true;const container=image.closest('.news-cover');if(container){container.classList.add('image-unavailable');const note=document.createElement('span');note.className='image-unavailable-note';note.textContent=container.dataset.newsCoverKind==='editorial'?'封面暂时无法加载，文字仍可阅读':'原文图片暂时无法加载，点击阅读报道';container.append(note);}const label=container?.querySelector('.cover-credit,figcaption');if(label)label.textContent=container?.dataset.newsCoverKind==='editorial'?'栏目封面暂不可用':'原文配图暂不可用';}else if(image.matches?.('[data-ai-logo]'))image.hidden=true;},true);
   document.addEventListener('click',event=>{if(!event.target.closest('#operator-menu')||event.target.closest('#operator-menu a'))$('#operator-menu')?.removeAttribute('open');Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
-  document.addEventListener('click',event=>{
-   if(c.route.view!=='community')return;
-   const group=event.target.closest?.('[data-info-model-group]'),preview=group&&$('#redesign-content [data-info-ranking-preview]');
-   if(!preview||!preview.contains(group))return;
-   for(const button of preview.querySelectorAll('[data-info-model-group]'))button.setAttribute('aria-pressed',String(button===group));
-   preview.querySelector('[data-info-model-content]').innerHTML=renderModelPerformanceContent(c.infoRankingDashboard,group.dataset.infoModelGroup);
-  });
   $('#global-search').addEventListener('submit',event=>{event.preventDefault();const scope=$('#search-scope').value,q=$('#site-search').value.trim();if(scope==='applications'){navigate(applicationSearchRoute(c.route.view==='info'&&c.route.mode==='search'?c.route:{industry:c.route.industry,task:c.route.task},{q,page:1}));return;}if(scope==='works'){navigate({view:'works',q:q||undefined});return;}const view={community:'community',news:'info',tasks:'market',models:'models',rankings:'rankings'}[scope];navigate({...(view===c.route.view&&c.route.mode!=='search'?c.route:{}),view,q,page:1});});
   document.addEventListener('submit',async event=>{const form=event.target;
    if(form.id==='works-hub-filters'){
