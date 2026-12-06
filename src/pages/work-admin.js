@@ -1,0 +1,80 @@
+import {h,link,button,date,external} from '../modules/shared-ui.js';
+import {request} from '../modules/api-client.js';
+import {workCategoryName,workSubName,workTypeName} from '../modules/work-categories.js';
+
+const tabs=[
+ ['pending_review','待审核'],
+ ['published','已过审'],
+ ['rejected','已退回'],
+ ['all','全部']
+];
+
+export async function renderWorkAdmin(route,c){
+ if(!c.user?.isAdmin||c.user?.isDemo){
+  return `<section class="rd-empty"><h1>仅管理员可访问作品审核队列</h1>${link('返回首页',{view:'learn'},'secondary-button')}</section>`;
+ }
+ const status=route.status||'pending_review';
+ const data=await request('/api/admin/works?status='+encodeURIComponent(status),{signal:c.abort?.signal});
+ const items=Array.isArray(data?.items)?data.items:[];
+
+ return `<section class="work-admin-page" data-work-admin>
+  <header class="work-editor-head">
+   <div><p class="portal-kicker">站长运营后台</p><h1>创作者作品审核队列</h1><p>审核通过后将自动颁发唯一类 arXiv 存证编号（MJ:YYMM.NNNNN）并记录 SHA-256 指纹。</p></div>
+  </header>
+  <nav class="works-hub-types" aria-label="审核状态筛选">
+   ${tabs.map(([id,label])=>`<a data-route class="works-hub-pill${status===id?' is-active':''}" href="?view=work-admin&status=${h(id)}">${h(label)}</a>`).join('')}
+  </nav>
+  ${items.length?`<div class="work-admin-list">${items.map(item=>`<article class="work-admin-card" data-admin-work="${h(item.id)}">
+   <div class="work-owned-meta">
+    <span class="work-status-pill is-${h(item.status)}">${h(item.status)}</span>
+    ${item.workCode?`<span class="work-code-badge">${h(item.workCode)} · v${h(item.currentVersion||1)}</span>`:''}
+    <span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(item.category))}</span>
+    <span class="works-hub-tag">${h(workSubName(item.category,item.subCategory))}</span>
+    <span class="works-hub-tag works-hub-tag-type">${h(workTypeName(item.type))}</span>
+    <time>${h(date(item.updatedAt))}</time>
+   </div>
+   <h2>${h(item.title)}</h2>
+   <p><strong>作者：</strong>${h(item.author?.name||item.authorId)}</p>
+   <p><strong>核心效果：</strong>${h(item.summary)}</p>
+   ${item.description?`<details><summary>展开详细介绍</summary><p class="work-admin-desc">${h(item.description)}</p></details>`:''}
+   ${item.installPrompt?`<details><summary>查看安装提示词</summary><pre class="work-prompt-code"><code>${h(item.installPrompt)}</code></pre></details>`:''}
+   <p class="work-admin-links">
+    ${item.demoUrl?external(item.demoUrl,'体验链接'):''}
+    ${item.downloadUrl?external(item.downloadUrl,'下载链接'):''}
+    ${item.videoUrl?external(item.videoUrl,'视频链接'):''}
+   </p>
+   ${Array.isArray(item.coverImages)&&item.coverImages.length?`<div class="work-editor-thumbs">${item.coverImages.map(img=>`<figure class="work-editor-thumb"><img src="/api/admin/works/${h(item.id)}/media/${h(img.id)}" alt="${h(img.alt||'效果图')}"></figure>`).join('')}</div>`:''}
+   <div class="work-admin-review-box">
+    <label>审核备注 / 退回原因<input type="text" maxlength="500" data-admin-note="${h(item.id)}" value="${h(item.reviewNote||'')}" placeholder="通过可留空，退回请填写修改建议"></label>
+    <div class="work-owned-actions">
+     ${button('审核通过并颁发编号','work-admin-approve',`data-id="${h(item.id)}"`,'primary-button')}
+     ${button('退回并填原因','work-admin-reject',`data-id="${h(item.id)}"`,'secondary-button')}
+    </div>
+   </div>
+  </article>`).join('')}</div>`:`<div class="rd-empty"><strong>当前状态下暂无待处理作品</strong></div>`}
+ </section>`;
+}
+
+export async function handleWorkAdminAction(a,c){
+ const approve=a.dataset.action==='work-admin-approve';
+ const reject=a.dataset.action==='work-admin-reject';
+ if(!approve&&!reject)return false;
+ const id=a.dataset.id;
+ const noteInput=document.querySelector(`[data-admin-note="${CSS.escape(id)}"]`);
+ const note=noteInput?noteInput.value.trim():'';
+ if(reject&&!note){
+  c.toast?.('退回作品请填写退回原因');
+  noteInput?.focus();
+  return true;
+ }
+ a.disabled=true;
+ try{
+  const res=await request(`/api/admin/works/${encodeURIComponent(id)}/review`,{
+   method:'POST',
+   body:JSON.stringify({decision:approve?'approve':'reject',note})
+  });
+  c.toast?.(approve?`已通过并颁发编号 ${res?.work?.workCode||''}`:'已退回给作者修改');
+  await c.navigate(c.route,{replace:true,force:true});
+ }finally{a.disabled=false;}
+ return true;
+}

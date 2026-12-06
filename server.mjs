@@ -28,6 +28,7 @@ import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
+import {handleWorks} from './server/routes/works.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
 import { handleEditorial } from "./server/routes/editorial.mjs";
@@ -1496,6 +1497,7 @@ async function handleApi(req, res, url) {
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
   if(await handleCreators(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
+  if(await handleWorks(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
     if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin, avatarsDir })) return;

@@ -13,18 +13,22 @@ export function worksHubQuery(route={}){
  return {category,sub,type,q};
 }
 
-const summaryOf=item=>item.practice?.summary||item.task||item.problem||item.outputExample||item.classificationNote||'';
+const summaryOf=item=>item.summary||item.practice?.summary||item.task||item.problem||item.outputExample||item.classificationNote||'';
 const natureOf=item=>item.practice?.sourceName||item.sourceNature||item.source?.title||'';
 const detailIndustry=item=>item.industryIds?.[0]||item.industryId||'';
-const searchTextOf=(item,mapped)=>[item.id,item.title,summaryOf(item),natureOf(item),item.classificationNote,workCategoryName(mapped.category),workSubName(mapped.category,mapped.sub),workTypeName(mapped.type)].filter(Boolean).join(' ').toLowerCase();
+const normalizeCode=q=>{const m=/^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(String(q||''));return m?`MJ:${m[1]}.${m[2]}`:null;};
+const searchTextOf=(item,mapped)=>[item.id,item.workCode,item.title,summaryOf(item),natureOf(item),item.classificationNote,...(Array.isArray(item.tags)?item.tags:[]),workCategoryName(mapped.category),workSubName(mapped.category,mapped.sub),workTypeName(mapped.type)].filter(Boolean).join(' ').toLowerCase();
 
 function worksHubCard(row){
- const {item,category,sub,type}=row,industry=detailIndustry(item),summary=summaryOf(item),nature=natureOf(item);
- const detail=industry?{view:'industry',id:industry,applicationId:item.id}:null;
- return `<article class="works-hub-card" data-works-card data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
-  <p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
+ const {item,category,sub,type,isCreatorWork}=row,industry=detailIndustry(item),summary=summaryOf(item),nature=natureOf(item);
+ const detail=isCreatorWork?{view:'work',id:item.workCode||item.id}:(industry?{view:'industry',id:industry,applicationId:item.id}:null);
+ const author=item.author||item.authorUser;
+ const cover=isCreatorWork&&Array.isArray(item.coverImages)&&item.coverImages[0]?.url?`<img class="works-hub-card-cover" src="${h(item.coverImages[0].url)}" alt="${h(item.coverImages[0].alt||item.title)}" loading="lazy">`:'';
+ return `<article class="works-hub-card${isCreatorWork?' is-creator-work':''}" data-works-card data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
+  ${cover}
+  <p class="works-hub-card-tags">${item.workCode?`<span class="works-hub-tag work-code-mini">${h(item.workCode)}</span>`:''}<span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
   <h3>${detail?link(item.title||'未命名应用资料',detail,'works-hub-card-title'):h(item.title||'未命名应用资料')}</h3>
-  ${item.authorUser?.id?'<p>'+creatorIdentity(item.authorUser)+'</p>':''}
+  ${author?.id?'<p>'+creatorIdentity(author)+'</p>':''}
   ${summary?`<p class="works-hub-card-summary">${h(summary)}</p>`:''}
   ${nature?`<p class="works-hub-card-nature">${h(nature)}</p>`:''}
   <footer class="works-hub-card-footer">${detail?link('查看详情',detail,'text-button'):''}${link('去任务广场招募同类开发',{view:'market',...(industry?{industry}:{})},'secondary-button')}</footer>
@@ -36,15 +40,28 @@ export function renderWorksHubCards(rows){
  return `<div class="works-hub-grid">${rows.map(worksHubCard).join('')}</div>`;
 }
 
-export async function renderWorksHub(route={},c={}){
+ export async function renderWorksHub(route={},c={}){
  const query=worksHubQuery(route);
- let items=[],readFailure=false;
- try{
-  const data=await c.get('/api/public/applications');
-  items=Array.isArray(data?.items)?data.items:[];
- }catch(error){if(error?.name==='AbortError')throw error;readFailure=true;}
- const rows=items.map(item=>{const mapped=mapLegacyIndustryToCategory(item);return {item,...mapped,searchText:searchTextOf(item,mapped)};});
- const searched=query.q?rows.filter(row=>row.searchText.includes(query.q.toLowerCase())):rows;
+ let appItems=[],workItems=[],readFailure=false;
+ const [worksRes,appsRes]=await Promise.allSettled([
+  c.get('/api/public/works?pageSize=50'),
+  c.get('/api/public/applications')
+ ]);
+ if(worksRes.status==='rejected'&&worksRes.reason?.name==='AbortError')throw worksRes.reason;
+ if(appsRes.status==='rejected'&&appsRes.reason?.name==='AbortError')throw appsRes.reason;
+ if(worksRes.status==='fulfilled'&&Array.isArray(worksRes.value?.items))workItems=worksRes.value.items;
+ if(appsRes.status==='fulfilled'&&Array.isArray(appsRes.value?.items))appItems=appsRes.value.items;
+ if(worksRes.status==='rejected'&&appsRes.status==='rejected')readFailure=true;
+ const workRows=workItems.map(item=>{
+  const mapped={category:isWorkCategory(item.category)?item.category:'office',sub:isWorkSub(item.category,item.subCategory)?item.subCategory:(workSubcategories(item.category)[0]?.id||'doc'),type:isWorkType(item.type)&&item.type!=='all'?item.type:'case'};
+  return {item,isCreatorWork:true,...mapped,searchText:searchTextOf(item,mapped)};
+ });
+ const appRows=appItems.map(item=>{const mapped=mapLegacyIndustryToCategory(item);return {item,isCreatorWork:false,...mapped,searchText:searchTextOf(item,mapped)};});
+ const rows=[...workRows,...appRows];
+ const codeQuery=normalizeCode(query.q);
+ const searched=codeQuery
+  ?rows.filter(row=>row.item.workCode===codeQuery||row.searchText.includes(query.q.toLowerCase()))
+  :(query.q?rows.filter(row=>row.searchText.includes(query.q.toLowerCase())):rows);
  const categoryCounts=new Map(workCategories.map(category=>[category.id,0]));
  const typeCounts=new Map(workTypes.map(type=>[type.id,0]));
  for(const row of searched){
@@ -64,7 +81,7 @@ export async function renderWorksHub(route={},c={}){
  return `<section class="works-hub" data-works-hub>
   <header class="works-hub-head">
    <div class="works-hub-head-copy"><p class="portal-kicker">AI 能做什么</p><h1>AI 应用案例</h1><p class="works-hub-lede">按 6 大场景浏览已经公开的 AI 应用案例，找到可以直接参考的做法。</p></div>
-   <div class="works-hub-actions">${link('去任务广场公开招募',{view:'market'},'primary-button')}<button type="button" class="secondary-button" data-action="works-publish-intent">上架我的 AI 作品（即将开放）</button></div>
+   <div class="works-hub-actions">${link('去任务广场公开招募',{view:'market'},'primary-button')}${link('上架我的 AI 作品',{view:'work-edit'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
   </header>
   <form id="works-hub-filters" class="works-hub-search" method="get" action="/">
    <input type="hidden" name="view" value="works">${query.category?`<input type="hidden" name="category" value="${h(query.category)}">`:''}${query.sub?`<input type="hidden" name="sub" value="${h(query.sub)}">`:''}${query.type!=='all'?`<input type="hidden" name="type" value="${h(query.type)}">`:''}

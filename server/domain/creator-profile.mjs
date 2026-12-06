@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {invalid} from './task-category.mjs';
 import {communityAvatarUrl,publicCommunityPosts} from './community.mjs';
+import {publicWorksList} from './works.mjs';
 import {toPublicCase} from './provider-public.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 
@@ -69,8 +70,11 @@ export function publicCreatorProfile(store,id){
  const caseMap=new Map([...existing,...legacyCases].map(row=>[row.id,row]));
  const cases=[...caseMap.values()].sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
   .map(({id,title,problem,approach,outcome,updatedAt,detailAvailable})=>({id,title,problem,approach,outcome,updatedAt,detailAvailable:detailAvailable!==false}));
+ const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12});
+ const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt})=>
+  ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt}));
  return {creator:{id:user.id,name:text(user.name,80),avatarUrl:communityAvatarUrl(user),company:text(user.company,100),...profile,joinedAt:user.createdAt||null,
-  stats:{worksCount:0,postsCount:published.total,tasksCount:taskRows.length,casesCount:cases.length}},works:[],posts,tasks,cases};
+  stats:{worksCount:authorWorks.total,postsCount:published.total,tasksCount:taskRows.length,casesCount:cases.length}},works,posts,tasks,cases};
 }
 function field(value,max,name){
  if(typeof value!=='string'||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))throw invalid(name+'格式或长度无效');

@@ -156,7 +156,10 @@ export function publicCommunityPost(store,id,viewerId=null){
 }
 export function resolveCommunityMedia(store,id){
  if(typeof id!=='string'||!ids.test(id))throw missing();
- const posts=published(store);if(!posts.some(post=>post.images.some(image=>image.id===id)))throw missing();
+ const posts=published(store);
+ const inPost=posts.some(post=>post.images.some(image=>image.id===id));
+ const inWork=collection(store,'creatorWorks').some(work=>work?.status==='published'&&!work.deletedAt&&Array.isArray(work.coverImages)&&work.coverImages.some(img=>img?.id===id));
+ if(!inPost&&!inWork)throw missing();
  const media=mediaRecord(collection(store,'communityMedia').find(media=>media.id===id));if(!media)throw missing();return {...media,extension:mimeExtensions[media.mimeType]};
 }
 

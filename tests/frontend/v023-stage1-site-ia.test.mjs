@@ -113,14 +113,14 @@ test('mapLegacyIndustryToCategory always lands on a real category, sub category 
 });
 
 test('renderWorksHub renders the two-level tree, the search box and the mapped case cards',async()=>{
- const c={get:async path=>{assert.equal(path,'/api/public/applications');return {items:applicationItems};}};
+ const c={get:async path=>path.startsWith('/api/public/works')?{items:[]}:(assert.equal(path,'/api/public/applications'),{items:applicationItems})};
  const html=await renderWorksHub({view:'works'},c);
  assert.match(html,/data-works-hub/);
  assert.match(html,/<h1>AI 应用案例<\/h1>/);
  assert.match(html,/id="works-hub-q"/);
  assert.match(html,/搜索案例名称、场景或 MJ: 编号/);
  assert.match(html,/去任务广场公开招募/);
- assert.match(html,/上架我的 AI 作品（即将开放）/);
+ assert.match(html,/上架我的 AI 作品/);
  assert.match(html,/works-hub-categories/);
  assert.match(html,/works-hub-types/);
  for(const name of ['科研辅助','内容创作','美术设计','数据处理','编程开发','办公效率'])assert.ok(html.includes(name),name);
@@ -132,7 +132,7 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
 });
 
 test('renderWorksHub expands the sub category bar only for a selected scenario and filters cards',async()=>{
- const c={get:async()=>({items:applicationItems})};
+ const c={get:async path=>path.startsWith('/api/public/works')?{items:[]}:{items:applicationItems}};
  const all=await renderWorksHub({view:'works'},c);
  assert.doesNotMatch(all,/works-hub-subs/);
  const research=await renderWorksHub({view:'works',category:'research'},c);
@@ -152,7 +152,7 @@ test('renderWorksHub expands the sub category bar only for a selected scenario a
 
 test('renderWorksHub escapes dynamic text and never emits inline scripts or onclick handlers',async()=>{
  const hostile={id:'x',kind:'source_case',title:'<script>alert(1)</script>',industryId:'commerce',industryIds:['commerce'],taskIds:['forecast'],task:'"><img src=x onerror=alert(1)>',sourceNature:'</script><script>alert(2)</script>'};
- const html=await renderWorksHub({view:'works'},{get:async()=>({items:[hostile]})});
+ const html=await renderWorksHub({view:'works'},{get:async path=>path.startsWith('/api/public/works')?{items:[]}:{items:[hostile]}});
  assert.doesNotMatch(html,/<script/i);
  assert.doesNotMatch(html,/onclick=/i);
  assert.doesNotMatch(html,/<img/i);

@@ -1,15 +1,18 @@
 import {h,link,button,external,date} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {communityAvatar} from '../modules/community-avatar.js';
+import {workTypeName} from '../modules/work-categories.js';
 const validHttps=value=>{try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}};
 const sections=[['works','AI 作品展示','worksCount'],['posts','发帖','postsCount'],['tasks','发布的任务','tasksCount'],['cases','解决的问题 / 形成的案例','casesCount']];
 const tags=values=>(Array.isArray(values)?values:[]).map(value=>'<span class="creator-tag">'+h(value)+'</span>').join('');
 function contentCard(item,kind){
- const target=kind==='posts'?{view:'post',id:item.id}:kind==='tasks'?{view:'task',id:item.id}:kind==='cases'&&item.detailAvailable!==false?{view:'case',id:item.id}:null;
+ const target=kind==='works'?{view:'work',id:item.workCode||item.id}:kind==='posts'?{view:'post',id:item.id}:kind==='tasks'?{view:'task',id:item.id}:kind==='cases'&&item.detailAvailable!==false?{view:'case',id:item.id}:null;
  const title=item.title||item.name||'公开作品',summary=item.summary||item.excerpt||item.description||item.problem||'';
  const inlineDetails=kind==='cases'&&item.detailAvailable===false?[item.approach,item.outcome].filter(Boolean).map(text=>'<p>'+h(text)+'</p>').join(''):'';
- return '<article class="creator-content-card"><h3>'+(target?link(title,target):h(title))+'</h3>'+(summary?'<p>'+h(summary)+'</p>':'')+inlineDetails+
-  (item.publishedAt||item.createdAt||item.updatedAt?'<time>'+h(date(item.publishedAt||item.createdAt||item.updatedAt))+'</time>':'')+'</article>';
+ const workMeta=kind==='works'?`<p class="works-hub-card-tags">${item.workCode?`<span class="works-hub-tag work-code-mini">${h(item.workCode)}</span>`:''}${item.type?`<span class="works-hub-tag works-hub-tag-type">${h(workTypeName(item.type))}</span>`:''}</p>`:'';
+ const cover=kind==='works'&&Array.isArray(item.coverImages)&&item.coverImages[0]?.url?`<img class="works-hub-card-cover" src="${h(item.coverImages[0].url)}" alt="${h(item.coverImages[0].alt||title)}" loading="lazy">`:'';
+ return '<article class="creator-content-card">'+cover+workMeta+'<h3>'+(target?link(title,target):h(title))+'</h3>'+(summary?'<p>'+h(summary)+'</p>':'')+inlineDetails+
+  (item.approvedAt||item.publishedAt||item.createdAt||item.updatedAt?'<time>'+h(date(item.approvedAt||item.publishedAt||item.createdAt||item.updatedAt))+'</time>':'')+'</article>';
 }
 export function renderCreatorProfileBody(payload,{viewerId}={}){
  const p=payload.creator,own=p.id===viewerId,attrs='data-id="'+h(p.id)+'"';
@@ -24,7 +27,7 @@ export function renderCreatorProfileBody(payload,{viewerId}={}){
    button('私信','creator-message',attrs,'primary-button')+button('找他求助','creator-message',attrs+' data-help="true"','secondary-button'))+'</div></header>'+
   '<nav class="creator-section-nav" aria-label="个人主页内容">'+sections.map(([id,title,count])=>'<a href="#creator-'+id+'"><strong>'+h(Number(p.stats?.[count])||0)+'</strong><span>'+h(title)+'</span></a>').join('')+'</nav>'+
   sections.map(([id,title])=>{const items=Array.isArray(payload[id])?payload[id]:[];return '<section class="creator-section" id="creator-'+id+'" tabindex="-1"><h2>'+h(title)+'</h2>'+
-   (items.length?'<div class="creator-content-grid">'+items.map(item=>contentCard(item,id)).join('')+'</div>':'<p class="creator-empty">'+(id==='works'?(own?'你可以在这里展示自己的 AI 作品，作品上架即将开放。':'还没有公开作品。'):id==='posts'?'还没有公开帖子。':id==='tasks'?'还没有公开任务。':'还没有公开的解决案例。')+'</p>')+'</section>';}).join('')+'</section>';
+   (items.length?'<div class="creator-content-grid">'+items.map(item=>contentCard(item,id)).join('')+'</div>':'<p class="creator-empty">'+(id==='works'?(own?'你可以在这里展示自己的 AI 作品，'+link('立即上架作品',{view:'work-edit'},'text-button')+'。':'还没有公开作品。'):id==='posts'?'还没有公开帖子。':id==='tasks'?'还没有公开任务。':'还没有公开的解决案例。')+'</p>')+'</section>';}).join('')+'</section>';
 }
 export async function renderCreatorProfile(route,c){
  const id=route.id||c.user?.id;
