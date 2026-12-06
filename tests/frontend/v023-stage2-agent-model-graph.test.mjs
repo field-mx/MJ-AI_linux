@@ -25,7 +25,7 @@ test('matrix config has HTTPS official links, unique references and global conta
  const matrix=loadAgentMatrix();
  assert.equal(validateAgentMatrix(matrix),matrix);
  assert.ok(matrix.agents.length>=12);
- assert.ok(matrix.models.length>=14&&matrix.models.length<=20);
+ assert.ok(matrix.models.length>=14);
  const global=buildAgentMatrixPayload({matrix}),domestic=buildAgentMatrixPayload({matrix,scope:'domestic'});
  assert.ok(domestic.models.length>0);
  assert.ok(domestic.models.every(row=>row.region==='cn'&&global.models.some(candidate=>candidate.id===row.id)));
@@ -187,4 +187,29 @@ test('custom order handles partial scope lists, appends new IDs and reorders eac
  assert.deepEqual(reordered,['b','c','a']);
  assert.deepEqual(moveAgentModelNode(reordered,'a','b'),['a','b','c']);
  assert.deepEqual(moveAgentModelNode(reordered,'absent','b'),reordered);
+});
+
+test('new domestic agent platforms retain sourced edges and exact model scores',()=>{
+ const matrix=loadAgentMatrix();
+ const result=buildAgentMatrixPayload({scope:'domestic',matrix,contentSnapshot:{rankings:[{
+  metricName:'Fixture',fetchedAt:'2026-12-06T01:00:00Z',
+  entries:[
+   {sourceModelName:'Step 5 Preview',creatorName:'StepFun',score:29},
+   {sourceModelName:'Step 5',creatorName:'StepFun',score:40},
+   {sourceModelName:'GLM-5.4',creatorName:'Zhipu AI',score:55},
+   {sourceModelName:'MiniMax-M3.1-Flash',creatorName:'MiniMax',score:48},
+  ]
+ }]}});
+ for(const [agentId,modelId] of [['zcode','glm-5-4'],['minimax-code','minimax-m3-1-flash'],['step-code','step-5']]){
+  const agent=result.agents.find(row=>row.id===agentId),model=result.models.find(row=>row.id===modelId);
+  assert.equal(agent.makerColor,model.makerColor);
+  const link=result.links.find(row=>row.agentId===agentId&&row.modelId===modelId);
+  assert.equal(new URL(link.sourceUrl).protocol,'https:');
+ }
+ const scores=Object.fromEntries(result.models.map(row=>[row.id,row.score]));
+ assert.equal(scores['step-5'],40);
+ assert.equal(scores['step-5-preview'],29);
+ assert.equal(scores['glm-5-4'],55);
+ assert.equal(scores['minimax-m3-1-flash'],48);
+ assert.equal(scores['minimax-m3'],null);
 });

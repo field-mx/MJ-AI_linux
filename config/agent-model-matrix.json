@@ -21,7 +21,10 @@
     {"id":"workbuddy-global","name":"WorkBuddy 海外版","region":"global","category":"general","url":"https://www.workbuddy.ai/","tagline":"腾讯桌面办公助手","maker":"Tencent","sourceUrl":"https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Model-Configuration"},
     {"id":"trae-cn","name":"TRAE 国内版","region":"cn","category":"coding","url":"https://www.trae.cn/","tagline":"AI 编程工具","maker":"ByteDance","sourceUrl":"https://docs.trae.cn/ide_trae-built-in-models"},
     {"id":"trae-global","name":"TRAE 海外版","region":"global","category":"coding","url":"https://www.trae.ai/","tagline":"AI 编程工具","maker":"ByteDance","sourceUrl":"https://developer.volcengine.com/articles/7598410724993728521"},
-    {"id":"qoder","name":"Qoder","region":"global","category":"coding","url":"https://www.qoder.com/","tagline":"AI 编程助手","maker":"Alibaba","sourceUrl":"https://docs.qoder.com/qoder/model-selector"}
+    {"id":"qoder","name":"Qoder","region":"global","category":"coding","url":"https://www.qoder.com/","tagline":"AI 编程助手","maker":"Alibaba","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
+    {"id":"zcode","name":"ZCode（GLM）","region":"cn","category":"coding","url":"https://zcode.z.ai/en","tagline":"智谱原生编程智能体","maker":"Zhipu AI","sourceUrl":"https://zcode.z.ai/en/docs/agents"},
+    {"id":"minimax-code","name":"MiniMax Code","region":"cn","category":"coding","url":"https://agent.minimax.io/","tagline":"MiniMax 原生智能体","maker":"MiniMax","sourceUrl":"https://agent.minimax.io/tools/m3.1-flash"},
+    {"id":"step-code","name":"Step Code","region":"cn","category":"coding","url":"https://platform.stepfun.com/step-code","tagline":"阶跃星辰编程智能体","maker":"StepFun","sourceUrl":"https://www.stepfun.com/news/step-5"}
   ],
   "models": [
     {"id":"gpt","name":"GPT 系列","maker":"OpenAI","region":"global","matchKeywords":["gpt"]},
@@ -40,10 +43,15 @@
     {"id":"kimi-k2","name":"Kimi K2","maker":"Moonshot AI","region":"cn","matchKeywords":["kimi","k2"]},
     {"id":"kimi-k3","name":"Kimi K3","maker":"Moonshot AI","region":"cn","matchKeywords":["kimi","k3"]},
     {"id":"glm-5","name":"GLM-5","maker":"Zhipu AI","region":"cn","matchKeywords":["glm","5"]},
-    {"id":"minimax-m3","name":"MiniMax M3","maker":"MiniMax","region":"cn","matchKeywords":["minimax","m3"]},
+    {"id":"minimax-m3","name":"MiniMax M3","maker":"MiniMax","region":"cn","matchKeywords":["minimax","m3"],"excludeKeywords":["m3.1"]},
     {"id":"doubao","name":"Doubao Seed","maker":"ByteDance","region":"cn","matchKeywords":["doubao","seed"]},
     {"id":"ernie-code","name":"文心代码大模型","maker":"Baidu","region":"cn","matchKeywords":["ernie","code"]},
-    {"id":"hunyuan","name":"混元","maker":"Tencent","region":"cn","matchKeywords":["hunyuan"]}
+    {"id":"hunyuan","name":"混元","maker":"Tencent","region":"cn","matchKeywords":["hunyuan"]},
+    {"id":"glm-5-4","name":"GLM-5.4","maker":"Zhipu AI","region":"cn","matchKeywords":["glm","5.4"],"sourceUrl":"https://z.ai/blog/glm-5.4?lang=en"},
+    {"id":"glm-5-3-flash","name":"GLM-5.3 Flash","maker":"Zhipu AI","region":"cn","matchKeywords":["glm","5.3","flash"],"sourceUrl":"https://zcode.z.ai/en/docs/configuration"},
+    {"id":"minimax-m3-1-flash","name":"MiniMax M3.1 Flash","maker":"MiniMax","region":"cn","matchKeywords":["minimax","m3.1","flash"],"sourceUrl":"https://agent.minimax.io/tools/m3.1-flash"},
+    {"id":"step-5","name":"Step 5","maker":"StepFun","region":"cn","matchKeywords":["step","5"],"excludeKeywords":["preview"],"sourceUrl":"https://www.stepfun.com/news/step-5"},
+    {"id":"step-5-preview","name":"Step 5 Preview","maker":"StepFun","region":"cn","matchKeywords":["step","5","preview"],"sourceUrl":"https://www.stepfun.com/news/step-5-preview"}
   ],
   "links": [
     {"agentId":"cursor","modelId":"gpt","sourceUrl":"https://cursor.com/docs/models-and-pricing"},
@@ -126,6 +134,18 @@
     {"agentId":"qoder","modelId":"glm-5","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
     {"agentId":"qoder","modelId":"kimi-k2","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
     {"agentId":"qoder","modelId":"kimi-k3","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
-    {"agentId":"qoder","modelId":"minimax-m3","sourceUrl":"https://docs.qoder.com/qoder/model-selector"}
+    {"agentId":"qoder","modelId":"minimax-m3","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
+    {"agentId":"zcode","modelId":"glm-5-4","sourceUrl":"https://zcode.z.ai/en/docs/agents"},
+    {"agentId":"zcode","modelId":"glm-5-3-flash","sourceUrl":"https://zcode.z.ai/en/docs/configuration"},
+    {"agentId":"minimax-code","modelId":"minimax-m3","sourceUrl":"https://www.minimax.io/blog/minimax-m3"},
+    {"agentId":"minimax-code","modelId":"minimax-m3-1-flash","sourceUrl":"https://agent.minimax.io/tools/m3.1-flash"},
+    {"agentId":"step-code","modelId":"step-5","sourceUrl":"https://www.stepfun.com/news/step-5"},
+    {"agentId":"step-code","modelId":"step-5-preview","sourceUrl":"https://platform.stepfun.com/step-code"},
+    {"agentId":"trae-cn","modelId":"glm-5-4","sourceUrl":"https://docs.trae.cn/ide_trae-built-in-models?lang=zh"},
+    {"agentId":"trae-cn","modelId":"glm-5-3-flash","sourceUrl":"https://docs.trae.cn/ide_trae-built-in-models?lang=zh"},
+    {"agentId":"trae-cn","modelId":"minimax-m3-1-flash","sourceUrl":"https://docs.trae.cn/ide_trae-built-in-models?lang=zh"},
+    {"agentId":"trae-cn","modelId":"step-5-preview","sourceUrl":"https://docs.trae.cn/ide_trae-built-in-models?lang=zh"},
+    {"agentId":"qoder","modelId":"glm-5-3-flash","sourceUrl":"https://docs.qoder.com/qoder/model-selector"},
+    {"agentId":"qoder","modelId":"minimax-m3-1-flash","sourceUrl":"https://docs.qoder.com/qoder/model-selector"}
   ]
 }

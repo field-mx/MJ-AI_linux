@@ -353,8 +353,15 @@ export function createRedesign(bridge){
    if(!preserveScroll&&!communityOverlay&&!newSearchInteraction)mobileHeader.resetPosition();
    if(route.view==='rankings'){
     unmountRankings=mountRankingControls(content);let checking=false;const signal=c.abort.signal;
+    let matrixRevision=c.rankingVersion,matrixHour=Math.floor(Date.now()/3600000);
     const rankingCheck=async()=>{if(checking||document.hidden||c.route.view!=='rankings'||seq!==c.sequence)return;checking=true;const state=$('[data-ranking-sync-status]');
-     try{const status=await request('/api/public/rankings/status',{signal});if(seq!==c.sequence)return;if(rankingVersion(status)===null)throw Error('Invalid ranking status');const changed=rankingHasChanged(status,c.rankingVersion,c.rankingPurposeVersion),notice=$('#ranking-revision-notice'),focused=notice?.contains(document.activeElement);if(notice)notice.hidden=!changed;const text=changed?'已核对：榜单数据或来源状态有变化，可确认后应用。':'已核对榜单自身的数据和来源状态，当前没有新变化。';if(state&&state.textContent!==text)state.textContent=text;if(focused&&!changed)state?.focus({preventScroll:true});}
+     try{const status=await request('/api/public/rankings/status',{signal});if(seq!==c.sequence)return;const revision=rankingVersion(status);if(revision===null)throw Error('Invalid ranking status');
+     const hour=Math.floor(Date.now()/3600000);
+     if(revision!==matrixRevision||hour!==matrixHour){
+      matrixRevision=revision;matrixHour=hour;
+      content.querySelector('[data-agent-model-graph]')?.dispatchEvent(new Event('amg-ranking-sync'));
+     }
+     const changed=rankingHasChanged(status,c.rankingVersion,c.rankingPurposeVersion),notice=$('#ranking-revision-notice'),focused=notice?.contains(document.activeElement);if(notice)notice.hidden=!changed;const text=changed?'已核对：榜单数据或来源状态有变化，可确认后应用。':'已核对榜单自身的数据和来源状态，当前没有新变化。';if(state&&state.textContent!==text)state.textContent=text;if(focused&&!changed)state?.focus({preventScroll:true});}
      catch(error){if(seq===c.sequence&&error.name!=='AbortError'&&state)state.textContent='本次榜单状态读取未完成，保留当前资料，尚未重新核验。';}finally{checking=false;}};
     c.rankingStatusRefresh=rankingCheck;rankingTimer=setInterval(rankingCheck,60000);
    }

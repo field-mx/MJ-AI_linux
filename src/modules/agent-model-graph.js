@@ -101,7 +101,10 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
  let data=filterAgentModelGraph(payload,{scope}),frame=null,disposed=false,sequence=0,pending=null;
  const canvas=panel.querySelector('[data-amg-canvas]'),summary=panel.querySelector('[data-amg-summary]'),status=panel.querySelector('[data-amg-status]');
 
- let press=null,drag=null,suppressClickUntil=0;
+
+ let press=null,drag=null,suppressClickUntil=0,deferredPayload=null,refreshController=null;
+ const movements=new Map();
+ const reducedMotion=()=>view.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
  let orders={agent:[],model:[]};
  try{
   const saved=JSON.parse(view.localStorage.getItem(orderKey));
@@ -117,23 +120,67 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
    data[key]=orderedAgentModelNodes(data[key],orders[kind]);
   }
  }
+ function cancelMovements(){
+  for(const animation of movements.values())animation.cancel();
+  movements.clear();
+ }
+ function applyDeferred(){
+  if(!deferredPayload||press||drag||disposed)return;
+  payload=deferredPayload;deferredPayload=null;paint();
+ }
+ function cancelPress(){
+  if(!press)return;
+  view.clearTimeout(press.timer);press=null;applyDeferred();
+ }
  function stopDrag(){
-  if(press){view.clearTimeout(press.timer);press=null;}
+  cancelPress();
   if(!drag)return;
-  const {node,pointerId}=drag;
-  drag=null;node.classList.remove('is-dragging');node.removeAttribute('aria-grabbed');
+  const {node,ghost,pointerId}=drag;
+  drag=null;ghost.remove();node.classList.remove('is-drag-placeholder');node.removeAttribute('aria-grabbed');
   try{if(node.hasPointerCapture(pointerId))node.releasePointerCapture(pointerId);}catch{/* The pointer may already have been cancelled. */}
-  remember();suppressClickUntil=Date.now()+500;draw();
+  remember();suppressClickUntil=Date.now()+500;draw();applyDeferred();
+ }
+ function layoutRect(node){
+  const parent=node.offsetParent.getBoundingClientRect();
+  return {top:parent.top+node.offsetTop,left:parent.left+node.offsetLeft,width:node.offsetWidth,height:node.offsetHeight};
  }
  function reorder(kind,id,targetId,after){
-  orders[kind]=moveAgentModelNode(orders[kind],id,targetId,after);
+  const next=moveAgentModelNode(orders[kind],id,targetId,after);
+  if(next.every((value,index)=>value===orders[kind][index]))return;
+  orders[kind]=next;
   const column=canvas.querySelector(kind==='agent'?'.amg-agents':'.amg-models');
   const rows=[...column.querySelectorAll('[data-amg-kind]')];
+  const before=new Map(rows.map(node=>[node,node.getBoundingClientRect()]));
+  cancelMovements();
   const position=new Map(orders[kind].map((value,index)=>[value,index]));
   rows.sort((a,b)=>position.get(a.dataset.amgId)-position.get(b.dataset.amgId));
   for(const node of rows)column.append(node);
+  if(!reducedMotion())for(const node of rows){
+   if(node===drag?.node||typeof node.animate!=='function')continue;
+   const previous=before.get(node),current=node.getBoundingClientRect();
+   const x=previous.left-current.left,y=previous.top-current.top;
+   if(Math.abs(x)<.5&&Math.abs(y)<.5)continue;
+   const animation=node.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate(0,0)'}],
+    {duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
+   movements.set(node,animation);
+   animation.finished.catch(()=>{}).finally(()=>{if(movements.get(node)===animation)movements.delete(node);schedule();});
+  }
   data[kind==='agent'?'agents':'models']=orderedAgentModelNodes(data[kind==='agent'?'agents':'models'],orders[kind]);
-  remember();draw();
+  remember();schedule();
+ }
+ function placeDrag(){
+  if(!drag)return;
+  drag.ghost.style.transform='translate('+(drag.x-drag.offsetX)+'px,'+(drag.y-drag.offsetY)+'px)';
+ }
+ function moveDrag(){
+  if(!drag)return;
+  placeDrag();
+  const rows=buttons().filter(node=>node.dataset.amgKind===drag.kind&&node!==drag.node);
+  const target=rows.reduce((nearest,node)=>{
+   const rect=layoutRect(node),distance=Math.abs(drag.y-(rect.top+rect.height/2));
+   return !nearest||distance<nearest.distance?{node,rect,distance}:nearest;
+  },null);
+  if(target)reorder(drag.kind,drag.id,target.node.dataset.amgId,drag.y>target.rect.top+target.rect.height/2);
  }
  function pointerdown(event){
   if(event.button!==0||event.isPrimary===false)return;
@@ -143,40 +190,72 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
   const pendingPress={node,pointerId:event.pointerId,x:event.clientX,y:event.clientY,timer:null};
   pendingPress.timer=view.setTimeout(()=>{
    if(press!==pendingPress||disposed)return;
-   press=null;drag={node,pointerId:event.pointerId,kind:node.dataset.amgKind,id:node.dataset.amgId};
-   node.classList.add('is-dragging');node.setAttribute('aria-grabbed','true');
+   press=null;
+   const rect=node.getBoundingClientRect(),ghost=node.cloneNode(true);
+   ghost.removeAttribute('data-amg-kind');ghost.removeAttribute('data-amg-id');ghost.removeAttribute('aria-keyshortcuts');
+   ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;ghost.classList.add('amg-drag-ghost');
+   ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';
+   doc.body.append(ghost);
+   drag={node,ghost,pointerId:event.pointerId,kind:node.dataset.amgKind,id:node.dataset.amgId,
+    x:pendingPress.x,y:pendingPress.y,offsetX:pendingPress.x-rect.left,offsetY:pendingPress.y-rect.top};
+   node.classList.add('is-drag-placeholder');node.setAttribute('aria-grabbed','true');
+   placeDrag();schedule();
    try{node.setPointerCapture(event.pointerId);}catch{/* Capture is optional for emulated pointers. */}
   },400);
   press=pendingPress;
  }
  function pointermove(event){
-  if(press&&event.pointerId===press.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){view.clearTimeout(press.timer);press=null;}
+  if(press&&event.pointerId===press.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>8)cancelPress();
   if(!drag||event.pointerId!==drag.pointerId)return;
-  event.preventDefault();
-  const rows=buttons().filter(node=>node.dataset.amgKind===drag.kind&&node!==drag.node);
-  const target=rows.reduce((nearest,node)=>{
-   const rect=node.getBoundingClientRect(),distance=Math.abs(event.clientY-(rect.top+rect.height/2));
-   return !nearest||distance<nearest.distance?{node,rect,distance}:nearest;
-  },null);
-  if(target)reorder(drag.kind,drag.id,target.node.dataset.amgId,event.clientY>target.rect.top+target.rect.height/2);
+  event.preventDefault();drag.x=event.clientX;drag.y=event.clientY;moveDrag();schedule();
+ }
+ function dragFrame(){
+  if(!drag)return;
+  const edge=48,top=drag.y<edge,bottom=drag.y>view.innerHeight-edge;
+  if(top||bottom)view.scrollBy({top:top?-Math.min(10,(edge-drag.y)/4):Math.min(10,(drag.y-view.innerHeight+edge)/4),behavior:'instant'});
+  moveDrag();
+ }
+ function layoutChanged(){
+  if(press)cancelPress();
+  if(drag){
+   const rect=layoutRect(drag.node);
+   drag.ghost.style.width=rect.width+'px';drag.ghost.style.height=rect.height+'px';
+   moveDrag();
+  }
+  schedule();
  }
  const pointerend=event=>{if(press?.pointerId===event.pointerId||drag?.pointerId===event.pointerId)stopDrag();};
  const touchmove=event=>{if(drag)event.preventDefault();};
- const contextmenu=event=>{if(drag){event.preventDefault();}};
+ const contextmenu=event=>{if(drag)event.preventDefault();};
+ async function synchronize(){
+  if(refreshController||disposed)return;
+  const requestedScope=scope,current=sequence,controller=new AbortController();
+  refreshController=controller;
+  try{
+   const response=await fetchImpl(queryPath(endpoint,{scope:requestedScope}),{signal:controller.signal});
+   if(disposed||current!==sequence||requestedScope!==scope)return;
+   cache.clear();cache.set(scope,response);
+   if(press||drag)deferredPayload=response;
+   else{payload=response;paint();}
+  }catch{/* Keep the current relationships usable until the next scheduled refresh. */}
+  finally{if(refreshController===controller)refreshController=null;}
+ }
 
  const buttons=()=>[...canvas.querySelectorAll('[data-amg-kind]')];
  function draw(){
   frame=null;
   const svg=canvas.querySelector('.amg-links-svg');
   svg.replaceChildren();
-  if(!selection||disposed)return;
+  if(disposed)return;
+  dragFrame();
+  if(!selection){if(drag||movements.size)schedule();return;}
   const rect=canvas.getBoundingClientRect();
   svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
   for(const link of agentModelSelectedLinks(data,selection)){
    const start=buttons().find(node=>node.dataset.amgKind==='agent'&&node.dataset.amgId===link.agentId);
    const end=buttons().find(node=>node.dataset.amgKind==='model'&&node.dataset.amgId===link.modelId);
    if(!start||!end)continue;
-   const a=start.getBoundingClientRect(),b=end.getBoundingClientRect();
+   const a=(drag?.node===start?drag.ghost:start).getBoundingClientRect(),b=(drag?.node===end?drag.ghost:end).getBoundingClientRect();
    const x1=a.right-rect.left,y1=a.top+a.height/2-rect.top,x2=b.left-rect.left,y2=b.top+b.height/2-rect.top;
    const bend=Math.max(12,(x2-x1)*.5);
    const path=doc.createElementNS('http://www.w3.org/2000/svg','path');
@@ -187,14 +266,15 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
    path.setAttribute('stroke',safeColor(model?.makerColor));
    svg.append(path);
   }
+  if(drag||movements.size)schedule();
  }
- function schedule(){if(selection&&frame===null)frame=view.requestAnimationFrame(draw);}
+ function schedule(){if(!disposed&&(selection||drag||movements.size)&&frame===null)frame=view.requestAnimationFrame(draw);}
  function paint(){
   const focused=doc.activeElement;
   const focusKey=focused?.dataset?.amgKind&&{kind:focused.dataset.amgKind,id:focused.dataset.amgId};
   data=filterAgentModelGraph(payload,{scope,query});
   if(selection&&!(selection.kind==='agent'?data.agents:data.models).some(row=>row.id===selection.id))selection=null;
-  arrange();
+  arrange();cancelMovements();
   canvas.innerHTML=graphNodes(data,selection);
   summary.innerHTML=graphSummary(data,selection);summary.hidden=!selection;
   panel.querySelector('[data-amg-empty]').hidden=Boolean(data.agents.length||data.models.length);
@@ -204,7 +284,7 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
  }
  async function changeScope(next){
   if(next===scope)return;
-  stopDrag();scope=next;selection=null;sequence++;const current=sequence;
+  stopDrag();refreshController?.abort();refreshController=null;deferredPayload=null;scope=next;selection=null;sequence++;const current=sequence;
   pending?.abort();pending=null;
   status.hidden=true;
   if(cache.has(scope)){payload=cache.get(scope);paint();return;}
@@ -243,14 +323,16 @@ export function mountAgentModelGraph(root,{fetchImpl=request}={}){
  };
  paint();
  panel.addEventListener('pointerdown',pointerdown);view.addEventListener('pointermove',pointermove,{passive:false});view.addEventListener('pointerup',pointerend);view.addEventListener('pointercancel',pointerend);
+ view.addEventListener('scroll',layoutChanged,{passive:true});view.addEventListener('resize',layoutChanged);panel.addEventListener('amg-ranking-sync',synchronize);
  panel.addEventListener('touchmove',touchmove,{passive:false});panel.addEventListener('contextmenu',contextmenu);
  panel.addEventListener('click',click);panel.addEventListener('input',input);panel.addEventListener('keydown',keydown);
- const observer=view.ResizeObserver?new view.ResizeObserver(schedule):null;
+ const observer=view.ResizeObserver?new view.ResizeObserver(layoutChanged):null;
  observer?.observe(canvas);
  doc.fonts?.ready.then(()=>{if(!disposed)schedule();});
  return ()=>{
-  stopDrag();disposed=true;sequence++;pending?.abort();observer?.disconnect();
+  disposed=true;stopDrag();cancelMovements();sequence++;pending?.abort();refreshController?.abort();observer?.disconnect();
   if(frame!==null)view.cancelAnimationFrame(frame);
+  view.removeEventListener('scroll',layoutChanged);view.removeEventListener('resize',layoutChanged);panel.removeEventListener('amg-ranking-sync',synchronize);
   panel.removeEventListener('pointerdown',pointerdown);view.removeEventListener('pointermove',pointermove);view.removeEventListener('pointerup',pointerend);view.removeEventListener('pointercancel',pointerend);panel.removeEventListener('touchmove',touchmove);panel.removeEventListener('contextmenu',contextmenu);
   panel.removeEventListener('click',click);panel.removeEventListener('input',input);panel.removeEventListener('keydown',keydown);
  };

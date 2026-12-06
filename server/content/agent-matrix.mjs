@@ -12,6 +12,7 @@ const categories=new Set(['coding','general','workflow']);
 const plain=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 const unique=rows=>new Set(rows).size===rows.length;
+const keywords=values=>Array.isArray(values)&&values.length>0&&values.length<=12&&values.every(value=>text(value,80));
 function https(value){
  if(!text(value,1000))return false;
  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&(!url.port||url.port==='443');}catch{return false;}
@@ -31,7 +32,7 @@ export function validateAgentMatrix(data){
  }
  for(const row of data.models){
   if(!plain(row)||!identifier(row.id)||!text(row.name)||!text(row.maker)||!regions.has(row.region)||
-   !Array.isArray(row.matchKeywords)||!row.matchKeywords.length||row.matchKeywords.length>12||!row.matchKeywords.every(value=>text(value,80)))throw invalid('模型配置无效');
+   !keywords(row.matchKeywords)||row.excludeKeywords!==undefined&&!keywords(row.excludeKeywords))throw invalid('模型配置无效');
   evidence(row);
  }
  if(!unique(data.agents.map(row=>row.id))||!unique(data.models.map(row=>row.id)))throw invalid('Agent 或模型编号重复');
@@ -55,7 +56,7 @@ function publicEvidence(row){
 function publicConfig(data){
  return {updatedAt:data.updatedAt,
   agents:data.agents.map(({id,name,region,category,url,tagline,maker,...row})=>({id,name,region,category,url,...(tagline?{tagline}:{}),...(maker?{maker}:{}),...publicEvidence(row)})),
-  models:data.models.map(({id,name,maker,region,matchKeywords,...row})=>({id,name,maker,region,matchKeywords:[...matchKeywords],...publicEvidence(row)})),
+  models:data.models.map(({id,name,maker,region,matchKeywords,excludeKeywords,...row})=>({id,name,maker,region,matchKeywords:[...matchKeywords],...(excludeKeywords?{excludeKeywords:[...excludeKeywords]}:{}),...publicEvidence(row)})),
   links:data.links.map(({agentId,modelId,...row})=>({agentId,modelId,...publicEvidence(row)}))};
 }
 export function saveAgentMatrix(path,data){
@@ -88,6 +89,7 @@ function matchesKeywords(name,keywords){
 }
 function representativeScore(model,contentSnapshot){
  const keywords=model.matchKeywords.map(normalized);
+ const exclusions=(model.excludeKeywords||[]).map(normalized);
  const candidates=[];
  for(const ranking of contentSnapshot?.rankings||[]){
   if(ranking.published===false)continue;
@@ -97,7 +99,7 @@ function representativeScore(model,contentSnapshot){
    const name=normalized(entry.sourceModelName||entry.name||entry.modelId);
    const maker=entry.creatorName||entry.maker;
    if(maker&&canonicalMaker(maker)!==canonicalMaker(model.maker))continue;
-   if(!matchesKeywords(name,keywords))continue;
+   if(!matchesKeywords(name,keywords)||exclusions.some(keyword=>matchesKeywords(name,[keyword])))continue;
    candidates.push({score:entry.score,metricName:ranking.metricName||ranking.dimension||null,
     scoreUnit:ranking.scoreUnit||null,scoreSourceId:ranking.sourceId||null,
     scoreAsOf:Number.isFinite(Date.parse(observedAt))?new Date(observedAt).toISOString():null,
