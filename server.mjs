@@ -27,6 +27,9 @@ import {createCompanyRefresh} from './server/content/company-refresh.mjs';
 import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
+import {handleCreators} from './server/routes/creators.mjs';
+import {isActiveCreator} from './server/domain/creator-profile.mjs';
+import {communityAvatarUrl} from './server/domain/community.mjs';
 import { handleEditorial } from "./server/routes/editorial.mjs";
 import { SANDBOX_CSP, createBoundedWindowLimiter, decodePathParam, requireSameOrigin, safeDecodeURIComponent, safeDownloadContentType, validateResumeMagic } from "./server/security/http-guard.mjs";
 import {handleCommunity} from './server/routes/community.mjs';
@@ -1165,15 +1168,29 @@ function roomActivity(store, room) {
   };
 }
 
+function notifyRoom(room){
+ const participants=new Set([room.buyerId,room.sellerId]);
+ for(const [deviceId,connections] of deviceConnections){
+  if(!participants.has(devices.get(deviceId)?.userId))continue;
+  for(const response of connections.values()){
+   if(response.destroyed||response.writableEnded)continue;
+   try{response.write('event: room-activity\ndata: '+JSON.stringify({roomId:room.id})+'\n\n');}catch{/* Normal polling also recovers the persisted unread state. */}
+  }
+ }
+}
+
 function bootstrap(store, user) {
   const rooms = store.rooms
     .filter((room) => room.buyerId === user.id || room.sellerId === user.id)
-    .map((room) => ({ ...room, ...roomActivity(store, room) }))
+    .map((room) => {
+      const peer=store.users.find(item=>item.id===(room.buyerId===user.id?room.sellerId:room.buyerId));
+      return {...room,...roomActivity(store,room),...(room.kind==='direct_dm'?{title:'私信',peer:peer?{...publicDirectoryUser(peer),avatarUrl:communityAvatarUrl(peer)}:null}:{})};
+    })
     .sort((a, b) => new Date(b.latestMessageAt || b.createdAt || 0) - new Date(a.latestMessageAt || a.createdAt || 0));
   const roomIds = new Set(rooms.map((room) => room.id));
   return {
     user: publicUser(user),
-    users: store.users.filter((item) => item.email).map(publicDirectoryUser),
+    users: store.users.filter((item) => item.email||isActiveCreator(item)).map(publicDirectoryUser),
     demands: store.demands.map(d=>{if(d.buyerId===user.id)return d;const {requestFingerprint,requestId,...visible}=d;return {...visible,journeyContext:publicJourneyRefs(d.journeyContext)};}),
     sellers: store.sellers,
     rooms,
@@ -1478,6 +1495,7 @@ async function handleApi(req, res, url) {
   if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,agentMatrixPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
+  if(await handleCreators(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
     if (await handleRedesign(req, res, url, { readStore, readContent, newsRefresh, timelineConfig, timelineRefresh, companyConfig, companyRefresh, landscapeConfig, landscapeRefresh, directionsRefresh, applicationConfig, applicationsRefresh, applicationSearchConfig, newsSources, mutateBusinessStore, sendJson, readBody, requireAuth, requireOperator:r=>requireRealOperator(requireAuth(r,readStore())), siteOrigin, avatarsDir })) return;
@@ -1917,12 +1935,14 @@ async function handleApi(req, res, url) {
       const body = await readBody(req, 5_000_000);
       const commit = message => {
         const intent = messageIntent(body, message);
-        return mutateBusinessStore(fresh => {
+        const saved=mutateBusinessStore(fresh => {
           const member = requireAuth(req, fresh);
           roomForUser(fresh, room.id, member.id);
           if (member.id !== message.senderId) throw new HttpError(403, '消息所属账号已变化');
           return commitChatMessage(fresh, message, intent);
         });
+        if(room.kind==='direct_dm')notifyRoom(room);
+        return saved;
       };
       if (body.kind === "image") {
         requireFields(body, ["image"]);

@@ -1,3 +1,4 @@
+import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
 import {workCategories,workTypes,workSubcategories,isWorkCategory,isWorkSub,isWorkType,workCategoryName,workSubName,workTypeName,mapLegacyIndustryToCategory} from '../modules/work-categories.js';
@@ -23,6 +24,7 @@ function worksHubCard(row){
  return `<article class="works-hub-card" data-works-card data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
   <p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
   <h3>${detail?link(item.title||'未命名应用资料',detail,'works-hub-card-title'):h(item.title||'未命名应用资料')}</h3>
+  ${item.authorUser?.id?'<p>'+creatorIdentity(item.authorUser)+'</p>':''}
   ${summary?`<p class="works-hub-card-summary">${h(summary)}</p>`:''}
   ${nature?`<p class="works-hub-card-nature">${h(nature)}</p>`:''}
   <footer class="works-hub-card-footer">${detail?link('查看详情',detail,'text-button'):''}${link('去任务广场招募同类开发',{view:'market',...(industry?{industry}:{})},'secondary-button')}</footer>

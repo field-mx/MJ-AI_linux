@@ -1,4 +1,5 @@
 import {toPublicProvider,toPublicCase,saveProviderProfile,savePublicCase,publishPublicCase} from '../domain/provider-public.mjs';
+import {toPublicLegacyCase} from '../domain/creator-profile.mjs';
 import {createTaskRoom} from '../domain/task-room.mjs';
 import {invalid} from '../domain/task-category.mjs';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
@@ -18,7 +19,7 @@ export async function handleProviders(req,res,url,c){
   let items=source.map(r=>map(r,store)).filter(Boolean);
   if(pub[2]){
    const targetId=decodePathParam(pub[2].slice(1),'资料编号无效');
-   const item=items.find(r=>r.id===targetId);
+   const item=items.find(r=>r.id===targetId)||(pub[1]==='cases'?(store.cases||[]).map(r=>toPublicLegacyCase(r,store)).find(r=>r&&r.id===targetId):null);
    if(!item)throw invalid('资料未公开或已撤回',404);
    return send({item});
   }

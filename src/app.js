@@ -100,6 +100,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
 function connectDeviceMonitor() {
   if (deviceEvents) deviceEvents.close();
   deviceEvents = new EventSource("/api/device/events");
+  deviceEvents.addEventListener("room-activity", () => { void pollActivity().catch(() => {}); });
 }
 
 function escapeHtml(value = "") {
@@ -434,7 +435,7 @@ function userById(id) {
 function peerForRoom(room) {
   if (!room) return null;
   const peerId = room.buyerId === currentUser().id ? room.sellerId : room.buyerId;
-  return userById(peerId) || { id: peerId, name: sellerById(peerId)?.name || "平台用户", company: sellerById(peerId)?.company || "" };
+  return room.peer || userById(peerId) || { id: peerId, name: sellerById(peerId)?.name || "平台用户", company: sellerById(peerId)?.company || "" };
 }
 
 function storedMessagePreview(message) {
@@ -558,7 +559,7 @@ function renderDemandCard(demand, active, label, allowFavorite = true) {
 function renderRoomCard(room) {
   const peer = peerForRoom(room);
   const demand = demandForRoom(room);
-  const title = demand?.title || "直接私聊";
+  const title = room.kind === "direct_dm" ? "私信" : demand?.title || "直接私聊";
   const description = room.latestMessagePreview || "还没有消息，打个招呼吧";
   const unread = state.unreadRoomIds.has(room.id);
   return `<button class="demand-item contact-item ${room.id === state.selectedRoomId ? "is-active" : ""}" type="button" data-room-id="${escapeHtml(room.id)}" aria-pressed="${room.id === state.selectedRoomId}">
@@ -730,14 +731,14 @@ async function renderRoom() {
   setAvatarElement("#room-avatar", peer);
   $("#room-name").textContent = peer.name;
   $("#room-company").textContent = peer.company;
-  $("#room-demand-title").textContent = demand?.title || "直接私聊";
+  $("#room-demand-title").textContent = room.kind === "direct_dm" ? "私信" : demand?.title || "直接私聊";
   const modeChip = $("#room-mode-chip");
   const standard = room.chatMode === "standard";
   modeChip.textContent = standard ? "普通对话" : "端到端加密";
   modeChip.classList.toggle("is-standard", standard);
 
   const orderButton = $("#create-order-button");
-  if (room.type === "direct" || order) orderButton.classList.add("is-hidden");
+  if (room.kind === "direct_dm" || room.type === "direct" || order) orderButton.classList.add("is-hidden");
   else {
     orderButton.classList.remove("is-hidden");
     orderButton.textContent = user.id === room.sellerId ? "填写报价" : room.quotedAmount ? "拟定交易合同" : "拟定交易合同";
@@ -747,7 +748,7 @@ async function renderRoom() {
   renderOrderProgress(order);
   let tradeLink=document.querySelector('#conversation-trade-link');
   if(!tradeLink){tradeLink=document.createElement('a');tradeLink.id='conversation-trade-link';tradeLink.className='trade-conversation-link';document.querySelector('#create-order-button').insertAdjacentElement('afterend',tradeLink);}
-  tradeLink.href='?view=order&roomId='+encodeURIComponent(room.id);tradeLink.textContent='拟定／查看交易合同';tradeLink.hidden=room.type==='direct';
+  tradeLink.href='?view=order&roomId='+encodeURIComponent(room.id);tradeLink.textContent='拟定／查看交易合同';tradeLink.hidden=room.kind==='direct_dm'||room.type==='direct';
   await renderMessages();
   if (renderToken === state.roomRenderToken && selectedRoom()?.id === room.id) state.messageTimer = setInterval(renderMessages, 2500);
 }

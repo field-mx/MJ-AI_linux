@@ -44,7 +44,8 @@ import {renderRankings} from '../pages/rankings.js';
 import {renderModels,renderModel} from '../pages/models.js';
 import {renderCompare,handleComparisonAction,handleComparisonSubmit} from '../pages/compare.js';
 import {renderMarket,renderTask} from '../pages/market.js';
-import {renderProvider,renderProviderEdit,renderCase,handleProviderAction,handleProviderSubmit} from '../pages/providers.js';
+import {renderCreatorProfile,renderCreatorEdit,handleCreatorAction,handleCreatorSubmit,openCreatorMessage} from '../pages/creator-profile.js';
+import {renderCase,handleProviderAction,handleProviderSubmit} from '../pages/providers.js';
 import {handleCaseEditorAction,handleCaseEditorSubmit} from '../pages/case-editor.js';
 import {renderPublish} from '../pages/publish.js';
 import {renderRankingChart,rankingsCsv} from './ranking-charts.js';
@@ -57,7 +58,7 @@ import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pa
 import {renderWorksHub} from '../pages/works-hub.js';
 export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
- const renderers={learn:renderLearn,works:renderWorksHub,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,expert:renderProvider,case:renderCase,'provider-edit':renderProviderEdit};
+ const renderers={learn:renderLearn,works:renderWorksHub,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
  let renderedRoute=null,mobileHeader,mobileAccount,communityNavigation=0;
@@ -67,6 +68,8 @@ export function createRedesign(bridge){
  c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
  c.communityAuthenticate=(route,ownerId)=>{setPending({kind:'community-auth',route,ownerId});bridge.showAuth();};
  c.composeCommunityQuestion=composeCommunityQuestion;
+ c.creatorAuthenticate=(id,help=false)=>{setPending({kind:'creator-message',id,help:Boolean(help)});bridge.showAuth();};
+ c.creatorEditAuthenticate=()=>{setPending({kind:'navigate',route:{view:'provider-edit'}});bridge.showAuth();};
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
  c.isFavorite=(kind,id)=>c.user&&readLocal(favKey(kind),[]).includes(id);
  const favKey=kind=>kind==='task'?`mijie.favorites.${c.user?.id}`:`mijie.${kind}Favorites.${c.user?.id}.v1`;
@@ -345,7 +348,7 @@ export function createRedesign(bridge){
    if(['info','industry'].includes(route.view))unmountApplications=mountApplicationControls(content,route);
    if(route.view==='info'&&route.mode==='search')unmountSearch=mountApplicationSearch(content,route);
    if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c);
-   if(['expert','case'].includes(route.view))unmountPublicProfile=mountPublicProfiles(c);
+   if(route.view==='case')unmountPublicProfile=mountPublicProfiles(c);
    if(['my-replies','community-notifications'].includes(route.view))unmountDiscussionPrivate=mountDiscussionPrivate(c);
    if(['community','post'].includes(route.view))unmountCommunity=mountCommunity(c,{revalidate:restoreCommunity});
    if(['post-edit','my-posts','community-report','community-admin'].includes(route.view))unmountCommunityAuthor=mountCommunityAuthoring(c);
@@ -385,7 +388,7 @@ export function createRedesign(bridge){
   c.route=route;history[method]({...history.state},'',routeUrl(route));shell();
  }
  function afterLegacyRender(){if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.remove('is-hidden');$('#redesign-content').classList.add('is-hidden');} }
- async function enhanceProfile(){if(!$('#provider-profile-entry')){const el=document.createElement('a');el.id='provider-profile-entry';el.dataset.route='';el.href='?view=provider-edit';el.className='secondary-button';el.textContent='我的公开服务资料';$('#profile-section-subtitle')?.after(el);}
+ async function enhanceProfile(){if(!$('#provider-profile-entry')){const el=document.createElement('a');el.id='provider-profile-entry';el.dataset.route='';el.href='?view=provider-edit';el.className='secondary-button';el.textContent='编辑我的个人 IP';$('#profile-section-subtitle')?.after(el);}
   const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();if(!c.user)return;
   let tabs=$('#favorite-types');
   if(!tabs){tabs=document.createElement('div');tabs.id='favorite-types';tabs.className='rd-chip-row';$('#profile-section-subtitle').after(tabs);}
@@ -407,7 +410,7 @@ export function createRedesign(bridge){
   if(current)c.draftNotice='已保留当前页面的最新草稿，尚未发布。';else if(own&&guest&&draftSourceReferences(guest).length)c.draftNotice='已保留账号草稿的手工文字，并合并登录前选择的资料。请核对具体引用和需求后再发布。';else if(saved&&!own)c.draftNotice='原账号草稿已过期或无法恢复，已使用有效草稿或新建草稿。不会自动发布。';
   storeDraft();if(guestStored||guest)removeLocal('mijie.guestDraft.v1',true);
  }
- async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);absorbLoginDraft();if(intent?.kind==='community-compose'){if(intent.ownerId&&intent.ownerId!==c.user.id){bridge.toast('新登录账号不继承原账号的问题稿');return navigate({view:'my-posts'},{replace:true,force:true});}return composeCommunityQuestion(intent.options);}if(intent?.kind==='community-auth'){if(intent.ownerId&&intent.ownerId!==c.user.id){stopCommunityWriter(c);return navigate({view:'my-posts'},{replace:true,force:true});}return navigate(intent.route,{replace:true,force:true});}if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'||intent?.kind==='navigate'&&intent.route?.view==='publish'){
+ async function authenticated(){c.user=bridge.getUser();shell();const intent=pending;setPending(null);absorbLoginDraft();if(intent?.kind==='community-compose'){if(intent.ownerId&&intent.ownerId!==c.user.id){bridge.toast('新登录账号不继承原账号的问题稿');return navigate({view:'my-posts'},{replace:true,force:true});}return composeCommunityQuestion(intent.options);}if(intent?.kind==='community-auth'){if(intent.ownerId&&intent.ownerId!==c.user.id){stopCommunityWriter(c);return navigate({view:'my-posts'},{replace:true,force:true});}return navigate(intent.route,{replace:true,force:true});}if(intent?.kind==='creator-message')return openCreatorMessage(intent.id,c,{help:Boolean(intent.help)});if(intent?.kind==='contact')return contact(intent.id);if(intent?.kind==='publish'||intent?.kind==='navigate'&&intent.route?.view==='publish'){
   return publish(null);
  }if(intent?.kind==='favorite')return favorite(intent.favoriteKind,intent.id);if(intent?.kind==='navigate')return navigate(intent.route,{replace:true,force:true});return navigate(c.route,{replace:true,force:true});}
  async function closeAuth(){bridge.dismissAuth();setPending(null);await navigate(isPublic(c.route)?c.route:{view:'learn'},{replace:true,force:true});}
@@ -433,7 +436,7 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   if(nav.closest('#rd-dialog'))$('#rd-dialog').close();if(['models','compare','guide'].includes(target.view)&&c.context?.journeyContext)c.journey=mergeJourneyContextPreservingNotes(c.journey||{},c.context.journeyContext);return navigate(target,nav.classList.contains('community-return')?{resumeCommunity:true}:c.route.returnTo==='application-search'&&target.view==='info'&&target.mode==='search'?{resumeSearch:true}:target.view==='rankings'&&nav.closest('[data-purpose-section],[data-ranking-compare],[data-ranking-primary-chart]')?{preserveScroll:true}:{});}
   if(!a){const card=event.target.closest('.task-card[data-task-id],.demo-task-card[data-demo-task-id]');if(card&&!event.target.closest('a,button'))return navigate({view:'task',id:card.dataset.taskId||card.dataset.demoTaskId});return;}
   const id=a.dataset.modelId||a.dataset.id;
-  if(await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
+  if(await handleCreatorAction(a,c)||await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
   switch(a.dataset.action){
    case 'back':if(history.state&&history.length>1)history.back();else await navigate({view:c.route.view==='task'?'market':c.route.view==='model'?'models':'info'});break;
    case 'retry':await navigate(c.route,{replace:true,force:true});break;
@@ -532,8 +535,8 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
     const fields=Object.fromEntries(new FormData(form)),next=infoFeedRoute(c.route,{q:fields.q?.trim(),industry:fields.industry,task:fields.task,page:1});
     await navigate(next,{deferForInput:false});return;
    }
-   if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['community-filters','model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','provider-form','provider-invite-form','case-editor-form','application-filters','application-search-filters'].includes(form.id))return;event.preventDefault();try{
-    if(await handleProviderSubmit(form,c)||await handleCaseEditorSubmit(form,c)||await handleEditorialSubmit(form,c)||await handleGuideSubmit(form,c)||handleComparisonSubmit(form,c))return;
+   if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['community-filters','model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','creator-profile-form','provider-form','provider-invite-form','case-editor-form','application-filters','application-search-filters'].includes(form.id))return;event.preventDefault();try{
+    if(await handleCreatorSubmit(form,c)||await handleProviderSubmit(form,c)||await handleCaseEditorSubmit(form,c)||await handleEditorialSubmit(form,c)||await handleGuideSubmit(form,c)||handleComparisonSubmit(form,c))return;
     if(form.id==='ranking-compare-search'){const f=new FormData(form);await navigate({...c.route,compareQ:f.get('compareQ'),comparePage:1},{replace:true,preserveScroll:true});return;}
     if(form.id==='purpose-ranking-filters'){await updatePurposeRankingFilters(form);return;}
     if(form.id==='leaderboard-filters'){await updateLeaderboardFilters(form);return;}

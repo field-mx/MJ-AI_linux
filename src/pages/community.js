@@ -1,4 +1,4 @@
-import {communityAvatar} from '../modules/community-avatar.js';
+import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
 import {communityQuery,communityTopics,popularCommunityTags,communityPostRoute,communityReturnRoute,validateCommunityPayload} from '../modules/community-data.js';
 import {readPublicReferences,renderPostReferences} from '../modules/public-references.js';
@@ -7,7 +7,7 @@ import {prepareReplyEditor,renderReplyComposer,renderReplies} from './community-
 
 function image(item,{cover=false,lazy=cover}={}){return `<figure class="community-image" data-community-image-id="${h(item.id)}" aria-label="${h(item.alt||'帖子配图')}"><img src="${h(item.url)}" alt="${h(item.alt)}" width="${h(item.width)}" height="${h(item.height)}" ${lazy?'loading="lazy"':''} decoding="async"><figcaption data-community-image-error hidden>图片暂时无法加载，正文仍可阅读。</figcaption>${cover?'':`<a class="community-original-image" href="${h(item.url)}" target="_blank" rel="noopener noreferrer">查看原图</a>`}</figure>`;}
 const badge=item=>item.automation===true?'<span class="community-robot">机器人</span>':item.editorial===true?'<span class="community-robot community-editorial">编辑精选</span>':'';
-function author(item,{profile=false}={}){return `<div class="community-author">${communityAvatar(item.author)}<span class="community-author-name">${h(item.author.name)}</span>${badge(item)}</div>${profile&&item.author.publicProfile?'<p class="community-public-profile"><a data-route data-author-public-profile="'+h(item.author.publicProfile.id)+'" href="?view=expert&amp;id='+h(item.author.publicProfile.id)+'">作者自愿公开的服务资料</a></p>':''}`;}
+function author(item,{profile=false}={}){return `<div class="community-author">${creatorIdentity(item.author,{linkable:!item.automation&&!item.editorial,className:'community-author-name'})}${badge(item)}</div>${profile&&item.author.publicProfile?'<p class="community-public-profile"><a data-route data-author-public-profile="'+h(item.author.publicProfile.id)+'" href="?view=expert&amp;id='+h(item.author.publicProfile.id)+'">作者自愿公开的服务资料</a></p>':''}`;}
 function testLabel(item){return item.isTest?'<span class="community-test-label">隔离测试样例</span>':'';}
 function communityWritingLinks(c,id,authorId){return link('写帖子',{view:'post-edit'},'primary-button')+link('我的帖子与草稿',{view:'my-posts'},'secondary-button')+link('我的回复与草稿',{view:'my-replies'},'text-button')+link('讨论通知',{view:'community-notifications'},'text-button')+(id&&authorId?(c.user?.id===authorId?link('编辑此帖',{view:'post-edit',id},'secondary-button'):'')+link('举报此帖',{view:'community-report',id},'text-button'):'')+(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo?link('社区举报管理',{view:'community-admin'},'text-button'):'');}
 const formats=[{id:'all',name:'全部'},{id:'illustrated',name:'图文'},{id:'text',name:'文字'}];
