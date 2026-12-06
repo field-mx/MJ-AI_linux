@@ -22,12 +22,24 @@ function renderImageList(){
 export async function renderMyWorks(route,c){
  const data=await request('/api/me/works',{signal:c.abort?.signal});
  const items=Array.isArray(data?.items)?data.items:[];
+ const totals=items.reduce((acc,w)=>({
+  views:acc.views+(w.stats?.views||0),
+  promptCopies:acc.promptCopies+(w.stats?.promptCopies||0),
+  demoClicks:acc.demoClicks+(w.stats?.demoClicks||0),
+  downloadClicks:acc.downloadClicks+(w.stats?.downloadClicks||0)
+ }),{views:0,promptCopies:0,demoClicks:0,downloadClicks:0});
  return `<section class="work-editor-page" data-my-works>
   <header class="work-editor-head">
-   <div><p class="portal-kicker">创作者工作台</p><h1>我的 AI 作品</h1><p>管理草稿、审核进度与已颁发的 MJ: 存证编号。</p></div>
+   <div><p class="portal-kicker">创作者工作台</p><h1>我的 AI 作品</h1><p>管理草稿、审核进度、已颁发的 MJ: 存证编号与作品使用数据。</p></div>
    <div class="works-hub-actions">${link('上架新作品',{view:'work-edit'},'primary-button')}${link('浏览应用案例',{view:'works'},'secondary-button')}</div>
   </header>
-  ${items.length?`<div class="work-owned-list">${items.map(item=>`<article class="work-owned-card" data-owned-work="${h(item.id)}">
+  ${items.length?`<div class="work-stats-summary" aria-label="作品总数据概览">
+   <article class="work-stat-box"><span>总浏览量</span><strong>${h(totals.views)}</strong></article>
+   <article class="work-stat-box"><span>提示词复制</span><strong>${h(totals.promptCopies)}</strong></article>
+   <article class="work-stat-box"><span>体验点击</span><strong>${h(totals.demoClicks)}</strong></article>
+   <article class="work-stat-box"><span>下载点击</span><strong>${h(totals.downloadClicks)}</strong></article>
+  </div>
+  <div class="work-owned-list">${items.map(item=>`<article class="work-owned-card" data-owned-work="${h(item.id)}">
    <div class="work-owned-meta">
     <span class="work-status-pill is-${h(item.status)}">${h(statusLabels[item.status]||item.status)}</span>
     ${item.workCode?`<span class="work-code-badge">${h(item.workCode)} · v${h(item.currentVersion||1)}</span>`:''}
@@ -35,6 +47,12 @@ export async function renderMyWorks(route,c){
    </div>
    <h2>${h(item.title)}</h2>
    <p>${h(item.summary)}</p>
+   <div class="work-owned-stats">
+    <span>浏览 ${h(item.stats?.views||0)}</span>
+    <span>复制提示词 ${h(item.stats?.promptCopies||0)}</span>
+    <span>体验点击 ${h(item.stats?.demoClicks||0)}</span>
+    <span>下载点击 ${h(item.stats?.downloadClicks||0)}</span>
+   </div>
    ${item.status==='rejected'&&item.reviewNote?`<p class="work-reject-note" role="status">退回原因：${h(item.reviewNote)}</p>`:''}
    <div class="work-owned-actions">
     ${link('编辑',{view:'work-edit',id:item.id},'secondary-button')}

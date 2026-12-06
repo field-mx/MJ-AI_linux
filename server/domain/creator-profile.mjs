@@ -67,9 +67,27 @@ export function publicCreatorProfile(store,id){
  const existing=(store.publicCases||[]).filter(row=>profiles.has(row.providerProfileId)&&!row.deletedAt&&!row.moderationHidden&&(row.visibility===undefined||row.visibility==='public')).map(row=>toPublicCase(row,store)).filter(Boolean).map(row=>({...row,detailAvailable:true}));
  const legacyCases=(store.cases||[]).filter(row=>row.published===true&&!row.deletedAt&&!row.moderationHidden&&(row.visibility===undefined||row.visibility==='public')&&
   [row.ownerId,row.userId,row.authorId].includes(user.id)).map(row=>({...row,detailAvailable:Boolean(toPublicLegacyCase(row,store))}));
- const caseMap=new Map([...existing,...legacyCases].map(row=>[row.id,row]));
+ const ownCases=(store.creatorCases||[]).filter(row=>row.authorId===user.id&&row.published!==false&&!row.deletedAt).map(row=>({
+  id:row.id,
+  title:text(row.title,100),
+  problem:text(row.problem,1500),
+  approach:text(row.approach,1500),
+  outcome:text(row.outcome,1500),
+  source:row.source==='platform_task'?'platform_task':'manual',
+  relatedWorkCode:typeof row.relatedWorkCode==='string'&&row.relatedWorkCode?row.relatedWorkCode:null,
+  taskRefId:typeof row.taskRefId==='string'&&row.taskRefId?row.taskRefId:null,
+  updatedAt:row.updatedAt||row.createdAt||null,
+  detailAvailable:false
+ }));
+ const caseMap=new Map([...existing,...legacyCases,...ownCases].map(row=>[row.id,row]));
  const cases=[...caseMap.values()].sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
-  .map(({id,title,problem,approach,outcome,updatedAt,detailAvailable})=>({id,title,problem,approach,outcome,updatedAt,detailAvailable:detailAvailable!==false}));
+  .map(({id,title,problem,approach,outcome,source,relatedWorkCode,taskRefId,updatedAt,detailAvailable})=>({
+   id,title,problem,approach,outcome,
+   ...(source?{source}:{}),
+   ...(relatedWorkCode?{relatedWorkCode}:{}),
+   ...(taskRefId?{taskRefId}:{}),
+   updatedAt,detailAvailable:detailAvailable!==false
+  }));
  const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12});
  const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt})=>
   ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt}));
@@ -135,5 +153,79 @@ export function createDirectMessage(store,senderId,input,now=new Date().toISOStr
   store.messages??=[];store.messages.push(message);
  }
  return {room,created:true,message};
+}
+
+function normalizeCaseWorkCode(value){
+ if(value===undefined||value===null||value==='')return null;
+ if(typeof value!=='string'||value.length>40)throw invalid('关联作品编号格式无效');
+ const trimmed=value.trim();
+ if(!trimmed)return null;
+ const m=/^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(trimmed);
+ if(!m)throw invalid('关联作品编号须为 MJ:YYMM.NNNNN 格式');
+ return `MJ:${m[1]}.${m[2]}`;
+}
+
+export function listOwnCreatorCases(store,authorId){
+ const user=(store.users||[]).find(row=>row.id===authorId);
+ if(!isActiveCreator(user))throw invalid('当前账号不能管理解决案例',403);
+ return (store.creatorCases||[])
+  .filter(row=>row.authorId===authorId&&!row.deletedAt)
+  .sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(a.updatedAt||a.createdAt||''))
+  .map(row=>structuredClone(row));
+}
+
+export function createCreatorCase(store,authorId,input,now=new Date().toISOString()){
+ const user=(store.users||[]).find(row=>row.id===authorId);
+ if(!isActiveCreator(user))throw invalid('当前账号不能添加解决案例',403);
+ if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('案例数据格式无效');
+ const title=field(input.title,100,'案例标题');
+ const problem=field(input.problem,1500,'遇到的问题');
+ const approach=field(input.approach,1500,'解决思路');
+ const outcome=field(input.outcome,1500,'交付结果');
+ if(!title||!problem||!approach||!outcome)throw invalid('案例标题、问题、解决思路与结果均不能为空');
+ const relatedWorkCode=normalizeCaseWorkCode(input.relatedWorkCode);
+ const published=input.published===undefined?true:Boolean(input.published);
+ const record={
+  id:'case_'+randomUUID(),
+  authorId,
+  source:'manual',
+  title,
+  problem,
+  approach,
+  outcome,
+  relatedWorkCode,
+  taskRefId:null,
+  published,
+  createdAt:now,
+  updatedAt:now
+ };
+ store.creatorCases??=[];
+ store.creatorCases.unshift(record);
+ return structuredClone(record);
+}
+
+export function updateCreatorCase(store,authorId,caseId,input,now=new Date().toISOString()){
+ const row=(store.creatorCases||[]).find(item=>item.id===caseId&&!item.deletedAt);
+ if(!row)throw invalid('案例不存在',404);
+ if(row.authorId!==authorId)throw invalid('无权修改他人案例',403);
+ if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('案例数据格式无效');
+ if(input.title!==undefined){const v=field(input.title,100,'案例标题');if(!v)throw invalid('案例标题不能为空');row.title=v;}
+ if(input.problem!==undefined){const v=field(input.problem,1500,'遇到的问题');if(!v)throw invalid('遇到的问题不能为空');row.problem=v;}
+ if(input.approach!==undefined){const v=field(input.approach,1500,'解决思路');if(!v)throw invalid('解决思路不能为空');row.approach=v;}
+ if(input.outcome!==undefined){const v=field(input.outcome,1500,'交付结果');if(!v)throw invalid('交付结果不能为空');row.outcome=v;}
+ if(input.relatedWorkCode!==undefined)row.relatedWorkCode=normalizeCaseWorkCode(input.relatedWorkCode);
+ if(input.published!==undefined)row.published=Boolean(input.published);
+ row.updatedAt=now;
+ return structuredClone(row);
+}
+
+export function deleteCreatorCase(store,authorId,caseId,now=new Date().toISOString()){
+ const row=(store.creatorCases||[]).find(item=>item.id===caseId&&!item.deletedAt);
+ if(!row)throw invalid('案例不存在',404);
+ if(row.authorId!==authorId)throw invalid('无权删除他人案例',403);
+ row.deletedAt=now;
+ row.published=false;
+ row.updatedAt=now;
+ return {deleted:true,id:row.id};
 }
 

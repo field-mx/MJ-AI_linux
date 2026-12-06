@@ -6,7 +6,7 @@ const workViews=new Set(['works','industry','market','task','publish','guide','e
 const communityViews=new Set(['community','info','article','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin','rankings','models','model','compare']);
 const infoViews=new Set(['info','article','rankings','models','model','compare']);
 const plazaViews=new Set(['market','task','publish','guide','examples']);
-const titles={learn:'AI是什么',works:'AI 应用案例',info:'AI 资讯',article:'资讯详情',industry:'应用案例详情',rankings:'AI榜单',models:'模型库',model:'模型详情',compare:'模型对比',guide:'整理我的想法',examples:'使用示例',community:'AI社区',market:'任务广场',task:'任务详情',publish:'发布需求',creator:'个人 IP 主页',expert:'个人 IP 主页',case:'公开案例','provider-edit':'编辑个人 IP',rooms:'消息',orders:'我的订单',order:'交易合同',profile:'个人中心',editorial:'内容管理','trade-admin':'交易协调'};
+const titles={learn:'AI是什么',works:'AI 应用案例',info:'AI 资讯',article:'资讯详情',industry:'应用案例详情',rankings:'AI榜单',models:'模型库',model:'模型详情',compare:'模型对比',guide:'整理我的想法',examples:'使用示例',community:'AI社区',market:'任务广场',task:'任务详情',publish:'发布需求',creator:'个人 IP 主页',expert:'个人 IP 主页',case:'公开案例','provider-edit':'编辑个人 IP',rooms:'消息',orders:'我的订单',order:'交易合同',profile:'个人中心',editorial:'内容管理','trade-admin':'交易协调','direct-help':'向作者定向求助','my-helps':'我的求助','my-works':'我的 AI 作品','work-edit':'编辑 AI 作品'};
 export function sectionFor(route){
  return knowledge.has(route.view)?'learn':workViews.has(route.view)?'works':communityViews.has(route.view)?'community':null;
 }

@@ -9,6 +9,11 @@ function safeHttps(value){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
 
+function trackWork(workId,event){
+ if(!workId||!event)return;
+ request('/api/public/works/'+encodeURIComponent(workId)+'/track',{method:'POST',body:JSON.stringify({event})}).catch(()=>{});
+}
+
 function renderVersions(work,versions){
  const list=Array.isArray(versions)?versions:[];
  return `<details class="work-provenance">
@@ -64,8 +69,8 @@ export function renderWorkDetailBody(payload){
   </section>`:''}
 
   ${(demo||dl)?`<section class="work-app-links" aria-label="体验与获取">
-   ${demo?`<a class="primary-button" href="${h(demo)}" target="_blank" rel="noopener noreferrer">免费在线体验 ↗</a>`:''}
-   ${dl?`<a class="secondary-button" href="${h(dl)}" target="_blank" rel="noopener noreferrer">下载 / 获取源码 ↗</a>`:''}
+   ${demo?`<a class="primary-button" href="${h(demo)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" data-id="${h(work.id)}">免费在线体验 ↗</a>`:''}
+   ${dl?`<a class="secondary-button" href="${h(dl)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="download_click" data-id="${h(work.id)}">下载 / 获取源码 ↗</a>`:''}
   </section>`:''}
 
   ${work.description?`<section class="work-description">
@@ -76,7 +81,7 @@ export function renderWorkDetailBody(payload){
   ${Array.isArray(work.tags)&&work.tags.length?`<div class="work-tags">${work.tags.map(t=>`<span class="works-hub-tag">${h(t)}</span>`).join('')}</div>`:''}
 
   <footer class="work-conversion-bar">
-   ${author?link('找作者定制开发',{view:'creator',id:author.id,fromWork:code},'primary-button'):''}
+   ${author?link('找作者定制开发',{view:'direct-help',target:author.id,work:code},'primary-button'):''}
    ${button('去任务广场公开招募','work-to-publish','','secondary-button')}
   </footer>
 
@@ -97,6 +102,7 @@ export async function renderWorkDetail(route,c){
  try{
   const payload=await request('/api/public/works/'+encodeURIComponent(id),{signal:c.abort?.signal});
   activeWork=payload.work;
+  trackWork(activeWork?.id,'view');
   return renderWorkDetailBody(payload);
  }catch(error){
   if(error.name==='AbortError')throw error;
@@ -116,8 +122,14 @@ export async function handleWorkDetailAction(a,c){
  if(a.dataset.action==='work-copy-prompt'){
   const text=activeWork?.installPrompt||document.querySelector('[data-work-install-prompt]')?.textContent||'';
   if(!text)return true;
+  if(activeWork?.id)trackWork(activeWork.id,'copy_prompt');
   try{await navigator.clipboard.writeText(text);c.toast?.('安装提示词已复制，可直接粘贴使用');}
   catch{c.showDialog?.('复制安装提示词',`<textarea readonly rows="8">${h(text)}</textarea>`);}
+  return true;
+ }
+ if(a.dataset.action==='work-track-link'){
+  const workId=a.dataset.id||activeWork?.id,event=a.dataset.trackEvent;
+  if(workId&&event)trackWork(workId,event);
   return true;
  }
  if(a.dataset.action==='work-lightbox'){

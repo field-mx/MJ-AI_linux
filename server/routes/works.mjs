@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
@@ -14,12 +15,78 @@ import {
  approveWork,
  rejectWork,
  publicWorksList,
- publicWorkDetail
+ publicWorkDetail,
+ TRACK_EVENT_FIELDS,
+ shouldCountWorkTrack,
+ resolvePublishedWork
 } from '../domain/works.mjs';
+
+const pendingTrackBuffers=new WeakMap();
+
+function getTrackBuffer(mutateBusinessStore){
+ let buf=pendingTrackBuffers.get(mutateBusinessStore);
+ if(!buf){
+  buf={deltas:new Map(),timer:null};
+  pendingTrackBuffers.set(mutateBusinessStore,buf);
+ }
+ return buf;
+}
+
+function overlayPendingStats(work,buf){
+ if(!work||!buf?.deltas.size)return work;
+ const delta=buf.deltas.get(work.id);
+ if(!delta)return work;
+ const base=work.stats||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
+ return {
+  ...work,
+  stats:{
+   views:(base.views||0)+(delta.views||0),
+   promptCopies:(base.promptCopies||0)+(delta.promptCopies||0),
+   demoClicks:(base.demoClicks||0)+(delta.demoClicks||0),
+   downloadClicks:(base.downloadClicks||0)+(delta.downloadClicks||0)
+  }
+ };
+}
+
+function scheduleTrackFlush(mutateBusinessStore,buf){
+ if(buf.timer)return;
+ buf.timer=setTimeout(()=>{
+  buf.timer=null;
+  if(!buf.deltas.size)return;
+  const snapshot=new Map(buf.deltas);
+  buf.deltas.clear();
+  try{
+   mutateBusinessStore(fresh=>{
+    for(const [workId,delta] of snapshot){
+     const work=(fresh.creatorWorks||[]).find(w=>w.id===workId&&!w.deletedAt);
+     if(!work)continue;
+     work.stats??={views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
+     for(const field of Object.values(TRACK_EVENT_FIELDS)){
+      if(delta[field])work.stats[field]=(Number(work.stats[field])||0)+delta[field];
+     }
+    }
+   });
+  }catch{
+   for(const [workId,delta] of snapshot){
+    const cur=buf.deltas.get(workId)||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
+    for(const field of Object.values(TRACK_EVENT_FIELDS))cur[field]+=delta[field]||0;
+    buf.deltas.set(workId,cur);
+   }
+  }
+ },1000);
+ buf.timer.unref?.();
+}
+
+function clientIpHash(req){
+ const fwd=typeof req.headers['x-forwarded-for']==='string'?req.headers['x-forwarded-for'].split(',')[0].trim():'';
+ const ip=req.headers['x-real-ip']||fwd||req.socket?.remoteAddress||'unknown';
+ return createHash('sha256').update(String(ip)).digest('hex').slice(0,16);
+}
 
 export async function handleWorks(req,res,url,c){
  const path=url.pathname;
  const isPubList=path==='/api/public/works';
+ const pubTrack=/^\/api\/public\/works\/([^/]+)\/track$/.exec(path);
  const pubDetail=/^\/api\/public\/works\/([^/]+)$/.exec(path);
  const isMeList=path==='/api/me/works';
  const meItem=/^\/api\/me\/works\/([^/]+)$/.exec(path);
@@ -27,24 +94,51 @@ export async function handleWorks(req,res,url,c){
  const isAdminList=path==='/api/admin/works';
  const adminReview=/^\/api\/admin\/works\/([^/]+)\/review$/.exec(path);
  const adminMedia=/^\/api\/admin\/works\/([^/]+)\/media\/([^/]+)$/.exec(path);
- if(!isPubList&&!pubDetail&&!isMeList&&!meItem&&!meSubmit&&!isAdminList&&!adminReview&&!adminMedia)return false;
+ if(!isPubList&&!pubTrack&&!pubDetail&&!isMeList&&!meItem&&!meSubmit&&!isAdminList&&!adminReview&&!adminMedia)return false;
 
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
  const store=c.readStore();
 
+ const buf=getTrackBuffer(c.mutateBusinessStore);
  if(isPubList){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品',405);
-  return send(publicWorksList(store,Object.fromEntries(url.searchParams)));
+  const data=publicWorksList(store,Object.fromEntries(url.searchParams));
+  return send({...data,items:data.items.map(w=>overlayPendingStats(w,buf))});
+ }
+ if(pubTrack){
+  if(req.method!=='POST')throw invalid('仅支持 POST 上报作品统计',405);
+  requireSameOrigin(req,url,c.siteOrigin,{requireJson:true});
+  const body=await c.readBody(req);
+  const event=body&&typeof body==='object'&&!Array.isArray(body)?body.event:null;
+  const field=TRACK_EVENT_FIELDS[event];
+  if(!field)throw invalid('统计事件类型无效');
+  const idOrCode=decodePathParam(pubTrack[1],'作品编号无效');
+  const work=resolvePublishedWork(store,idOrCode);
+  if(!work)throw invalid('作品不存在或未公开',404);
+  const counted=shouldCountWorkTrack(clientIpHash(req),work.id,event);
+  if(counted){
+   const cur=buf.deltas.get(work.id)||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
+   cur[field]=(cur[field]||0)+1;
+   buf.deltas.set(work.id,cur);
+   scheduleTrackFlush(c.mutateBusinessStore,buf);
+  }
+  const latest=overlayPendingStats(work,buf);
+  return send({ok:true,counted,stats:latest.stats});
  }
  if(pubDetail){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品详情',405);
-  return send(publicWorkDetail(store,decodePathParam(pubDetail[1],'作品编号无效')));
+  const detail=publicWorkDetail(store,decodePathParam(pubDetail[1],'作品编号无效'));
+  return send({
+   ...detail,
+   work:overlayPendingStats(detail.work,buf),
+   otherWorks:(detail.otherWorks||[]).map(w=>overlayPendingStats(w,buf))
+  });
  }
 
  const user=c.requireAuth(req,store);
 
  if(isMeList){
-  if(req.method==='GET')return send({items:listOwnWorks(store,user.id)});
+  if(req.method==='GET')return send({items:listOwnWorks(store,user.id).map(w=>overlayPendingStats(w,buf))});
   if(req.method==='POST'){
    requireSameOrigin(req,url,c.siteOrigin,{requireJson:true});
    const body=await c.readBody(req);

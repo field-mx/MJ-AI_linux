@@ -9,6 +9,53 @@ const config=JSON.parse(readFileSync(new URL('../../config/work-categories.json'
 const categoryMap=new Map(config.categories.map(c=>[c.id,new Set(c.subs.map(s=>s.id))]));
 export const WORK_TYPES=new Set(['skill','app','case']);
 export const WORK_STATUSES=new Set(['draft','pending_review','published','rejected']);
+export const TRACK_EVENT_FIELDS={view:'views',copy_prompt:'promptCopies',demo_click:'demoClicks',download_click:'downloadClicks'};
+const TRACK_TTL_MS=30*60*1000;
+const TRACK_MAX_ENTRIES=20000;
+const trackDedupeMap=new Map();
+
+export function shouldCountWorkTrack(ipHash,workId,event,nowMs=Date.now()){
+ const key=`${ipHash}:${workId}:${event}`;
+ const existing=trackDedupeMap.get(key);
+ if(existing!==undefined&&nowMs-existing<TRACK_TTL_MS){
+  trackDedupeMap.delete(key);
+  trackDedupeMap.set(key,existing);
+  return false;
+ }
+ if(existing!==undefined)trackDedupeMap.delete(key);
+ if(trackDedupeMap.size>=TRACK_MAX_ENTRIES){
+  for(const [k,ts] of trackDedupeMap){
+   if(nowMs-ts>=TRACK_TTL_MS||trackDedupeMap.size>=TRACK_MAX_ENTRIES)trackDedupeMap.delete(k);
+   if(trackDedupeMap.size<TRACK_MAX_ENTRIES)break;
+  }
+ }
+ trackDedupeMap.set(key,nowMs);
+ return true;
+}
+
+export function resolvePublishedWork(store,idOrCode){
+ const raw=String(idOrCode||'').trim();
+ if(!raw)return null;
+ const codeQuery=normalizeWorkCodeQuery(raw);
+ return (store.creatorWorks||[]).find(w=>{
+  if(w.status!=='published'||w.deletedAt)return false;
+  return codeQuery?w.workCode===codeQuery:w.id===raw;
+ })||null;
+}
+
+export function normalizeMonetization(input,existing=null){
+ const base=existing&&typeof existing==='object'?existing:{mode:'free',freeQuota:null,priceCents:null,creatorShareRate:null};
+ if(input===undefined)return {...base};
+ if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('商业化扩展配置格式无效');
+ const mode=input.mode??base.mode??'free';
+ if(!['free','freemium','paid'].includes(mode))throw invalid('不支持的商业化模式');
+ return {
+  mode,
+  freeQuota:input.freeQuota!==undefined?(input.freeQuota===null?null:Math.max(0,Number(input.freeQuota)||0)):base.freeQuota??null,
+  priceCents:input.priceCents!==undefined?(input.priceCents===null?null:Math.max(0,Math.round(Number(input.priceCents)||0))):base.priceCents??null,
+  creatorShareRate:input.creatorShareRate!==undefined?(input.creatorShareRate===null?null:Math.min(1,Math.max(0,Number(input.creatorShareRate)||0))):base.creatorShareRate??null
+ };
+}
 
 export function isWorkAdmin(user){
  return Boolean(user&&user.isAdmin===true&&!user.isDemo&&!user.disabledAt&&!user.deletedAt);
@@ -199,7 +246,8 @@ function validateWorkInput(store,authorId,input,existing=null){
  const downloadUrl=input.downloadUrl!==undefined?validateSafeHttpsUrl(input.downloadUrl,'下载链接'):(existing?.downloadUrl||'');
  const tags=input.tags!==undefined?cleanTags(input.tags):(existing?.tags||[]);
  const coverImages=input.coverImages!==undefined?cleanCoverImages(store,authorId,input.coverImages,existing?.coverImages||[]):(existing?.coverImages||[]);
- return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,coverImages};
+ const monetization=normalizeMonetization(input.monetization,existing?.monetization);
+ return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,coverImages,monetization};
 }
 
 export function createWork(store,authorId,input,now=new Date().toISOString()){
@@ -222,7 +270,7 @@ export function createWork(store,authorId,input,now=new Date().toISOString()){
   fingerprint:computeWorkFingerprint({authorId,...fields}),
   versions:[],
   stats:{views:0,promptCopies:0,demoClicks:0,downloadClicks:0},
-  monetization:{mode:'free',freeQuota:null,priceCents:null,creatorShareRate:null},
+  monetization:fields.monetization,
   createdAt:now,
   updatedAt:now,
   deletedAt:null

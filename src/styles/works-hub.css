@@ -87,3 +87,42 @@
 .work-editor-hint{margin:0;font-size:13px;color:#5b665d}
 .work-admin-review-box{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--portal-edge,#dce5db)}
 .work-admin-review-box input{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--portal-edge,#dce5db);border-radius:10px}
+
+/* Stage 5: work analytics, direct-help private plaza & creator cases manager */
+.work-stats-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.work-stat-box{padding:16px;border:1px solid var(--portal-edge,#dce5db);border-radius:16px;background:#fff;display:grid;gap:4px}
+.work-stat-box span{font-size:13px;color:#5b665d}
+.work-stat-box strong{font-size:24px;color:#174b36;font-variant-numeric:tabular-nums}
+.work-owned-stats{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#4b5563}
+.work-owned-stats span{padding:4px 10px;border-radius:999px;background:#f4f6f1}
+.direct-help-page{max-width:920px;margin:0 auto 48px;display:grid;gap:18px;min-width:0}
+.direct-help-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;padding:22px;border:1px solid var(--portal-edge,#dce5db);border-radius:var(--portal-radius-card,20px);background:#fff}
+.direct-help-head h1{margin:4px 0 8px;font-size:clamp(22px,3vw,30px)}
+.direct-help-privacy{margin:0;color:#174b36;font-size:14px;font-weight:500}
+.direct-help-target{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid var(--portal-edge,#dce5db);border-radius:18px;background:#f8faf7}
+.direct-help-target-info{min-width:0;display:grid;gap:4px}
+.direct-help-target-info p{margin:0;color:#4b5563;font-size:14px}
+.direct-help-work-ref{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.direct-help-form,.direct-help-card{padding:22px;border:1px solid var(--portal-edge,#dce5db);border-radius:var(--portal-radius-card,20px);background:#fff;display:grid;gap:12px}
+.direct-help-list{display:grid;gap:14px}
+.direct-help-card-meta,.direct-help-actions,.direct-help-card-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.direct-help-actions :is(a,button),.direct-help-card-actions :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.direct-help-budget{font-size:13px;color:#374151;font-weight:600}
+.direct-help-peer{margin:0;font-size:14px;color:#4b5563}
+.direct-help-desc{margin:0;white-space:pre-wrap;line-height:1.75;color:#252925;overflow-wrap:anywhere}
+.direct-help-note{margin:0;padding:10px 12px;border-radius:10px;background:#f3f6f2;color:#304c3a;font-size:14px}
+.direct-help-consent-box{padding-top:10px;border-top:1px solid var(--portal-edge,#dce5db);display:grid;gap:8px}
+.direct-help-consent-state,.direct-help-consent-done,.direct-help-hint{margin:0;font-size:13px;color:#4b5563}
+.direct-help-consent-done{color:#174b36;font-weight:600}
+.work-status-pill.is-accepted{background:#e1eee6;color:#174b36}
+.work-status-pill.is-declined{background:#fee2e2;color:#991b1b}
+.work-status-pill.is-suggest_public{background:#fef3c7;color:#92400e}
+.work-status-pill.is-converted_public{background:#e0f2fe;color:#075985}
+.work-status-pill.is-completed{background:#dcfce7;color:#166534}
+.creator-cases-manager{margin-top:28px;display:grid;gap:14px}
+.creator-cases-hint{margin:0;font-size:14px;color:#5b665d}
+.creator-cases-list{display:grid;gap:12px}
+@media (max-width:767px){
+ .work-stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .direct-help-actions :is(a,button),.direct-help-card-actions :is(a,button){flex:1 1 auto}
+}
