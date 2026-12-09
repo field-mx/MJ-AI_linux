@@ -66,7 +66,11 @@ export function parseYahooQuote(payload, symbol, now = Date.now()) {
  const meta = result?.meta;
  if (!meta || meta.symbol !== symbol || !positive(meta.regularMarketPrice) || !validEpoch(meta.regularMarketTime)
   || meta.regularMarketTime * 1000 > now + 300_000) throw Error('Missing Yahoo market price');
- const closes = result.indicators?.quote?.[0]?.close;
+ const quote = result.indicators?.quote?.[0];
+ const closes = quote?.close;
+ const opens = Array.isArray(quote?.open) ? quote.open : null;
+ const highs = Array.isArray(quote?.high) ? quote.high : null;
+ const lows = Array.isArray(quote?.low) ? quote.low : null;
  if (!Array.isArray(closes) || !Array.isArray(result.timestamp) || closes.length !== result.timestamp.length
   || closes.length > 60) throw Error('Invalid Yahoo daily history');
  const offset = Number.isInteger(meta.gmtoffset) && Math.abs(meta.gmtoffset) <= 50_400 ? meta.gmtoffset : 0;
@@ -80,7 +84,12 @@ export function parseYahooQuote(payload, symbol, now = Date.now()) {
   if (!validEpoch(timestamp) || !positive(closes[index])) continue;
   const date = localDay(timestamp);
   if (date <= day && !(date === day && hasOpenBar) && Date.parse(date) >= Date.parse(day) - 33 * DAY) {
-   byDate.set(date, {date, price: closes[index]});
+   const close = closes[index];
+   const open = opens?.[index], high = highs?.[index], low = lows?.[index];
+   const hasOhlc = positive(open) && positive(high) && positive(low);
+   byDate.set(date, hasOhlc
+    ? {date, price: close, open, high: Math.max(high, open, close), low: Math.min(low, open, close), close}
+    : {date, price: close});
   }
  }
  const history = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -97,7 +106,7 @@ async function eastmoneyQuote(symbol, fetchImpl, now, signal) {
  if (!match) throw Error('Invalid mainland market symbol');
  const url = new URL('https://push2his.eastmoney.com/api/qt/stock/kline/get');
  url.search = new URLSearchParams({secid: (match[2] === 'SS' ? '1.' : '0.') + match[1],
-  fields1: 'f1,f2,f3', fields2: 'f51,f52,f53', klt: '101', fqt: '0',
+  fields1: 'f1,f2,f3', fields2: 'f51,f52,f53,f54,f55', klt: '101', fqt: '0',
   beg: isoDay(now - 34 * DAY).replaceAll('-', ''), end: '20500101', lmt: '32'});
  const {data} = await marketJson(url, fetchImpl, signal);
  if (data?.code !== match[1] || !Array.isArray(data.klines) || data.klines.length > 40) throw Error('Invalid Eastmoney daily history');
@@ -105,10 +114,17 @@ async function eastmoneyQuote(symbol, fetchImpl, now, signal) {
  const byDate = new Map();
  for (const row of data.klines) {
   if (typeof row !== 'string') continue;
-  const [date, , close] = row.split(',');
-  if (!validDay(date) || date > today || !positive(Number(close))) continue;
+  const [date, openRaw, closeRaw, highRaw, lowRaw] = row.split(',');
+  const close = Number(closeRaw);
+  if (!validDay(date) || date > today || !positive(close)) continue;
+  const open = Number(openRaw), high = Number(highRaw), low = Number(lowRaw);
+  const hasOhlc = positive(open) && positive(high) && positive(low);
   // Eastmoney exposes the current daily bar during the session. Use only completed sessions.
-  if (Date.parse(date + 'T15:00:00+08:00') <= now) byDate.set(date, {date, price: Number(close)});
+  if (Date.parse(date + 'T15:00:00+08:00') <= now) {
+   byDate.set(date, hasOhlc
+    ? {date, price: close, open, high: Math.max(high, open, close), low: Math.min(low, open, close), close}
+    : {date, price: close});
+  }
  }
  const history = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
  const latest = history.at(-1);

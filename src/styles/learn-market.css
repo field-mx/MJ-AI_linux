@@ -131,8 +131,13 @@
 .learn-market-chart-scale, .learn-market-chart-dates { color: var(--market-muted); font-size: .6875rem }
 .learn-market-chart-dates { grid-column: 2; display: flex; justify-content: space-between; gap: 5px }
 .learn-market-guide { stroke: #e7ede7; fill: none; vector-effect: non-scaling-stroke }
-.learn-market-curve { stroke: #46735a; stroke-width: 2.2; fill: none; vector-effect: non-scaling-stroke }
-.learn-market-chart circle { fill: #46735a }
+.learn-market-cursor { stroke: #b8c7bb; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke }
+.learn-market-candle { cursor: pointer }
+.learn-market-candle[data-candle="rise"] { color: var(--market-rise) }
+.learn-market-candle[data-candle="fall"] { color: var(--market-fall) }
+.learn-market-candle-wick { stroke: currentColor; stroke-width: 1.4; vector-effect: non-scaling-stroke }
+.learn-market-candle-body { fill: currentColor; opacity: .9 }
+.learn-market-candle[data-selected="true"] .learn-market-candle-body { opacity: 1; stroke: var(--market-ink); stroke-width: 1; vector-effect: non-scaling-stroke }
 .learn-market-observation { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: .8125rem; margin-top: 6px }
 .learn-market-observation select { min-height: 44px; margin-inline-start: 4px; padding: 4px 8px; font: inherit }
 .learn-market-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; padding-block-end: 6px }

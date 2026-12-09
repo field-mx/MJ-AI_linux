@@ -71,7 +71,9 @@ function validQuote(value){
   ['open','closed','unknown'].includes(value.marketStatus)&&
   (value.mode==='delayed'&&value.delayMinutes===15||value.mode==='eod'&&value.delayMinutes===null)&&
   Array.isArray(value.history)&&value.history.length>0&&value.history.length<=60&&
-  value.history.every(point=>point&&date(point.date)&&positive(point.price))&&unique(value.history,p=>p.date);
+  value.history.every(point=>point&&date(point.date)&&positive(point.price)&&
+   (point.open===undefined||positive(point.open))&&(point.high===undefined||positive(point.high))&&
+   (point.low===undefined||positive(point.low))&&(point.close===undefined||positive(point.close)))&&unique(value.history,p=>p.date);
 }
 function validQuoteCache(value){
  return value&&instant(value.lastAttemptAt)&&Array.isArray(value.rows)&&value.rows.length<=30&&
@@ -149,7 +151,9 @@ function publicUnicorns(config,snapshot,valuations,ipos,now){
 function publicQuote(value,status){
  const {price,previousClose,changePercent,asOf,marketStatus,mode,delayMinutes,history}=value;
  return {status,price,previousClose,changePercent,asOf,marketStatus,mode,delayMinutes,
-  history:history.map(({date,price})=>({date,price}))};
+  history:history.map(point=>positive(point.open)&&positive(point.high)&&positive(point.low)&&positive(point.close)
+   ?{date:point.date,price:point.price,open:point.open,high:point.high,low:point.low,close:point.close}
+   :{date:point.date,price:point.price})};
 }
 
 export function publicCapital(config,cache,{now=Date.now(),readError=false,snapshot,valuations={},sourceNames=new Map()}={}){

@@ -22,7 +22,11 @@ const closeToMap=root=>root.parentElement?.querySelector('[data-atlas-stage]');
 function normalizedQuote(row){
  const item=row.quote;
  if(!item||!Number.isFinite(item.price)||item.price<=0||!validDate(item.asOf)||!Object.hasOwn(modeNames,item.mode))return null;
- const history=(Array.isArray(item.history)?item.history:[]).filter(p=>p&&validDate(p.date)&&dateOnly(p.date)<=dateOnly(item.asOf)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(-400).map(({date,price})=>({date,price}));
+ const positive=v=>Number.isFinite(v)&&v>0;
+ const history=(Array.isArray(item.history)?item.history:[]).filter(p=>p&&validDate(p.date)&&dateOnly(p.date)<=dateOnly(item.asOf)&&positive(p.price)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(-400).map(p=>{
+  const close=positive(p.close)?p.close:p.price;
+  return positive(p.open)&&positive(p.high)&&positive(p.low)?{date:p.date,price:p.price,open:p.open,high:Math.max(p.high,p.open,close),low:Math.min(p.low,p.open,close),close}:{date:p.date,price:p.price};
+ });
  const percent=Number.isFinite(item.previousClose)&&item.previousClose>0?((item.price-item.previousClose)/item.previousClose)*100:item.changePercent;
  return {...item,history,changePercent:Number.isFinite(percent)?percent:null};
 }
@@ -42,7 +46,7 @@ export function readLearnCapital(payload){
 }
 
 export function learnCapitalPoints(history,range){
- const byDay=new Map(history.map(point=>[dateOnly(point.date),{date:dateOnly(point.date),price:point.price}]));
+ const byDay=new Map(history.map(point=>[dateOnly(point.date),{...point,date:dateOnly(point.date)}]));
  const days=[...byDay.values()];
  if(!days.length)return days;
  if(range==='week')return days.slice(-5);
@@ -67,19 +71,34 @@ function renderChart(row,range){
  const data=learnCapitalPoints(row.quote.history,range);
  const selected=data.at(-1);
  if(data.length<2)return '<p class="learn-market-empty">这个周期暂没有足够的历史报价。</p>';
- const min=Math.min(...data.map(d=>d.price)),max=Math.max(...data.map(d=>d.price)),height=132;
- const coords=data.map((point,index)=>[20+index*260/(data.length-1),height-12-(min===max?.5:(point.price-min)/(max-min))*(height-24)]);
- const line=coords.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
- const [x,y]=coords.at(-1);
+ const positive=v=>Number.isFinite(v)&&v>0;
+ const candles=data.map(p=>{
+  const close=positive(p.close)?p.close:p.price,open=positive(p.open)?p.open:close;
+  const high=positive(p.high)?Math.max(p.high,open,close):Math.max(open,close);
+  const low=positive(p.low)?Math.min(p.low,open,close):Math.min(open,close);
+  return {date:p.date,price:p.price,open,high,low,close};
+ });
+ const min=Math.min(...candles.map(d=>d.low)),max=Math.max(...candles.map(d=>d.high)),height=132,left=16,width=268;
+ const yAt=v=>height-12-(min===max?.5:(v-min)/(max-min))*(height-24);
+ const step=width/candles.length,bodyW=Math.max(3,Math.min(14,step*.56));
+ const coords=candles.map((c,i)=>{
+  const cx=left+(i+.5)*step,yHigh=yAt(c.high),yLow=yAt(c.low),yOpen=yAt(c.open),yClose=yAt(c.close);
+  const rectY=Math.min(yOpen,yClose),rectH=Math.max(1.5,Math.abs(yClose-yOpen));
+  return {...c,cx,yHigh,yLow,rectY,rectH,dir:c.close>=c.open?'rise':'fall'};
+ });
+ const last=coords.at(-1);
+ const formatOhlc=c=>`收 ${formatPrice(c.close)}（开 ${formatPrice(c.open)} · 高 ${formatPrice(c.high)} · 低 ${formatPrice(c.low)}）`;
  return `<div class="learn-market-chart" data-capital-chart>
   <div class="learn-market-chart-scale"><span>${h(formatPrice(max))}</span><span>${h(formatPrice(min))}</span></div>
-  <svg viewBox="0 0 300 ${height}" role="img" aria-label="${h(row.name+' '+ranges[range]+'股价走势，单位 '+row.currency)}">
-   <path class="learn-market-guide" d="M20 12H280 M20 66H280 M20 120H280" /><path class="learn-market-curve" d="${line}" /><circle data-capital-marker cx="${x}" cy="${y}" r="3.5" />
+  <svg viewBox="0 0 300 ${height}" role="img" aria-label="${h(row.name+' '+ranges[range]+'K线走势，单位 '+row.currency)}">
+   <path class="learn-market-guide" d="M16 12H284 M16 66H284 M16 120H284" />
+   <line class="learn-market-cursor" data-capital-cursor x1="${last.cx.toFixed(2)}" x2="${last.cx.toFixed(2)}" y1="10" y2="${height-10}" />
+   ${coords.map((c,i)=>`<g class="learn-market-candle" data-candle="${c.dir}" data-candle-index="${i}"${i===coords.length-1?' data-selected="true"':''}><line class="learn-market-candle-wick" x1="${c.cx.toFixed(2)}" x2="${c.cx.toFixed(2)}" y1="${c.yHigh.toFixed(2)}" y2="${c.yLow.toFixed(2)}" /><rect class="learn-market-candle-body" x="${(c.cx-bodyW/2).toFixed(2)}" y="${c.rectY.toFixed(2)}" width="${bodyW.toFixed(2)}" height="${c.rectH.toFixed(2)}" rx="0.8" /></g>`).join('')}
   </svg>
   <div class="learn-market-chart-dates"><time datetime="${h(data[0].date)}">${h(data[0].date)}</time><time datetime="${h(selected.date)}">${h(selected.date)}</time></div>
   <div class="learn-market-observation">
-   <label>查看某天<select data-capital-observation>${data.map((entry,index)=>`<option value="${index}" data-x="${coords[index][0]}" data-y="${coords[index][1]}" data-price="${h(formatPrice(entry.price))}"${entry===selected?' selected':''}>${h(entry.date)}</option>`).join('')}</select></label>
-   <output data-capital-value>${h(formatPrice(selected.price)+' '+row.currency)}</output>
+   <label>查看某天<select data-capital-observation>${coords.map((entry,index)=>`<option value="${index}" data-x="${entry.cx.toFixed(2)}" data-ohlc="${h(formatOhlc(entry))}"${index===coords.length-1?' selected':''}>${h(entry.date)}</option>`).join('')}</select></label>
+   <output data-capital-value>${h(formatOhlc(last)+' '+row.currency)}</output>
   </div>
  </div>`;
 }
@@ -202,10 +221,17 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
 function placeObservation(select){
  const option=select.selectedOptions[0],chart=select.closest('[data-capital-chart]');
  if(!option||!chart)return;
- chart.querySelector('[data-capital-marker]').setAttribute('cx',option.dataset.x);
- chart.querySelector('[data-capital-marker]').setAttribute('cy',option.dataset.y);
+ const cursor=chart.querySelector('[data-capital-cursor]');
+ if(cursor&&option.dataset.x){
+  cursor.setAttribute('x1',option.dataset.x);
+  cursor.setAttribute('x2',option.dataset.x);
+ }
+ for(const node of chart.querySelectorAll('[data-candle-index]')){
+  if(node.dataset.candleIndex===option.value)node.setAttribute('data-selected','true');
+  else node.removeAttribute('data-selected');
+ }
  const output=chart.querySelector('[data-capital-value]');
- output.textContent=option.dataset.price+' '+output.textContent.split(' ').at(-1);
+ if(output&&option.dataset.ohlc)output.textContent=option.dataset.ohlc+' '+output.textContent.split(' ').at(-1);
 }
 
 function readFavorites(win){
@@ -247,7 +273,14 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
   if(focus)root.querySelector('[data-capital-tab="'+tab+'"]')?.focus();
  };
  root.addEventListener('click',event=>{
-  const button=event.target.closest('button');if(!button)return;
+  const button=event.target.closest('button');
+  if(!button){
+   const candle=event.target.closest('[data-candle-index]');
+   const chart=candle?.closest('[data-capital-chart]');
+   const select=chart?.querySelector('[data-capital-observation]');
+   if(candle&&select){select.value=candle.dataset.candleIndex;placeObservation(select);}
+   return;
+  }
   if(button.dataset.capitalTab){activate(button.dataset.capitalTab);return;}
   if(button.hasAttribute('data-capital-retry')){void update(true);return;}
   const {capitalIndicator,capitalSymbol,capitalMarket,capitalFavorite,capitalRange}=button.dataset;
