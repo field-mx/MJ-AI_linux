@@ -55,8 +55,8 @@ import {mergeJourneyContext,mergeJourneyContextPreservingNotes} from './journey-
 import {runContentTransition} from './portal-interactions.js';
 import {carryInfoRankingContext} from './info-ranking-context.js';
 import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pages/editorial.js';
-import {renderWorksHub} from '../pages/works-hub.js';
-import {renderWorkDetail,handleWorkDetailAction} from '../pages/work-detail.js';
+import {renderWorksHub,mountWorksHub} from '../pages/works-hub.js';
+import {renderWorkDetail,mountWorkDetail,handleWorkDetailAction} from '../pages/work-detail.js';
 import {renderWorkEditor,renderMyWorks,mountWorkEditor,handleWorkEditorAction,handleWorkEditorChange,handleWorkEditorSubmit} from '../pages/work-editor.js';
 import {renderWorkAdmin,handleWorkAdminAction} from '../pages/work-admin.js';
 import {renderDirectHelpForm,renderMyHelps,handleDirectRequestAction,handleDirectRequestSubmit} from '../pages/direct-request.js';
@@ -69,7 +69,8 @@ export function createRedesign(bridge){
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
  c.communityDrafts=createCommunityDraftStore();c.communityFormDrafts=new Map();c.replyDrafts=createReplyDraftStore();c.communitySelections=createCommunitySelectionStore();
- c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
+ c.get=(path,query)=>request(query?queryPath(path,query):path,{signal:c.abort?.signal});
+ c.workAuthenticate=()=>{setPending({kind:'navigate',route:c.route});bridge.showAuth();};
  c.communityAuthenticate=(route,ownerId)=>{setPending({kind:'community-auth',route,ownerId});bridge.showAuth();};
  c.composeCommunityQuestion=composeCommunityQuestion;
  c.creatorAuthenticate=(id,help=false,action='message')=>{
@@ -354,6 +355,8 @@ export function createRedesign(bridge){
    if(!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
+   if(route.view==='works')mountWorksHub(content,c.abort.signal);
+   if(route.view==='work')mountWorkDetail(content,c.abort.signal);
    if(route.view==='work-edit')mountWorkEditor(content,c);
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:fromHistory||route.feedResume==='1',preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});

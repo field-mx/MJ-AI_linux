@@ -30,6 +30,7 @@ import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
+import {handleWorkEmbed} from './server/routes/work-embed.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
@@ -1513,6 +1514,7 @@ async function handleApi(req, res, url) {
   if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
+  if(handleWorkEmbed(req,res,url,readStore))return;
   if(await handleWorks(req,res,url,worksContext(url)))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;

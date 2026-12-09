@@ -1,18 +1,11 @@
-import {h,link,button,external,date} from '../modules/shared-ui.js';
-import {creatorIdentity} from '../modules/creator-link.js';
+import {h,link,button,date} from '../modules/shared-ui.js';
+import {communityAvatar} from '../modules/community-avatar.js';
+import {renderSchoolBadge} from '../modules/school-badge.js';
 import {request} from '../modules/api-client.js';
 import {workCategoryName,workSubName,workTypeName} from '../modules/work-categories.js';
+import {workCount,workCoverImages,workEmbedPath,workExternalEmbed,workHttps,workImageUrl,workLegacyMedia,workLocalSandbox,workUploadedDemo} from '../modules/work-public-media.js';
 
-let activeWork=null;
-
-function safeHttps(value){
- try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
-}
-
-function trackWork(workId,event){
- if(!workId||!event)return;
- request('/api/public/works/'+encodeURIComponent(workId)+'/track',{method:'POST',body:JSON.stringify({event})}).catch(()=>{});
-}
+const statsFields=['views','demoClicks','promptCopies','downloadClicks'];
 
 function renderVersions(work,versions){
  const list=Array.isArray(versions)?versions:[];
@@ -30,69 +23,135 @@ function renderVersions(work,versions){
  </details>`;
 }
 
-export function renderWorkDetailBody(payload){
- const {work,author,versions,otherWorks}=payload;
- const code=work.workCode||work.id;
- const demo=safeHttps(work.demoUrl),dl=safeHttps(work.downloadUrl),video=safeHttps(work.videoUrl);
- const images=Array.isArray(work.coverImages)?work.coverImages:[];
- return `<article class="work-detail" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}">
-  <header class="work-detail-head">
-   <div class="work-detail-badges">
-    <span class="work-code-badge" data-work-code-badge>存证编号 ${h(code)} · v${h(work.currentVersion||1)}</span>
-    ${button('复制编号','work-copy-code',`data-code="${h(code)}"`,'secondary-button')}
-    <span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(work.category))}</span>
-    <span class="works-hub-tag">${h(workSubName(work.category,work.subCategory))}</span>
-    <span class="works-hub-tag works-hub-tag-type">${h(workTypeName(work.type))}</span>
+function authorSidebar(author,otherWorks,{code,following,viewerId}){
+ if(!author?.id)return '';
+ const name=author.name||'创作者';
+ const identity=[author.schoolName,author.major].filter(Boolean).join(' · ');
+ const signature=author.signature||author.headline;
+ const attrs=`data-id="${h(author.id)}"`;
+ const own=author.id===viewerId;
+ const remaining=Array.isArray(otherWorks)?otherWorks:[];
+ return `<aside class="work-detail-sidebar" aria-label="作品作者">
+  <section class="work-author-card">
+   <div class="work-author-identity">
+    <div class="work-author-avatar">${communityAvatar({...author,name})}${renderSchoolBadge(author,{size:'sm',overlay:true})}</div>
+    <div><h2>${h(name)}</h2>${identity?`<p>${h(identity)}</p>`:''}</div>
    </div>
-   <h1>${h(work.title)}</h1>
-   <p class="work-detail-summary">${h(work.summary)}</p>
-   ${author?`<div class="work-detail-author">${creatorIdentity(author)}</div>`:''}
-   ${renderVersions(work,versions)}
-  </header>
+   ${signature?`<p class="work-author-signature">${h(signature)}</p>`:''}
+   <div class="work-author-actions">
+    ${own?'':button(following?'已关注':'关注','work-toggle-follow',attrs+` aria-pressed="${following}"`,'primary-button work-follow-button')}
+    ${own?'':button('私信','creator-message',attrs)}
+    ${own?'':link('约单',{view:'direct-help',target:author.id,work:code},'secondary-button')}
+    ${link('进入主页',{view:'creator',id:author.id},'secondary-button')}
+   </div>
+  </section>
+  ${remaining.length?`<section class="work-other-works">
+   <h2>该作者的其他作品</h2>
+   <ul>${remaining.map(item=>`<li>
+    ${link(item.title,{view:'work',id:item.workCode||item.id},'work-other-title')}
+    <div class="work-other-meta"><span>${h([workCategoryName(item.category),workTypeName(item.type)].filter(Boolean).join(' · '))}</span><span>★ ${h(workCount(item.starsCount))}</span></div>
+   </li>`).join('')}</ul>
+  </section>`:''}
+ </aside>`;
+}
 
-  ${images.length?`<section class="work-gallery" aria-label="效果展示图">
+function publicExternalLink(url,label,{className='secondary-button',event=''}={}){
+ return url?`<a class="${h(className)}" href="${h(url)}" target="_blank" rel="noopener noreferrer"${event?` data-action="work-track-link" data-track-event="${h(event)}"`:''}>${h(label)}</a>`:'';
+}
+
+function demoSection(work){
+ const upload=workUploadedDemo(work);
+ const legacy=upload?null:workLegacyMedia(work);
+ const images=workCoverImages(work);
+ let media='';
+ if(upload){
+  media=upload.kind==='video'
+   ?`<video class="work-detail-demo-media" controls muted playsinline preload="metadata" src="${h(upload.url)}" aria-label="作品演示视频" data-work-media></video>`
+   :`<img class="work-detail-demo-media" src="${h(upload.url)}" alt="作品演示动图" data-work-media>`;
+ }
+ if(legacy&&legacy.kind!=='link'){
+  media=`<iframe class="work-detail-demo-media" src="${h(workEmbedPath(work,'media'))}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy" title="${h(work.title)} 作品演示"></iframe>`;
+ }
+ const tags=Array.isArray(work.tags)?work.tags:[];
+ if(!media&&!legacy&&!images.length&&!work.description&&!tags.length)return '';
+ return `<section class="work-demo-panel" aria-label="作品演示">
+  <h2>作品演示</h2>
+  ${media}
+  ${legacy?publicExternalLink(legacy.url,'新窗口观看演示 ↗',{className:'text-button'}):''}
+  ${images.length?`<div class="work-gallery" aria-label="效果展示图">
    ${images.map((img,idx)=>`<figure class="work-gallery-item">
     <button type="button" class="work-gallery-btn" data-action="work-lightbox" data-url="${h(img.url)}" data-alt="${h(img.alt||work.title)}">
-     <img src="${h(img.url)}" alt="${h(img.alt||`${work.title} 效果图 ${idx+1}`)}" loading="lazy">
+     <img src="${h(img.url)}" alt="${h(img.alt||`${work.title} 效果图 ${idx+1}`)}" loading="lazy" data-work-media>
     </button>
    </figure>`).join('')}
-  </section>`:''}
+  </div>`:''}
+  ${work.description?`<div class="work-description"><h3>详细介绍与适用场景</h3><div class="work-description-body">${h(work.description)}</div></div>`:''}
+  ${tags.length?`<div class="work-tags">${tags.map(t=>`<span class="works-hub-tag">${h(t)}</span>`).join('')}</div>`:''}
+ </section>`;
+}
 
-  ${video?`<p class="work-video-link">${external(video,'观看效果演示视频')}</p>`:''}
-
-  ${work.installPrompt?`<section class="work-skill-box" aria-label="一键安装提示词">
-   <div class="work-skill-head">
-    <h2>一键安装提示词 / 命令</h2>
-    ${button('一键复制安装提示词','work-copy-prompt','','primary-button')}
+function tryoutSection(work,code){
+ const local=workLocalSandbox(work);
+ const embedded=local?'':workExternalEmbed(work);
+ const tryoutUrl=local||(embedded?workEmbedPath(work,'tryout'):'');
+ const externalDemo=workHttps(work.demoUrl);
+ const repo=workHttps(work.repoUrl),download=workHttps(work.downloadUrl);
+ const queued=work.runtimeStatus==='queued_for_sandbox';
+ const rank=workCount(work.starRank);
+ const packageLink=work.packageFile?`<a class="secondary-button" href="/api/public/works/${h(encodeURIComponent(code))}/package">下载源码压缩包 (.zip)</a>`:'';
+ const sources=packageLink+publicExternalLink(repo,'访问 Git 开源仓库 ↗')+
+  (repo===download?'':publicExternalLink(download,'下载 / 获取源码 ↗',{event:'download_click'}));
+ const prompt=work.installPrompt?`<div class="work-skill-box" aria-label="一键安装提示词">
+  <div class="work-skill-head"><h3>一键安装提示词 / 命令</h3>${button('一键复制安装提示词','work-copy-prompt','','primary-button')}</div>
+  <pre class="work-prompt-code"><code data-work-install-prompt>${h(work.installPrompt)}</code></pre>
+ </div>`:'';
+ const linkOptions={className:'primary-button',event:'demo_click'};
+ return `<section class="work-tryout-panel" aria-label="在线试用">
+  <h2>在线试用</h2>
+  ${queued?`<p class="work-tryout-queue">${rank?`当前 Star 排名第 ${h(rank)} 名`:'暂未进入前 10'}。打星助推冲进前 10 解锁平台免费在线托管。</p>`:''}
+  ${tryoutUrl?`<div class="work-tryout-stage" data-work-tryout-stage>
+   <div class="work-tryout-toolbar">
+    ${button('开始试用','work-start-tryout','','primary-button')}
+    ${local?`<a class="secondary-button" href="${h(local)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click">新窗口打开 ↗</a>`:publicExternalLink(embedded,'新窗口打开 ↗',{event:'demo_click'})}
+    ${button('全屏切换','work-fullscreen','aria-pressed="false"')}
    </div>
-   <pre class="work-prompt-code"><code data-work-install-prompt>${h(work.installPrompt)}</code></pre>
-  </section>`:''}
+   <iframe class="work-sandbox-iframe" src="${h(tryoutUrl)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy" title="${h(work.title)} 在线试用" inert></iframe>
+  </div>`:publicExternalLink(externalDemo,'立即前往在线体验 ↗',linkOptions)}
+  ${prompt}
+  ${sources?`<div class="work-app-links" aria-label="源码与压缩包">${sources}</div>`:''}
+  ${!tryoutUrl&&!externalDemo&&!prompt&&!sources&&!queued?'<p class="work-tryout-empty">此作品暂无公开试用入口。</p>':''}
+ </section>`;
+}
 
-  ${(demo||dl)?`<section class="work-app-links" aria-label="体验与获取">
-   ${demo?`<a class="primary-button" href="${h(demo)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" data-id="${h(work.id)}">免费在线体验 ↗</a>`:''}
-   ${dl?`<a class="secondary-button" href="${h(dl)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="download_click" data-id="${h(work.id)}">下载 / 获取源码 ↗</a>`:''}
-  </section>`:''}
-
-  ${work.description?`<section class="work-description">
-   <h2>详细介绍与适用场景</h2>
-   <div class="work-description-body">${h(work.description)}</div>
-  </section>`:''}
-
-  ${Array.isArray(work.tags)&&work.tags.length?`<div class="work-tags">${work.tags.map(t=>`<span class="works-hub-tag">${h(t)}</span>`).join('')}</div>`:''}
-
-  <footer class="work-conversion-bar">
-   ${author?link('找作者定制开发',{view:'direct-help',target:author.id,work:code},'primary-button'):''}
-   ${button('去任务广场公开招募','work-to-publish','','secondary-button')}
-  </footer>
-
-  ${Array.isArray(otherWorks)&&otherWorks.length?`<section class="work-other-works">
-   <h2>该作者的其他公开作品</h2>
-   <div class="works-hub-grid">${otherWorks.map(item=>`<article class="works-hub-card">
-    <p class="works-hub-card-tags"><span class="works-hub-tag work-code-mini">${h(item.workCode||item.id)}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(item.type))}</span></p>
-    <h3>${link(item.title,{view:'work',id:item.workCode||item.id},'works-hub-card-title')}</h3>
-    <p class="works-hub-card-summary">${h(item.summary)}</p>
-   </article>`).join('')}</div>
-  </section>`:''}
+export function renderWorkDetailBody(payload,{viewerId}={}){
+ const {work,author,versions,otherWorks}=payload;
+ const code=work.workCode||work.id;
+ const starred=work.viewerStarred===true;
+ const sidebar=authorSidebar(author,otherWorks,{code,following:payload.viewerState?.following===true,viewerId});
+ return `<article class="work-detail work-detail-layout${sidebar?'':' has-no-author'}" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}">
+  ${sidebar}
+  <div class="work-detail-main">
+   <header class="work-detail-head">
+    <div class="work-detail-badges">
+     <span class="work-code-badge" data-work-code-badge>存证编号 ${h(code)} · v${h(work.currentVersion||1)}</span>
+     ${button('复制编号','work-copy-code',`data-code="${h(code)}"`,'text-button')}
+     <span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(work.category))}</span>
+     <span class="works-hub-tag">${h(workSubName(work.category,work.subCategory))}</span>
+     <span class="works-hub-tag works-hub-tag-type">${h(workTypeName(work.type))}</span>
+     ${work.hostedEligible===true?`<span class="works-hub-tag work-hosted">${work.runtimeStatus==='top10_hosted'?'Top 10 托管中':'Top 10 托管资格'}</span>`:''}
+    </div>
+    <h1>${h(work.title)}</h1>
+    <p class="work-detail-summary">${h(work.summary)}</p>
+    <div class="work-detail-metrics">
+     <button type="button" class="work-star-button${starred?' is-active':''}" data-action="work-toggle-star" aria-pressed="${starred}">★ <span data-work-star-label>${starred?'已打星':'Star'}</span> <strong data-work-stars>${h(workCount(work.starsCount))}</strong></button>
+     <span>使用人数 <strong data-work-uses aria-live="polite">${h(workCount(work.usesCount))}</strong></span>
+    </div>
+    ${renderVersions(work,versions)}
+   </header>
+   ${demoSection(work)}
+   ${tryoutSection(work,code)}
+   <footer class="work-conversion-bar">${button('去任务广场公开招募','work-to-publish','','secondary-button')}</footer>
+  </div>
  </article>`;
 }
 
@@ -100,51 +159,130 @@ export async function renderWorkDetail(route,c){
  const id=String(route.id||'').trim();
  if(!id)return `<section class="rd-empty"><h1>缺少作品编号</h1>${link('返回应用案例',{view:'works'},'secondary-button')}</section>`;
  try{
-  const payload=await request('/api/public/works/'+encodeURIComponent(id),{signal:c.abort?.signal});
-  activeWork=payload.work;
-  trackWork(activeWork?.id,'view');
-  return renderWorkDetailBody(payload);
+  const payload=await c.get('/api/public/works/'+encodeURIComponent(id));
+  if(payload.author?.id){
+   try{
+    const profile=await c.get('/api/public/creators/'+encodeURIComponent(payload.author.id));
+    return renderWorkDetailBody({...payload,author:{...payload.author,signature:profile.creator?.signature},viewerState:profile.viewerState},{viewerId:c.user?.id});
+   }catch(error){if(error.name==='AbortError')throw error;}
+  }
+  return renderWorkDetailBody(payload,{viewerId:c.user?.id});
  }catch(error){
   if(error.name==='AbortError')throw error;
-  activeWork=null;
   return `<section class="rd-empty" role="status"><h1>${error.status===404?'作品不存在或尚未公开':'作品详情读取失败'}</h1>${link('返回应用案例',{view:'works'},'secondary-button')}</section>`;
  }
 }
 
+async function trackWork(root,event){
+ try{
+  const {stats}=await request('/api/public/works/'+encodeURIComponent(root.dataset.workId)+'/track',{method:'POST',body:JSON.stringify({event})});
+  const counter=root.querySelector('[data-work-uses]');
+  if(counter&&stats)counter.textContent=String(Math.max(workCount(counter.textContent),statsFields.reduce((sum,field)=>sum+workCount(stats[field]),0)));
+ }catch{}
+}
+
+export function mountWorkDetail(container,signal){
+ const root=container.querySelector('[data-work-detail]');
+ if(!root||signal?.aborted)return;
+ void trackWork(root,'view');
+ root.addEventListener('error',event=>{
+  if(event.target.matches?.('[data-work-media]'))(event.target.closest('.work-gallery-item')||event.target).hidden=true;
+ },{signal,capture:true});
+ const stage=root.querySelector('[data-work-tryout-stage]');
+ const full=stage?.querySelector('[data-action="work-fullscreen"]');
+ if(full){
+  full.hidden=!document.fullscreenEnabled;
+  document.addEventListener('fullscreenchange',()=>{
+   const active=document.fullscreenElement===stage;
+   full.textContent=active?'退出全屏':'全屏切换';
+   full.setAttribute('aria-pressed',String(active));
+  },{signal});
+ }
+}
+
+async function toggleWorkReaction(control,root,c,kind){
+ if(control.disabled)return;
+ if(!c.user){c.workAuthenticate();return;}
+ const star=kind==='star',active=control.getAttribute('aria-pressed')==='true';
+ const path=star?'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/star':'/api/me/follows/'+encodeURIComponent(control.dataset.id);
+ control.disabled=true;
+ try{
+  const result=await request(path,{method:active?'DELETE':'POST'});
+  if(!root.isConnected)return;
+  const selected=Boolean(star?result.starred:result.following);
+  control.setAttribute('aria-pressed',String(selected));
+  if(star){
+   control.classList.toggle('is-active',selected);
+   control.querySelector('[data-work-star-label]').textContent=selected?'已打星':'Star';
+   control.querySelector('[data-work-stars]').textContent=String(workCount(result.starsCount));
+  }else control.textContent=selected?'已关注':'关注';
+ }catch(error){
+  if(root.isConnected){
+   if(error.status===401)c.workAuthenticate();
+   else c.toast?.(error.message,'error');
+  }
+ }finally{control.disabled=false;}
+}
+
+function activateTryout(root){
+ const frame=root.querySelector('.work-sandbox-iframe');
+ if(frame.inert){
+  frame.inert=false;
+  const start=root.querySelector('[data-action="work-start-tryout"]');
+  if(start){start.textContent='聚焦试用区';start.classList.replace('primary-button','secondary-button');}
+  void trackWork(root,'demo_click');
+ }
+ return frame;
+}
+
 export async function handleWorkDetailAction(a,c){
- if(a.dataset.action==='work-copy-code'){
-  const code=a.dataset.code||activeWork?.workCode||activeWork?.id||'';
-  if(!code)return true;
-  try{await navigator.clipboard.writeText(code);c.toast?.('存证编号已复制：'+code);}
-  catch{c.showDialog?.('复制存证编号',`<label>存证编号<input readonly value="${h(code)}"></label>`);}
-  return true;
+ const root=a.closest('[data-work-detail]');
+ if(!root)return false;
+ switch(a.dataset.action){
+  case 'work-toggle-star':await toggleWorkReaction(a,root,c,'star');return true;
+  case 'work-toggle-follow':await toggleWorkReaction(a,root,c,'follow');return true;
+  case 'work-copy-code':{
+   const code=root.dataset.workCode;
+   try{await navigator.clipboard.writeText(code);c.toast?.('存证编号已复制：'+code);}
+   catch{c.showDialog?.('复制存证编号',`<label>存证编号<input readonly value="${h(code)}"></label>`);}
+   return true;
+  }
+  case 'work-copy-prompt':{
+   const text=root.querySelector('[data-work-install-prompt]')?.textContent||'';
+   if(!text)return true;
+   void trackWork(root,'copy_prompt');
+   try{await navigator.clipboard.writeText(text);c.toast?.('安装提示词已复制，可直接粘贴使用');}
+   catch{c.showDialog?.('复制安装提示词',`<textarea readonly rows="8">${h(text)}</textarea>`);}
+   return true;
+  }
+  case 'work-track-link':void trackWork(root,a.dataset.trackEvent);return true;
+  case 'work-lightbox':{
+   const url=workImageUrl(a.dataset.url),alt=a.dataset.alt||'作品效果图';
+   if(url)c.showDialog?.('效果图预览',`<figure class="work-lightbox-figure"><img src="${h(url)}" alt="${h(alt)}"></figure>`);
+   return true;
+  }
+  case 'work-start-tryout':{
+   const frame=activateTryout(root);
+   frame.scrollIntoView({block:'nearest'});
+   frame.focus({preventScroll:true});
+   return true;
+  }
+  case 'work-fullscreen':{
+   const stage=a.closest('[data-work-tryout-stage]');
+   try{
+    if(document.fullscreenElement===stage)await document.exitFullscreen();
+    else{activateTryout(root);await stage.requestFullscreen();}
+   }catch{c.toast?.('无法切换全屏','error');}
+   return true;
+  }
+  case 'work-to-publish':{
+   const code=root.dataset.workCode,title=root.querySelector('h1').textContent,summary=root.querySelector('.work-detail-summary').textContent;
+   await c.publish({
+    title:`参考作品：${title}（${code}）`.slice(0,80),
+    description:`参考作品：${title}\n存证编号：${code}\n核心效果：${summary}\n\n我的具体定制需求：`
+   });
+   return true;
+  }
+  default:return false;
  }
- if(a.dataset.action==='work-copy-prompt'){
-  const text=activeWork?.installPrompt||document.querySelector('[data-work-install-prompt]')?.textContent||'';
-  if(!text)return true;
-  if(activeWork?.id)trackWork(activeWork.id,'copy_prompt');
-  try{await navigator.clipboard.writeText(text);c.toast?.('安装提示词已复制，可直接粘贴使用');}
-  catch{c.showDialog?.('复制安装提示词',`<textarea readonly rows="8">${h(text)}</textarea>`);}
-  return true;
- }
- if(a.dataset.action==='work-track-link'){
-  const workId=a.dataset.id||activeWork?.id,event=a.dataset.trackEvent;
-  if(workId&&event)trackWork(workId,event);
-  return true;
- }
- if(a.dataset.action==='work-lightbox'){
-  const url=a.dataset.url,alt=a.dataset.alt||'作品效果图';
-  if(url)c.showDialog?.('效果图预览',`<figure class="work-lightbox-figure"><img src="${h(url)}" alt="${h(alt)}"></figure>`);
-  return true;
- }
- if(a.dataset.action==='work-to-publish'){
-  if(!activeWork)return true;
-  const code=activeWork.workCode||activeWork.id;
-  await c.publish({
-   title:`参考作品：${activeWork.title}（${code}）`.slice(0,80),
-   description:`参考作品：${activeWork.title}\n存证编号：${code}\n核心效果：${activeWork.summary}\n\n我的具体定制需求：`
-  });
-  return true;
- }
- return false;
 }
