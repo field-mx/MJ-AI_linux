@@ -268,6 +268,7 @@ html:has(.learn-experience[data-learn-experience="past"] .learn-dialog[open]){ov
 .major-burst-pill{padding:4px 10px;border-radius:999px;background:#fff2e6;color:#9a3412;font-size:12px}
 .major-events-tabs{display:flex;flex-wrap:wrap;gap:8px}
 .major-events-tabs button.is-active{background:#215b44;color:#fff;border-color:#215b44}
+.major-events-shell [hidden]{display:none!important}
 .major-events-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 12px;background:#f5f8f5;border-radius:12px}
 .major-events-filter-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .major-events-filter-group button.is-active{background:#e1eee6;color:#174b36;font-weight:650;border-radius:999px;padding:4px 10px}

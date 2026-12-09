@@ -126,7 +126,7 @@ export function renderEventTimeline(data){
  const archive=orderedEvents(history).filter(row=>!included.has(row.id));
  return `<section class="learn-history" data-learn-chart aria-labelledby="learn-history-title">
   <header class="learn-history-heading">
-   <h1 id="learn-history-title">AI 大事件</h1>
+   <h2 id="learn-history-title" class="sr-only">AI 历史长河</h2>
    ${hasData?`<p>${first===last?first:first+'–'+last}</p>`:''}
   </header>
   ${hasData?`<div class="learn-history-card">

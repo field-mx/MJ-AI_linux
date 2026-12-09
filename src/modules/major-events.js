@@ -29,7 +29,6 @@ export function renderMajorEventsShell() {
     <header class="major-events-head">
       <div>
         <h1 id="major-events-heading">AI 大事件</h1>
-        <p class="portal-muted">纯算法多源聚簇、爆发检测与 5 信号影响力评分</p>
       </div>
       <a class="secondary-button major-events-rss" href="/feed/major-events.xml" target="_blank" rel="noopener noreferrer">订阅 RSS ↗</a>
     </header>
@@ -77,7 +76,7 @@ export function renderMajorEventsShell() {
       </div>
     </div>
 
-    <p class="portal-muted" data-events-status role="status" aria-live="polite">AI 历史里程碑与年份演化</p>
+    <p class="portal-muted" data-events-status role="status" aria-live="polite" hidden></p>
     <div class="major-events-list" data-events-list hidden></div>
     <div class="major-events-more" data-events-more hidden>
       <button type="button" class="secondary-button" data-events-load-more>加载更多事件</button>
@@ -190,9 +189,13 @@ export function mountMajorEvents(root, { signal, openDialog } = {}) {
     if (isHistory) {
       if (burstsEl) burstsEl.hidden = true;
       if (moreWrap) moreWrap.hidden = true;
-      if (statusEl) statusEl.textContent = 'AI 历史里程碑与年份演化';
+      if (statusEl) {
+        statusEl.hidden = true;
+        statusEl.textContent = '';
+      }
       return;
     }
+    if (statusEl) statusEl.hidden = false;
 
     const seq = ++fetchSeq;
     if (!append) state.offset = 0;

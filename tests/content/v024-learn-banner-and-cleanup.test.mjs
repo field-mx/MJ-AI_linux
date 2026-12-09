@@ -203,6 +203,9 @@ test('4. Frontend templates remove figure-1, unicorns tab, breaking bar, and sou
   assert.ok(bannerPos !== -1 && majorHeadingPos !== -1 && bannerPos < majorHeadingPos);
   assert.ok(pastHtml.includes('data-events-view="history" aria-pressed="true"'));
   assert.ok(pastHtml.includes('<div data-events-history-panel>'));
+  assert.equal((pastHtml.match(/>AI 大事件</g) || []).length, 1);
+  assert.ok(!pastHtml.includes('纯算法多源聚簇'));
+  assert.ok(!pastHtml.includes('AI 历史里程碑与年份演化'));
 
   const presentHtml = renderLearnExperience({
     section: 'present',
