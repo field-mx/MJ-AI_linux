@@ -7,7 +7,7 @@ function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-la
 function replyRow(item,route,ownerId,postAuthorId){
  if(item.deleted)return `<article class="community-reply community-reply-deleted" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-deleted-text muted">该评论已删除</p></article>`;
  const isPostAuthor=postAuthorId&&item.author.id===postAuthorId;
- return `<article class="community-reply" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button community-reply-like${item.liked?' is-active':''}" data-reply-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}">${item.liked?'♥':'♡'} <span data-like-count>${item.likeCount??0}</span></button><button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
+ return `<article class="community-reply" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button community-reply-like${item.liked?' is-active':''}" aria-label="给评论点赞" data-reply-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}">${item.liked?'♥':'♡'} <span data-like-count>${h(item.likeCount??0)}</span></button><button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
 }
 export function renderReplies(data,route,ownerId,postAuthorId){
  if(!data.items.length)return data.total>0
@@ -17,11 +17,16 @@ export function renderReplies(data,route,ownerId,postAuthorId){
  const reset={...route,reply:undefined,thread:undefined,threadPage:undefined};
  return data.items.map(item=>{
   const thread=threads.get(item.id);
-  const children=thread?`<details class="community-reply-thread" data-thread-id="${h(item.id)}" ${thread.open?'open':''}>
-   <summary>展开 ${h(thread.total)} 条回复</summary>
-   ${thread.items.map(child=>replyRow(child,route,ownerId,postAuthorId)).join('')}
-   ${thread.total>thread.pageSize?pages(thread,{...reset,replyPage:data.page,thread:item.id},'threadPage'):''}
-  </details>`:'';
+  const preview=thread?.preview||(thread?.page===1?thread.items[0]:null);
+  const remaining=thread?.page===1?thread.items.slice(1):thread?.items||[];
+  const children=thread?`<div class="community-reply-children">
+   ${preview?replyRow(preview,route,ownerId,postAuthorId):''}
+   ${thread.total>1?`<details class="community-reply-thread" data-thread-id="${h(item.id)}" ${thread.open||route.thread===item.id?'open':''}>
+    <summary>展开 ${h(thread.total-1)} 条回复</summary>
+    ${remaining.map(child=>replyRow(child,route,ownerId,postAuthorId)).join('')}
+    ${thread.total>thread.pageSize?pages(thread,{...reset,replyPage:data.page,thread:item.id},'threadPage'):''}
+   </details>`:''}
+  </div>`:'';
   return `<div class="community-reply-group">${replyRow(item,route,ownerId,postAuthorId)}${children}</div>`;
  }).join('')+(data.total>data.pageSize||data.page>1?pages(data,reset,'replyPage'):'');
 }
@@ -30,10 +35,31 @@ export async function prepareReplyEditor(route,c){
  if(route.editReply){try{const data=await c.get('/api/me/community/replies/'+encodeURIComponent(route.editReply));item=validateReply(data.item,{ownerId:owner,postId:route.id,replyId:route.editReply,owned:true});if(local&&local.id!==item.id&&local.body){error='已有另一份未提交回复稿。请先处理当前草稿，再编辑另一条回复。';}else if(!local||local.id!==item.id)draft=replyDraftFromOwned(item,owner);}catch(e){if(e.name==='AbortError')throw e;error=e.status===403?'当前账号无权编辑这条回复。':'这条本人回复暂时无法读取，请先回到“我的回复”核对；已有稿件保持。';}}
  draft??=newReplyDraft(owner,route.id,route.replyTo||null);if(route.replyTo&&!draft.body&&draft.baseVersion===0)draft.replyTo=route.replyTo;c.replyWriter={ownerId:owner,draft,item,busy:false,error,conflict:Boolean(item&&draft.id===item.id&&draft.baseVersion!==item.version),storageFailed:c.replyDrafts.failed(owner)};return c.replyWriter;
 }
+export function renderReplyTarget(name){
+ return `回复 ${name?'@'+h(name):'这条评论'} <button type="button" class="text-button" data-reply-clear-target aria-label="取消回复对象">×</button>`;
+}
 export function renderReplyComposer(route,c){
- const writer=c.replyWriter;if(!c.user)return `<div class="community-reply-login"><p>公开讨论无需登录阅读。登录后可回复，公开称呼与正文将对访客可见。</p><button type="button" class="primary-button" data-reply-login>登录后参与讨论</button></div>`;
+ const writer=c.replyWriter;
+ if(!c.user||c.user.isDemo)return '<button type="button" class="community-reply-login" data-reply-login>说点什么…</button>';
  if(!writer)return '';
- return `<form id="community-reply-form" class="community-editor portal-form community-reply-composer-sticky" data-owner-id="${h(writer.ownerId)}"><div class="community-reply-composer-head"><h3>${writer.draft.baseVersion?'编辑回复':'写评论'}</h3><p data-reply-target class="muted small">${writer.draft.replyTo?`正在回复 ${writer.draft.replyToName?'@'+h(writer.draft.replyToName):'一条讨论'} <button type="button" class="text-button" data-reply-clear-target aria-label="取消回复对象">×</button>`:'欢迎交流看法'}</p></div><p data-reply-draft-status class="muted small" role="status">${writer.storageFailed?'浏览器未能保存回复稿，请复制备份。':'草稿自动保存在本设备'}</p><p data-reply-error role="alert">${h(writer.error||'')}</p><div data-reply-conflict ${writer.conflict?'':'hidden'}><p>服务端版本已有变化，当前输入保持。请先核对再决定。</p><button type="button" class="secondary-button" data-reply-latest>查看最新本人回复</button><pre data-reply-latest-content></pre><button type="button" class="secondary-button" data-reply-rebase>保留输入，基于最新版本继续</button></div><label class="community-reply-textarea-label"><span class="sr-only">回复正文</span><textarea name="body" maxlength="5000" rows="3" required placeholder="说点什么…（Ctrl/Cmd + Enter 发送）">${h(writer.draft.body)}</textarea></label><div class="portal-actions community-reply-actions"><label class="community-public-confirm"><input type="checkbox" name="confirmPublic" checked><span>公开评论</span></label><button type="submit" class="primary-button" data-reply-publish ${writer.error?'disabled':''}>${writer.draft.baseVersion?'保存修改':'发送'}</button><button type="button" class="text-button" data-reply-save>存草稿</button><button type="button" class="text-button" data-reply-new>清空</button></div></form>`;
+ return `<form id="community-reply-form" class="community-reply-composer" data-owner-id="${h(writer.ownerId)}">
+  <p data-reply-target ${writer.draft.replyTo?'':'hidden'}>${writer.draft.replyTo?renderReplyTarget(writer.draft.replyToName):''}</p>
+  <p data-reply-draft-status class="${writer.storageFailed?'has-error':'sr-only'}" role="status">${writer.storageFailed?'浏览器未能保存回复稿，请复制备份。':''}</p>
+  <p data-reply-error role="alert">${h(writer.error||'')}</p>
+  <div data-reply-conflict ${writer.conflict?'':'hidden'}>
+   <p>服务端版本已有变化，当前输入保持。</p>
+   <button type="button" class="text-button" data-reply-latest>查看最新版本</button><pre data-reply-latest-content></pre>
+   <button type="button" class="text-button" data-reply-rebase>保留输入并继续</button>
+  </div>
+  <div class="community-reply-input-row">
+   <label><span class="sr-only">公开评论</span><textarea name="body" maxlength="5000" rows="1" required enterkeyhint="send" placeholder="说点什么…">${h(writer.draft.body)}</textarea></label>
+   <button type="submit" class="primary-button" data-reply-publish aria-label="${writer.draft.baseVersion?'保存修改':'发送公开评论'}" ${writer.error?'disabled':''}>${writer.draft.baseVersion?'保存':'发送'}</button>
+   <details class="community-reply-options">
+    <summary aria-label="评论草稿选项">···</summary>
+    <div><button type="button" class="text-button" data-reply-save>存草稿</button><button type="button" class="text-button" data-reply-new>写新评论</button></div>
+   </details>
+  </div>
+ </form>`;
 }
 export function renderOwnedReplies(data,route){return `${data.items.map(item=>`<article class="community-owned-card" data-owned-reply="${h(item.id)}"><h2>本人回复</h2><div class="community-body">${h(item.body)}</div><p>${item.status==='published'?'已发布':'已撤回'}${item.moderationHidden?' · 管理隐藏':''}${!item.isPublic?' · 当前不公开':''}</p>${item.moderationHidden?`<p>处理说明：${h(item.moderationNote||'暂不可公开')}</p>`:''}<div class="portal-actions">${link('查看讨论与编辑',{view:'post',id:item.postId,editReply:item.id},'secondary-button')}${item.status==='published'?`<button type="button" class="text-button" data-reply-withdraw="${h(item.id)}">撤回回复</button>`:''}</div></article>`).join('')||'<div class="rd-empty"><strong>你还没有已提交的回复</strong></div>'}${pages(data,route)}`;}
 export async function renderMyReplies(route,c){let data=null;try{data=validateReplyPage(await c.get('/api/me/community/replies',{page:route.page||1,limit:20}),{ownerId:c.user.id,owned:true});}catch(e){if(e.name==='AbortError')throw e;}c.ownedRepliesSnapshot=data;const drafts=c.replyDrafts.list(c.user.id);return `<header class="learn-intro"><h1>我的回复与草稿</h1><p>仅当前账号可见，本设备草稿与服务端回复状态分开。</p>${link('返回社区',{view:'community'},'secondary-button')}${link('讨论通知',{view:'community-notifications'},'text-button')}</header><section><h2>本设备未提交的回复稿</h2>${c.replyDrafts.hadCorrupt(c.user.id)?'<p role="alert">部分草稿无法恢复，请检查已有备份。</p>':''}${drafts.length?drafts.map(d=>`<article class="community-owned-card"><div class="community-body">${h(d.body||'尚未输入正文')}</div>${link('继续这份回复稿',{view:'post',id:d.postId},'secondary-button')}<button type="button" class="text-button" data-reply-discard="${h(d.postId)}">删除这份本设备稿</button></article>`).join(''):'<p>本设备没有当前账号的回复稿。</p>'}</section><p data-discussion-private-status role="status">${data?'本人回复会自动核对。':'本人回复读取未完成，不表示没有记录。'}</p><button type="button" class="text-button" data-discussion-private-retry>重新读取</button><section data-discussion-private-results>${data?renderOwnedReplies(data,route):''}</section>`;}

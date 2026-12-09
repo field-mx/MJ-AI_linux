@@ -1,6 +1,6 @@
-import {newCommunityDraft} from './community-drafts.js';
+import {mergeCommunityReferences,newCommunityDraft} from './community-drafts.js';
 import {readLocal,writeLocal} from './client-storage.js';
-import {isPostReferences,referenceKey} from './public-references.js';
+import {isPostReferences} from './public-references.js';
 import {h} from './shared-ui.js';
 const id=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value);
 export function createCommunitySelectionStore({read=readLocal,write=writeLocal}={}){
@@ -16,8 +16,8 @@ export function referencesFromContext(context){
 export function prepareCommunityQuestion(c,{references=[],goal='',forceNew=false}={}){
  const owner=c.user?.id;if(!id(owner)||!isPostReferences(references)||typeof goal!=='string'||goal.length>500)throw Error('问题背景格式无效，请重新选择。');
  const target=!forceNew&&c.communitySelections.get(owner),existing=target&&c.communityDrafts.get(owner,target.postId),draft=existing||{...newCommunityDraft(owner),topic:'question',body:goal.trim()};
- const merged=[...(draft.references||[])];for(const ref of references)if(!merged.some(x=>referenceKey(x)===referenceKey(ref)))merged.push({...ref});if(merged.length>8)throw Error('最多附带8份公开资料，请先回问题稿移除不需要的引用。');
- const saved=c.communityDrafts.save(owner,{...draft,references:merged});
+ const selectedReferences=mergeCommunityReferences(draft.selectedReferences||[],references);
+ const saved=c.communityDrafts.save(owner,{...draft,selectedReferences});
  return {draft:saved.draft,persisted:saved.persisted,route:{view:'post-edit',id:saved.draft.id,...(saved.draft.baseVersion===0?{new:'1'}:{})},usedExisting:Boolean(existing)};
 }
 export function renderCommunitySelectionBanner(c){

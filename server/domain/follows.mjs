@@ -16,6 +16,24 @@ export function isFollowing(store,viewerId,targetUserId){
  return Boolean(viewerId&&(store.follows||[]).some(row=>row.followerId===viewerId&&row.targetUserId===targetUserId));
 }
 
+export function followedCommunityAuthorIds(store,viewerId){
+ const ids=new Set();
+ if(!viewerId)return ids;
+ const legacy=Array.isArray(store.communityFollows)?store.communityFollows:[];
+ for(const row of legacy)if(row?.actorId===viewerId)ids.add(row.targetId);
+ for(const row of store.follows||[])if(row?.followerId===viewerId)ids.add(row.targetUserId);
+ return ids;
+}
+
+export function removeFollow(store,followerId,targetUserId){
+ if(Array.isArray(store.follows)){
+  store.follows=store.follows.filter(row=>row?.followerId!==followerId||row?.targetUserId!==targetUserId);
+ }
+ if(Array.isArray(store.communityFollows)){
+  store.communityFollows=store.communityFollows.filter(row=>row?.actorId!==followerId||row?.targetId!==targetUserId);
+ }
+}
+
 export function setFollow(store,user,targetId,following,createdAt=new Date().toISOString()){
  const target=findCreator(store,targetId);
  const targetUserId=target?.id??targetId;
@@ -28,7 +46,7 @@ export function setFollow(store,user,targetId,following,createdAt=new Date().toI
   if(!target)throw invalid('作者不存在或已停用',404);
   if(!rows.some(row=>row.id===id))rows.push({id,followerId,targetUserId,createdAt});
  }else{
-  store.follows=rows.filter(row=>row.id!==id);
+  removeFollow(store,followerId,targetUserId);
  }
  return {following,...followCounts(store,{followerId,targetUserId})};
 }

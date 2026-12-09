@@ -449,6 +449,11 @@ export function createRedesign(bridge){
   if(c.route.view==='post'&&target.view==='post'&&c.communityOverlay)return navigate(target,{replace:true,force:true});
   if(nav.classList.contains('community-return')&&c.communityOverlay){closeCommunityPost(c.communityOverlay,c.route);return;}
   if(nav.closest('#rd-dialog'))$('#rd-dialog').close();if(['models','compare','guide'].includes(target.view)&&c.context?.journeyContext)c.journey=mergeJourneyContextPreservingNotes(c.journey||{},c.context.journeyContext);return navigate(target,nav.classList.contains('community-return')?{resumeCommunity:true}:c.route.returnTo==='application-search'&&target.view==='info'&&target.mode==='search'?{resumeSearch:true}:target.view==='rankings'&&nav.closest('[data-purpose-section],[data-ranking-compare],[data-ranking-primary-chart]')?{preserveScroll:true}:{});}
+  if(!a&&c.route.view==='community'&&!event.target.closest('a,button,input,select,textarea,summary')){
+   const card=event.target.closest('.community-card');
+   const post=card?.querySelector('.community-card-title');
+   if(post){post.focus({preventScroll:true});return navigate(parseRoute(new URL(post.href,location.href).search));}
+  }
   if(!a){const card=event.target.closest('.task-card[data-task-id],.demo-task-card[data-demo-task-id]');if(card&&!event.target.closest('a,button'))return navigate({view:'task',id:card.dataset.taskId||card.dataset.demoTaskId});return;}
   const id=a.dataset.modelId||a.dataset.id;
   if(await handleWorkDetailAction(a,c)||await handleWorkEditorAction(a,c)||await handleWorkAdminAction(a,c)||await handleDirectRequestAction(a,c)||await handleCreatorAction(a,c)||await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
@@ -553,7 +558,7 @@ export function createRedesign(bridge){
    if(form.id==='work-editor-form'){event.preventDefault();await handleWorkEditorSubmit(form,c,event.submitter);return;}
    if(form.id==='direct-help-form'||form.id==='direct-help-consent-form'){event.preventDefault();await handleDirectRequestSubmit(form,c);return;}
    if(form.id==='creator-case-form'){event.preventDefault();await handleCreatorSubmit(form,c);return;}
-   if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['community-filters','model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','creator-profile-form','provider-form','provider-invite-form','case-editor-form','application-filters','application-search-filters'].includes(form.id))return;event.preventDefault();try{
+   if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','creator-profile-form','provider-form','provider-invite-form','case-editor-form','application-filters','application-search-filters'].includes(form.id))return;event.preventDefault();try{
     if(await handleCreatorSubmit(form,c)||await handleProviderSubmit(form,c)||await handleCaseEditorSubmit(form,c)||await handleEditorialSubmit(form,c)||await handleGuideSubmit(form,c)||handleComparisonSubmit(form,c))return;
     if(form.id==='ranking-compare-search'){const f=new FormData(form);await navigate({...c.route,compareQ:f.get('compareQ'),comparePage:1},{replace:true,preserveScroll:true});return;}
     if(form.id==='purpose-ranking-filters'){await updatePurposeRankingFilters(form);return;}

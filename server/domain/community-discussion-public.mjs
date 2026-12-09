@@ -148,6 +148,7 @@ function threadedDiscussion(item, visible, deletedRows, query, { page, pageSize,
      : Math.max(1, Math.floor(position / childrenPerPage) + 1))
    : 1;
   return { id, open:active, total:children.length, page:childPage, pageSize:childrenPerPage,
+   ...(childPage>1?{preview:projection(children[0],byId,projCtx)}:{}),
    items:children.slice((childPage - 1) * childrenPerPage, childPage * childrenPerPage)
     .map(entry => projection(entry,byId,projCtx)) };
  }).filter(t => t.total > 0);

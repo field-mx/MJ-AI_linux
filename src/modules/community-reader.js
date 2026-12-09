@@ -1,67 +1,43 @@
 import { request } from './api-client.js';
-import { communityAvatar, hideBrokenCommunityAvatar } from './community-avatar.js';
+import { hideBrokenCommunityAvatar } from './community-avatar.js';
 import { communityReturnRoute } from './community-data.js';
 import { openCommunityShareDialog } from './community-share.js';
-import { h } from './shared-ui.js';
 
 export function mountCommunityReader(root, c, route, signal) {
-  let follows;
-  let loading;
-  let busy = false;
-
-  function paintFollows() {
-    const button = root.querySelector('[data-community-follow]');
-    const list = root.querySelector('[data-community-follows]');
-    if (!button || !list) return;
-    button.hidden = button.dataset.communityFollow === c.user?.id || Boolean(c.user?.isDemo);
-    button.disabled = busy || Boolean(c.user && !follows);
-    const following = Boolean(follows?.some(person => person.id === button.dataset.communityFollow));
-    button.textContent = following ? '取消关注' : '关注';
-    list.hidden = !c.user || Boolean(c.user.isDemo);
-    const region = list.querySelector('[data-community-follow-items]');
-    region.innerHTML = !follows
-      ? '<p>暂未读取关注状态。</p><button type="button" class="text-button" data-community-follow-retry>重试</button>'
-      : follows.length
-        ? '<ul>' + follows.map(person => '<li>' + communityAvatar(person) + '<span>' + h(person.name) + '</span></li>').join('') + '</ul>'
-        : '<p>你还没有关注作者。</p>';
+  let followBusy = false;
+  function paintFollow(button, following) {
+    button.setAttribute('aria-pressed', String(following));
+    button.textContent = following ? '已关注' : '关注';
   }
-
-  async function loadFollows() {
-    if (!root.querySelector('[data-community-follow]') || !c.user || c.user.isDemo || loading || signal.aborted) return;
-    loading = true;
-    try {
-      const data = await request('/api/me/community/follows', { signal });
-      if (!Array.isArray(data.items) || !data.items.every(person => person && typeof person.id === 'string' && typeof person.name === 'string')) throw Error('关注列表读取失败');
-      follows = data.items;
-    } catch { /* The retry control remains available. */ }
-    finally {
-      loading = false;
-      if (!signal.aborted) paintFollows();
-    }
-  }
-
   async function changeFollow(event) {
-    if (event.target.closest('[data-community-follow-retry]')) { loadFollows(); return; }
     const button = event.target.closest('[data-community-follow]');
-    if (!button || busy) return;
-    if (!c.user) { c.communityAuthenticate(route, null); return; }
-    if (!follows) return;
+    if (!button || followBusy) return;
+    if (!c.user || c.user.isDemo) { c.communityAuthenticate(route, null); return; }
     const id = button.dataset.communityFollow;
-    const following = !follows.some(person => person.id === id);
-    busy = true;
+    const wasFollowing = button.getAttribute('aria-pressed') === 'true';
+    followBusy = true;
     button.disabled = true;
+    paintFollow(button, !wasFollowing);
     try {
-      await request('/api/me/community/follows/' + encodeURIComponent(id), {
-        method: 'PUT', body: JSON.stringify({ following }), signal
+      const data = await request('/api/me/follows/' + encodeURIComponent(id), {
+        method: wasFollowing ? 'DELETE' : 'POST', signal
       });
-      follows = undefined;
-      await loadFollows();
-      if (!signal.aborted) c.toast(following ? '已关注作者' : '已取消关注');
+      if (signal.aborted) return;
+      const following = Boolean(data.following);
+      const author = c.discussionSnapshot?.payload?.item?.author;
+      if (author?.id === id) author.following = following;
+      paintFollow(root.querySelector('[data-community-follow]') || button, following);
+      c.toast(following ? '已关注作者' : '已取消关注');
     } catch (error) {
-      if (!signal.aborted) c.toast(error.message || '暂时无法更新关注状态');
+      if (signal.aborted) return;
+      paintFollow(root.querySelector('[data-community-follow]') || button, wasFollowing);
+      if (error.status === 401) c.communityAuthenticate(route, c.user?.id);
+      else c.toast(error.message || '暂时无法更新关注状态');
     } finally {
-      busy = false;
-      if (!signal.aborted) paintFollows();
+      followBusy = false;
+      button.disabled = false;
+      const current = root.querySelector('[data-community-follow]');
+      if (current) current.disabled = false;
     }
   }
 
@@ -77,17 +53,21 @@ export function mountCommunityReader(root, c, route, signal) {
     lightboxIndex = (lightboxIndex + imgs.length) % imgs.length;
     const imgEl = dialog.querySelector('[data-lightbox-img]');
     const countEl = dialog.querySelector('[data-lightbox-count]');
+    const original = dialog.querySelector('[data-lightbox-original]');
     if (imgEl) { imgEl.src = imgs[lightboxIndex].src; imgEl.alt = imgs[lightboxIndex].alt; }
+    if (original) original.href = imgs[lightboxIndex].src;
     if (countEl) countEl.textContent = `${lightboxIndex + 1} / ${imgs.length}`;
   }
-  function showSlide(gallery, change = 0) {
+  function showSlide(gallery, change = 0, directIndex) {
     const slides = [...gallery.querySelectorAll('[data-gallery-slide]')].filter(slide => slide.querySelector('[data-community-image-id]'));
     if (!slides.length) return;
     const existing = slides.findIndex(slide => slide.querySelector('[data-community-image-id]')?.dataset.communityImageId === selectedImage);
-    const index = (Math.max(0, existing) + change + slides.length) % slides.length;
+    const index = directIndex ?? (Math.max(0, existing) + change + slides.length) % slides.length;
+    if (!slides[index]) return;
     selectedImage = slides[index].querySelector('[data-community-image-id]')?.dataset.communityImageId || null;
     if(c.communityOverlay)Object.assign(c.communityOverlay,{postId:route.id,imageId:selectedImage});
     slides.forEach((slide, i) => { slide.hidden = i !== index; });
+    for (const dot of gallery.querySelectorAll('[data-gallery-index]')) dot.setAttribute('aria-pressed', String(Number(dot.dataset.galleryIndex) === index));
     const counter = gallery.querySelector('[data-gallery-count]');
     if (counter) counter.textContent = (index + 1) + ' / ' + slides.length;
   }
@@ -103,8 +83,8 @@ export function mountCommunityReader(root, c, route, signal) {
     const paint = (active, count) => {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      if (kind === 'like') btn.innerHTML = `${active ? '♥ 已赞' : '♡ 点赞'} <span data-like-count>${count}</span>`;
-      else btn.innerHTML = `${active ? '★ 已收藏' : '☆ 收藏'} <span data-bookmark-count>${count}</span>`;
+      btn.querySelector('[data-reaction-icon]').textContent = kind === 'like' ? (active ? '♥' : '♡') : (active ? '★' : '☆');
+      if (countEl) countEl.textContent = count;
     };
     paint(next, Math.max(0, prevCount + (next ? 1 : -1)));
     btn.disabled = true;
@@ -137,6 +117,8 @@ export function mountCommunityReader(root, c, route, signal) {
   root.addEventListener('click', async event => {
     const button = event.target.closest('[data-gallery-direction]');
     if (button) { showSlide(button.closest('[data-community-gallery]'), Number(button.dataset.galleryDirection)); return; }
+    const dot = event.target.closest('[data-gallery-index]');
+    if (dot) { showSlide(dot.closest('[data-community-gallery]'), 0, Number(dot.dataset.galleryIndex)); return; }
     const zoom = event.target.closest('[data-community-lightbox-open]');
     if (zoom) {
       const gallery = zoom.closest('[data-community-gallery]');
@@ -185,10 +167,13 @@ export function mountCommunityReader(root, c, route, signal) {
   }, { signal });
   root.addEventListener('keydown', event => {
     const gallery = event.target.closest('[data-community-gallery]');
-    if (gallery && ['ArrowLeft','ArrowRight'].includes(event.key)) {
-      event.preventDefault();
-      showSlide(gallery, event.key === 'ArrowRight' ? 1 : -1);
-    }
+    if (!gallery || !['ArrowLeft','ArrowRight'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    if (event.target.closest('[data-community-lightbox]')) {
+      lightboxIndex += step;
+      paintLightbox(gallery);
+    } else showSlide(gallery, step);
   }, { signal });
   root.addEventListener('error', hideBrokenCommunityAvatar, { signal, capture:true });
 
@@ -197,9 +182,9 @@ export function mountCommunityReader(root, c, route, signal) {
     if (gallery) showSlide(gallery);
     for (const image of root.querySelectorAll('[data-community-avatar]'))
       if (image.complete && !image.naturalWidth) image.hidden = true;
-    paintFollows();
+    const follow = root.querySelector('[data-community-follow]');
+    if (follow) follow.disabled = followBusy;
   }
   sync();
-  loadFollows();
   return sync;
 }

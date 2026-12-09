@@ -1,3 +1,5 @@
+import {creatorProfile} from './creator-profile.mjs';
+import {followedCommunityAuthorIds} from './follows.mjs';
 import {createHash} from 'node:crypto';
 import {normalizePostReferences} from './public-reference-types.mjs';
 import {toPublicProvider} from './provider-public.mjs';
@@ -97,17 +99,22 @@ function publicEditorialFields(post,author){
 export function communityAvatarUrl(user){
  return user.avatarAt && /^[a-zA-Z0-9-]{1,64}$/.test(user.id) ? "/api/public/community/avatars/"+user.id+"?v="+encodeURIComponent(user.avatarAt) : null;
 }
-function published(store){
+function published(store,viewerId=null){
  if(!object(store))throw invalid();
  const posts=unique(collection(store,'communityPosts')),media=unique(collection(store,'communityMedia')),users=collection(store,'users');
  const likes=communityLikeStats(store),bookmarks=communityBookmarkStats(store),comments=communityCommentCounts(store);
+ const authorProfiles=new Map(),following=followedCommunityAuthorIds(store,viewerId);
  return posts.filter(post=>post.status==='published'&&post.visibility==='public'&&!post.moderationHidden&&!post.deletedAt).flatMap(post=>{
   const authors=users.filter(user=>user.id===post.authorId),author=authors.length===1?authors[0]:null;
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
   if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
   const images=(post.imageIds||[]).flatMap(id=>{const item=mediaRecord(media.find(item=>item.id===id));return item&&item.ownerId===post.authorId?[{id:item.id,url:'/api/public/community/media/'+item.id,alt:item.alt,width:item.width,height:item.height}]:[];});
   const tags=Array.isArray(post.tags)?post.tags.filter(t=>typeof t==='string'&&t.trim()).slice(0,communityLimits.tags):[];
-  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),tags,images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),...authorPublicProfile(store,author.id)},likeCount:likes.postCounts.get(post.id)||0,commentCount:comments.get(post.id)||0,bookmarkCount:bookmarks.counts.get(post.id)||0,publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
+  if(!authorProfiles.has(author.id)){
+   const {schoolId,schoolName}=creatorProfile(store,author);
+   authorProfiles.set(author.id,{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),schoolId,schoolName,following:following.has(author.id),...authorPublicProfile(store,author.id)});
+  }
+  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),tags,images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:authorProfiles.get(author.id),likeCount:likes.postCounts.get(post.id)||0,commentCount:comments.get(post.id)||0,bookmarkCount:bookmarks.counts.get(post.id)||0,publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
  });
 }
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -125,7 +132,7 @@ export function publicCommunityPosts(store,query={},viewerId=null,{includeEngage
  const {q,topic,sort,tag,page,limit}=queryValues(query),words=q.split(' ').filter(Boolean);
  if(query.format!==undefined&&!['illustrated','text','all'].includes(query.format))throw invalid('社区内容类型无效。',400);
  const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
- const selected=published(store).filter(post=>{
+ const selected=published(store,viewerId).filter(post=>{
   if(sort==='bookmarked'&&(!viewerId||!bookmarks.viewerBookmarks.has(post.id)))return false;
   if(query.format==='illustrated'&&post.images.length===0)return false;
   if(query.format==='text'&&post.images.length>0)return false;
@@ -151,7 +158,7 @@ export function publicCommunityAuthors(store){
 }
 export function publicCommunityPost(store,id,viewerId=null){
  if(typeof id!=='string'||!ids.test(id))throw missing();
- const found=published(store).find(post=>post.id===id);if(!found)throw missing();
+ const found=published(store,viewerId).find(post=>post.id===id);if(!found)throw missing();
  const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
  const item={...found,liked:Boolean(viewerId&&likes.viewerPosts.has(found.id)),bookmarked:Boolean(viewerId&&bookmarks.viewerBookmarks.has(found.id)),canDelete:Boolean(viewerId&&(found.author.id===viewerId||isRealOperator(store,viewerId)))};
  return {item,revision:revision(item)};

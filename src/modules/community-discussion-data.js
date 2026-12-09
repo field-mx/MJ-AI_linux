@@ -11,7 +11,10 @@ export function validateReplyPage(data,options={}){if(!data||!Array.isArray(data
 export function validateDiscussion(data,postId){validateCommunityPayload(data,{detail:true,postId});validateReplyPage(data.replies,{postId});
  if(data.replies.threads!==undefined){
   if(!Array.isArray(data.replies.threads)||data.replies.threads.some(thread=>!data.replies.items.some(item=>item.id===thread.id)||typeof thread.open!=='boolean'))throw Error('评论串暂时无法确认。');
-  for(const thread of data.replies.threads)validateReplyPage(thread,{postId});
+  for(const thread of data.replies.threads){
+   validateReplyPage(thread,{postId});
+   if(thread.preview!==undefined)validateReply(thread.preview,{postId});
+  }
  }
  return data;}
 export function validateNotifications(data){
@@ -19,4 +22,4 @@ export function validateNotifications(data){
  for(const n of data.items)if(!n||!id(n.id)||!id(n.postId)||!id(n.replyId)||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||typeof n.available!=='boolean'||n.available&&(!text(n.postTitle)||!text(n.excerpt)||!n.actor||!id(n.actor.id)||!text(n.actor.name)))throw Error('通知内容暂时无法确认。');return data;
 }
 
-export const discussionReplies = data => [...data.items,...(data.threads||[]).flatMap(thread=>thread.items)];
+export const discussionReplies = data => [...data.items,...(data.threads||[]).flatMap(thread=>thread.preview?[thread.preview,...thread.items]:thread.items)];

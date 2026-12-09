@@ -6,27 +6,27 @@ import {h} from './shared-ui.js';
 import {readPublicReferences,referenceKey} from './public-references.js';
 import {communitySignature} from './community-data.js';
 import {validateDiscussion,validateReply,validateReplyPage,validateNotifications,discussionReplies} from './community-discussion-data.js';
-import {renderCommunityPost,communityUnavailable} from '../pages/community.js';
-import {renderReplies,renderOwnedReplies,renderNotificationResults} from '../pages/community-discussion.js';
+import {renderCommunityPost} from '../pages/community.js';
+import {renderReplyTarget,renderOwnedReplies,renderNotificationResults} from '../pages/community-discussion.js';
 import {newReplyDraft,prepareReplyPublication,canFinalizeReply} from './community-reply-drafts.js';
 
 export function captureReplyDraft(c,root=globalThis.document?.querySelector('#redesign-content')){
  const form=root?.querySelector('#community-reply-form'),w=c.replyWriter;if(!w||!form||form.dataset.ownerId!==w.ownerId||c.user?.id!==w.ownerId)return;
  w.draft={...w.draft,body:form.elements.body.value};if(w.item&&w.draft.baseVersion===w.item.version&&w.draft.body===w.item.body&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;if(!w.draft.body&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;
- try{const saved=c.replyDrafts.save(w.ownerId,w.draft);w.draft=saved.draft;w.storageFailed=!saved.persisted;const node=form.querySelector('[data-reply-draft-status]');if(node)node.textContent=saved.persisted?'回复稿已保存到本设备，未发布本次修改。':'浏览器未能保存回复稿，当前只有本页内存，请复制正文备份。';}
- catch(error){w.storageFailed=true;const node=form.querySelector('[data-reply-draft-status]');if(node)node.textContent=error.message;}
+ try{const saved=c.replyDrafts.save(w.ownerId,w.draft);w.draft=saved.draft;w.storageFailed=!saved.persisted;const node=form.querySelector('[data-reply-draft-status]');if(node){node.classList.toggle('sr-only',saved.persisted);node.textContent=saved.persisted?'回复稿已保存到本设备，未发布本次修改。':'浏览器未能保存回复稿，当前只有本页内存，请复制正文备份。';}}
+ catch(error){w.storageFailed=true;const node=form.querySelector('[data-reply-draft-status]');if(node){node.classList.remove('sr-only');node.textContent=error.message;}}
 }
 export function replyMayLeave(c,root){captureReplyDraft(c,root);return !c.replyWriter?.storageFailed||globalThis.confirm('回复稿未能保存到本设备。建议先复制正文备份。仍要离开？');}
 const held=(doc,root)=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||[...doc.querySelectorAll('dialog[open]')].some(dialog=>dialog!==root);
-function paintRegion(node,html){const doc=node.ownerDocument,view=doc.defaultView,focused=doc.activeElement,inside=node.contains(focused),old=inside?focused.getBoundingClientRect().top:null,href=focused?.getAttribute?.('href'),top=node.getBoundingClientRect().top,scroll=view.scrollY;
- const identities=['data-reply-id','data-notification-id','data-owned-reply','data-post-id'],card=focused?.closest?.(identities.map(a=>'['+a+']').join(',')),identity=card&&identities.find(a=>card.hasAttribute(a)),cardId=identity&&card.getAttribute(identity),actions=['data-notification-read','data-reply-withdraw','data-reply-to'],action=actions.find(a=>focused?.hasAttribute?.(a)),actionId=action&&focused.getAttribute(action);node.innerHTML=html;
+function paintRegion(node,html){const doc=node.ownerDocument,scroller=node.closest('.community-xhs-scroll'),surface=node.closest('.community-xhs-surface'),view=scroller&&doc.defaultView.getComputedStyle(scroller).overflowY==='auto'?scroller:surface||doc.defaultView,focused=doc.activeElement,inside=node.contains(focused),old=inside?focused.getBoundingClientRect().top:null,href=focused?.getAttribute?.('href'),top=node.getBoundingClientRect().top,scroll=view.scrollTop??view.scrollY;
+ const identities=['data-reply-id','data-notification-id','data-owned-reply','data-post-id'],card=focused?.closest?.(identities.map(a=>'['+a+']').join(',')),identity=card&&identities.find(a=>card.hasAttribute(a)),cardId=identity&&card.getAttribute(identity),actions=['data-notification-read','data-reply-withdraw','data-reply-to','data-reply-like','data-community-follow','data-community-like','data-community-bookmark','data-community-discussion-link','data-gallery-index','data-gallery-direction'],action=actions.find(a=>focused?.hasAttribute?.(a)),actionId=action&&focused.getAttribute(action);node.innerHTML=html;
  if(inside){
   if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&doc.activeElement!==focused)return;
   const freshCard=identity?[...node.querySelectorAll('['+identity+']')].find(n=>n.getAttribute(identity)===cardId):null,scope=freshCard||node;
   const exact=href?[...scope.querySelectorAll('a')].find(n=>n.getAttribute('href')===href):action?[...scope.querySelectorAll('['+action+']')].find(n=>n.getAttribute(action)===actionId):focused?.id?doc.getElementById(focused.id):null;
   const target=exact||freshCard||node.closest('#redesign-content')?.querySelector('[data-discussion-private-status],[data-community-notice]')||node;
   if(!target.matches?.('a[href],button,input,textarea,select,[tabindex]'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true});
-  view.scrollTo({top:Math.max(0,exact?view.scrollY+exact.getBoundingClientRect().top-old:scroll),behavior:'instant'});
+  view.scrollTo({top:Math.max(0,exact?(view.scrollTop??view.scrollY)+exact.getBoundingClientRect().top-old:scroll),behavior:'instant'});
  }
  else if(focused===doc.body||focused===doc.documentElement)view.scrollTo({top:Math.max(0,scroll+node.getBoundingClientRect().top-top),behavior:'instant'});
 }
@@ -34,41 +34,84 @@ export function mountCommunityDiscussion(c){
  const doc=globalThis.document,root=doc.querySelector('[data-community-dialog]')||doc.querySelector('#redesign-content'),route=c.route,view=doc.defaultView,controller=new AbortController(),owner=c.user?.id,w=c.replyWriter,form=root.querySelector('#community-reply-form'),parent=root.querySelector('[data-community-content]'),replies=root.querySelector('[data-discussion-replies]'),notice=root.querySelector('[data-community-notice]');
  let active=true,busy=false,deferred=false,resumeTimer=null,known=c.discussionSnapshot?.route===route?c.discussionSnapshot.payload:null,referenceItems=c.discussionSnapshot?.referenceItems||[],signature=known?communitySignature({payload:known,references:referenceItems}):null,parentAvailable=Boolean(known),targetLocated=c.discussionLocateAllowed===false;const locateScroll=view.scrollY;
  const current=()=>active&&c.route===route&&root.isConnected&&c.user?.id===owner;
+ const scrollBox=root.querySelector('.community-xhs-scroll');
+ const surface=root.querySelector('.community-xhs-surface');
+ const readingScroll=()=>view.getComputedStyle(scrollBox).overflowY==='auto'?scrollBox:surface;
+ function showComment(node,{center=false}={}){
+  const scroller=readingScroll(),rect=node.getBoundingClientRect();
+  const offset=center?(scroller.clientHeight-rect.height)/2:Number.parseFloat(view.getComputedStyle(node).scrollMarginTop)||0;
+  scroller.scrollBy({top:rect.top-scroller.getBoundingClientRect().top-offset,behavior:'instant'});
+ }
+ const media=root.querySelector('[data-community-media]');
+ const postParts=[...root.querySelectorAll('[data-community-part]')];
+ let replyMarkup=replies.innerHTML;
+ const partMarkup=new Map(postParts.map(node=>[node,node.innerHTML]));
  const syncReader=mountCommunityReader(root,c,route,controller.signal);
+ function refreshPost(item,currentReferences,replyData,missing=false){
+  const template=doc.createElement('template');
+  template.innerHTML=renderCommunityPost(item,currentReferences,{route,c,replies:replyData,missing});
+  const nextParts=[...template.content.querySelectorAll('[data-community-part]')];
+  for(const [index,part] of postParts.entries()){
+   const html=nextParts[index].innerHTML;
+   if(partMarkup.get(part)!==html){paintRegion(part,html);partMarkup.set(part,html);}
+  }
+  const openThreads=new Set([...replies.querySelectorAll('[data-thread-id][open]')].map(node=>node.dataset.threadId));
+  const html=template.content.querySelector('[data-discussion-replies]').innerHTML;
+  if(replyMarkup!==html){paintRegion(replies,html);replyMarkup=html;}
+  for(const thread of replies.querySelectorAll('[data-thread-id]'))if(openThreads.has(thread.dataset.threadId))thread.open=true;
+  for(const count of root.querySelectorAll('[data-comment-count]'))count.textContent=item?.commentCount??0;
+  syncReader();images();
+ }
  const writerCurrent=()=>current()&&w&&c.replyWriter===w&&form?.isConnected;
  const interacting=()=>held(doc,root)||Boolean(form?.contains(doc.activeElement))||Boolean(w?.busy);
  const say=text=>{if(notice)notice.textContent=text;};
  const error=text=>{const n=form?.querySelector('[data-reply-error]');if(n)n.textContent=text;};
- function writeState(){if(!writerCurrent())return;const publish=form.querySelector('[data-reply-publish]');publish.disabled=Boolean(w.busy||w.error||w.conflict||!parentAvailable||w.item?.moderationHidden);const target=known&&discussionReplies(known.replies).find(x=>x.id===w.draft.replyTo),reference=w.item?.replyTo,targetEl=form.querySelector('[data-reply-target]');if(targetEl){if(!w.draft.replyTo)targetEl.textContent='欢迎交流看法';else{const name=target?.author?.name||w.draft.replyToName||(reference?.available?reference.author.name:'');targetEl.innerHTML=(name?`正在回复 @${h(name)}`:'正在回复一条讨论')+` <button type="button" class="text-button" data-reply-clear-target aria-label="取消回复对象">×</button>`;}}}
- function images(){for(const img of parent.querySelectorAll('.community-image img'))if(img.complete&&!img.naturalWidth&&img.currentSrc){img.hidden=true;img.closest('figure')?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}}
+ function writeState(){
+  if(!writerCurrent())return;
+  const publish=form.querySelector('[data-reply-publish]');
+  publish.disabled=Boolean(w.busy||w.error||w.conflict||!parentAvailable||w.item?.moderationHidden);
+  const target=known&&discussionReplies(known.replies).find(x=>x.id===w.draft.replyTo);
+  const reference=w.item?.replyTo;
+  const targetEl=form.querySelector('[data-reply-target]');
+  const name=target?.author?.name||w.draft.replyToName||(reference?.available?reference.author.name:'');
+  targetEl.hidden=!w.draft.replyTo;
+  const label=w.draft.replyTo?renderReplyTarget(name):'';
+  if(targetEl.innerHTML!==label)targetEl.innerHTML=label;
+ }
+ function images(){for(const img of media.querySelectorAll('.community-image img'))if(img.complete&&!img.naturalWidth&&img.currentSrc){img.hidden=true;img.closest('figure')?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}}
  function imageError(event){if(event.target.matches?.('.community-image img')){event.target.hidden=true;event.target.closest('figure')?.querySelector('[data-community-image-error]')?.removeAttribute('hidden');}}
  async function redact(data,currentReferences){const fresh=new Map(discussionReplies(data.replies).map(x=>[x.id,x]));let changed=false;for(const node of replies.querySelectorAll('[data-reply-id]')){
   let item=fresh.get(node.dataset.replyId);if(!item){const checked=validateDiscussion(await request(queryPath('/api/public/community/posts/'+encodeURIComponent(route.id)+'/discussion',{replyId:node.dataset.replyId,limit:30}),{signal:controller.signal}),route.id);if(!current())return;if(checked.replies.selectedReplyMissing){node.remove();changed=true;continue;}item=checked.replies.items.find(x=>x.id===node.dataset.replyId);}
   for(const ref of node.querySelectorAll('[data-reply-reference]'))if(item?.replyTo&&!item.replyTo.available){ref.textContent='· 被回复内容已不可公开读取';changed=true;}
- }const imageIds=new Set(data.item.images.map(x=>x.id));for(const node of parent.querySelectorAll('[data-community-image-id]'))if(!imageIds.has(node.dataset.communityImageId)){node.remove();changed=true;}const currentRefs=new Map(currentReferences.map(ref=>[referenceKey(ref),ref]));for(const node of parent.querySelectorAll('[data-public-reference]')){const ref=currentRefs.get(node.dataset.publicReference);if(!ref){node.remove();changed=true;}else {const label=node.querySelector('[data-reference-label]'),state=node.querySelector('[data-reference-status]');if(ref.status==='unavailable'&&label&&label.textContent!=='当前不可公开读取'){label.textContent='当前不可公开读取';changed=true;}const publicLink=label?.querySelector('a'),pending=ref.status==='available'&&(!publicLink||publicLink.textContent!==ref.title),text=ref.status==='read_error'?' · 本次读取失败，尚未重新核验'+(publicLink?'，保留上次公共名称':''):pending?' · 已核对可公开，结束输入后更新资料':'';if(state&&state.textContent!==text){state.textContent=text;changed=true;}}}for(const node of parent.querySelectorAll('[data-author-public-profile]'))if(node.dataset.authorPublicProfile!==data.item.author.publicProfile?.id){(node.closest('.community-public-profile')||node).remove();changed=true;}if(changed)signature=null;}
- function locate(data){if(targetLocated||!route.reply)return;const node=[...replies.querySelectorAll('[data-reply-id]')].find(x=>x.dataset.replyId===route.reply);if(node){if(interacting())return;if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&!doc.activeElement?.matches('[data-community-close]')||Math.abs(view.scrollY-locateScroll)>2){targetLocated=true;return;}node.focus({preventScroll:true});node.scrollIntoView({block:'center',behavior:'instant'});targetLocated=true;}else if(data.replies.selectedReplyMissing){say('这条目标回复已不可公开读取，其余公开讨论仍可阅读。');targetLocated=true;}}
+ }const imageIds=new Set(data.item.images.map(x=>x.id));for(const node of media.querySelectorAll('[data-community-image-id]'))if(!imageIds.has(node.dataset.communityImageId)){node.remove();changed=true;}const currentRefs=new Map(currentReferences.map(ref=>[referenceKey(ref),ref]));for(const node of parent.querySelectorAll('[data-public-reference]')){const ref=currentRefs.get(node.dataset.publicReference);if(!ref){node.remove();changed=true;}else {const label=node.querySelector('[data-reference-label]'),state=node.querySelector('[data-reference-status]');if(ref.status==='unavailable'&&label&&label.textContent!=='当前不可公开读取'){label.textContent='当前不可公开读取';changed=true;}const publicLink=label?.querySelector('a'),pending=ref.status==='available'&&(!publicLink||publicLink.textContent!==ref.title),text=ref.status==='read_error'?' · 本次读取失败，尚未重新核验'+(publicLink?'，保留上次公共名称':''):pending?' · 已核对可公开，结束输入后更新资料':'';if(state&&state.textContent!==text){state.textContent=text;changed=true;}}}for(const node of parent.querySelectorAll('[data-author-public-profile]'))if(node.dataset.authorPublicProfile!==data.item.author.publicProfile?.id){(node.closest('.community-public-profile')||node).remove();changed=true;}if(changed){signature=null;replyMarkup=null;for(const part of postParts)partMarkup.delete(part);}}
+ function locate(data){if(targetLocated||!route.reply)return;const node=[...replies.querySelectorAll('[data-reply-id]')].find(x=>x.dataset.replyId===route.reply);if(node){if(interacting())return;if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&!doc.activeElement?.matches('[data-community-close]')||Math.abs(view.scrollY-locateScroll)>2){targetLocated=true;return;}node.focus({preventScroll:true});showComment(node,{center:true});targetLocated=true;}else if(data.replies.selectedReplyMissing){say('这条目标回复已不可公开读取，其余公开讨论仍可阅读。');targetLocated=true;}}
  function readingAnchor(){
-  const height=view.innerHeight||doc.documentElement.clientHeight||0,publicNode=[...root.querySelectorAll('[data-reply-id],[data-post-id]')].find(n=>n.getBoundingClientRect().bottom>0),rect=form?.getBoundingClientRect?.(),overlap=rect&&height?Math.max(0,Math.min(rect.bottom,height)-Math.max(rect.top,0)):0;
-  const node=overlap>0&&(overlap>=height*.4||!publicNode)?form:publicNode;if(!node)return null;return {node,form:node===form,id:node.id,postId:node.dataset?.postId,replyId:node.dataset?.replyId,top:node.getBoundingClientRect().top};
+  const bounds=readingScroll().getBoundingClientRect();
+  const node=[...scrollBox.querySelectorAll('[data-post-id],[data-reply-id]')].find(node=>node.getBoundingClientRect().bottom>bounds.top);
+  return node?{id:node.id,top:node.getBoundingClientRect().top}:null;
  }
  function restoreReadingAnchor(anchor){
-  if(!anchor||doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement)return;
-  const node=anchor.form?form:anchor.id?doc.getElementById(anchor.id):[...root.querySelectorAll('[data-post-id],[data-reply-id]')].find(n=>anchor.postId?n.dataset.postId===anchor.postId:n.dataset.replyId===anchor.replyId);
-  if(node?.isConnected)view.scrollTo({top:Math.max(0,view.scrollY+node.getBoundingClientRect().top-anchor.top),behavior:'instant'});
+  if(!anchor)return;
+  const node=anchor.id?doc.getElementById(anchor.id):parent.querySelector('[data-post-id]');
+  if(node?.isConnected)readingScroll().scrollTop+=node.getBoundingClientRect().top-anchor.top;
  }
  async function read(){if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{const data=validateDiscussion(await request(queryPath('/api/public/community/posts/'+encodeURIComponent(route.id)+'/discussion',{page:route.replyPage||undefined,limit:12,replyId:route.reply||undefined,threaded:'1',thread:route.thread,threadPage:route.threadPage,sort:route.replySort&&route.replySort!=='oldest'?route.replySort:undefined,onlyAuthor:route.onlyAuthor==='1'?'1':undefined}),{signal:controller.signal}),route.id);if(!current())return;const currentReferences=await readPublicReferences(data.item.references||[],(path,query)=>request(queryPath(path,query),{signal:controller.signal}),referenceItems);if(!current())return;referenceItems=currentReferences;parentAvailable=true;known=data;c.communitySnapshot={route,payload:data,error:false};c.discussionSnapshot={route,payload:data,referenceItems};
    const next=communitySignature({payload:data,references:referenceItems});let anchor=null;if(interacting()){await redact(data,referenceItems);if(!current())return;deferred=next!==signature;if(referenceItems.some(ref=>ref.status==='read_error'))say('部分引用本次读取失败，尚未重新核验；保留上次公共名称，当前输入保持。确认不可公开的资料已移除，结束输入后继续核对。');else if(deferred)say('讨论有变化，输入保持；结束输入后核对最新内容，已确认不可见的回复、引用与配图已移除。');else say('已核对，当前没有新变化；输入保持。');}
-   else{anchor=readingAnchor();if(next!==signature){const openFollows=parent.querySelector('[data-community-follows]')?.open;const openThreads=new Set([...replies.querySelectorAll('[data-thread-id][open]')].map(node=>node.dataset.threadId));paintRegion(parent,renderCommunityPost(data.item,referenceItems));paintRegion(replies,renderReplies(data.replies,route,owner,data.item.author?.id));const heading=root.querySelector('#community-discussion-heading');if(heading&&data.item.commentCount!==undefined)heading.textContent=`评论 (${data.item.commentCount})`;if(openFollows){const follows=parent.querySelector('[data-community-follows]');if(follows)follows.open=true;}for(const thread of replies.querySelectorAll('[data-thread-id]'))if(openThreads.has(thread.dataset.threadId))thread.open=true;syncReader();images();signature=next;say('已核对最新公开帖子与回复。');}else say('已核对，当前没有新变化。');if(referenceItems.some(ref=>ref.status==='read_error'))say('部分引用本次读取失败，尚未重新核验；保留上次公共名称，可重新读取。');}
-   root.querySelector('[data-community-discussion-link]')?.removeAttribute('hidden');writeState();restoreReadingAnchor(anchor);locate(data);
-  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===404){for(const card of c.communityOverlay?.background.querySelectorAll('[data-post-id]')||[])if(card.dataset.postId===route.id)card.remove();const focusLost=parent.contains(doc.activeElement)||replies.contains(doc.activeElement);parentAvailable=false;parent.innerHTML=communityUnavailable();replies.innerHTML='<p>父帖目前不可公开读取，回复正文已移除。未提交回复稿仍由本人保存。</p>';signature=null;known=null;c.communitySnapshot={route,payload:null,missing:true};c.discussionSnapshot={route,payload:null,missing:true};root.querySelector('[data-community-discussion-link]')?.setAttribute('hidden','');say('帖子及回复已不可公开读取。');if(focusLost)notice.focus({preventScroll:true});writeState();}else say('本次讨论读取未完成，当前显示尚未重新核验；输入保持，可重新读取。');}
+   else{
+    anchor=readingAnchor();
+    if(next!==signature){refreshPost(data.item,referenceItems,data.replies);signature=next;}
+    say(referenceItems.some(ref=>ref.status==='read_error')?'部分引用暂时读取失败，可重新读取。':'');
+   }
+   writeState();restoreReadingAnchor(anchor);locate(data);
+  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===404){for(const card of c.communityOverlay?.background.querySelectorAll('[data-post-id]')||[])if(card.dataset.postId===route.id)card.remove();const focusLost=parent.contains(doc.activeElement)||replies.contains(doc.activeElement);parentAvailable=false;refreshPost(null,[],null,true);signature=null;known=null;c.communitySnapshot={route,payload:null,missing:true};c.discussionSnapshot={route,payload:null,missing:true};say('帖子及回复已不可公开读取。');if(focusLost)notice.focus({preventScroll:true});writeState();}else say('本次讨论读取未完成，当前显示尚未重新核验；输入保持，可重新读取。');}
   finally{busy=false;if(current()&&deferred&&!interacting())resume();}
  }
  async function latest(){if(!writerCurrent()||!w.draft.baseVersion)return null;const data=await request('/api/me/community/replies/'+encodeURIComponent(w.draft.id),{signal:controller.signal});if(!writerCurrent())return null;const item=validateReply(data.item,{ownerId:owner,postId:route.id,replyId:w.draft.id,owned:true});if(w.latest&&w.latest.version>item.version)return w.latest;w.latest=item;w.item=item;form.querySelector('[data-reply-latest-content]').textContent=item.body+'\n'+(item.status==='withdrawn'?'已撤回':item.isPublic?'当前公开':'当前不公开')+(item.moderationHidden?' · 管理隐藏':'');if(item.version!==w.draft.baseVersion){w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}writeState();return item;}
- async function submit(event){if(event.target!==form)return;event.preventDefault();if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.error||w.conflict||!parentAvailable){error('请先核对当前帖子与回复状态。输入已保留。');return;}if(!form.elements.confirmPublic.checked){error('发布前请确认这段回复可以公开。');return;}
+ async function submit(event){if(event.target!==form)return;event.preventDefault();if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.error||w.conflict||!parentAvailable){error('请先核对当前帖子与回复状态。输入已保留。');return;}
   const prepared=prepareReplyPublication(w.draft),sent=structuredClone(w.draft);w.draft={...w.draft,requestId:prepared.payload.requestId,requestFingerprint:prepared.fingerprint};captureReplyDraft(c,root);w.busy=true;writeState();error('');
   try{const data=await request('/api/me/community/replies/'+encodeURIComponent(sent.id),{method:'PUT',body:JSON.stringify(prepared.payload),signal:controller.signal});if(!writerCurrent())return;const item=validateReply(data.item,{ownerId:owner,postId:route.id,replyId:sent.id,owned:true});captureReplyDraft(c,root);
-   if(canFinalizeReply(sent,w.draft,item)){const removed=c.replyDrafts.remove(owner,route.id);if(!removed){w.storageFailed=true;error('回复已发布，但未能清除本设备旧稿，请在“我的回复”核对，勿重复另发。');w.item=item;w.draft={...w.draft,baseVersion:item.version};captureReplyDraft(c,root);}else{w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;form.elements.body.value='';form.elements.confirmPublic.checked=true;form.querySelector('h3').textContent='写评论';form.querySelector('[data-reply-draft-status]').textContent='回复已发布。新的空白回复尚未提交。';w.storageFailed=false;c.refreshDiscussionBadge?.();c.toast('回复已发布');await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:item.id,replyPage:undefined,thread:undefined,threadPage:undefined},{replace:true,force:true});return;}}
+   if(canFinalizeReply(sent,w.draft,item)){const removed=c.replyDrafts.remove(owner,route.id);if(!removed){w.storageFailed=true;error('回复已发布，但未能清除本设备旧稿，请在“我的回复”核对，勿重复另发。');w.item=item;w.draft={...w.draft,baseVersion:item.version};captureReplyDraft(c,root);}else{w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;form.elements.body.value='';form.querySelector('[data-reply-draft-status]').textContent='回复已发布。新的空白回复尚未提交。';w.storageFailed=false;c.refreshDiscussionBadge?.();c.toast('回复已发布');await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:item.id,replyPage:undefined,thread:undefined,threadPage:undefined},{replace:true,force:true});return;}}
    else{w.item=item;w.latest=item;if(item.version===sent.baseVersion+1&&item.body===sent.body.trim()&&w.draft.id===sent.id)w.draft.baseVersion=item.version;else{w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}captureReplyDraft(c,root);error('服务器已保存这次回复；提交后继续输入的文字仍在本设备，尚未公开。');}c.refreshDiscussionBadge?.();await read();
   }catch(e){if(!writerCurrent()||e.name==='AbortError')return;error(e.message+' 当前输入保持。');if(e.status===409){w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}if(e.status===401)c.communityAuthenticate(route,owner);if(e.status===403)error('当前账号或记录不允许发布，请核对状态。输入保持。');}
   finally{if(writerCurrent()){w.busy=false;writeState();if(deferred&&!interacting())resume();}}
@@ -98,21 +141,21 @@ export function mountCommunityDiscussion(c){
    finally{replyDelete.disabled=false;}
    return;
   }
-  if(target.closest('[data-reply-clear-target]')&&writerCurrent()&&!w.busy){event.preventDefault();w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();return;}
-  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner){c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();form.elements.body.focus();}
+  if(target.closest('[data-reply-clear-target]')&&writerCurrent()&&!w.busy){event.preventDefault();w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:true});return;}
+  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();form.elements.body.focus();}
   if(target.closest('[data-reply-save]'))captureReplyDraft(c,root);
-  if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';form.elements.confirmPublic.checked=true;form.querySelector('h3').textContent='写评论';form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
+  if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
   if(target.closest('[data-reply-latest]')&&!w?.busy)try{await latest();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}
   if(target.closest('[data-reply-rebase]')&&writerCurrent()&&!w.busy){try{const item=await latest();if(!item||!writerCurrent())return;if(!view.confirm('保留当前输入，基于刚读取的版本继续？下一次发布会明确替换该版本正文。'))return;w.draft.baseVersion=item.version;w.conflict=false;form.querySelector('[data-reply-conflict]').hidden=true;captureReplyDraft(c,root);writeState();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}}
-  if(target.closest('a[href="#community-discussion-heading"]')){event.preventDefault();const heading=root.querySelector('#community-discussion-heading');heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:'instant'});}
+  if(target.closest('[data-community-discussion-link]')){event.preventDefault();const heading=root.querySelector('#community-discussion-heading');heading.focus({preventScroll:true});showComment(heading);}
  }
  function resume(){if(current()&&deferred&&!interacting()){clearTimeout(resumeTimer);resumeTimer=setTimeout(read,0);}}
  function input(event){if(event.target.closest('#community-reply-form'))captureReplyDraft(c,root);}
- function keydown(event){if(event.target.matches('#community-reply-form textarea[name="body"]')&&(event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();form?.requestSubmit();}}
+ function keydown(event){if(event.target===form?.elements.body&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();form?.requestSubmit();}}
  function beforeUnload(event){captureReplyDraft(c,root);if(w?.storageFailed){event.preventDefault();event.returnValue='';}}
  function focus(){const pending=read();if(w?.draft.baseVersion)latest().catch(e=>{if(writerCurrent()&&[401,403,404].includes(e.status)){w.error='本人回复目前无法管理，请核对账号与记录。输入仍保持。';error(w.error);writeState();}});return pending;}
  root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('keydown',keydown);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',focus);view.addEventListener('focus',focus);view.addEventListener('beforeunload',beforeUnload);
- const timer=setInterval(focus,20000);images();writeState();if(known)locate(known);if(route.thread&&!route.reply){const summary=[...replies.querySelectorAll('[data-thread-id]')].find(thread=>thread.dataset.threadId===route.thread)?.querySelector('summary');summary?.focus({preventScroll:true});summary?.scrollIntoView({block:'nearest'});}
+ const timer=setInterval(focus,20000);images();writeState();if(known)locate(known);if(route.thread&&!route.reply){const summary=[...replies.querySelectorAll('[data-thread-id]')].find(thread=>thread.dataset.threadId===route.thread)?.querySelector('summary');if(summary){summary.focus({preventScroll:true});showComment(summary,{center:true});}}
  return()=>{captureReplyDraft(c,root);active=false;controller.abort();clearInterval(timer);clearTimeout(resumeTimer);root.removeEventListener('click',click);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('keydown',keydown);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',focus);view.removeEventListener('focus',focus);view.removeEventListener('beforeunload',beforeUnload);if(c.replyWriter===w)c.replyWriter=null;};
 }
 

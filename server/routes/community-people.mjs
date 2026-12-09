@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicCommunityAuthors } from '../domain/community.mjs';
+import { followedCommunityAuthorIds, isFollowing, removeFollow } from '../domain/follows.mjs';
 import { publicCommunityReply } from '../domain/community-discussion-public.mjs';
 import { communityError, enabledCommunityActor } from '../domain/community-authoring.mjs';
 import { readCommunityJson, requireCommunitySameOrigin } from './community-authoring.mjs';
@@ -68,8 +69,9 @@ export async function handleCommunityPeople(req, res, url, ctx) {
       const store = ctx.readStore();
       const actor = enabledCommunityActor(store, ctx.requireAuth(req, store).id);
       const authors = publicCommunityAuthors(store);
-      const items = followRows(store).filter(row => row.actorId === actor.id)
-        .map(row => authors.get(row.targetId)).filter(Boolean)
+      followRows(store);
+      const items = [...followedCommunityAuthorIds(store, actor.id)]
+        .map(id => authors.get(id)).filter(Boolean).slice(0, limit)
         .map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl }));
       return send(200, { items, limit });
     }
@@ -82,13 +84,14 @@ export async function handleCommunityPeople(req, res, url, ctx) {
       const actor = enabledCommunityActor(store, ctx.requireAuth(req, store).id);
       if (actor.id === target) throw communityError('不能关注自己。', 400);
       const rows = followRows(store);
-      const existing = rows.some(row => row.actorId === actor.id && row.targetId === target);
-      if (body.following && !existing) {
+      const existing = rows.some(row => row?.actorId === actor.id && row?.targetId === target);
+      const currentFollow = !existing && isFollowing(store, actor.id, target) && publicCommunityAuthors(store).has(target);
+      if (body.following && !existing && !currentFollow) {
         if (!publicCommunityAuthors(store).has(target)) throw communityError('作者目前不可关注。', 404);
         if (rows.filter(row => row.actorId === actor.id).length >= limit) throw communityError('关注列表已满，请先取消部分关注。', 409);
         store.communityFollows = [...rows, { id: actor.id + ":" + target, actorId: actor.id, targetId: target }];
-      } else if (!body.following && existing) {
-        store.communityFollows = rows.filter(row => row.actorId !== actor.id || row.targetId !== target);
+      } else if (!body.following && (existing || currentFollow)) {
+        removeFollow(store, actor.id, target);
       }
       return { following: body.following };
     });
