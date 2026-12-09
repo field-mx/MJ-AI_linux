@@ -246,3 +246,57 @@ test('4. Frontend templates remove figure-1, unicorns tab, breaking bar, and sou
   assert.ok(bannerHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(!bannerHtml.includes('<script>alert(1)</script>'));
 });
+
+test('5. research channel pulls arXiv/conference events from eventStore over generic commercial model PR', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mijie-v024-res-evt-'));
+  const eventStore = createEventsStore({ dbPath: join(dir, 'events.sqlite') });
+  try {
+    const now = Date.parse(TODAY_ISO);
+    const yesterdayIso = new Date(now - 24 * 3600 * 1000).toISOString();
+    eventStore.upsertClusters([
+      {
+        id: 'evt_arxiv_paper_1',
+        title: 'A Self-Evolving Swarm of AI Researchers for Open-Ended Optimization',
+        summary: 'We study multi-agent scientific discovery loops on mathematical benchmarks.',
+        category: 'research',
+        grade: 'B',
+        impactScore: 55,
+        hotRank: 40,
+        publishedAt: yesterdayIso,
+        latestAt: yesterdayIso,
+        officialUrl: 'https://arxiv.org/abs/2612.08441',
+        arxivIds: ['2612.08441'],
+        entities: ['agent'],
+        sources: [{ sourceId: 'arxiv-cs-ai', sourceName: 'arXiv cs.AI', domain: 'arxiv.org', tier: 1, lang: 'en', title: 'A Self-Evolving Swarm', summary: 'S', url: 'https://arxiv.org/abs/2612.08441', publishedAt: yesterdayIso }]
+      }
+    ]);
+
+    const res = buildPresentStories({
+      now,
+      eventStore,
+      contentSnapshot: {
+        news: [
+          {
+            id: 'generic_pr',
+            sourceId: 'infoq-rss',
+            canonicalUrl: 'https://infoq.cn/article/generic-voice-model',
+            displayTitle: '【技术开放麦】语音大模型商业落地专访',
+            summary: '分享企业语音大模型商业化实践经验。',
+            publishedAt: TODAY_ISO,
+            published: true,
+            sourceImage: { src: '/api/public/news-media/pr.webp', width: 1600, height: 900 }
+          }
+        ]
+      }
+    });
+
+    const research = res.stories.find((s) => s.channelId === 'research');
+    assert.equal(research?.id, 'evt_arxiv_paper_1');
+    assert.equal(research?.presentation, 'paper_typography');
+    assert.equal(research?.cover, null);
+    assert.equal(research?.topicBadge, 'AI 学术研究 · arXiv');
+  } finally {
+    eventStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -41,7 +41,7 @@ const CHANNELS = [
   {
     id: 'research',
     name: 'AI 学术研究',
-    keywords: /论文|arXiv|研究|学术|数学|科学|蛋白|基准|评测|SOTA|Benchmark|OpenAI|DeepMind|Anthropic|DeepSeek|Qwen|模型|推理|ICML|ICLR|NeurIPS|NIPS|OpenReview|Best\s*Paper|最佳论文|Oral|Spotlight/i,
+    keywords: /论文|arXiv|研究|学术|数学|科学|蛋白|基准|评测|SOTA|Benchmark|ICML|ICLR|NeurIPS|NIPS|OpenReview|Best\s*Paper|最佳论文|Oral|Spotlight/i,
     fallbackCover: null
   }
 ];
@@ -76,8 +76,10 @@ function eventSearchText(evt) {
 
 function isArxivItem(item) {
   if (!item) return false;
+  if (Array.isArray(item.arxivIds) && item.arxivIds.length > 0) return true;
   if (/^arxiv/i.test(String(item.sourceId || ''))) return true;
   if (/arxiv\.org/i.test(String(item.canonicalUrl || item.officialUrl || ''))) return true;
+  if (Array.isArray(item.sources) && item.sources.some((s) => /^arxiv/i.test(String(s?.sourceId || '')) || /arxiv\.org/i.test(String(s?.url || '')))) return true;
   const text = `${item.displayTitle || item.originalTitle || item.title || ''} ${item.summary || ''}`;
   return ARXIV_KEYWORDS.test(text);
 }
@@ -220,7 +222,7 @@ function pickLifeStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs }) 
       usedUrls,
       cutoff,
       preferLandscape: true,
-      predicate: (item, type) => ch.keywords.test(type === 'news' ? newsSearchText(item) : eventSearchText(item))
+      predicate: (item, type) => !isArxivItem(item) && ch.keywords.test(type === 'news' ? newsSearchText(item) : eventSearchText(item))
     });
     if (hit) return hit;
   }
@@ -228,7 +230,7 @@ function pickLifeStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs }) 
 }
 
 function pickIndustryStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs }) {
-  const isIndustry = (item, type) => ch.keywords.test(type === 'news' ? newsSearchText(item) : eventSearchText(item));
+  const isIndustry = (item, type) => !isArxivItem(item) && ch.keywords.test(type === 'news' ? newsSearchText(item) : eventSearchText(item));
   const isDomestic = (item, type) => CHINA_KEYWORDS.test(type === 'news' ? newsSearchText(item) : eventSearchText(item));
 
   // 1. Today domestic -> 2. Today global
@@ -277,9 +279,10 @@ function pickIndustryStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs
 
 function pickResearchStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs }) {
   const textOf = (item, type) => (type === 'news' ? newsSearchText(item) : eventSearchText(item));
+  const recentCutoffs = cutoffs.slice(0, 4); // today -> 3d -> 7d -> 14d
 
-  for (const cutoff of cutoffs) {
-    // Tier 1a: AI top conferences (ICML/ICLR/NeurIPS/OpenReview) with stage keywords
+  // Tier 1: AI top conferences (ICML/ICLR/NeurIPS/OpenReview) across today -> 14d before falling back to arXiv
+  for (const cutoff of recentCutoffs) {
     const confStageHit = pickFromCandidates({
       newsList, eventList, usedIds, usedUrls, cutoff, preferLandscape: true,
       predicate: (item, type) => {
@@ -289,21 +292,31 @@ function pickResearchStory(ch, { newsList, eventList, usedIds, usedUrls, cutoffs
     });
     if (confStageHit) return confStageHit;
 
-    // Tier 1b: AI top conferences
     const confHit = pickFromCandidates({
       newsList, eventList, usedIds, usedUrls, cutoff, preferLandscape: true,
       predicate: (item, type) => CONFERENCE_KEYWORDS.test(textOf(item, type))
     });
     if (confHit) return confHit;
+  }
 
-    // Tier 2: Hot arXiv AI papers fallback
+  // Tier 2: Hot/latest arXiv AI papers fallback across today -> all
+  for (const cutoff of cutoffs) {
     const arxivHit = pickFromCandidates({
       newsList, eventList, usedIds, usedUrls, cutoff, preferLandscape: true,
       predicate: (item) => isArxivItem(item)
     });
     if (arxivHit) return arxivHit;
+  }
 
-    // Tier 3: General research keywords
+  // Tier 3: All-time top conference hit
+  const allConfHit = pickFromCandidates({
+    newsList, eventList, usedIds, usedUrls, cutoff: -Infinity, preferLandscape: true,
+    predicate: (item, type) => CONFERENCE_KEYWORDS.test(textOf(item, type))
+  });
+  if (allConfHit) return allConfHit;
+
+  // Tier 4: General academic research keywords
+  for (const cutoff of cutoffs) {
     const generalHit = pickFromCandidates({
       newsList, eventList, usedIds, usedUrls, cutoff, preferLandscape: true,
       predicate: (item, type) => ch.keywords.test(textOf(item, type))
@@ -324,7 +337,17 @@ export function buildPresentStories({ contentSnapshot, eventStore, now = Date.no
 
   let eventList = [];
   try {
-    eventList = eventStore?.searchEvents({ view: 'clusters', sort: 'hot', limit: 30 })?.items || [];
+    const hotEvents = eventStore?.searchEvents({ view: 'clusters', sort: 'hot', limit: 30 })?.items || [];
+    const researchEvents = eventStore?.searchEvents({ view: 'clusters', category: 'research', sort: 'latest', limit: 30 })?.items || [];
+    const latestEvents = eventStore?.searchEvents({ view: 'clusters', sort: 'latest', limit: 30 })?.items || [];
+    const seenEvt = new Set();
+    for (const evt of [...researchEvents, ...hotEvents, ...latestEvents]) {
+      if (evt?.id && !seenEvt.has(evt.id)) {
+        seenEvt.add(evt.id);
+        eventList.push(evt);
+      }
+    }
+    eventList.sort((a, b) => String(b.latestAt || b.publishedAt || '').localeCompare(String(a.latestAt || a.publishedAt || '')));
   } catch {
     eventList = [];
   }
