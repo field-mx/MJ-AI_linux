@@ -1,7 +1,9 @@
 import {randomUUID} from 'node:crypto';
 import {invalid} from './task-category.mjs';
 import {communityAvatarUrl,publicCommunityPosts} from './community.mjs';
-import {publicWorksList} from './works.mjs';
+import {publicWorksList,publishedWorkMetrics} from './works.mjs';
+import {followCounts,isFollowing} from './follows.mjs';
+import schools from '../../config/schools.json' with {type:'json'};
 import {toPublicCase} from './provider-public.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 
@@ -17,6 +19,22 @@ export function findCreator(store,id){
  return isActiveCreator(owner)?owner:null;
 }
 const text=(value,max)=>typeof value==='string'?value.slice(0,max):'';
+const schoolsById=new Map(schools.map(school=>[school.id,school]));
+const bannerPresets=new Set(['preset:emerald','preset:midnight','preset:sunset','preset:ink','preset:ocean']);
+const bannerMediaPath=/^\/api\/public\/community\/media\/([A-Za-z0-9_-]{1,80})$/;
+function profileText(value,max){
+ return typeof value==='string'?value.replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,max):'';
+}
+function editableProfileText(value,max,name){
+ if(typeof value!=='string'||value.length>max)throw invalid(name+'格式或长度无效');
+ return profileText(value,max);
+}
+function validBannerUrl(store,userId,value){
+ if(typeof value!=='string'||value.length>300)return false;
+ if(value===''||bannerPresets.has(value))return true;
+ const media=bannerMediaPath.exec(value);
+ return Boolean(media&&(store.communityMedia||[]).some(row=>row.id===media[1]&&row.ownerId===userId&&!row.deletedAt));
+}
 const publicTags=(value,max)=>Array.isArray(value)?value.filter(row=>typeof row==='string'&&row.trim()).slice(0,max).map(row=>row.slice(0,40)):[];
 function linkUrl(value){
  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?url.href:null;}catch{return null;}
@@ -30,8 +48,12 @@ function publicLinks(value){
 export function creatorProfile(store,user,{privateRead=false}={}){
  const saved=(store.creatorProfiles||[]).find(row=>row.userId===user.id);
  const legacy=(store.providerPublicProfiles||[]).find(row=>row.ownerId===user.id&&(privateRead||row.published===true));
+ const school=schoolsById.get(saved?.schoolId);
+ const schoolId=school?.id||(saved?.schoolId==='custom'?'custom':'');
  return {headline:text(saved?.headline??legacy?.headline,80),bio:text(saved?.bio??legacy?.bio,1000),
-  skills:publicTags(saved?.skills??legacy?.skills,12),domains:publicTags(saved?.domains??legacy?.industries,8),links:publicLinks(saved?.links)};
+  skills:publicTags(saved?.skills??legacy?.skills,12),domains:publicTags(saved?.domains??legacy?.industries,8),links:publicLinks(saved?.links),
+  schoolId,schoolName:school?.name||profileText(saved?.schoolName,60),major:profileText(saved?.major,60),signature:profileText(saved?.signature,120),
+  bannerImageUrl:validBannerUrl(store,user.id,saved?.bannerImageUrl)?saved.bannerImageUrl:''};
 }
 export function toPublicLegacyCase(row,store){
  if(!row||row.published!==true||row.deletedAt||row.moderationHidden||(row.visibility!==undefined&&row.visibility!=='public'))return null;
@@ -51,12 +73,12 @@ export function toPublicLegacyCase(row,store){
  return {id:row.id,title:title.slice(0,100),problem:problem.slice(0,1500),approach:approach.slice(0,1500),outcome:outcome.slice(0,1500),
   providerProfileId:profile?profile.id:owner.id,evidenceUrls,updatedAt:row.updatedAt||row.createdAt||null,dataMode:'live'};
 }
-export function publicCreatorProfile(store,id){
+export function publicCreatorProfile(store,id,viewerId=null){
  const user=findCreator(store,id);
  if(!user)throw invalid('作者不存在或已停用',404);
  const profile=creatorProfile(store,user);
  const authorPosts=(store.communityPosts||[]).filter(row=>row.authorId===user.id);
- const published=publicCommunityPosts({...store,communityPosts:authorPosts},{limit:12});
+ const published=publicCommunityPosts({...store,communityPosts:authorPosts},{limit:12},null,{includeEngagementTotal:true});
  const posts=published.items.map(({id,title,excerpt,publishedAt,topicName,images})=>({id,title,excerpt,publishedAt,topicName,
   images:images.map(({id,url,alt,width,height})=>({id,url,alt,width,height}))}));
  const taskRows=(store.demands||[]).filter(row=>row.buyerId===user.id&&!row.deletedAt&&row.published!==false&&
@@ -88,11 +110,20 @@ export function publicCreatorProfile(store,id){
    ...(taskRefId?{taskRefId}:{}),
    updatedAt,detailAvailable:detailAvailable!==false
   }));
- const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12});
- const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt})=>
-  ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt}));
- return {creator:{id:user.id,name:text(user.name,80),avatarUrl:communityAvatarUrl(user),company:text(user.company,100),...profile,joinedAt:user.createdAt||null,
-  stats:{worksCount:authorWorks.total,postsCount:published.total,tasksCount:taskRows.length,casesCount:cases.length}},works,posts,tasks,cases};
+ const metrics=publishedWorkMetrics(store,viewerId);
+ const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12},{metrics});
+ const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible})=>
+  ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible}));
+ let totalWorkStars=0,totalWorkUses=0;
+ for(const entry of metrics.ranked){
+  if(entry.work.authorId!==user.id)continue;
+  totalWorkStars+=entry.starsCount;
+  totalWorkUses+=entry.usesCount;
+ }
+ const stats={worksCount:authorWorks.total,postsCount:published.total,tasksCount:taskRows.length,casesCount:cases.length,
+  ...followCounts(store,{followerId:user.id,targetUserId:user.id}),likesAndFavoritesCount:published.engagementTotal+totalWorkStars,totalWorkStars,totalWorkUses};
+ return {creator:{id:user.id,name:text(user.name,80),avatarUrl:communityAvatarUrl(user),company:text(user.company,100),...profile,joinedAt:user.createdAt||null,stats},
+  viewerState:{following:isFollowing(store,viewerId,user.id)},works,posts,tasks,cases};
 }
 function field(value,max,name){
  if(typeof value!=='string'||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))throw invalid(name+'格式或长度无效');
@@ -106,7 +137,7 @@ export function saveCreatorProfile(store,userId,input,now=new Date().toISOString
  const user=(store.users||[]).find(row=>row.id===userId);
  if(!isActiveCreator(user))throw invalid('当前账号不能编辑个人主页',403);
  if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('个人资料格式无效');
- if(Object.keys(input).some(key=>!['headline','bio','skills','domains','links'].includes(key)))throw invalid('个人资料包含不支持的字段');
+ if(Object.keys(input).some(key=>!['headline','bio','skills','domains','links','schoolId','schoolName','major','signature','bannerImageUrl'].includes(key)))throw invalid('个人资料包含不支持的字段');
  const previous=creatorProfile(store,user);
  const next={...previous};
  if(input.headline!==undefined)next.headline=field(input.headline,80,'定位');
@@ -121,6 +152,20 @@ export function saveCreatorProfile(store,userId,input,now=new Date().toISOString
    if(!label||!url)throw invalid('个人外链需填写名称和HTTPS网址');
    return {label,url};
   });
+ }
+ if(input.schoolId!==undefined){
+  next.schoolId=field(input.schoolId,64,'高校编号');
+  if(next.schoolId&&next.schoolId!=='custom'&&!schoolsById.has(next.schoolId))throw invalid('高校编号无效');
+  if(next.schoolId!==previous.schoolId&&input.schoolName===undefined)next.schoolName='';
+ }
+ if(input.schoolName!==undefined)next.schoolName=editableProfileText(input.schoolName,60,'学校名称');
+ const school=schoolsById.get(next.schoolId);
+ if(school)next.schoolName=school.name;
+ if(input.major!==undefined)next.major=editableProfileText(input.major,60,'专业名称');
+ if(input.signature!==undefined)next.signature=editableProfileText(input.signature,120,'个人签名');
+ if(input.bannerImageUrl!==undefined){
+  if(!validBannerUrl(store,userId,input.bannerImageUrl))throw invalid('个人背景图无效');
+  next.bannerImageUrl=input.bannerImageUrl;
  }
  store.creatorProfiles??=[];
  let record=store.creatorProfiles.find(row=>row.userId===userId);

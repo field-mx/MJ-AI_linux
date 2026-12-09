@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {normalizePostReferences} from './public-reference-types.mjs';
 import {toPublicProvider} from './provider-public.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
+import {isActiveCreator} from './creator-profile.mjs';
 
 export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
@@ -120,7 +121,7 @@ function queryValues(query){
  const integer=(value,fallback,max)=>{if(value===undefined||value==='')return fallback;if(typeof value!=='string'&&typeof value!=='number'||!/^\d+$/.test(String(value)))throw invalid('社区分页条件无效。',400);const n=Number(value);if(!Number.isSafeInteger(n)||n<1||n>max)throw invalid('社区分页条件无效。',400);return n;};
  return {q:q.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),topic,sort,tag,page:integer(query.page,1,communityLimits.maxPage),limit:integer(query.limit,communityLimits.pageSize,communityLimits.maxPageSize)};
 }
-export function publicCommunityPosts(store,query={},viewerId=null){
+export function publicCommunityPosts(store,query={},viewerId=null,{includeEngagementTotal=false}={}){
  const {q,topic,sort,tag,page,limit}=queryValues(query),words=q.split(' ').filter(Boolean);
  if(query.format!==undefined&&!['illustrated','text','all'].includes(query.format))throw invalid('社区内容类型无效。',400);
  const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
@@ -142,6 +143,7 @@ export function publicCommunityPosts(store,query={},viewerId=null){
  });
  const items=selected.slice((page-1)*limit,page*limit).map(({body,...post})=>({...post,excerpt:Array.from(body.replace(/\s+/g,' ').trim()).slice(0,160).join(''),cover:post.images[0]||null,liked:Boolean(viewerId&&likes.viewerPosts.has(post.id)),bookmarked:Boolean(viewerId&&bookmarks.viewerBookmarks.has(post.id))}));
  const result={items,total:selected.length,page,pageSize:limit,topics:communityTopics.map(topic=>({...topic}))};
+ if(includeEngagementTotal)result.engagementTotal=selected.reduce((total,post)=>total+post.likeCount+post.bookmarkCount,0);
  return {...result,revision:revision(result)};
 }
 export function publicCommunityAuthors(store){
@@ -156,11 +158,15 @@ export function publicCommunityPost(store,id,viewerId=null){
 }
 export function resolveCommunityMedia(store,id){
  if(typeof id!=='string'||!ids.test(id))throw missing();
+ const media=mediaRecord(collection(store,'communityMedia').find(media=>media.id===id&&!media.deletedAt));
+ if(!media)throw missing();
  const posts=published(store);
  const inPost=posts.some(post=>post.images.some(image=>image.id===id));
  const inWork=collection(store,'creatorWorks').some(work=>work?.status==='published'&&!work.deletedAt&&Array.isArray(work.coverImages)&&work.coverImages.some(img=>img?.id===id));
- if(!inPost&&!inWork)throw missing();
- const media=mediaRecord(collection(store,'communityMedia').find(media=>media.id===id));if(!media)throw missing();return {...media,extension:mimeExtensions[media.mimeType]};
+ const inBanner=(store.creatorProfiles||[]).some(profile=>profile.userId===media.ownerId&&profile.bannerImageUrl==='/api/public/community/media/'+id)
+  &&(store.users||[]).some(user=>user.id===media.ownerId&&isActiveCreator(user));
+ if(!inPost&&!inWork&&!inBanner)throw missing();
+ return {...media,extension:mimeExtensions[media.mimeType]};
 }
 
 // Bounded format/container inspection, not a full image codec or arbitrary asset parser.

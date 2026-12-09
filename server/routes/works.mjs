@@ -16,6 +16,9 @@ import {
  rejectWork,
  publicWorksList,
  publicWorkDetail,
+ publicWorkLeaderboard,
+ setWorkStar,
+ workStatistics,
  TRACK_EVENT_FIELDS,
  shouldCountWorkTrack,
  resolvePublishedWork
@@ -36,16 +39,13 @@ function overlayPendingStats(work,buf){
  if(!work||!buf?.deltas.size)return work;
  const delta=buf.deltas.get(work.id);
  if(!delta)return work;
- const base=work.stats||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
- return {
-  ...work,
-  stats:{
-   views:(base.views||0)+(delta.views||0),
-   promptCopies:(base.promptCopies||0)+(delta.promptCopies||0),
-   demoClicks:(base.demoClicks||0)+(delta.demoClicks||0),
-   downloadClicks:(base.downloadClicks||0)+(delta.downloadClicks||0)
-  }
- };
+ return {...work,stats:workStatistics(work,delta)};
+}
+
+export function withPendingWorkStats(store,mutateBusinessStore){
+ const buf=pendingTrackBuffers.get(mutateBusinessStore);
+ if(!buf?.deltas.size)return store;
+ return {...store,creatorWorks:(store.creatorWorks||[]).map(work=>overlayPendingStats(work,buf))};
 }
 
 function scheduleTrackFlush(mutateBusinessStore,buf){
@@ -86,24 +86,33 @@ function clientIpHash(req){
 export async function handleWorks(req,res,url,c){
  const path=url.pathname;
  const isPubList=path==='/api/public/works';
+ const isLeaderboard=path==='/api/public/works/leaderboard';
  const pubTrack=/^\/api\/public\/works\/([^/]+)\/track$/.exec(path);
  const pubDetail=/^\/api\/public\/works\/([^/]+)$/.exec(path);
  const isMeList=path==='/api/me/works';
  const meItem=/^\/api\/me\/works\/([^/]+)$/.exec(path);
  const meSubmit=/^\/api\/me\/works\/([^/]+)\/submit$/.exec(path);
+ const meStar=/^\/api\/me\/works\/([^/]+)\/star$/.exec(path);
  const isAdminList=path==='/api/admin/works';
  const adminReview=/^\/api\/admin\/works\/([^/]+)\/review$/.exec(path);
  const adminMedia=/^\/api\/admin\/works\/([^/]+)\/media\/([^/]+)$/.exec(path);
- if(!isPubList&&!pubTrack&&!pubDetail&&!isMeList&&!meItem&&!meSubmit&&!isAdminList&&!adminReview&&!adminMedia)return false;
+ if(!isPubList&&!isLeaderboard&&!pubTrack&&!pubDetail&&!isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminMedia)return false;
 
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
  const store=c.readStore();
 
  const buf=getTrackBuffer(c.mutateBusinessStore);
+ if(isLeaderboard){
+  if(req.method!=='GET')throw invalid('仅支持 GET 查询作品排行榜',405);
+  const limits=url.searchParams.getAll('limit');
+  if(limits.length>1)throw invalid('排行榜数量只能指定一次');
+  const viewerId=c.sessionUser(req,store)?.id;
+  return send(publicWorkLeaderboard(withPendingWorkStats(store,c.mutateBusinessStore),limits[0],viewerId));
+ }
  if(isPubList){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品',405);
-  const data=publicWorksList(store,Object.fromEntries(url.searchParams));
-  return send({...data,items:data.items.map(w=>overlayPendingStats(w,buf))});
+  const viewerId=c.sessionUser(req,store)?.id;
+  return send(publicWorksList(withPendingWorkStats(store,c.mutateBusinessStore),Object.fromEntries(url.searchParams),{viewerId}));
  }
  if(pubTrack){
   if(req.method!=='POST')throw invalid('仅支持 POST 上报作品统计',405);
@@ -127,15 +136,22 @@ export async function handleWorks(req,res,url,c){
  }
  if(pubDetail){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品详情',405);
-  const detail=publicWorkDetail(store,decodePathParam(pubDetail[1],'作品编号无效'));
-  return send({
-   ...detail,
-   work:overlayPendingStats(detail.work,buf),
-   otherWorks:(detail.otherWorks||[]).map(w=>overlayPendingStats(w,buf))
-  });
+  const viewerId=c.sessionUser(req,store)?.id;
+  return send(publicWorkDetail(withPendingWorkStats(store,c.mutateBusinessStore),decodePathParam(pubDetail[1],'作品编号无效'),viewerId));
  }
 
  const user=c.requireAuth(req,store);
+
+ if(meStar){
+  if(req.method!=='POST'&&req.method!=='DELETE')throw invalid('不支持的作品打星操作',405);
+  requireSameOrigin(req,url,c.siteOrigin);
+  const id=decodePathParam(meStar[1],'作品编号无效');
+  const result=c.mutateBusinessStore(fresh=>{
+   const current=c.requireAuth(req,fresh);
+   return setWorkStar(fresh,current.id,id,req.method==='POST');
+  });
+  return send(result);
+ }
 
  if(isMeList){
   if(req.method==='GET')return send({items:listOwnWorks(store,user.id).map(w=>overlayPendingStats(w,buf))});

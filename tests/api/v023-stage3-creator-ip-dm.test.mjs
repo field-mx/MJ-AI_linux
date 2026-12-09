@@ -51,7 +51,8 @@ test('creator public projection handles phone users and legacy IDs without expos
  assert.deepEqual(profile.cases.map(row=>row.id).sort(),['legacy-case','legacy-summary-only','public-case']);
  assert.equal(profile.cases.find(row=>row.id==='legacy-case').detailAvailable,true);
  assert.equal(profile.cases.find(row=>row.id==='legacy-summary-only').detailAvailable,false);
- assert.deepEqual(profile.creator.stats,{worksCount:0,postsCount:1,tasksCount:1,casesCount:3});
+ assert.deepEqual(profile.creator.stats,{worksCount:0,postsCount:1,tasksCount:1,casesCount:3,
+  followingCount:0,followersCount:0,likesAndFavoritesCount:0,totalWorkStars:0,totalWorkUses:0});
  assert.equal(publicCreatorProfile(store,'old-expert').creator.id,'phone-author');
  for(const id of ['missing','demo','disabled','deleted','robot'])assert.throws(()=>publicCreatorProfile(store,id),{status:404});
 });

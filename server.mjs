@@ -28,7 +28,8 @@ import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
-import {handleWorks} from './server/routes/works.mjs';
+import {handleFollows} from './server/routes/follows.mjs';
+import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
@@ -318,6 +319,13 @@ function ensureStoreSchema() {
   if (!Array.isArray(store.portfolios)) {
     store.portfolios = [];
     changed = true;
+  }
+
+  for (const key of ['follows', 'workStars']) {
+    if (store[key] == null) {
+      store[key] = [];
+      changed = true;
+    }
   }
 
   for (const room of store.rooms || []) {
@@ -1497,8 +1505,10 @@ async function handleApi(req, res, url) {
   if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,agentMatrixPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
-  if(await handleCreators(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
-  if(await handleWorks(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,communityMediaDir:join(dataDir,'community-media')}))return;
+  if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
+  if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,
+   publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
+  if(await handleWorks(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {

@@ -11,18 +11,25 @@ import {
 } from '../domain/creator-profile.mjs';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
 import {invalid} from '../domain/task-category.mjs';
+import schools from '../../config/schools.json' with {type:'json'};
 
 export async function handleCreators(req,res,url,c){
  const path=url.pathname,pub=/^\/api\/public\/creators\/([^/]+)$/.exec(path);
  const mine=path==='/api/me/creator-profile',direct=path==='/api/me/direct-messages';
+ const schoolList=path==='/api/public/schools';
  const casesCollection=path==='/api/me/creator-cases';
  const caseItem=/^\/api\/me\/creator-cases\/([^/]+)$/.exec(path);
- if(!pub&&!mine&&!direct&&!casesCollection&&!caseItem)return false;
+ if(!pub&&!mine&&!direct&&!casesCollection&&!caseItem&&!schoolList)return false;
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
+ if(schoolList){
+  if(req.method!=='GET')throw invalid('仅支持读取高校名单',405);
+  return send({items:schools});
+ }
  const store=c.readStore();
  if(pub){
   if(req.method!=='GET')throw invalid('仅支持读取公开作者主页',405);
-  return send(publicCreatorProfile(store,decodePathParam(pub[1],'作者编号无效')));
+  const viewerId=c.sessionUser(req,store)?.id;
+  return send(publicCreatorProfile(c.publicWorksStore(store),decodePathParam(pub[1],'作者编号无效'),viewerId));
  }
  const user=c.requireAuth(req,store);
  if(!isActiveCreator(user))throw invalid('当前账号不能使用个人主页功能',403);

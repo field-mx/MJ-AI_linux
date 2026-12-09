@@ -10,6 +10,7 @@ const categoryMap=new Map(config.categories.map(c=>[c.id,new Set(c.subs.map(s=>s
 export const WORK_TYPES=new Set(['skill','app','case']);
 export const WORK_STATUSES=new Set(['draft','pending_review','published','rejected']);
 export const TRACK_EVENT_FIELDS={view:'views',copy_prompt:'promptCopies',demo_click:'demoClicks',download_click:'downloadClicks'};
+const workStatFields=Object.values(TRACK_EVENT_FIELDS);
 const TRACK_TTL_MS=30*60*1000;
 const TRACK_MAX_ENTRIES=20000;
 const trackDedupeMap=new Map();
@@ -39,7 +40,7 @@ export function resolvePublishedWork(store,idOrCode){
  const codeQuery=normalizeWorkCodeQuery(raw);
  return (store.creatorWorks||[]).find(w=>{
   if(w.status!=='published'||w.deletedAt)return false;
-  return codeQuery?w.workCode===codeQuery:w.id===raw;
+  return w.id===raw||Boolean(codeQuery&&w.workCode===codeQuery);
  })||null;
 }
 
@@ -183,12 +184,65 @@ export function normalizeWorkCodeQuery(q){
  return m?`MJ:${m[1]}.${m[2]}`:null;
 }
 
-function publicAuthor(user,store){
- const profile=creatorProfile(store,user);
- return {id:user.id,name:String(user.name||'创作者').slice(0,80),avatarUrl:communityAvatarUrl(user),headline:profile.headline||''};
+export function workStatistics(work,deltas={}){
+ return Object.fromEntries(workStatFields.map(field=>{
+  const stored=Number(work.stats?.[field]);
+  return [field,(Number.isFinite(stored)?stored:0)+(deltas[field]||0)];
+ }));
 }
 
-function publicWorkSummary(work,store){
+function workStarUsers(store,workId){
+ return new Set((store.workStars||[]).filter(row=>row.workId===workId).map(row=>row.userId));
+}
+
+export function setWorkStar(store,userId,idOrCode,starred,createdAt=new Date().toISOString()){
+ const work=resolvePublishedWork(store,idOrCode);
+ const author=work&&(store.users||[]).find(user=>user.id===work.authorId);
+ if(!isActiveCreator(author))throw invalid('作品不存在或未公开',404);
+ const workId=work.id,id=userId+':'+workId;
+ const rows=store.workStars??=[];
+ if(starred){
+  if(!rows.some(row=>row.id===id))rows.push({id,userId,workId,createdAt});
+ }else{
+  store.workStars=rows.filter(row=>row.id!==id);
+ }
+ return {starred,starsCount:workStarUsers(store,workId).size};
+}
+
+export function publishedWorkMetrics(store,viewerId=null){
+ const activeIds=new Set((store.users||[]).filter(isActiveCreator).map(user=>user.id));
+ const usersByWork=new Map();
+ for(const row of store.workStars||[]){
+  let users=usersByWork.get(row.workId);
+  if(!users)usersByWork.set(row.workId,users=new Set());
+  users.add(row.userId);
+ }
+ const ranked=(store.creatorWorks||[])
+  .filter(work=>work.status==='published'&&!work.deletedAt&&activeIds.has(work.authorId))
+  .map(work=>{
+   const stars=usersByWork.get(work.id);
+   const stats=workStatistics(work);
+   return {work,stats,starsCount:stars?.size||0,usesCount:workStatFields.reduce((total,field)=>total+stats[field],0),
+    viewerStarred:Boolean(viewerId&&stars?.has(viewerId)),publishedAt:Date.parse(work.approvedAt||work.updatedAt)||0};
+  })
+  .sort((a,b)=>b.starsCount-a.starsCount||b.usesCount-a.usesCount||b.publishedAt-a.publishedAt||
+   (a.work.id<b.work.id?-1:a.work.id>b.work.id?1:0));
+ const byId=new Map(ranked.map((entry,index)=>{
+  entry.rank=index+1;
+  return [entry.work.id,entry];
+ }));
+ return {ranked,byId};
+}
+
+function publicAuthor(user,store){
+ const {headline,schoolId,schoolName,major}=creatorProfile(store,user);
+ return {id:user.id,name:String(user.name||'创作者').slice(0,80),avatarUrl:communityAvatarUrl(user),headline,schoolId,schoolName,major};
+}
+
+function publicWorkSummary(work,store,entry,{allRanks=false}={}){
+ const {stats,starsCount,usesCount,viewerStarred,rank}=entry;
+ const hostedEligible=rank<=10;
+ const starRank=hostedEligible||allRanks?rank:null;
  const user=(store.users||[]).find(u=>u.id===work.authorId);
  return {
   id:work.id,
@@ -200,19 +254,19 @@ function publicWorkSummary(work,store){
   subCategory:work.subCategory,
   title:work.title,
   summary:work.summary,
-  coverImages:Array.isArray(work.coverImages)?work.coverImages:[],
-  tags:Array.isArray(work.tags)?work.tags:[],
+  coverImages:Array.isArray(work.coverImages)?work.coverImages.map(({id,url,alt})=>({id,url,alt})):[],
+  tags:Array.isArray(work.tags)?work.tags.filter(tag=>typeof tag==='string'):[],
   currentVersion:work.currentVersion||1,
   fingerprint:work.fingerprint,
   approvedAt:work.approvedAt,
   updatedAt:work.updatedAt,
-  stats:work.stats||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0}
+  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible
  };
 }
 
-function publicWorkFull(work,store){
+function publicWorkFull(work,store,entry){
  return {
-  ...publicWorkSummary(work,store),
+  ...publicWorkSummary(work,store,entry),
   description:work.description||'',
   videoUrl:work.videoUrl||'',
   installPrompt:work.installPrompt||'',
@@ -384,16 +438,12 @@ export function rejectWork(store,workId,adminUser,note='',now=Date.now()){
  return structuredClone(work);
 }
 
-export function publicWorksList(store,query={}){
+export function publicWorksList(store,query={},{viewerId=null,metrics=publishedWorkMetrics(store,viewerId)}={}){
  const pageSize=Math.min(50,Math.max(1,Number(query.pageSize)||18));
  const page=Math.max(1,Number(query.page)||1);
  const q=String(query.q||'').trim();
  const codeQuery=normalizeWorkCodeQuery(q);
- const allPublished=(store.creatorWorks||[]).filter(w=>{
-  if(w.status!=='published'||w.deletedAt)return false;
-  const user=(store.users||[]).find(u=>u.id===w.authorId);
-  return isActiveCreator(user);
- });
+ const allPublished=(store.creatorWorks||[]).filter(work=>metrics.byId.has(work.id));
  let filtered=allPublished.filter(w=>{
   if(query.category&&w.category!==query.category)return false;
   if(query.sub&&w.subCategory!==query.sub)return false;
@@ -418,28 +468,33 @@ export function publicWorksList(store,query={}){
   filtered.sort((a,b)=>String(b.approvedAt||b.updatedAt||'').localeCompare(a.approvedAt||a.updatedAt||''));
  }
  const total=filtered.length;
- const items=filtered.slice((page-1)*pageSize,page*pageSize).map(w=>publicWorkSummary(w,store));
+ const items=filtered.slice((page-1)*pageSize,page*pageSize).map(work=>publicWorkSummary(work,store,metrics.byId.get(work.id)));
  return {items,total,page,pageSize};
 }
 
-export function publicWorkDetail(store,idOrCode){
- const raw=String(idOrCode||'').trim();
- if(!raw)throw invalid('作品编号无效',404);
- const codeQuery=normalizeWorkCodeQuery(raw);
- const work=(store.creatorWorks||[]).find(w=>{
-  if(w.status!=='published'||w.deletedAt)return false;
-  return codeQuery?w.workCode===codeQuery:w.id===raw;
- });
- if(!work)throw invalid('作品不存在或未公开',404);
+export function publicWorkLeaderboard(store,rawLimit,viewerId=null){
+ const limit=rawLimit==null?10:Number(rawLimit);
+ if(rawLimit!=null&&(!/^\d+$/.test(String(rawLimit))||!Number.isInteger(limit)||limit<1||limit>50)){
+  throw invalid('排行榜数量须为 1 至 50 的整数');
+ }
+ const {ranked}=publishedWorkMetrics(store,viewerId);
+ const items=ranked.slice(0,limit).map(entry=>publicWorkSummary(entry.work,store,entry,{allRanks:true}));
+ return {items,top5:items.slice(0,5),top10Ids:ranked.slice(0,10).map(entry=>entry.work.id),total:ranked.length};
+}
+
+export function publicWorkDetail(store,idOrCode,viewerId=null){
+ const work=resolvePublishedWork(store,idOrCode);
+ const {byId}=publishedWorkMetrics(store,viewerId);
+ const entry=work&&byId.get(work.id);
+ if(!entry)throw invalid('作品不存在或未公开',404);
  const author=(store.users||[]).find(u=>u.id===work.authorId);
- if(!isActiveCreator(author))throw invalid('作品不存在或未公开',404);
  const otherWorks=(store.creatorWorks||[])
   .filter(w=>w.authorId===work.authorId&&w.id!==work.id&&w.status==='published'&&!w.deletedAt)
   .sort((a,b)=>String(b.approvedAt||b.updatedAt||'').localeCompare(a.approvedAt||a.updatedAt||''))
   .slice(0,4)
-  .map(w=>publicWorkSummary(w,store));
+  .map(other=>publicWorkSummary(other,store,byId.get(other.id)));
  return {
-  work:publicWorkFull(work,store),
+  work:publicWorkFull(work,store,entry),
   author:publicAuthor(author,store),
   versions:Array.isArray(work.versions)?work.versions:[],
   otherWorks

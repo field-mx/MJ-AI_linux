@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import {createFrontendManifest,stampFrontendHtml,stampFrontendModule} from './frontend-manifest.mjs';
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import schoolCatalog from '../src/modules/school-catalog.js';
 
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
@@ -10,6 +11,11 @@ if (dist === src || dist === root || !dist.startsWith(join(root, 'dist'))) throw
 
 if (!existsSync(src)) {
   throw new Error("src directory does not exist.");
+}
+
+const schools = JSON.parse(readFileSync(join(root, 'config/schools.json'), 'utf8'));
+if (JSON.stringify(schools) !== JSON.stringify(schoolCatalog)) {
+  throw new Error('Update src/modules/school-catalog.js to match config/schools.json');
 }
 
 rmSync(dist, { recursive: true, force: true });
