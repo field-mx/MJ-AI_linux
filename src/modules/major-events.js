@@ -34,7 +34,7 @@ export function renderMajorEventsShell() {
       <a class="secondary-button major-events-rss" href="/feed/major-events.xml" target="_blank" rel="noopener noreferrer">订阅 RSS ↗</a>
     </header>
 
-    <div class="major-events-search-row">
+    <div class="major-events-search-row" hidden>
       <label class="sr-only" for="major-events-search">搜索 AI 大事件</label>
       <input id="major-events-search" type="search" data-events-search maxlength="120" placeholder="搜索大事件、模型、公司或股票代码（如 英伟达 / DeepSeek / NVDA）">
     </div>
@@ -42,12 +42,12 @@ export function renderMajorEventsShell() {
     <div class="major-events-bursts" data-events-bursts hidden></div>
 
     <nav class="major-events-tabs" aria-label="视图切换">
-      <button type="button" class="secondary-button is-active" data-events-view="clusters" aria-pressed="true">大事件聚合榜</button>
+      <button type="button" class="secondary-button" data-events-view="clusters" aria-pressed="false">大事件聚合榜</button>
       <button type="button" class="secondary-button" data-events-view="flash" aria-pressed="false">7×24 实时快讯</button>
-      <button type="button" class="secondary-button" data-events-view="history" aria-pressed="false">AI 历史长河</button>
+      <button type="button" class="secondary-button is-active" data-events-view="history" aria-pressed="true">AI 历史长河</button>
     </nav>
 
-    <div class="major-events-filters" data-events-filters>
+    <div class="major-events-filters" data-events-filters hidden>
       <div class="major-events-filter-group" role="group" aria-label="影响力等级">
         <button type="button" class="text-button is-active" data-events-grade="all">全部等级</button>
         <button type="button" class="text-button" data-events-grade="S">仅 S 级</button>
@@ -77,8 +77,8 @@ export function renderMajorEventsShell() {
       </div>
     </div>
 
-    <p class="portal-muted" data-events-status role="status" aria-live="polite">正在加载 AI 大事件…</p>
-    <div class="major-events-list" data-events-list></div>
+    <p class="portal-muted" data-events-status role="status" aria-live="polite">AI 历史里程碑与年份演化</p>
+    <div class="major-events-list" data-events-list hidden></div>
     <div class="major-events-more" data-events-more hidden>
       <button type="button" class="secondary-button" data-events-load-more>加载更多事件</button>
     </div>
@@ -165,7 +165,7 @@ export function mountMajorEvents(root, { signal, openDialog } = {}) {
   const searchInput = shell.querySelector('[data-events-search]');
 
   const state = {
-    view: 'clusters',
+    view: 'history',
     q: '',
     grade: 'all',
     category: 'all',

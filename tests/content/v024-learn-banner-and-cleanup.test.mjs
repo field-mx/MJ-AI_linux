@@ -198,6 +198,19 @@ test('4. Frontend templates remove figure-1, unicorns tab, breaking bar, and sou
   }, { section: 'past' }, {});
   assert.ok(!pastHtml.includes('learn-capital-overview'));
   assert.ok(!pastHtml.includes('资本如何押注 AI 公司'));
+  const bannerPos = pastHtml.indexOf('data-present-stories-root');
+  const majorHeadingPos = pastHtml.indexOf('id="major-events-heading"');
+  assert.ok(bannerPos !== -1 && majorHeadingPos !== -1 && bannerPos < majorHeadingPos);
+  assert.ok(pastHtml.includes('data-events-view="history" aria-pressed="true"'));
+  assert.ok(pastHtml.includes('<div data-events-history-panel>'));
+
+  const presentHtml = renderLearnExperience({
+    section: 'present',
+    failed: [],
+    companies: { items: [] },
+    landscape: { locations: [], conferences: [], stories: [] }
+  }, { section: 'present' }, {});
+  assert.ok(!presentHtml.includes('data-present-stories-root'));
 
   const capitalHtml = renderLearnCapital();
   assert.ok(capitalHtml.includes('核心行情'));

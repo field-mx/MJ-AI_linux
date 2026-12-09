@@ -15,7 +15,7 @@ export function mountLearnExperience(root,route,c,options={}){
  const capital=element.querySelector('[data-learn-capital]');
  const stopCapital=mountLearnCapital(capital,{isMapBusy:()=>atlas.isInteracting()||Boolean(document.querySelector('dialog[open]'))});
  const timeline=route.section==='past'?mountEventTimeline(root,()=>snapshot.timeline,controller.signal):null;
- const stopPresentStories=route.section==='present'||!route.section?mountPresentStories(element):()=>{};
+ const stopPresentStories=mountPresentStories(element);
  if(route.section==='past')mountMajorEvents(element,{signal:controller.signal,openDialog:(html)=>{fillDialog(html);const m=dialog();if(m&&!m.open)m.showModal();}});
  const get=(path,query)=>request(queryPath(path,query),{signal:controller.signal});
  const findEvent=id=>['chartItems','dailyItems','items'].map(key=>snapshot.timeline?.[key]?.find(row=>row.id===id)).find(Boolean);
