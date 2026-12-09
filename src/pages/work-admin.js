@@ -1,6 +1,7 @@
 import {h,link,button,date,external} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategoryName,workSubName,workTypeName} from '../modules/work-categories.js';
+import {deployLabels,runtimeLabels,runtimeStatusLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox} from '../modules/work-runtime.js';
 
 const tabs=[
  ['pending_review','待审核'],
@@ -8,6 +9,35 @@ const tabs=[
  ['rejected','已退回'],
  ['all','全部']
 ];
+
+function renderWorkRuntime(item){
+ const modes=(Array.isArray(item.deployMode)?item.deployMode:[item.deployMode]).map(mode=>deployLabels[mode]).filter(Boolean);
+ const manifest=Object.entries(manifestLabels).filter(([field])=>item.runtimeManifest?.[field]);
+ const pkg=item.packageFile;
+ const packageUrl='/api/public/works/'+encodeURIComponent(item.id)+'/package';
+ const backend=['python_backend','node_backend'].includes(item.runtimeType);
+ const configure=backend&&item.status==='published'&&(item.hostedEligible||item.configuredSandboxUrl);
+ return `<section class="work-admin-runtime" aria-label="运行与源码">
+  <p><strong>运行方式</strong> ${h(modes.join('、')||'未选择')}</p>
+  <p><strong>程序类型</strong> ${h(runtimeLabels[item.runtimeType]||'无运行环境')}</p>
+  <p><strong>运行状态</strong> ${h(runtimeStatusLabels[item.runtimeStatus]||'未托管')}</p>
+  ${pkg?`<div class="work-package-preview"><p><strong>${h(pkg.fileName)}</strong> · ${h(formatWorkFileSize(pkg.byteSize))} · ${h(pkg.fileCount)} 个文件</p>
+   <p>${h(pkg.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}，${h(pkg.hasServerScripts?'含服务端文件':'未检测到服务端文件')}</p>
+   <p>SHA-256 <code class="work-hash">${h(pkg.sha256)}</code></p>
+   <a class="secondary-button" href="${h(packageUrl)}" download>下载 ZIP</a></div>`:''}
+  ${manifest.length?`<details><summary>查看程序启动清单</summary><dl class="work-admin-manifest">
+   ${manifest.map(([field,label])=>`<dt>${h(label)}</dt><dd>${h(item.runtimeManifest[field])}</dd>`).join('')}
+  </dl></details>`:''}
+  ${item.repoUrl?external(item.repoUrl,'查看开源仓库'):''}
+  ${renderWorkDemo(item.demoVideo)}
+  ${renderWorkSandbox(item)}
+  ${configure?`<div class="work-admin-hosting">
+   <label>专用服务器 HTTPS 地址<input type="url" maxlength="1000" data-admin-sandbox="${h(item.id)}" value="${h(item.configuredSandboxUrl||'')}" placeholder="https://..." autocomplete="off"></label>
+   <p class="work-editor-hint">${item.hostedEligible?'留空可暂停在线托管。':'当前 Star 排名在 Top 10 之外，可清空已配置的地址。'}</p>
+   ${button('保存托管网址','work-admin-runtime',`data-id="${h(item.id)}"`,'secondary-button')}
+  </div>`:''}
+ </section>`;
+}
 
 export async function renderWorkAdmin(route,c){
  if(!c.user?.isAdmin||c.user?.isDemo){
@@ -43,6 +73,7 @@ export async function renderWorkAdmin(route,c){
     ${item.downloadUrl?external(item.downloadUrl,'下载链接'):''}
     ${item.videoUrl?external(item.videoUrl,'视频链接'):''}
    </p>
+   ${renderWorkRuntime(item)}
    ${Array.isArray(item.coverImages)&&item.coverImages.length?`<div class="work-editor-thumbs">${item.coverImages.map(img=>`<figure class="work-editor-thumb"><img src="/api/admin/works/${h(item.id)}/media/${h(img.id)}" alt="${h(img.alt||'效果图')}"></figure>`).join('')}</div>`:''}
    <div class="work-admin-review-box">
     <label>审核备注 / 退回原因<input type="text" maxlength="500" data-admin-note="${h(item.id)}" value="${h(item.reviewNote||'')}" placeholder="通过可留空，退回请填写修改建议"></label>
@@ -58,8 +89,22 @@ export async function renderWorkAdmin(route,c){
 export async function handleWorkAdminAction(a,c){
  const approve=a.dataset.action==='work-admin-approve';
  const reject=a.dataset.action==='work-admin-reject';
- if(!approve&&!reject)return false;
+ const runtime=a.dataset.action==='work-admin-runtime';
+ if(!approve&&!reject&&!runtime)return false;
  const id=a.dataset.id;
+ if(runtime){
+  const input=a.closest('.work-admin-hosting')?.querySelector('[data-admin-sandbox]');
+  if(!input?.reportValidity())return true;
+  a.disabled=true;
+  try{
+   const res=await request(`/api/admin/works/${encodeURIComponent(id)}/runtime`,{
+    method:'POST',body:JSON.stringify({sandboxUrl:input.value.trim()})
+   });
+   c.toast?.(res.work?.sandboxUrl?'已保存专用服务器地址':'已暂停在线托管');
+   await c.navigate(c.route,{replace:true,force:true});
+  }finally{a.disabled=false;}
+  return true;
+ }
  const noteInput=document.querySelector(`[data-admin-note="${CSS.escape(id)}"]`);
  const note=noteInput?noteInput.value.trim():'';
  if(reject&&!note){

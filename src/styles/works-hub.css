@@ -88,6 +88,55 @@
 .work-admin-review-box{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--portal-edge,#dce5db)}
 .work-admin-review-box input{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--portal-edge,#dce5db);border-radius:10px}
 
+/* Work editor uploads and runtime */
+.work-editor-form{min-width:0}
+.work-editor-form [hidden]{display:none!important}
+.work-runtime-guide,.work-upload-field,.work-manifest{min-width:0;margin:0;padding:14px 16px 16px;border:1px solid var(--portal-edge,#dce5db);border-radius:14px}
+.work-runtime-guide{background:#f5f9f5}
+.work-runtime-guide legend,.work-upload-field legend,.work-manifest legend{padding:0 4px;color:#174b36;font-weight:700}
+.work-runtime-guide legend{font-size:20px}
+.work-runtime-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.work-runtime-options .work-runtime-option,.work-runtime-fields .work-runtime-check{display:flex;align-items:flex-start;gap:9px}
+.work-runtime-options .work-runtime-option{min-height:70px;padding:12px;border:1px solid #d8e3d7;border-radius:11px;background:#fff;cursor:pointer}
+.work-runtime-option:has(:checked){border-color:#407550;background:#eaf4eb}
+.work-runtime-option span{display:grid;gap:4px;line-height:1.4}
+.work-runtime-option small{font-size:12px;color:#465a4b}
+.work-runtime-option input,.work-runtime-check input{width:17px!important;min-height:0!important;height:17px;margin:2px 0 0;flex:none;accent-color:#286447}
+.work-runtime-fields,.work-manifest{display:grid;gap:10px}
+.work-runtime-fields,.work-runtime-guide [data-work-package-panel]{margin-top:14px}
+.work-manifest legend{font-size:inherit}
+.work-upload-field{position:relative;background:#fff}
+.work-upload-field .work-file-input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+.work-upload-field .work-dropzone{display:grid;justify-items:center;align-content:center;gap:5px;min-height:110px;padding:14px;border:2px dashed #9cbb9e;border-radius:12px;background:#f7faf6;color:#174b36;text-align:center;cursor:pointer}
+.work-dropzone span{font-size:13px;color:#465a4b;font-weight:400}
+.work-upload-field .work-dropzone:hover,.work-upload-field .work-dropzone.is-dragover{border-color:#316747;background:#eaf4eb}
+.work-file-input:focus-visible+.work-dropzone{outline:2px solid #316747;outline-offset:3px}
+.work-file-input:disabled+.work-dropzone{cursor:progress}
+.work-upload-progress{width:100%;height:9px;margin:10px 0 0;accent-color:#286447}
+.work-upload-field [data-work-upload-status]:not(:empty),.work-upload-field [data-work-upload-preview]:not(:empty){margin-top:9px}
+.work-upload-preview,.work-package-preview,.work-admin-runtime,.work-admin-hosting{display:grid;justify-items:start;gap:8px;min-width:0}
+.work-package-preview p,.work-admin-runtime p{margin:0;overflow-wrap:anywhere}
+.work-upload-preview>.text-button{min-height:40px}
+.work-editor-thumb .work-thumb-actions{display:flex;flex-wrap:wrap;gap:3px}
+.work-thumb-actions .text-button{min-height:36px;padding:0 3px}
+.work-thumb-actions .text-button:disabled{visibility:hidden}
+.work-demo-media{display:block;max-width:100%;max-height:340px;border-radius:10px;background:#f1f5f0}
+.work-runtime-preview{width:100%;min-width:0;padding:12px;border:1px solid #d8e3d7;border-radius:12px;background:#fff}
+.work-runtime-preview summary{cursor:pointer;color:#174b36;font-weight:650}
+.work-runtime-preview iframe{display:block;width:100%;min-height:280px;margin-top:10px;border:1px solid #dde5dc;border-radius:8px}
+.work-admin-runtime{padding:14px;background:#f6faf5;border-radius:12px}
+.work-admin-manifest{display:grid;gap:5px;margin:8px 0 0}
+.work-admin-manifest dt{font-weight:650}
+.work-admin-manifest dd{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.work-admin-hosting,.work-admin-hosting label{width:100%}
+.work-admin-hosting label{display:grid;gap:4px}
+.work-admin-hosting input{min-height:42px;padding:8px 12px;border:1px solid var(--portal-edge,#dce5db);border-radius:10px;font:inherit}
+@media (max-width:767px){
+ .work-runtime-options{grid-template-columns:minmax(0,1fr)}
+ .work-runtime-options .work-runtime-option{min-height:56px}
+ .work-runtime-guide,.work-upload-field,.work-manifest{padding-inline:10px}
+}
+
 /* Stage 5: work analytics, direct-help private plaza & creator cases manager */
 .work-stats-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .work-stat-box{padding:16px;border:1px solid var(--portal-edge,#dce5db);border-radius:16px;background:#fff;display:grid;gap:4px}

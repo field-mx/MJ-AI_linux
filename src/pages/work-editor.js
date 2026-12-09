@@ -1,6 +1,7 @@
 import {h,link,button,date} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
+import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox} from '../modules/work-runtime.js';
 
 const statusLabels={
  draft:'草稿',
@@ -9,14 +10,104 @@ const statusLabels={
  rejected:'已退回'
 };
 
-let editorImages=[];
+const editorStates=new WeakMap();
+const MiB=1024*1024;
+const uploadKinds={
+ package:{title:'源码 / 应用压缩包',hint:'ZIP · 50 MB 以内',types:{zip:['application/zip',50]},accept:'.zip'},
+ demo:{title:'演示视频 / 动图',hint:'MP4 / WebM · 20 MB 以内，GIF / WebP · 8 MB 以内',
+  types:{mp4:['video/mp4',20],webm:['video/webm',20],gif:['image/gif',8],webp:['image/webp',8]},accept:'video/mp4,video/webm,image/gif,image/webp'},
+ cover:{title:'效果展示图',hint:'PNG / JPG / WebP · 每张 5 MB 以内 · 最多 6 张',
+  types:{png:['image/png',5],jpg:['image/jpeg',5],jpeg:['image/jpeg',5],webp:['image/webp',5]},accept:'image/png,image/jpeg,image/webp'}
+};
 
-function renderImageList(){
- if(!editorImages.length)return '<p class="work-editor-hint">暂未上传效果图（可选，最多 6 张 PNG/JPG/WEBP）。</p>';
- return editorImages.map(img=>`<figure class="work-editor-thumb" data-work-img="${h(img.id)}">
-  <img src="/api/me/community/media/${h(img.id)}" alt="${h(img.alt||'效果图')}">
-  <figcaption>${button('移除','work-remove-image',`data-id="${h(img.id)}"`,'text-button')}</figcaption>
+function imagePreviewUrl(img){
+ return img.url==='/api/public/works/media/'+img.id?img.url:'/api/me/community/media/'+encodeURIComponent(img.id);
+}
+
+function renderImageList(images){
+ return images.map((img,index)=>`<figure class="work-editor-thumb" data-work-img="${h(img.id)}">
+  <img src="${h(imagePreviewUrl(img))}" alt="${h(img.alt||'效果图')}">
+  <figcaption class="work-thumb-actions">
+   ${button('前移','work-move-image',`data-id="${h(img.id)}" data-direction="-1"${index===0?' disabled':''}`,'text-button')}
+   ${button('后移','work-move-image',`data-id="${h(img.id)}" data-direction="1"${index===images.length-1?' disabled':''}`,'text-button')}
+   ${button('移除','work-remove-image',`data-id="${h(img.id)}"`,'text-button')}
+  </figcaption>
  </figure>`).join('');
+}
+
+function renderUploadPreview(kind,files){
+ if(kind==='cover')return renderImageList(files.cover);
+ const attachment=files[kind];
+ if(!attachment)return '';
+ const remove=button('移除','work-remove-file',`data-kind="${h(kind)}"`,'text-button');
+ if(kind==='demo')return renderWorkDemo(attachment)+remove;
+ return `<div class="work-package-preview">
+  <p><strong>${h(attachment.fileName)}</strong> · ${h(formatWorkFileSize(attachment.byteSize))}</p>
+  <p>${h(attachment.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}</p>
+  <p>SHA-256 <code class="work-hash">${h(attachment.sha256)}</code></p>${remove}
+ </div>`;
+}
+
+function renderDropzone(kind,files){
+ const {title,hint,accept}=uploadKinds[kind];
+ const id='work-'+kind+'-input';
+ return `<fieldset class="work-upload-field" data-work-upload="${h(kind)}"><legend>${h(title)}</legend>
+  <input class="work-file-input" type="file" id="${h(id)}" aria-describedby="${h(id)}-hint" accept="${h(accept)}" ${kind==='cover'?'multiple':''}>
+  <label class="work-dropzone" for="${h(id)}" data-work-dropzone>
+   <strong>${kind==='cover'?'拖拽图片到这里':'拖拽文件到这里'}，或点击选择</strong><span id="${h(id)}-hint">${h(hint)}</span>
+  </label>
+  <progress class="work-upload-progress" max="100" value="0" aria-label="${h(title)}上传进度" hidden></progress>
+  <p class="work-editor-hint" data-work-upload-status role="status"></p>
+  <div class="${kind==='cover'?'work-editor-thumbs':'work-upload-preview'}" data-work-upload-preview>${renderUploadPreview(kind,files)}</div>
+ </fieldset>`;
+}
+
+const modeOptions=[
+ ['local_package','本地电脑跑的程序','上传 ZIP，选择纯前端网页或后端程序。'],
+ ['online_service','已部署在线服务','填写访客可以直接打开的 HTTPS 体验链接。'],
+ ['open_source','想开源分享','提供 Git 仓库链接、ZIP 源码包，或两者皆可。']
+];
+
+const manifestInputs={
+ entryFile:[300,'app.py / server.js'],
+ installCommand:[600,'pip install -r requirements.txt'],
+ startCommand:[600,'python app.py'],
+ envHints:[1500,'变量名称和用途']
+};
+
+function renderRuntimeGuide(work,files){
+ const modes=Array.isArray(work?.deployMode)?work.deployMode:work?.demoUrl?['online_service']:[];
+ const runtimeType=work?.runtimeType||'none';
+ return `<fieldset class="work-runtime-guide"><legend>软件怎么跑？</legend>
+  <p class="work-editor-hint">按作品实际情况选择，可以多选。</p>
+  <div class="work-runtime-options">${modeOptions.map(([mode,label,hint])=>`
+   <label class="work-runtime-option"><input type="checkbox" name="deployMode" value="${h(mode)}" ${modes.includes(mode)?'checked':''}>
+    <span><strong>${h(label)}</strong><small>${h(hint)}</small></span></label>`).join('')}
+  </div>
+  <div class="work-runtime-fields" data-work-mode-panel="local_package" ${modes.includes('local_package')?'':'hidden'}>
+   <label>程序类型<select name="runtimeType">${Object.entries(runtimeLabels).map(([id,label])=>
+    `<option value="${h(id)}" ${id===runtimeType?'selected':''}>${h(id==='none'?'请选择程序类型':label)}</option>`).join('')}</select></label>
+   <p class="work-editor-hint" data-work-runtime-hint></p>
+   <fieldset class="work-manifest" data-work-manifest ${['python_backend','node_backend'].includes(runtimeType)?'':'hidden'}>
+    <legend>程序启动清单</legend>
+    ${Object.entries(manifestLabels).map(([field,label])=>{
+     const [max,placeholder]=manifestInputs[field];
+     const value=h(work?.runtimeManifest?.[field]||'');
+     return `<label>${h(label)}${field==='envHints'
+      ?`<textarea name="${h(field)}" rows="2" maxlength="${max}" placeholder="${h(placeholder)}">${value}</textarea>`
+      :`<input name="${h(field)}" maxlength="${max}" value="${value}" placeholder="${h(placeholder)}">`}</label>`;
+    }).join('')}
+   </fieldset>
+  </div>
+  <div class="work-runtime-fields" data-work-mode-panel="online_service" ${modes.includes('online_service')?'':'hidden'}>
+   <label>HTTPS 体验链接<input name="demoUrl" type="url" maxlength="1000" value="${h(work?.demoUrl||'')}" placeholder="https://..."></label>
+   <label class="work-runtime-check"><input name="allowDemoEmbed" type="checkbox" ${work?.allowDemoEmbed?'checked':''}>允许在作品详情页内嵌预览（iframe）</label>
+  </div>
+  <div class="work-runtime-fields" data-work-mode-panel="open_source" ${modes.includes('open_source')?'':'hidden'}>
+   <label>开源 Git 仓库链接<input name="repoUrl" type="url" maxlength="1000" value="${h(work?.repoUrl||'')}" placeholder="GitHub / Gitee / GitLab HTTPS 地址"></label>
+  </div>
+  <div data-work-package-panel ${modes.some(mode=>mode==='local_package'||mode==='open_source')?'':'hidden'}>${renderDropzone('package',files)}</div>
+ </fieldset>`;
 }
 
 export async function renderMyWorks(route,c){
@@ -75,7 +166,7 @@ export async function renderWorkEditor(route,c){
  const category=work?.category||workCategories[0].id;
  const subs=workSubcategories(category);
  const subCategory=subs.some(s=>s.id===work?.subCategory)?work.subCategory:(subs[0]?.id||'');
- editorImages=Array.isArray(work?.coverImages)?work.coverImages.map(img=>({...img})):[];
+ const files={package:work?.packageFile||null,demo:work?.demoVideo||null,cover:work?.coverImages||[]};
  const isPublished=work?.status==='published';
 
  return `<section class="work-editor-page" data-work-editor>
@@ -84,7 +175,9 @@ export async function renderWorkEditor(route,c){
    <div class="works-hub-actions">${link('我的作品列表',{view:'my-works'},'secondary-button')}</div>
   </header>
 
-  <form id="work-editor-form" class="portal-form work-editor-form" data-work-id="${h(work?.id||'')}">
+  ${renderWorkSandbox(work)}
+  <form id="work-editor-form" class="portal-form work-editor-form" data-work-id="${h(work?.id||'')}" data-work-files="${h(JSON.stringify(files))}">
+   ${renderRuntimeGuide(work,files)}
    <div class="form-grid">
     <label>作品类型
      <select name="type" data-work-type-select required>
@@ -115,20 +208,10 @@ export async function renderWorkEditor(route,c){
     </label>
    </div>
 
-   <div class="work-type-panel" data-app-panel>
-    <div class="form-grid">
-     <label>免费体验链接（可选，仅支持 HTTPS）<input name="demoUrl" type="url" value="${h(work?.demoUrl||'')}" placeholder="https://...（不填也可提交过审）"></label>
-     <label>下载 / 仓库链接（可选，仅支持 HTTPS）<input name="downloadUrl" type="url" value="${h(work?.downloadUrl||'')}" placeholder="https://...（不填也可提交过审）"></label>
-    </div>
-    <label>效果演示视频链接（可选，仅支持 HTTPS）<input name="videoUrl" type="url" value="${h(work?.videoUrl||'')}" placeholder="https://..."></label>
-   </div>
-
-   <fieldset class="work-images-fieldset">
-    <legend>效果展示图（可选，最多 6 张）</legend>
-    <input type="file" id="work-image-input" accept="image/png,image/jpeg,image/webp" multiple>
-    <p data-work-upload-status role="status" class="work-editor-hint"></p>
-    <div class="work-editor-thumbs" data-work-thumbs>${renderImageList()}</div>
-   </fieldset>
+   ${renderDropzone('demo',files)}
+   <label>外部效果演示视频链接（可选）<input name="videoUrl" type="url" value="${h(work?.videoUrl||'')}" placeholder="https://..."></label>
+   <label>外部下载链接（可选）<input name="downloadUrl" type="url" value="${h(work?.downloadUrl||'')}" placeholder="https://..."></label>
+   ${renderDropzone('cover',files)}
 
    <label>标签（逗号分隔，最多 8 个）<input name="tags" value="${h((work?.tags||[]).join('，'))}" placeholder="例如：DeepSeek，科研，自动化"></label>
 
@@ -145,22 +228,139 @@ export async function renderWorkEditor(route,c){
  </section>`;
 }
 
-function readFileAsImagePayload(file){
+function refreshRuntimeGuide(form){
+ const modes=new FormData(form).getAll('deployMode');
+ for(const panel of form.querySelectorAll('[data-work-mode-panel]')){
+  panel.hidden=!modes.includes(panel.dataset.workModePanel);
+  for(const field of panel.querySelectorAll('input,textarea,select'))field.disabled=panel.hidden;
+ }
+ form.querySelector('[data-work-package-panel]').hidden=!modes.some(mode=>mode==='local_package'||mode==='open_source');
+ const type=form.elements.runtimeType.value;
+ const isNode=type==='node_backend';
+ form.elements.entryFile.placeholder=isNode?'server.js':'app.py';
+ form.elements.installCommand.placeholder=isNode?'npm ci':'pip install -r requirements.txt';
+ form.elements.startCommand.placeholder=isNode?'node server.js':'python app.py';
+ const hints={
+  static_web:'包内需有 index.html。过审后可在站内直接运行。',
+  python_backend:'过审后提供下载，进入 Star Top 10 后可由管理员配置专用服务器。',
+  node_backend:'过审后提供下载，进入 Star Top 10 后可由管理员配置专用服务器。',
+  other_binary:'过审后提供下载，访客可在自己的设备运行。'
+ };
+ form.querySelector('[data-work-manifest]').hidden=!['python_backend','node_backend'].includes(type);
+ const hint=form.querySelector('[data-work-runtime-hint]');
+ hint.textContent=hints[type]||'';
+ hint.hidden=!hint.textContent;
+}
+
+function refreshUploadPreview(field,kind,state){
+ field.querySelector('[data-work-upload-preview]').innerHTML=renderUploadPreview(kind,state.files);
+}
+
+function refreshEditorButtons(form,state){
+ for(const button of form.querySelectorAll('button[type="submit"]'))button.disabled=state.saving||state.uploading.size>0;
+}
+
+function sendUpload(kind,file,mimeType,signal,onProgress){
  return new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onerror=()=>reject(new Error('图片读取失败'));
-  reader.onload=()=>{
-   const dataUrl=String(reader.result||'');
-   const comma=dataUrl.indexOf(',');
-   if(comma<0)return reject(new Error('图片格式无效'));
-   const dataBase64=dataUrl.slice(comma+1);
-   const img=new Image();
-   img.onerror=()=>reject(new Error('无法解析图片尺寸'));
-   img.onload=()=>resolve({dataBase64,mimeType:file.type,width:img.naturalWidth,height:img.naturalHeight});
-   img.src=dataUrl;
+  if(signal.aborted)return reject(new DOMException('已取消','AbortError'));
+  const xhr=new XMLHttpRequest();
+  const abort=()=>xhr.abort();
+  xhr.open('POST','/api/me/works/'+(kind==='package'?'upload-package':'upload-media'));
+  xhr.responseType='json';
+  xhr.setRequestHeader('Content-Type',mimeType);
+  xhr.setRequestHeader('X-File-Name',encodeURIComponent(file.name));
+  if(kind!=='package')xhr.setRequestHeader('X-Media-Kind',kind);
+  xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(event.loaded/event.total);};
+  xhr.onload=()=>{
+   if(xhr.status>=200&&xhr.status<300&&xhr.response)resolve(xhr.response);
+   else reject(new Error(xhr.response?.error||'上传失败，请重试'));
   };
-  reader.readAsDataURL(file);
+  xhr.onerror=()=>reject(new Error('网络连接中断，请重试'));
+  xhr.onabort=()=>reject(new DOMException('已取消','AbortError'));
+  xhr.onloadend=()=>signal.removeEventListener('abort',abort);
+  signal.addEventListener('abort',abort,{once:true});
+  xhr.send(file);
  });
+}
+
+async function uploadFiles(field,files,state){
+ const kind=field.dataset.workUpload;
+ if(!files.length||state.uploading.has(kind)||state.saving)return;
+ const form=field.closest('form');
+ const input=field.querySelector('input');
+ const status=field.querySelector('[data-work-upload-status]');
+ const progress=field.querySelector('progress');
+ try{
+  if(kind!=='cover'&&files.length!==1)throw new Error('每次请选择一个文件');
+  if(kind==='cover'&&state.files.cover.length+files.length>6)throw new Error('最多只能上传 6 张效果图');
+  const validated=files.map(file=>{
+   const extension=file.name.split('.').at(-1).toLowerCase();
+   const types=uploadKinds[kind].types;
+   if(!Object.hasOwn(types,extension))throw new Error('不支持此格式：'+file.name);
+   const [mimeType,max]=types[extension];
+   if(!file.size||file.size>max*MiB)throw new Error(file.name+' 需为非空文件，且不超过 '+max+' MB');
+   return {file,mimeType};
+  });
+  state.uploading.add(kind);
+  refreshEditorButtons(form,state);
+  input.disabled=true;
+  progress.value=0;
+  progress.hidden=false;
+  for(const [index,{file,mimeType}] of validated.entries()){
+   status.textContent='正在上传 '+file.name;
+   const onProgress=fraction=>{progress.value=100*(index+fraction)/validated.length;};
+   const result=await sendUpload(kind,file,mimeType,state.signal,onProgress);
+   if(kind==='cover')state.files.cover.push({...result.media,alt:'作品效果图'});
+   else state.files[kind]=kind==='package'?result.packageFile:result.media;
+   refreshUploadPreview(field,kind,state);
+  }
+  progress.value=100;
+  status.textContent='上传完成';
+ }catch(error){
+  if(error.name!=='AbortError')status.textContent=error.message||'上传失败';
+  progress.hidden=true;
+ }finally{
+  input.disabled=false;
+  state.uploading.delete(kind);
+  refreshEditorButtons(form,state);
+ }
+}
+
+export function mountWorkEditor(content,c){
+ const form=content.querySelector('#work-editor-form');
+ if(!form)return;
+ const signal=c.abort.signal;
+ const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Set(),saving:false};
+ editorStates.set(form,state);
+ form.removeAttribute('data-work-files');
+ refreshRuntimeGuide(form);
+ for(const field of form.querySelectorAll('[data-work-upload]')){
+  const zone=field.querySelector('[data-work-dropzone]');
+  let depth=0;
+  const fileDrag=event=>Array.from(event.dataTransfer?.types||[]).includes('Files');
+  zone.addEventListener('dragenter',event=>{
+   if(!fileDrag(event))return;
+   event.preventDefault();
+   depth++;
+   zone.classList.add('is-dragover');
+  },{signal});
+  zone.addEventListener('dragover',event=>{
+   if(!fileDrag(event))return;
+   event.preventDefault();
+   event.dataTransfer.dropEffect='copy';
+  },{signal});
+  zone.addEventListener('dragleave',()=>{
+   depth=Math.max(0,depth-1);
+   if(!depth)zone.classList.remove('is-dragover');
+  },{signal});
+  zone.addEventListener('drop',event=>{
+   if(!fileDrag(event))return;
+   event.preventDefault();
+   depth=0;
+   zone.classList.remove('is-dragover');
+   void uploadFiles(field,[...event.dataTransfer.files],state);
+  },{signal});
+ }
 }
 
 export async function handleWorkEditorChange(target,c){
@@ -176,45 +376,42 @@ export async function handleWorkEditorChange(target,c){
   if(skillPanel)skillPanel.hidden=target.value!=='skill';
   return true;
  }
- if(target.id==='work-image-input'){
-  const files=[...(target.files||[])];
-  if(!files.length)return true;
-  const status=document.querySelector('[data-work-upload-status]');
-  const thumbs=document.querySelector('[data-work-thumbs]');
-  if(editorImages.length+files.length>6){
-   if(status)status.textContent='最多只能上传 6 张效果图';
-   target.value='';
-   return true;
-  }
-  if(status)status.textContent='正在上传图片…';
-  try{
-   for(const file of files){
-    const payload=await readFileAsImagePayload(file);
-    const reqId='wimg_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
-    const res=await request('/api/me/community/media',{
-     method:'POST',
-     body:JSON.stringify({actorId:c.user.id,requestId:reqId,...payload,alt:'作品效果图'})
-    });
-    if(res?.image?.id)editorImages.push({id:res.image.id,url:`/api/public/community/media/${res.image.id}`,alt:'作品效果图'});
-   }
-   if(thumbs)thumbs.innerHTML=renderImageList();
-   if(status)status.textContent='图片上传完成';
-  }catch(error){
-   if(status)status.textContent=error.message||'图片上传失败';
-  }finally{
-   target.value='';
-  }
+ const state=editorStates.get(target.form);
+ if(!state)return false;
+ if(target.matches('[name="deployMode"],[name="runtimeType"]')){
+  refreshRuntimeGuide(target.form);
+  return true;
+ }
+ const field=target.closest('[data-work-upload]');
+ if(target.type==='file'&&field){
+  const files=[...target.files];
+  target.value='';
+  await uploadFiles(field,files,state);
   return true;
  }
  return false;
 }
 
 export async function handleWorkEditorAction(a,c){
- if(a.dataset.action==='work-remove-image'){
-  const id=a.dataset.id;
-  editorImages=editorImages.filter(img=>img.id!==id);
-  const thumbs=document.querySelector('[data-work-thumbs]');
-  if(thumbs)thumbs.innerHTML=renderImageList();
+ const action=a.dataset.action;
+ if(['work-remove-image','work-move-image','work-remove-file'].includes(action)){
+  const field=a.closest('[data-work-upload]');
+  const state=editorStates.get(a.closest('form'));
+  if(!field||!state||state.saving)return true;
+  const kind=field.dataset.workUpload;
+  if(state.uploading.has(kind))return true;
+  if(action==='work-remove-file')state.files[kind]=null;
+  else if(action==='work-remove-image')state.files.cover=state.files.cover.filter(image=>image.id!==a.dataset.id);
+  else{
+   const images=state.files.cover;
+   const index=images.findIndex(image=>image.id===a.dataset.id);
+   const destination=index+Number(a.dataset.direction);
+   if(index<0||destination<0||destination>=images.length)return true;
+   [images[index],images[destination]]=[images[destination],images[index]];
+  }
+  refreshUploadPreview(field,kind,state);
+  field.querySelector('progress').hidden=true;
+  field.querySelector('[data-work-upload-status]').textContent='';
   return true;
  }
  if(a.dataset.action==='work-submit-owned'){
@@ -242,7 +439,15 @@ export async function handleWorkEditorAction(a,c){
 
 export async function handleWorkEditorSubmit(form,c,submitter){
  if(form.id!=='work-editor-form')return false;
+ const state=editorStates.get(form);
+ if(!state||state.saving||state.uploading.size)return true;
  const f=new FormData(form);
+ const deployMode=f.getAll('deployMode');
+ const local=deployMode.includes('local_package');
+ const online=deployMode.includes('online_service');
+ const openSource=deployMode.includes('open_source');
+ const runtimeType=local?String(f.get('runtimeType')||'none'):'none';
+ const backend=['python_backend','node_backend'].includes(runtimeType);
  const submitMode=submitter?.dataset?.submitMode==='submit';
  const workId=form.dataset.workId||'';
  const splitTags=String(f.get('tags')||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
@@ -254,17 +459,24 @@ export async function handleWorkEditorSubmit(form,c,submitter){
   summary:String(f.get('summary')||''),
   description:String(f.get('description')||''),
   installPrompt:String(f.get('installPrompt')||''),
-  demoUrl:String(f.get('demoUrl')||''),
+  deployMode,
+  runtimeType,
+  runtimeManifest:backend?Object.fromEntries(Object.keys(manifestLabels).map(name=>[name,String(f.get(name)||'')])):{},
+  demoUrl:online?String(f.get('demoUrl')||''):'',
+  allowDemoEmbed:online&&f.has('allowDemoEmbed'),
+  repoUrl:openSource?String(f.get('repoUrl')||''):'',
+  packageFile:(local||openSource)?state.files.package?.id||null:null,
+  demoVideo:state.files.demo?{id:state.files.demo.id,durationHint:state.files.demo.durationHint||''}:null,
   downloadUrl:String(f.get('downloadUrl')||''),
   videoUrl:String(f.get('videoUrl')||''),
   tags:splitTags,
-  coverImages:editorImages,
+  coverImages:state.files.cover,
   changeNote:f.has('changeNote')?String(f.get('changeNote')||''):undefined,
   submit:submitMode
  };
  const status=form.querySelector('[data-work-editor-status]');
- const buttons=[...form.querySelectorAll('button[type="submit"]')];
- buttons.forEach(b=>{b.disabled=true;});
+ state.saving=true;
+ refreshEditorButtons(form,state);
  try{
   const res=workId
    ?await request(`/api/me/works/${encodeURIComponent(workId)}`,{method:'PUT',body:JSON.stringify(body)})
@@ -277,6 +489,7 @@ export async function handleWorkEditorSubmit(form,c,submitter){
   if(error.status===401)c.navigate({view:'work-edit'});
   return true;
  }finally{
-  buttons.forEach(b=>{b.disabled=false;});
+  state.saving=false;
+  refreshEditorButtons(form,state);
  }
 }

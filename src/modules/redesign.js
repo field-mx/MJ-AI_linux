@@ -57,7 +57,7 @@ import {carryInfoRankingContext} from './info-ranking-context.js';
 import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pages/editorial.js';
 import {renderWorksHub} from '../pages/works-hub.js';
 import {renderWorkDetail,handleWorkDetailAction} from '../pages/work-detail.js';
-import {renderWorkEditor,renderMyWorks,handleWorkEditorAction,handleWorkEditorChange,handleWorkEditorSubmit} from '../pages/work-editor.js';
+import {renderWorkEditor,renderMyWorks,mountWorkEditor,handleWorkEditorAction,handleWorkEditorChange,handleWorkEditorSubmit} from '../pages/work-editor.js';
 import {renderWorkAdmin,handleWorkAdminAction} from '../pages/work-admin.js';
 import {renderDirectHelpForm,renderMyHelps,handleDirectRequestAction,handleDirectRequestSubmit} from '../pages/direct-request.js';
 export function createRedesign(bridge){
@@ -354,6 +354,7 @@ export function createRedesign(bridge){
    if(!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
+   if(route.view==='work-edit')mountWorkEditor(content,c);
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:fromHistory||route.feedResume==='1',preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
    if(route.view==='learn')unmountTimeline=mountLearnJourney(content,route,c,{restore:fromHistory||preserveScroll});

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {invalid} from './task-category.mjs';
 import {isActiveCreator,creatorProfile} from './creator-profile.mjs';
 import {communityAvatarUrl} from './community.mjs';
+import {workMediaUrl} from './work-media.mjs';
 
 const config=JSON.parse(readFileSync(new URL('../../config/work-categories.json',import.meta.url),'utf8'));
 const categoryMap=new Map(config.categories.map(c=>[c.id,new Set(c.subs.map(s=>s.id))]));
@@ -11,6 +12,10 @@ export const WORK_TYPES=new Set(['skill','app','case']);
 export const WORK_STATUSES=new Set(['draft','pending_review','published','rejected']);
 export const TRACK_EVENT_FIELDS={view:'views',copy_prompt:'promptCopies',demo_click:'demoClicks',download_click:'downloadClicks'};
 const workStatFields=Object.values(TRACK_EVENT_FIELDS);
+const deployModes=new Set(['local_package','online_service','open_source','prompt_skill']);
+const runtimeTypes=new Set(['static_web','python_backend','node_backend','other_binary','none']);
+const backendTypes=new Set(['python_backend','node_backend']);
+const manifestFields={entryFile:300,installCommand:600,startCommand:600,envHints:1500};
 const TRACK_TTL_MS=30*60*1000;
 const TRACK_MAX_ENTRIES=20000;
 const trackDedupeMap=new Map();
@@ -75,17 +80,12 @@ function isPrivateIpv4(ip){
 }
 
 function isForbiddenHost(hostname){
- const host=String(hostname||'').trim().toLowerCase().replace(/^\[|\]$/g,'');
- if(!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.internal'))return true;
+ const host=String(hostname||'').trim().toLowerCase().replace(/^\[|\]$/g,'').replace(/\.$/,'');
  const ipVer=isIP(host);
  if(ipVer===4)return isPrivateIpv4(host);
- if(ipVer===6){
-  if(host==='::'||host==='::1')return true;
-  if(host.startsWith('fe80:')||host.startsWith('fc')||host.startsWith('fd'))return true;
-  const v4=host.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if(v4)return isPrivateIpv4(v4[1]);
- }
- return false;
+ if(ipVer===6)return !/^[23]/.test(host);
+ return !host.includes('.')||host.endsWith('.localhost')||host.endsWith('.local')||
+  host.endsWith('.internal')||host==='home.arpa'||host.endsWith('.home.arpa');
 }
 
 export function validateSafeHttpsUrl(value,fieldName='链接'){
@@ -125,22 +125,102 @@ function cleanTags(value){
 }
 
 function cleanCoverImages(store,authorId,value,existing=[]){
- if(value===undefined||value===null)return existing;
+ if(value===null)return [];
  if(!Array.isArray(value)||value.length>6)throw invalid('效果图最多 6 张');
- const mediaList=Array.isArray(store.communityMedia)?store.communityMedia:[];
  const allowedExisting=new Set(existing.map(img=>img.id));
  const out=[],seen=new Set();
  for(const item of value){
-  if(!item||typeof item!=='object'||Array.isArray(item))throw invalid('效果图格式无效');
-  const id=typeof item.id==='string'?item.id.trim():'';
+  const id=attachmentId(item,'效果图');
   if(!id||seen.has(id))continue;
-  const media=mediaList.find(m=>m.id===id&&!m.deletedAt);
-  if(!media)throw invalid('包含无效或已删除的图片资源');
-  if(media.ownerId!==authorId&&!allowedExisting.has(id))throw invalid('只能使用本人上传的图片');
+  const workMedia=(store.workMedia||[]).find(media=>media.id===id&&media.kind==='cover'&&!media.deletedAt);
+  const legacyMedia=(store.communityMedia||[]).find(media=>media.id===id&&!media.deletedAt);
+  if(!workMedia&&!legacyMedia)throw invalid('包含无效或已删除的图片资源');
+  const allowed=workMedia?workMedia.ownerId===authorId:legacyMedia.ownerId===authorId||allowedExisting.has(id);
+  if(!allowed)throw invalid('只能使用本人上传的图片');
   seen.add(id);
-  out.push({id:media.id,url:`/api/public/community/media/${media.id}`,alt:cleanText(item.alt,120,'图片描述')||'作品效果图'});
+  const url=workMedia?workMediaUrl(id):'/api/public/community/media/'+id;
+  out.push({id,url,alt:cleanText(item.alt,120,'图片描述')||'作品效果图'});
  }
  return out;
+}
+
+function attachmentId(value,name){
+ if(value===null||value===undefined)return '';
+ const id=typeof value==='string'?value:value?.id;
+ if(typeof id!=='string'||!id||id.length>100)throw invalid(name+'格式无效');
+ return id;
+}
+
+function packageDetails(record){
+ const {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,uploadedAt}=record;
+ return {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,uploadedAt};
+}
+
+function cleanPackage(store,authorId,input){
+ const id=attachmentId(input,'压缩包');
+ if(!id)return null;
+ const record=(store.workPackages||[]).find(file=>file.id===id&&file.ownerId===authorId&&!file.deletedAt);
+ if(!record)throw invalid('只能使用本人上传的有效压缩包');
+ return packageDetails(record);
+}
+
+function cleanDemoMedia(store,authorId,input){
+ const id=attachmentId(input,'演示媒体');
+ if(!id)return null;
+ const record=(store.workMedia||[]).find(media=>media.id===id&&media.ownerId===authorId&&media.kind==='demo'&&!media.deletedAt);
+ if(!record)throw invalid('只能使用本人上传的有效演示媒体');
+ return {id:record.id,url:workMediaUrl(record.id),mimeType:record.mimeType,byteSize:record.byteSize,
+  durationHint:cleanText(input?.durationHint,60,'演示时长')};
+}
+
+function defaultDeployModes(type,demoUrl){
+ return [...(type==='skill'?['prompt_skill']:[]),...(demoUrl?['online_service']:[])];
+}
+
+function cleanDeployModes(value,type,demoUrl){
+ if(value===undefined)return defaultDeployModes(type,demoUrl);
+ const modes=typeof value==='string'?[value]:value;
+ if(!Array.isArray(modes)||modes.length>4||modes.some(mode=>!deployModes.has(mode)))throw invalid('运行方式无效');
+ const selected=new Set(modes.filter(mode=>mode!=='prompt_skill'));
+ if(type==='skill')selected.add('prompt_skill');
+ return [...deployModes].filter(mode=>selected.has(mode));
+}
+
+function cleanRuntimeManifest(value){
+ if(value!=null&&(typeof value!=='object'||Array.isArray(value)))throw invalid('启动清单格式无效');
+ return Object.fromEntries(Object.entries(manifestFields).map(([key,max])=>[key,cleanText(value?.[key],max,'启动清单')]));
+}
+
+function cleanEmbedPermission(value){
+ if(value===undefined)return false;
+ if(typeof value!=='boolean')throw invalid('体验链接的嵌入选项无效');
+ return value;
+}
+
+function hasBackend(work){
+ return backendTypes.has(work.runtimeType);
+}
+
+function runtimeProjection(work,hostedEligible){
+ const runtimeStatus=work.runtimeStatus||(work.demoUrl?'external_live':'none');
+ if(runtimeStatus==='top10_hosted'&&!hostedEligible)return {runtimeStatus:'queued_for_sandbox',sandboxUrl:''};
+ return {runtimeStatus,sandboxUrl:work.sandboxUrl||''};
+}
+
+function publicRuntimeFields(work,hostedEligible){
+ const pkg=work.packageFile;
+ const media=work.demoVideo;
+ return {
+  deployMode:work.deployMode||defaultDeployModes(work.type,work.demoUrl),
+  runtimeType:work.runtimeType||'none',
+  ...runtimeProjection(work,hostedEligible),
+  demoUrl:work.demoUrl||'',
+  allowDemoEmbed:work.allowDemoEmbed===true,
+  repoUrl:work.repoUrl||'',
+  runtimeManifest:cleanRuntimeManifest(work.runtimeManifest),
+  packageFile:pkg?{id:pkg.id,fileName:pkg.fileName,byteSize:pkg.byteSize,sha256:pkg.sha256,hasIndexHtml:pkg.hasIndexHtml}:null,
+  demoVideo:media?{id:media.id,url:workMediaUrl(media.id),mimeType:media.mimeType,byteSize:media.byteSize,durationHint:media.durationHint||''}:null
+ };
 }
 
 function validateCategory(category,subCategory){
@@ -160,6 +240,10 @@ export function computeWorkFingerprint(work){
   demoUrl:String(work?.demoUrl||''),
   downloadUrl:String(work?.downloadUrl||'')
  };
+ if(work?.packageFile)canonical.packageSha256=String(work.packageFile.sha256||'');
+ if(work?.repoUrl)canonical.repoUrl=work.repoUrl;
+ if(work?.runtimeType&&work.runtimeType!=='none')canonical.runtimeType=work.runtimeType;
+ if(Object.values(work?.runtimeManifest||{}).some(Boolean))canonical.runtimeManifest=work.runtimeManifest;
  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
@@ -254,6 +338,7 @@ function publicWorkSummary(work,store,entry,{allRanks=false}={}){
   subCategory:work.subCategory,
   title:work.title,
   summary:work.summary,
+  ...publicRuntimeFields(work,hostedEligible),
   coverImages:Array.isArray(work.coverImages)?work.coverImages.map(({id,url,alt})=>({id,url,alt})):[],
   tags:Array.isArray(work.tags)?work.tags.filter(tag=>typeof tag==='string'):[],
   currentVersion:work.currentVersion||1,
@@ -270,7 +355,6 @@ function publicWorkFull(work,store,entry){
   description:work.description||'',
   videoUrl:work.videoUrl||'',
   installPrompt:work.installPrompt||'',
-  demoUrl:work.demoUrl||'',
   downloadUrl:work.downloadUrl||'',
   versions:Array.isArray(work.versions)?work.versions:[],
   monetization:work.monetization||{mode:'free',freeQuota:null,priceCents:null,creatorShareRate:null},
@@ -282,6 +366,29 @@ function validateSubmissionFields(work){
  if(!work.title)throw invalid('提交审核前请填写作品标题');
  if(!work.summary)throw invalid('提交审核前请填写一句话核心效果');
  if(work.type==='skill'&&!work.installPrompt)throw invalid('Skill 类型作品必须填写一键安装提示词或命令');
+ const {deployMode=[],runtimeType='none',packageFile}=work;
+ if(deployMode.includes('local_package')&&(!packageFile||runtimeType==='none'))throw invalid('请选择程序类型并上传 ZIP 压缩包');
+ if(deployMode.includes('online_service')&&!work.demoUrl)throw invalid('请填写 HTTPS 体验链接');
+ if(deployMode.includes('open_source')&&!work.repoUrl&&!packageFile)throw invalid('请填写开源仓库链接或上传 ZIP 压缩包');
+ if(runtimeType!=='none'&&!packageFile)throw invalid('此程序类型需要上传 ZIP 压缩包');
+ if(runtimeType==='static_web'&&(!packageFile.hasIndexHtml||packageFile.hasServerScripts)){
+  throw invalid('静态应用需包含 index.html，且只能使用前端文件');
+ }
+}
+
+function validateReviewAttachments(store,work){
+ const packageFile=cleanPackage(store,work.authorId,work.packageFile);
+ cleanDemoMedia(store,work.authorId,work.demoVideo);
+ if(work.coverImages?.length)cleanCoverImages(store,work.authorId,work.coverImages,work.coverImages);
+ validateSubmissionFields({...work,packageFile});
+ return packageFile?(store.workPackages||[]).find(record=>record.id===packageFile.id&&record.ownerId===work.authorId):null;
+}
+
+function workReviewFields(work){
+ const {category,subCategory,videoUrl,coverImages,deployMode,runtimeType,allowDemoEmbed,packageFile,demoVideo}=work;
+ return JSON.stringify({category,subCategory,videoUrl:videoUrl||'',coverImages:coverImages||[],
+  deployMode:deployMode||defaultDeployModes(work.type,work.demoUrl),runtimeType:runtimeType||'none',
+  allowDemoEmbed:allowDemoEmbed===true,packageId:packageFile?.id||'',demoVideo:demoVideo||null});
 }
 
 function validateWorkInput(store,authorId,input,existing=null){
@@ -301,7 +408,16 @@ function validateWorkInput(store,authorId,input,existing=null){
  const tags=input.tags!==undefined?cleanTags(input.tags):(existing?.tags||[]);
  const coverImages=input.coverImages!==undefined?cleanCoverImages(store,authorId,input.coverImages,existing?.coverImages||[]):(existing?.coverImages||[]);
  const monetization=normalizeMonetization(input.monetization,existing?.monetization);
- return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,coverImages,monetization};
+ const deployMode=cleanDeployModes(input.deployMode!==undefined?input.deployMode:existing?.deployMode,type,demoUrl);
+ const runtimeType=input.runtimeType!==undefined?input.runtimeType:(existing?.runtimeType||'none');
+ if(!runtimeTypes.has(runtimeType))throw invalid('程序类型无效');
+ const allowDemoEmbed=cleanEmbedPermission(input.allowDemoEmbed!==undefined?input.allowDemoEmbed:existing?.allowDemoEmbed)&&Boolean(demoUrl);
+ const repoUrl=input.repoUrl!==undefined?validateSafeHttpsUrl(input.repoUrl,'开源仓库链接'):(existing?.repoUrl||'');
+ const runtimeManifest=cleanRuntimeManifest(input.runtimeManifest??existing?.runtimeManifest);
+ const packageFile=cleanPackage(store,authorId,input.packageFile!==undefined?input.packageFile:existing?.packageFile);
+ const demoVideo=cleanDemoMedia(store,authorId,input.demoVideo!==undefined?input.demoVideo:existing?.demoVideo);
+ return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,
+  coverImages,monetization,deployMode,runtimeType,allowDemoEmbed,repoUrl,runtimeManifest,packageFile,demoVideo};
 }
 
 export function createWork(store,authorId,input,now=new Date().toISOString()){
@@ -315,6 +431,8 @@ export function createWork(store,authorId,input,now=new Date().toISOString()){
   workCode:null,
   authorId,
   ...fields,
+  runtimeStatus:'none',
+  sandboxUrl:'',
   status:submit?'pending_review':'draft',
   reviewNote:'',
   reviewedBy:null,
@@ -339,15 +457,17 @@ export function updateWork(store,authorId,workId,input,now=new Date().toISOStrin
  if(!work)throw invalid('作品不存在',404);
  if(work.authorId!==authorId)throw invalid('无权修改他人作品',403);
  const prevFp=computeWorkFingerprint(work);
- const prevMedia=JSON.stringify({c:work.category,s:work.subCategory,v:work.videoUrl,i:work.coverImages});
+ const prevMedia=workReviewFields(work);
  const fields=validateWorkInput(store,authorId,input,work);
  const nextFp=computeWorkFingerprint({authorId,...fields});
- const nextMedia=JSON.stringify({c:fields.category,s:fields.subCategory,v:fields.videoUrl,i:fields.coverImages});
+ const nextMedia=workReviewFields(fields);
  const changed=prevFp!==nextFp||prevMedia!==nextMedia;
  const changeNote=input.changeNote!==undefined?cleanText(input.changeNote,200,'更新说明'):'';
  Object.assign(work,fields,{updatedAt:now});
  if(work.status==='published'){
   if(changed){
+   work.runtimeStatus='none';
+   work.sandboxUrl='';
    work.status=input.submit===false?'draft':'pending_review';
    work.pendingChangeNote=changeNote||'内容更新';
    if(work.status==='pending_review')validateSubmissionFields(work);
@@ -366,7 +486,7 @@ export function submitWork(store,authorId,workId,now=new Date().toISOString()){
  if(!work)throw invalid('作品不存在',404);
  if(work.authorId!==authorId)throw invalid('无权提交他人作品',403);
  if(work.status==='published')throw invalid('作品已处于过审发布状态',400);
- validateSubmissionFields(work);
+ validateReviewAttachments(store,work);
  work.status='pending_review';
  work.reviewNote='';
  work.updatedAt=now;
@@ -378,35 +498,52 @@ export function deleteWork(store,authorId,workId,now=new Date().toISOString()){
  if(!work)throw invalid('作品不存在',404);
  if(work.authorId!==authorId)throw invalid('无权删除他人作品',403);
  work.deletedAt=now;
+ work.runtimeStatus='none';
+ work.sandboxUrl='';
  work.updatedAt=now;
  return {deleted:true,id:work.id};
 }
 
 export function listOwnWorks(store,authorId){
+ const {byId}=publishedWorkMetrics(store);
  return (store.creatorWorks||[])
   .filter(w=>w.authorId===authorId&&!w.deletedAt)
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
-  .map(w=>structuredClone(w));
+  .map(w=>({...structuredClone(w),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
+   ...runtimeProjection(w,(byId.get(w.id)?.rank??Infinity)<=10)}));
 }
 
 export function adminListWorks(store,adminUser,{status='pending_review'}={}){
  if(!isWorkAdmin(adminUser))throw invalid('仅管理员可访问作品审核队列',403);
+ const {byId}=publishedWorkMetrics(store);
  const items=(store.creatorWorks||[])
   .filter(w=>!w.deletedAt&&(status==='all'||!status||w.status===status))
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
   .map(w=>{
    const user=(store.users||[]).find(u=>u.id===w.authorId);
-   return {...structuredClone(w),author:user?publicAuthor(user,store):null};
+   const hostedEligible=(byId.get(w.id)?.rank??Infinity)<=10;
+   return {...structuredClone(w),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
+    ...runtimeProjection(w,hostedEligible),hostedEligible,configuredSandboxUrl:w.runtimeStatus==='top10_hosted'?w.sandboxUrl||'':'',
+    author:user?publicAuthor(user,store):null};
   });
  return {items,total:items.length};
 }
 
-export function approveWork(store,workId,adminUser,note='',now=Date.now()){
+export function approveWork(store,workId,adminUser,note='',now=Date.now(),{prepareStatic}={}){
  if(!isWorkAdmin(adminUser))throw invalid('仅管理员可执行作品审核',403);
  const work=(store.creatorWorks||[]).find(w=>w.id===workId&&!w.deletedAt);
  if(!work)throw invalid('作品不存在',404);
  const cleanNote=cleanText(note,500,'审核备注');
  const iso=new Date(now).toISOString();
+ const trustedPackage=validateReviewAttachments(store,work);
+ let runtimeStatus=work.demoUrl?'external_live':'none';
+ let sandboxUrl='';
+ if(work.runtimeType==='static_web'){
+  if(!prepareStatic)throw invalid('静态沙箱暂不可用',503);
+  prepareStatic({...work,packageFile:trustedPackage});
+  runtimeStatus='static_sandbox';
+  sandboxUrl='/sandbox/works/'+work.id+'/index.html';
+ }else if(hasBackend(work))runtimeStatus='queued_for_sandbox';
  const fp=computeWorkFingerprint(work);
  if(!work.workCode){
   work.workCode=issueArxivWorkCode(store,now);
@@ -418,6 +555,8 @@ export function approveWork(store,workId,adminUser,note='',now=Date.now()){
   work.versions=[...(Array.isArray(work.versions)?work.versions:[]),{version:work.currentVersion,fingerprint:fp,publishedAt:iso,title:work.title,summary:work.summary,changeNote:work.pendingChangeNote||cleanNote||'版本更新'}];
  }
  work.status='published';
+ work.runtimeStatus=runtimeStatus;
+ work.sandboxUrl=sandboxUrl;
  work.fingerprint=fp;
  work.reviewedBy=adminUser.id;
  work.reviewNote=cleanNote;
@@ -432,9 +571,23 @@ export function rejectWork(store,workId,adminUser,note='',now=Date.now()){
  if(!work)throw invalid('作品不存在',404);
  const cleanNote=cleanText(note,500,'退回原因');
  work.status='rejected';
+ work.runtimeStatus='none';
+ work.sandboxUrl='';
  work.reviewNote=cleanNote||'未通过审核，请修改后重新提交';
  work.reviewedBy=adminUser.id;
  work.updatedAt=new Date(now).toISOString();
+ return structuredClone(work);
+}
+
+export function configureWorkRuntime(store,workId,adminUser,sandboxUrl,siteOrigin,rankedStore=store){
+ if(!isWorkAdmin(adminUser))throw invalid('仅管理员可配置作品托管',403);
+ const work=(store.creatorWorks||[]).find(item=>item.id===workId&&!item.deletedAt);
+ if(!work||work.status!=='published'||!hasBackend(work))throw invalid('只可配置已发布的 Python 或 Node 作品',404);
+ const url=validateSafeHttpsUrl(sandboxUrl,'托管链接');
+ if(url&&new URL(url).hostname===new URL(siteOrigin).hostname)throw invalid('请填写独立运行服务器的网址');
+ if(url&&(publishedWorkMetrics(rankedStore).byId.get(workId)?.rank??Infinity)>10)throw invalid('当前作品还未进入 Star Top 10',409);
+ work.runtimeStatus=url?'top10_hosted':'queued_for_sandbox';
+ work.sandboxUrl=url;
  return structuredClone(work);
 }
 

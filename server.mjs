@@ -1466,6 +1466,11 @@ async function handleAuth(req, res, url) {
   throw new HttpError(404, "接口不存在");
 }
 
+function worksContext(url) {
+  return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin:siteOriginFor(url),
+    communityMediaDir:join(dataDir,'community-media'),workMediaDir:join(dataDir,'work-media'),workSandboxDir:join(dataDir,'work-sandbox')};
+}
+
 async function handleApi(req, res, url) {
   const path = url.pathname;
   if(path==='/api/public/rankings/agent-matrix'){
@@ -1508,7 +1513,7 @@ async function handleApi(req, res, url) {
   if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
-  if(await handleWorks(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,communityMediaDir:join(dataDir,'community-media')}))return;
+  if(await handleWorks(req,res,url,worksContext(url)))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if (path.startsWith('/api/public/') || path.startsWith('/api/me/') || path === '/api/admin/company-directions' || (path === '/api/demands' && req.method === 'POST') || /^\/api\/demands\/[^/]+\/status$/.test(path)) {
@@ -2092,6 +2097,10 @@ const server = createServer(async (req, res) => {
   try {
     const canonical=canonicalRedirect(req,url);
     if(canonical){req.resume();res.writeHead(308,{location:canonical,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end();return;}
+    if ((req.url || '').startsWith('/sandbox/works/') || url.pathname.startsWith('/sandbox/works/')) {
+      if (url.pathname.startsWith('/sandbox/works/') && await handleWorks(req, res, url, worksContext(url))) return;
+      throw new HttpError(404, '作品沙箱不存在');
+    }
     trackDevice(req, res, url.pathname);
     if (url.pathname === "/server-control") {
       requireLocalControl(req);
