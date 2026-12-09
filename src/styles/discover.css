@@ -146,7 +146,10 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .news-original-quote{border-left:3px solid #a6b79f;margin:24px 0;padding:8px 18px;color:#526650;line-height:1.9}.news-original-quote p{margin:0 0 8px}.news-original-quote cite{font-size:12px;font-style:normal}.news-cover.is-detail[data-news-cover-kind]{height:auto;aspect-ratio:auto}.news-cover.is-detail[data-news-cover-kind] img{display:block;width:100%;height:auto;aspect-ratio:auto;max-height:none;object-fit:contain}
 
 /* The full ranking lives below the applications section; the feed keeps a compact entry. */
-.info-ranking-entry{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin:0 0 18px;padding:12px 16px;min-height:52px;border:1px solid #dce3dc;border-radius:12px;background:#f3f5f1;color:#30463a}.info-ranking-copy{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;min-width:0}.info-ranking-copy strong{font-size:16px;font-weight:600}.info-ranking-copy>span{font-size:13px;line-height:1.6;color:#657267}.info-ranking-action{font-size:14px;font-weight:500;white-space:nowrap}.info-ranking-entry:hover{background:#edf1e9}.info-ranking-entry:focus-visible,.info-ranking-return:focus-visible{outline:3px solid #526659;outline-offset:3px}.info-ranking-return{display:inline-flex;align-items:center;min-height:44px;margin:-16px 0 14px;padding:8px 0;color:#40534b}
+.info-ranking-entry{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin:0 0 18px;padding:12px 16px;min-height:52px;border:1px solid #dce3dc;border-radius:12px;background:#f3f5f1;color:#30463a}.info-ranking-copy{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;min-width:0}.info-ranking-copy strong{font-size:16px;font-weight:600}.info-ranking-copy>span{font-size:13px;line-height:1.6;color:#657267}.info-ranking-action{font-size:14px;font-weight:500;white-space:nowrap}.info-ranking-entry:hover{background:#edf1e9}.info-ranking-entry:focus-visible,.info-ranking-return:focus-visible{outline:3px solid #526659;outline-offset:3px}
+.info-ranking-return{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;margin:0;border:1px solid #d6dfcf;border-radius:50%;background:#fff;color:#30463a}
+.info-ranking-return:hover{border-color:#9dab9b;background:#edf1e9}
+.ranking-section-return{display:inline-flex;align-items:center;min-height:44px;margin:-16px 0 14px;padding:8px 0;color:#40534b}
 
 /* A finite illustrated feed, with real ranking charts above the cards. */
 .info-ranking-preview{margin:0 0 24px;min-width:0}
@@ -193,7 +196,10 @@ a.info-ranking-panel:hover{border-color:var(--portal-control-border);box-shadow:
 .info-model-track{position:relative;height:5px;margin-top:3px;border-radius:4px;background:#e5ebe5}
 .info-model-track span{position:absolute;inset-block:0;inset-inline-start:var(--bar-start);width:var(--bar-size);border-radius:4px;background:var(--company-color)}
 .info-model-missing{margin:6px 0 0;font-size:12px;color:var(--portal-muted);line-height:1.5}
-@container (min-width:410px){.info-model-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:410px){
+ .info-model-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .info-model-company:last-child:nth-child(odd){grid-column:1/-1}
+}
 .info-stream-directory{display:flex;align-items:start;justify-content:space-between;gap:8px 20px;margin:0 0 12px;border-top:1px solid var(--portal-border)}
 .info-stream-directory .info-stream-coverage{flex:1;min-width:0;border:0;padding:0}
 .info-stream-page-size{padding-top:13px;color:var(--portal-muted);font-size:12px;line-height:1.7;white-space:nowrap}

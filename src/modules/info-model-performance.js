@@ -3,7 +3,7 @@ import {canonicalMaker,makerColor,makerLogo} from './ranking-identity.js';
 
 const cohorts={
  frontier:{label:'御三家',makers:[['Google','谷歌'],['OpenAI','GPT'],['Anthropic','Claude']],sources:['aa-public-page','epoch-eci']},
- domestic:{label:'国模',makers:[['DeepSeek','DeepSeek'],['Z AI','智谱'],['Kimi','Kimi'],['Alibaba','千问']],sources:['epoch-eci','aa-public-page']}
+ domestic:{label:'国模',makers:[['DeepSeek','DeepSeek'],['Z AI','智谱'],['Kimi','Kimi'],['Alibaba','千问'],['MiniMax','MiniMax']],sources:['epoch-eci','aa-public-page']}
 };
 const number=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const modelName=entry=>entry.sourceModelName||entry.modelId;
@@ -15,13 +15,9 @@ export function modelBaseName(entry){
  return name.replace(/\s*\((?:(?:max|xhigh|high|medium|low|minimal|reasoning|non-reasoning|thinking)(?:\b[^)]*)?)\)\s*$/i,'').trim();
 }
 
-function latestModels(entries,maker,now){
- const eligible=entries.filter(entry=>canonicalMaker(entry.creatorName)===maker&&Number.isFinite(entry.score)&&
-  Number.isFinite(releaseDate(entry))&&releaseDate(entry)<=now);
- eligible.sort((a,b)=>releaseDate(b)-releaseDate(a)||b.score-a.score||
-  String(a.modelId).localeCompare(String(b.modelId),'en'));
+function distinctModels(entries){
  const seen=new Set();
- return eligible.filter(entry=>{
+ return entries.filter(entry=>{
   const key=modelBaseName(entry).normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
   if(seen.has(key))return false;
   seen.add(key);
@@ -29,17 +25,38 @@ function latestModels(entries,maker,now){
  }).slice(0,3);
 }
 
+function latestModels(entries,now){
+ const eligible=entries.filter(entry=>Number.isFinite(releaseDate(entry))&&releaseDate(entry)<=now);
+ eligible.sort((a,b)=>releaseDate(b)-releaseDate(a)||b.score-a.score||
+  String(a.modelId).localeCompare(String(b.modelId),'en'));
+ return distinctModels(eligible);
+}
+
+function snapshotModels(entries,now){
+ const dated=latestModels(entries,now);
+ if(dated.length)return dated;
+ const undated=entries.filter(entry=>entry.releasedAt==null||entry.releasedAt==='');
+ undated.sort((a,b)=>(a.sourceRank??Infinity)-(b.sourceRank??Infinity)||b.score-a.score);
+ return distinctModels(undated);
+}
+
 export function selectModelPerformance(data,which='frontier',now=Date.now()){
  const cohort=cohorts[which];
- const candidates=cohort.sources.flatMap(id=>{
+ function candidateFor(id,selectModels){
   const board=data?.boards?.find(row=>row.source.id===id&&Array.isArray(row.snapshot?.entries));
-  if(!board)return [];
+  if(!board)return null;
   const {source,snapshot}=board;
-  const groups=cohort.makers.map(([maker,label])=>({maker,label,models:latestModels(snapshot.entries,maker,now)}));
-  return [{source,snapshot,groups,coverage:groups.reduce((total,group)=>total+group.models.length,0)}];
- });
+  const groups=cohort.makers.map(([maker,label])=>{
+   const entries=snapshot.entries.filter(entry=>canonicalMaker(entry.creatorName)===maker&&Number.isFinite(entry.score));
+   return {maker,label,models:selectModels(entries,now)};
+  });
+  const coverage=groups.reduce((total,group)=>total+group.models.length,0);
+  return coverage?{source,snapshot,groups,coverage}:null;
+ }
+ const candidates=cohort.sources.map(id=>candidateFor(id,latestModels)).filter(Boolean);
  return candidates.find(candidate=>candidate.groups.every(group=>group.models.length===3))||
-  candidates.sort((a,b)=>b.coverage-a.coverage).find(candidate=>candidate.coverage>0)||
+  candidates.sort((a,b)=>b.coverage-a.coverage)[0]||
+  (which==='domestic'?candidateFor('aa-public-snapshot',snapshotModels):null)||
   {groups:cohort.makers.map(([maker,label])=>({maker,label,models:[]}))};
 }
 
@@ -47,8 +64,8 @@ function performanceRow(entry,domain){
  const {low,high}=domain;
  const offset=value=>100*(value-low)/(high-low);
  const start=offset(Math.min(0,entry.score)),width=Math.abs(offset(entry.score)-offset(0));
- const released=new Date(releaseDate(entry)).toISOString().slice(0,10);
- return `<li class="info-model-row" data-info-model-id="${h(entry.modelId)}" title="${h(modelName(entry)+' · 发布 '+released)}">
+ const released=Number.isFinite(releaseDate(entry))?'发布 '+new Date(releaseDate(entry)).toISOString().slice(0,10):'发布日期未提供';
+ return `<li class="info-model-row" data-info-model-id="${h(entry.modelId)}" title="${h(modelName(entry)+' · '+released)}">
   <div class="info-model-value"><span>${h(modelBaseName(entry))}</span><strong>${number.format(entry.score)}</strong></div>
   <div class="info-model-track" aria-hidden="true"><span style="--bar-start:${start}%;--bar-size:${width}%"></span></div>
  </li>`;
@@ -60,8 +77,10 @@ export function renderModelPerformanceContent(data,which='frontier'){
  const low=Math.floor(Math.min(0,...values)/10)*10,high=Math.ceil(Math.max(10,...values)/10)*10;
  const metric=source?.id==='epoch-eci'?'Epoch AI · ECI 能力指数':'Artificial Analysis · 综合智能指数';
  const measuredAt=snapshot?.sourceUpdatedAt||snapshot?.publishedAt||snapshot?.fetchedAt;
- const sourceMeta=snapshot?`<p class="info-model-method">${external(snapshot.methodologyUrl||source.homepageUrl,metric)} <span>· 各公司按发布日期取最新已评测模型</span></p>
-  <p class="info-model-scale"><span>${h(source.status==='stale'?'上次有效数据':'榜单数据')}${measuredAt?' · '+h(date(measuredAt)):''}</span><span>刻度 ${number.format(low)}–${number.format(high)}</span></p>`:'';
+ const isSnapshot=source?.id==='aa-public-snapshot';
+ const method=isSnapshot?'各公司优先按发布日期选取，缺少发布日期时按原榜顺序展示':'各公司按发布日期取最新已评测模型';
+ const sourceMeta=snapshot?`<p class="info-model-method">${external(snapshot.methodologyUrl||source.homepageUrl,metric)} <span>· ${method}</span></p>
+  <p class="info-model-scale"><span>${isSnapshot?'公开快照':source.status==='stale'?'上次有效数据':'榜单数据'}${measuredAt?' · '+h(date(measuredAt)):''}</span><span>刻度 ${number.format(low)}–${number.format(high)}</span></p>`:'';
  return `${sourceMeta}<div class="info-model-groups">${groups.map(({maker,label,models})=>{
   const logo=makerLogo(maker);
   return `<section class="info-model-company" data-info-model-company="${h(maker)}" style="--company-color:${h(makerColor(maker))}">

@@ -51,7 +51,8 @@ function queryOf(input,config){
  if(!object(input))throw fail('检索条件格式无效');
  const get=(key,max=100)=>{const v=input[key]??'';if(!str(v,max))throw fail('检索条件格式无效：'+key);return normalize(v);};
  const q=get('q',240),terms=fold(q).split(' ').filter(Boolean);if(terms.length>12||terms.some(x=>x.length>80))throw fail('请缩短关键词，最多使用12个检索词');
- const industry=get('industry'),task=get('task'),sourceType=get('sourceType'),topic=get('topic'),sort=get('sort')||'relevance',presentation=get('presentation',20);
+ const industry=get('industry'),task=get('task'),sourceType=get('sourceType'),topic=get('topic'),presentation=get('presentation',20);
+ const sort=get('sort')||(presentation==='feed'&&!q?'newest':'relevance');
  const section=get('section',20);
  if(presentation&&!['text','feed','section'].includes(presentation)||presentation==='section'&&!sections.has(section)||section&&presentation!=='section')throw fail('内容展示方式无效');
  for(const [name,value,directory]of[['行业',industry,industries],['任务',task,applicationTaskTypes],['来源类型',sourceType,config.sourceTypes],['主题',topic,config.topics]])if(value&&value!=='all'&&!directory.some(x=>x.id===value))throw fail(name+'筛选无效');
@@ -140,11 +141,12 @@ function newsRecords(snapshot,applicationConfig,newsConfig,config,registry,now,f
 function fieldsOf(item,config){
  return[['标题',item.title,12],['任务',item.task||'',10],['输入资料',item.inputExample||'',6],['方法',item.aiAssistedSteps.join(' '),6],['作者产出或期望示例',item.outputExample||'',8],['结果尺度',item.resultScope||'',4],['限制',item.limitations||'',4],['来源性质',item.sourceNature,2],['原文标题',item.source.title||'',8],['原文短摘要',item.source.excerpt||'',3],['行业',industries.filter(x=>item.industryIds.includes(x.id)).map(x=>x.name).join(' '),2],['任务类型',applicationTaskTypes.filter(x=>item.taskIds.includes(x.id)).map(x=>x.name).join(' '),2],['主题',config.topics.filter(x=>item.topicIds.includes(x.id)).map(x=>x.name).join(' '),2],['来源',item.source.name+' '+item.sourceTypeLabel,1]];
 }
-function groupRecords(records,config){
+const publicationTime=item=>item.publishedAt?Date.parse(item.publishedAt):-Infinity;
+function groupRecords(records,config,{preferRecent=false}={}){
  const grouped=new Map();for(const record of records){const key=record.item.source.url?'url:'+record.item.source.url:'guide:'+record.item.id;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(record);}
  const priority={source_case:0,editorial_guide:1,news:2},compare=(a,b)=>a<b?-1:a>b?1:0;
  return [...grouped].map(([key,members])=>{
-  members.sort((a,b)=>priority[a.item.kind]-priority[b.item.kind]||compare(a.item.id,b.item.id));const primary=members[0],item={...primary.item,groupId:(key.startsWith('url:')?'url_':'guide_')+hash(key).slice(0,24),industryIds:ordered(members.flatMap(m=>m.item.industryIds),industries),taskIds:ordered(members.flatMap(m=>m.item.taskIds),applicationTaskTypes),topicIds:ordered(members.flatMap(m=>m.item.topicIds),config.topics)};
+  members.sort((a,b)=>priority[a.item.kind]-priority[b.item.kind]||(preferRecent?publicationTime(b.item)-publicationTime(a.item):0)||compare(a.item.id,b.item.id));const primary=members[0],item={...primary.item,groupId:(key.startsWith('url:')?'url_':'guide_')+hash(key).slice(0,24),industryIds:ordered(members.flatMap(m=>m.item.industryIds),industries),taskIds:ordered(members.flatMap(m=>m.item.taskIds),applicationTaskTypes),topicIds:ordered(members.flatMap(m=>m.item.topicIds),config.topics)};
   return{item,primary,members,fields:members.flatMap(m=>m.fields),proximity:config.sourceTypes.find(x=>x.id===item.sourceType).proximity,structure:item.kind==='source_case'?2:item.kind==='editorial_guide'?1:0};
  }).sort((a,b)=>compare(a.item.groupId,b.item.groupId));
 }
@@ -152,12 +154,6 @@ function matchGroup(group,terms){
  const matched=new Set();let score=0;
  for(const term of terms){const hits=group.fields.filter(([,value])=>typeof value==='string'&&fold(value).includes(term));if(!hits.length)return null;score+=Math.max(...hits.map(x=>x[2]));for(const [label]of hits)matched.add(label);}
  return{...group,score,matchedFields:[...matched]};
-}
-function originalImageGroup(group){
- // Images may be shared only within the already verified canonical-URL group.
- // Text search keeps imageless sources; the image feed counts only illustrated groups.
- const pictured=group.members.find(({item})=>item.infoMedia?.cover?.src&&['source_image','project_image'].includes(item.infoMedia.cover.kind)&&!item.infoMedia.cover.generated);
- return pictured?{...group,item:{...group.item,infoMedia:pictured.item.infoMedia}}:null;
 }
 function quotedOutput(group){
  let budget=25;const take=value=>{if(!value)return null;const tokens=unitTokens(value);if(!tokens.length)return null;if(budget<1)return null;const end=Math.min(budget,tokens.length),text=tokens.length>budget?value.slice(0,tokens[end-1].index+tokens[end-1][0].length)+'…':value;budget-=end;return text;};
@@ -182,11 +178,11 @@ export function searchApplications(snapshot,{applicationConfig={cases:[],sources
  if(!object(applicationConfig)||!object(newsConfig)||!Array.isArray(sources)||['cases','sources'].some(k=>applicationConfig[k]!==undefined&&!Array.isArray(applicationConfig[k]))||newsConfig.drafts!==undefined&&!Array.isArray(newsConfig.drafts))throw fail('检索来源配置暂不可用',503,'invalid_configuration');
  const registry=new Map([...rows(sources),...rows(applicationConfig.sources)].filter(s=>str(s.id,160)).map(s=>[s.id,s]));
  const isFeed=q.presentation==='feed',isSection=q.presentation==='section';
- const records=[...appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at,!isFeed),...(isSection?[]:newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,isFeed))];
- const allGroups=groupRecords(records,config),groups=isFeed?allGroups.map(originalImageGroup).filter(Boolean):isSection?allGroups.filter(g=>sectionIncludes(g.item,q.section)):allGroups,terms=fold(q.q).split(' ').filter(Boolean);
+ const records=[...(isFeed?[]:appRecords(snapshot,applicationConfig,applicationsStatus,config,registry,at,true)),...(isSection?[]:newsRecords(snapshot,applicationConfig,newsConfig,config,registry,at,isFeed))];
+ const allGroups=groupRecords(records,config,{preferRecent:isFeed}),groups=isSection?allGroups.filter(g=>sectionIncludes(g.item,q.section)):allGroups,terms=fold(q.q).split(' ').filter(Boolean);
  const facets={industries:industries.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.industryIds.includes(id)).length})),taskTypes:applicationTaskTypes.map(({id,name})=>({id,name,indexedCount:groups.filter(g=>g.item.taskIds.includes(id)).length})),sourceTypes:config.sourceTypes.map(({id,name,connected})=>{const indexedCount=groups.filter(g=>g.item.sourceType===id).length;return{id,name,indexedCount,availability:indexedCount?'available':connected?'no_records':'not_connected'};}),topics:config.topics.map(({id,name,description})=>{const indexedCount=groups.filter(g=>g.item.topicIds.includes(id)).length;return{id,name,description,indexedCount,availability:indexedCount?'available':'no_records'};})};
  const selected=groups.filter(g=>(!q.industry||g.item.industryIds.includes(q.industry))&&(!q.task||g.item.taskIds.includes(q.task))&&(!q.sourceType||g.item.sourceType===q.sourceType)&&(!q.topic||g.item.topicIds.includes(q.topic))).map(g=>matchGroup(g,terms)).filter(Boolean);
- const compare=(a,b)=>a<b?-1:a>b?1:0,time=g=>g.item.publishedAt?Date.parse(g.item.publishedAt):-Infinity;
+ const compare=(a,b)=>a<b?-1:a>b?1:0,time=g=>publicationTime(g.item);
  const sectionPriority=g=>g.item.practice?1:0;
  selected.sort((a,b)=>(q.sort==='relevance'?b.score-a.score||(isSection?sectionPriority(b)-sectionPriority(a):0)||b.proximity-a.proximity||b.structure-a.structure:0)||(time(b)===time(a)?0:time(b)>time(a)?1:-1)||compare(a.item.id,b.item.id));
  if(isSection&&q.sort==='relevance'&&!terms.length){
@@ -199,7 +195,7 @@ export function searchApplications(snapshot,{applicationConfig={cases:[],sources
  const practiceStates=snapshot.practiceIndex?.sources||[];
  const hasPracticeError=Boolean(snapshot.practiceReadError||practiceStates.some(source=>source.status!=='ready'));
  const hasError=Boolean(snapshot.readError||(isSection?hasPracticeError:!isFeed&&snapshot.practiceReadError)||applicationsStatus?.lastError||newsStatus?.lastError||snapshot.applicationsRefresh?.lastError||snapshot.newsRefresh?.lastError||stateError);
- const coverage={scopeText:config.scopeText,exclusions:config.exclusions||[],indexedCount:groups.length,indexedRecords:records.length,sourceCaseCount:records.filter(r=>r.item.kind==='source_case').length,editorialGuideCount:records.filter(r=>r.item.kind==='editorial_guide').length,newsCount:records.filter(r=>r.item.kind==='news').length,countMeaning:'总数按当前公开原文链接或编辑指南归组，不是客户交付数量或使用量。',groupingText:'同一原文优先展示结构化应用，来源类别按主记录计数和筛选；关联记录保留原ID，关键词可命中组内公开字段。'};
+ const coverage={scopeText:config.scopeText,exclusions:config.exclusions||[],indexedCount:groups.length,indexedRecords:records.length,sourceCaseCount:records.filter(r=>r.item.kind==='source_case').length,editorialGuideCount:records.filter(r=>r.item.kind==='editorial_guide').length,newsCount:records.filter(r=>r.item.kind==='news').length,countMeaning:'总数按当前公开原文链接或编辑指南归组，不是客户交付数量或使用量。',groupingText:isFeed?'同一原文展示最新的带原图报道；关联记录保留原ID。':'同一原文优先展示结构化应用，来源类别按主记录计数和筛选；关联记录保留原ID，关键词可命中组内公开字段。'};
  const meta={query:q,coverage,...(isSection?{practice:{intervalSeconds:practiceInterval/1000,lastCheckedAt:snapshot.practiceIndex?.lastCheckedAt||null,lastContentChangeAt:snapshot.practiceIndex?.lastContentChangeAt||null,sourceCount:practiceStates.length}}:{}),metrics:{views:{available:false,reason:config.viewsReason}},sort:{effective:q.sort,reason:q.sort==='newest'?'按原始发表日期排列，未知日期后置，以稳定ID打破平局；不使用检查或整理时间。':'每个关键词均需命中公开字段；先看关键词相关程度，再看来源接近程度、资料结构和原始发表日期，最后以稳定ID打破平局。'},hasError};
  meta.searchRevision=hash({query:q,index:groups.map(g=>({item:(()=>{const item=quotedOutput(g);if(item.practice&&item.source.check){const {status,lastCheckOutcome,needsCheck}=item.source.check;item.source.check={status,lastCheckOutcome,needsCheck};}return item;})(),fields:g.fields})),policy:config,facets,coverage,sort:meta.sort,metrics:meta.metrics,hasError});
  return{items,total:selected.length,page:q.page,pageSize:q.limit,facets,meta};

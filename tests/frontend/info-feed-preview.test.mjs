@@ -24,10 +24,10 @@ test('the news feed retains its linked ranking and shows a two-group model perfo
  assert.match(html,/data-info-top/);
 });
 test('all feed cards need an original image and feed images have no captions while source details remain',()=>{
- const rows=[{kind:'news',id:'original',title:'Report',infoMedia:{id:'original',...media},source:{name:'Author'}},{kind:'source_case',id:'imageless-case',title:'No original image'},{kind:'editorial_guide',id:'imageless-guide',title:'No original image'},{kind:'news',id:'placeholder',title:'Theme image',infoMedia:{cover:{src:'theme.svg',kind:'editorial_cover',owned:true}}}];
+ const rows=[{kind:'news',id:'original',title:'Report',infoMedia:{id:'original',...media},source:{name:'Author'}},{kind:'source_case',id:'pictured-case',title:'Case with original image',infoMedia:{id:'pictured-case',...media}},{kind:'editorial_guide',id:'imageless-guide',title:'No original image'},{kind:'news',id:'placeholder',title:'Theme image',infoMedia:{cover:{src:'theme.svg',kind:'editorial_cover',owned:true}}}];
  const html=renderInfoFeedResults({...payload,items:rows,total:1},{view:'info'});
  assert.match(html,/news:original/);
- assert.doesNotMatch(html,/source_case:imageless|editorial_guide:imageless|news:placeholder|<figcaption|原文配图|项目原图|栏目封面/);
+ assert.doesNotMatch(html,/source_case:pictured-case|editorial_guide:imageless|news:placeholder|<figcaption|原文配图|项目原图|栏目封面/);
  assert.match(html,/来源与说明/);
 });
 test('failure to load ranking data does not suppress original-image news',async()=>{
@@ -53,7 +53,7 @@ test('each company gets up to three distinct models by release date using one be
  const data={boards:[...rankings.boards,{source:eci,snapshot:{scoreUnit:'ECI',entries:rows}}]};
  const result=selectModelPerformance(data,'domestic',now);
  assert.equal(result.source.id,'epoch-eci');
- assert.deepEqual(result.groups.map(group=>group.label),['DeepSeek','智谱','Kimi','千问']);
+ assert.deepEqual(result.groups.map(group=>group.label),['DeepSeek','智谱','Kimi','千问','MiniMax']);
  assert.deepEqual(result.groups.find(group=>group.maker==='Kimi').models.map(model=>model.modelId),['kimi-high','kimi-middle','kimi-old-best']);
  assert.equal(result.groups.find(group=>group.maker==='DeepSeek').models.length,0);
  assert.match(renderModelPerformanceContent({boards:[]},'domestic'),/暂无带发布日期的评测数据/);

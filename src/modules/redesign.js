@@ -331,7 +331,7 @@ export function createRedesign(bridge){
      const reader=postDialog.querySelector('[data-community-reader-content]');reader.innerHTML=html;reader.setAttribute('aria-busy','false');
     }else if(restoreCommunity)content.replaceChildren(...leaving.background.childNodes);
     else content.innerHTML=html;
-    if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='chart'?'chart':'table');
+    if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='table'?'table':'chart');
 
     contentReplaced=true;renderedRoute=route;
     if(infoFeedPendingScroll!==null){content.getBoundingClientRect();if(window.scrollY!==infoFeedPendingScroll)window.scrollTo({top:infoFeedPendingScroll,behavior:'instant'});}
@@ -437,13 +437,13 @@ export function createRedesign(bridge){
    if(paintRankingView(nav.closest('[data-overview-source]'),selected)){
     // Keep the chosen view on the same route object even while a source read is pending.
     // The newly committed markup reapplies it, so no visible tab click is lost.
-    if(selected==='chart')c.route.rankingView='chart';else delete c.route.rankingView;
+    if(selected==='table')c.route.rankingView='table';else delete c.route.rankingView;
     history.replaceState(history.state,'',routeUrl(c.route));return;
    }
   }
   if(nav.dataset.rankingAxis&&c.route.view==='rankings')return navigate({...c.route,plot:nav.dataset.rankingAxis},{preserveScroll:true});
-if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView){
-   if(c.route.rankingView==='chart')target.rankingView='chart';else delete target.rankingView;
+  if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView){
+   if(c.route.rankingView==='table')target.rankingView='table';else delete target.rankingView;
   }
   if(c.route.view==='community'&&target.view==='post')nav.closest('[data-post-id]')?.querySelector('.community-card-title')?.focus({preventScroll:true});
   if(c.route.view==='post'&&target.view==='post'&&c.communityOverlay)return navigate(target,{replace:true,force:true});

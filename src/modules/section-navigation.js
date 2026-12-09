@@ -1,4 +1,5 @@
 import {h,link} from './shared-ui.js';
+import {routeUrl} from './router.js';
 import {infoRankingReturnRoute} from './info-ranking-context.js';
 
 const knowledge=new Set(['learn']);
@@ -32,6 +33,9 @@ export function renderSectionNavigation(route){
   :[['AI 资讯',{view:'info'},infoViews.has(route.view)&&route.mode!=='search'],['AI 社区',{view:'community'},communityViews.has(route.view)&&!infoViews.has(route.view)]];
  const name=section==='learn'?'AI是什么':section==='works'?'AI能做什么':'AI社区',back=infoRankingReturnRoute(route);
  const rankingBack=!back&&['models','model','compare'].includes(route.view)?{view:'rankings'}:null;
- const infoBack=!back&&route.view==='rankings'?{view:'info'}:null;
- return `<div class="section-location"><span>${h(name)}</span>${section!=='community'&&route.view!==section?`<span aria-hidden="true">/</span><span>${h(routeTitle(route))}</span>`:''}</div><nav class="section-tabs section-tabs-${section}" aria-label="${h(name)}内导航">${links.map(([label,target,active])=>link(label,target,'section-tab'+(active?' is-active':'')).replace('<a ',active?'<a aria-current="page" ':'<a ')).join('')}</nav>${back?link('返回刚才的资讯',back,'text-button info-ranking-return'):rankingBack?link('返回 AI 榜单',rankingBack,'text-button info-ranking-return'):infoBack?link('返回 AI 资讯',infoBack,'text-button info-ranking-return'):''}`;
+ const infoBack=back||(route.view==='rankings'?{view:'info'}:null);
+ const returnLink=infoBack
+  ? `<a data-route href="${h(routeUrl(infoBack))}" class="info-ranking-return" aria-label="返回资讯" title="返回资讯"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>`
+  : rankingBack?link('返回 AI 榜单',rankingBack,'text-button ranking-section-return'):'';
+ return `<div class="section-location"><span>${h(name)}</span>${section!=='community'&&route.view!==section?`<span aria-hidden="true">/</span><span>${h(routeTitle(route))}</span>`:''}</div><nav class="section-tabs section-tabs-${section}" aria-label="${h(name)}内导航">${links.map(([label,target,active])=>link(label,target,'section-tab'+(active?' is-active':'')).replace('<a ',active?'<a aria-current="page" ':'<a ')).join('')}</nav>${returnLink}`;
 }

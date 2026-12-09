@@ -35,18 +35,20 @@
 .ranking-row-detail dd { overflow-wrap:anywhere }
 .ranking-row-actions { display:flex;gap:8px;flex-wrap:wrap }
 .ranking-primary-table :is(a,summary,button,input):focus-visible,.ranking-primary-controls :is(a,select):focus-visible,.ranking-display-tabs a:focus-visible { outline:2px solid #51735d;outline-offset:-2px }
+body[data-view="rankings"] #section-navigation { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin-bottom:12px }
+body[data-view="rankings"] #section-navigation .section-location { grid-row:1;grid-column:1;margin-bottom:0 }
+body[data-view="rankings"] #section-navigation .info-ranking-return { grid-row:1;grid-column:2 }
+body[data-view="rankings"] #section-navigation .section-tabs-community { grid-row:2;grid-column:1/-1;margin:0;padding-bottom:10px }
 @media(max-width:767px) {
- body[data-view="rankings"] #section-navigation { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 5px;margin-bottom:9px }
- body[data-view="rankings"] #section-navigation .section-location { grid-row:1;grid-column:1;margin-bottom:0 }
- body[data-view="rankings"] #section-navigation .info-ranking-return { grid-row:1;grid-column:2;min-height:44px;margin:0;font-size:12px;white-space:nowrap }
- body[data-view="rankings"] #section-navigation .section-tabs-community { grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;padding-bottom:7px }
+ body[data-view="rankings"] #section-navigation { gap:0 5px;margin-bottom:9px }
+ body[data-view="rankings"] #section-navigation .section-tabs-community { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-bottom:7px }
  body[data-view="rankings"] #section-navigation .section-tab { min-width:0;padding:3px;font-size:11px;line-height:1.25;text-align:center;min-height:44px }
  
  .redesign-active .leaderboard-hero { margin-bottom:9px;padding:10px 12px;flex-direction:row;align-items:center;gap:6px }
  .redesign-active .leaderboard-hero h1 { margin:0;font-size:22px;line-height:1.2 }
  .leaderboard-hero > div > p { display:none }
- .leaderboard-hero .lb-hero-actions { gap:4px }
- .leaderboard-hero .lb-hero-actions a { display:none }
+ .leaderboard-hero .lb-hero-actions { gap:4px;justify-content:flex-end }
+ .leaderboard-hero .lb-hero-actions .secondary-button { padding-inline:8px;font-size:11px;white-space:nowrap }
  .leaderboard-overview .lb-toolbar { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:9px }
  .leaderboard-overview .lb-scope,.leaderboard-overview .lb-toolbar > label:not(.lb-search) { grid-column:1/-1 }
  .leaderboard-overview .lb-toolbar > label:not(.lb-search) { flex-direction:row;align-items:center }

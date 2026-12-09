@@ -94,11 +94,8 @@ export function renderInfoRankingPreview(data,route={},performanceGroup){
  const mode=plotMode(snapshot);
  const target={...infoRankingEntry(route),...(source?{source:source.id,plot:mode,scope:'global',dimension:'overall'}:{})};
  const href=h(routeUrl(target)),updated=snapshot?.sourceUpdatedAt||snapshot?.publishedAt||snapshot?.fetchedAt;
- const status=source?.accessMode==='manual'?'公开快照':source?.status==='stale'?'上次有效数据':'来源公开数据';
- const statusOnly=source?.status==='stale';
- const timings=source?.accessMode==='manual'?'':' · 每小时检查原站 · 最近检查 '+date(source?.lastAttemptAt)+' · 最近成功 '+date(source?.lastSuccessAt);
  const sourceNote=source
-  ? `<p${statusOnly?'':' class="mobile-secondary-copy"'}><span class="mobile-secondary-copy">${h(source.name)} · </span>${h(status)}<span class="mobile-secondary-copy"> · ${date(updated)}${timings}</span></p>`
+  ? `<p class="mobile-secondary-copy">${h(source.name)}${updated?' · '+date(updated):''}</p>`
   : '<p>榜单暂未读取，资讯仍可正常浏览</p>';
  const plotTitle=mode==='release'?'AI能力的发展轨迹':'智能与成本';
  const plot=snapshot?lineChart(snapshot,mode):empty('暂无可用评测数据，可进入完整榜单选择来源。');
