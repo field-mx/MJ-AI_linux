@@ -135,7 +135,7 @@ test('opposite-direction concurrent private messages stay idempotent, notify via
   assert.equal(messages.length,2);assert.equal(messages[1].text,'Reply');
  }finally{await server.stop();}
 });
-test('frontend creator profile escapes XSS payloads, avoids inline handlers, renders 4 sections and guards non-linkable identities',()=>{
+test('frontend creator profile escapes XSS payloads, avoids inline handlers, renders profile tabs and guards non-linkable identities',()=>{
  const payload={
   creator:{id:'u1',name:'<img src=x onerror=alert(1)>',headline:'<script>alert(1)</script>',bio:'" onclick="alert(1)',skills:['<b>Skill</b>'],domains:['<i>Domain</i>'],links:[{label:'Site<script>',url:'https://example.org/ok'},{label:'Bad',url:'javascript:alert(1)'}],stats:{worksCount:0,postsCount:1,tasksCount:1,casesCount:2}},
   works:[],
@@ -144,7 +144,8 @@ test('frontend creator profile escapes XSS payloads, avoids inline handlers, ren
   cases:[{id:'c1',title:'Linkable case',problem:'Prob',detailAvailable:true},{id:'c2',title:'Inline legacy case',problem:'Prob2',approach:'App2',outcome:'Out2',detailAvailable:false}]
  };
  const html=renderCreatorProfileBody(payload,{viewerId:'other'});
- for(const section of ['AI 作品展示','发帖','发布的任务','解决的问题 / 形成的案例'])assert.ok(html.includes(section),'Missing section '+section);
+ for(const tab of ['作品','帖子','履历/任务'])assert.ok(html.includes('>'+tab+'</button>'),'Missing tab '+tab);
+ assert.ok(html.includes('解决案例')&&html.includes('发布的任务'));
  assert.ok(html.includes('data-action="creator-message"'));
  assert.ok(html.includes('data-help="true"'));
  assert.ok(html.includes('?view=case&amp;id=c1'));

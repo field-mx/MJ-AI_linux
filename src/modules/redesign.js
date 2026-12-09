@@ -44,7 +44,7 @@ import {renderRankings} from '../pages/rankings.js';
 import {renderModels,renderModel} from '../pages/models.js';
 import {renderCompare,handleComparisonAction,handleComparisonSubmit} from '../pages/compare.js';
 import {renderMarket,renderTask} from '../pages/market.js';
-import {renderCreatorProfile,renderCreatorEdit,handleCreatorAction,handleCreatorSubmit,openCreatorMessage} from '../pages/creator-profile.js';
+import {renderCreatorProfile,renderCreatorEdit,mountCreatorControls,handleCreatorAction,handleCreatorSubmit,openCreatorMessage} from '../pages/creator-profile.js';
 import {renderCase,handleProviderAction,handleProviderSubmit} from '../pages/providers.js';
 import {handleCaseEditorAction,handleCaseEditorSubmit} from '../pages/case-editor.js';
 import {renderPublish} from '../pages/publish.js';
@@ -72,7 +72,10 @@ export function createRedesign(bridge){
  c.get=(path,query)=>request(queryPath(path,query),{signal:c.abort?.signal});
  c.communityAuthenticate=(route,ownerId)=>{setPending({kind:'community-auth',route,ownerId});bridge.showAuth();};
  c.composeCommunityQuestion=composeCommunityQuestion;
- c.creatorAuthenticate=(id,help=false)=>{setPending({kind:'creator-message',id,help:Boolean(help)});bridge.showAuth();};
+ c.creatorAuthenticate=(id,help=false,action='message')=>{
+  setPending(action==='follow'?{kind:'navigate',route:c.route}:{kind:'creator-message',id,help:Boolean(help)});
+  bridge.showAuth();
+ };
  c.creatorEditAuthenticate=()=>{setPending({kind:'navigate',route:{view:'provider-edit'}});bridge.showAuth();};
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
  c.isFavorite=(kind,id)=>c.user&&readLocal(favKey(kind),[]).includes(id);
@@ -89,6 +92,7 @@ export function createRedesign(bridge){
  function shell(){
   c.user=bridge.getUser();c.refreshDiscussionBadge?.();document.body.classList.add('redesign-active');
   mobileAccount.update(c.user);
+  $('[data-creator-account]').hidden=!c.user||Boolean(c.user.isDemo);
   document.querySelectorAll('#global-nav [data-view]').forEach(a=>{const active=a.dataset.view===sectionFor(c.route);a.classList.toggle('is-active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
   const section=sectionFor(c.route);
   document.body.dataset.portalSection=section||'';
@@ -255,7 +259,7 @@ export function createRedesign(bridge){
   if(route.view==='compare'){c.comparison=[...new Set(String(route.ids||'').split(',').filter(Boolean))].slice(0,4);writeLocal('mijie.compare.v1',c.comparison,true);}
   if(route.view==='orders')ordersRoute={...route};
   if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>草稿已保存在当前设备。你可以继续编辑，或保存草稿并离开。</p>${button('继续编辑','close-dialog')}${button('保存并离开','leave-publish','','primary-button')}`);return;}
-  if(!isPublic(route)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
+  if((!isPublic(route)||route.view==='creator'&&!route.id)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   const outlet=$('#redesign-content');
   const leaving=c.communityOverlay;
   const communityReturn=Boolean(leaving&&route.view==='community');
@@ -349,6 +353,7 @@ export function createRedesign(bridge){
    const newSearchInteraction=postInteraction||infoFeedInteraction||((resumeSearch||fromHistory)&&route.view==='info'&&route.mode==='search'||(resumeCommunity||fromHistory)&&route.view==='community')&&(document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused);
    if(!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
+   if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:fromHistory||route.feedResume==='1',preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
    if(route.view==='learn')unmountTimeline=mountLearnJourney(content,route,c,{restore:fromHistory||preserveScroll});
@@ -395,7 +400,8 @@ export function createRedesign(bridge){
   c.route=route;history[method]({...history.state},'',routeUrl(route));shell();
  }
  function afterLegacyRender(){if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.remove('is-hidden');$('#redesign-content').classList.add('is-hidden');} }
- async function enhanceProfile(){if(!$('#provider-profile-entry')){const el=document.createElement('a');el.id='provider-profile-entry';el.dataset.route='';el.href='?view=provider-edit';el.className='secondary-button';el.textContent='编辑我的个人 IP';$('#profile-section-subtitle')?.after(el);}
+ async function enhanceProfile(){if(!$('#provider-profile-entry')){const el=document.createElement('a');el.id='provider-profile-entry';el.dataset.route='';el.href='?view=creator';el.className='secondary-button';el.textContent='我的个人主页';$('#profile-section-subtitle')?.after(el);}
+  $('#provider-profile-entry')?.toggleAttribute('hidden',Boolean(bridge.getUser()?.isDemo));
   if(!$('#my-works-entry')){const w=document.createElement('a');w.id='my-works-entry';w.dataset.route='';w.href='?view=my-works';w.className='secondary-button';w.textContent='我的 AI 作品';$('#provider-profile-entry')?.after(w);}
   if(!$('#my-helps-entry')){const dh=document.createElement('a');dh.id='my-helps-entry';dh.dataset.route='';dh.href='?view=my-helps';dh.className='secondary-button';dh.textContent='我的求助';$('#my-works-entry')?.after(dh);}
   const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();if(!c.user)return;
@@ -493,7 +499,7 @@ if(c.route.view==='rankings'&&target.view==='rankings'&&!nav.dataset.rankingView
   }
  }
  function mount(){
-  const header=document.createElement('header');header.className='global-header';header.innerHTML=`<div class="global-primary-navigation"><div class="global-brand-slot"></div><nav id="global-nav" class="global-nav" aria-label="主导航">${link('AI是什么',{view:'learn'},'nav-item')}${link('AI能做什么',{view:'works'},'nav-item')}${link('AI社区',{view:'info'},'nav-item').replace('<a ','<a data-section="community" ')}</nav></div><form id="global-search"><label class="sr-only" for="search-scope">搜索范围</label><select id="search-scope"><option value="works">应用案例</option><option value="applications">检索资料</option><option value="news">资讯</option><option value="community">社区帖子</option><option value="tasks">任务</option><option value="models">模型</option><option value="rankings">榜单</option></select><label class="sr-only" for="site-search">搜索</label><input id="site-search" type="search" placeholder="搜索资讯、模型或任务"/><button type="submit" aria-label="搜索">搜索</button></form><div class="global-account"><a data-route data-view="profile" href="?view=profile">个人中心</a><a data-route href="?view=my-works">我的作品</a><a data-route href="?view=my-helps">我的求助</a><a data-route href="?view=rooms" aria-label="消息中心">消息</a><a data-route href="?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a><a id="global-orders" href="?view=orders">我的订单</a><div id="global-account-slot"></div></div>`;
+  const header=document.createElement('header');header.className='global-header';header.innerHTML=`<div class="global-primary-navigation"><div class="global-brand-slot"></div><nav id="global-nav" class="global-nav" aria-label="主导航">${link('AI是什么',{view:'learn'},'nav-item')}${link('AI能做什么',{view:'works'},'nav-item')}${link('AI社区',{view:'info'},'nav-item').replace('<a ','<a data-section="community" ')}</nav></div><form id="global-search"><label class="sr-only" for="search-scope">搜索范围</label><select id="search-scope"><option value="works">应用案例</option><option value="applications">检索资料</option><option value="news">资讯</option><option value="community">社区帖子</option><option value="tasks">任务</option><option value="models">模型</option><option value="rankings">榜单</option></select><label class="sr-only" for="site-search">搜索</label><input id="site-search" type="search" placeholder="搜索资讯、模型或任务"/><button type="submit" aria-label="搜索">搜索</button></form><div class="global-account"><a data-creator-account data-route href="?view=creator" hidden>我的主页</a><a data-route data-view="profile" href="?view=profile">个人中心</a><a data-route href="?view=my-works">我的作品</a><a data-route href="?view=my-helps">我的求助</a><a data-route href="?view=rooms" aria-label="消息中心">消息</a><a data-route href="?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a><a id="global-orders" href="?view=orders">我的订单</a><div id="global-account-slot"></div></div>`;
   $('.app-shell').prepend(header);$('.global-brand-slot').append($('.brand'));$('#global-account-slot').append($('#identity-button'));
   document.querySelectorAll('#global-nav a').forEach(a => { a.dataset.view = a.dataset.section || parseRoute(new URL(a.href,location.href).search).view; });
   $('.global-account a[href="?view=rooms"]').append($('#message-unread-dot'));
