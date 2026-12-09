@@ -132,6 +132,17 @@
     "enabled": true
   },
   {
+    "id": "arxiv-cs-lg",
+    "name": "arXiv cs.LG",
+    "tier": 1,
+    "lang": "en",
+    "adapter": "rss",
+    "endpoint": "https://rss.arxiv.org/rss/cs.LG",
+    "allowedHosts": ["rss.arxiv.org", "arxiv.org"],
+    "requireEntityMatch": true,
+    "enabled": true
+  },
+  {
     "id": "techmeme",
     "name": "Techmeme",
     "tier": 2,

@@ -3,7 +3,7 @@ import {request} from './api-client.js';
 
 const path='/api/public/learn-capital';
 const stages={filed:'已递表',review:'审核阶段',effective:'登记生效',priced:'已定价',listed:'已上市',withdrawn:'已撤回'};
-const tabNames={quotes:'核心行情',ipos:'IPO 动态',unicorns:'独角兽估值'};
+const tabNames={quotes:'核心行情',ipos:'IPO 动态'};
 const markets={all:'全部精选',us:'美股 AI',hk:'港股 AI',cn:'A 股 AI'};
 const indicators=['NVDA','MSFT','00700.HK','688256.SH'];
 const defaultRowCount=8;
@@ -140,17 +140,6 @@ function renderQuotes(quotes,state){
  </div>${renderQuoteDetail(selected,state.range,quotes.status)}</div>`:'<p class="learn-market-empty">该市场暂无收录标的。</p>'}`;
 }
 
-function renderUnicorns(rows){
- if(!rows.length)return '<p class="learn-market-empty">暂无已核验的未上市公司估值。</p>';
- const max=rows[0].valuationUsd;
- const amount=value=>`${(value/1e8).toLocaleString('zh-CN',{maximumFractionDigits:2})} 亿美元`;
- return `<ul class="learn-market-unicorns">${rows.map(row=>`<li>
-  <div class="learn-market-unicorn-heading"><strong>${h(row.name)}</strong><span>${h(amount(row.valuationUsd))}</span></div>
-  <meter min="0" max="${h(max)}" value="${h(row.valuationUsd)}" aria-label="${h(row.name+' 估值')}">${h(amount(row.valuationUsd))}</meter>
-  <div class="learn-market-unicorn-source"><time datetime="${h(row.date)}">${h(dateOnly(row.date))}</time>${external(safeLink(row.sourceUrl),'官方出处')}</div>
- </li>`).join('')}</ul>`;
-}
-
 function renderIpos(ipos,expanded,loaded){
  const title={ready:'按发行人公告和正式文件核验。',pending:'正在等待首次 IPO 检查。',stale:'本轮部分来源未更新，显示最近核验的记录。',unavailable:'IPO 资料暂时不可用。'};
  const checked=validDate(ipos.lastCheckedAt)?`<span>检查于 <time datetime="${h(ipos.lastCheckedAt)}">${h(date(ipos.lastCheckedAt))}</time>（北京时间）</span>`:'';
@@ -192,7 +181,7 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  panel.setAttribute('aria-busy',String(!payload&&!state.failed));
  if(!payload)panel.innerHTML=state.failed?`<p class="learn-market-empty">暂时无法读取市场资料。<button type="button" class="learn-market-more" data-capital-retry>重试</button></p>`:'<p class="learn-market-empty">正在读取市场资料…</p>';
  else {
-  const content=state.tab==='quotes'?renderQuotes(payload.quotes,state):state.tab==='ipos'?renderIpos(payload.ipos,state.expanded,true):renderUnicorns(payload.unicorns);
+  const content=state.tab==='ipos'?renderIpos(payload.ipos,state.expanded,true):renderQuotes(payload.quotes,state);
   panel.innerHTML=content+(state.failed?'<p class="learn-market-timestamp">暂时未能刷新，保留已读资料。 <button class="learn-market-more" type="button" data-capital-retry>重试</button></p>':'');
  }
  for(const node of panel.querySelectorAll('[data-capital-note]'))if(opened.has(node.dataset.capitalNote))node.open=true;

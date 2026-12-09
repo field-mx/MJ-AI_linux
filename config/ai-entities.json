@@ -121,5 +121,10 @@
   { "id": "ai-science", "zh": "AI4Science", "en": "AI for Science", "aliases": ["AI4Science", "AI for Science", "蛋白质", "材料发现"], "tier": "A", "category": "concept" },
   { "id": "voice-ai", "zh": "语音与实时交互", "en": "Voice AI", "aliases": ["Realtime API", "语音模型", "TTS", "ASR", "Voice AI"], "tier": "B", "category": "concept" },
   { "id": "video-gen", "zh": "视频生成", "en": "Video Generation", "aliases": ["视频生成", "Text-to-Video", "文生视频", "图生视频"], "tier": "B", "category": "concept" },
-  { "id": "search-ai", "zh": "AI 搜索", "en": "AI Search", "aliases": ["AI搜索", "Deep Research", "深度研究"], "tier": "B", "category": "concept" }
+  { "id": "search-ai", "zh": "AI 搜索", "en": "AI Search", "aliases": ["AI搜索", "Deep Research", "深度研究"], "tier": "B", "category": "concept" },
+  { "id": "icml", "zh": "ICML", "en": "ICML", "aliases": ["ICML", "International Conference on Machine Learning"], "tier": "A", "category": "concept" },
+  { "id": "iclr", "zh": "ICLR", "en": "ICLR", "aliases": ["ICLR", "International Conference on Learning Representations"], "tier": "A", "category": "concept" },
+  { "id": "neurips", "zh": "NeurIPS", "en": "NeurIPS", "aliases": ["NeurIPS", "NIPS", "Neural Information Processing Systems"], "tier": "A", "category": "concept" },
+  { "id": "openreview", "zh": "OpenReview", "en": "OpenReview", "aliases": ["OpenReview"], "tier": "B", "category": "concept" },
+  { "id": "conference-honors", "zh": "顶会荣誉论文", "en": "Conference Honors", "aliases": ["Best Paper", "最佳论文", "Oral", "Spotlight"], "tier": "A", "category": "concept" }
 ]
