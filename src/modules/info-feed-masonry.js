@@ -3,8 +3,11 @@ export function mountInfoFeedMasonry(region){
  const grid=region.querySelector('.info-stream-grid');
  if(!grid)return {append(){},destroy(){}};
  const doc=grid.ownerDocument,view=doc.defaultView;
- let columns=[],order=0,active=true;
- for(const card of grid.querySelectorAll('[data-info-item]'))card.dataset.infoOrder=String(order++);
+ let columns=[...grid.querySelectorAll(':scope > .info-stream-column')],order=0,active=true;
+ for(const card of grid.querySelectorAll('[data-info-item]')){
+  if(card.dataset.infoOrder===undefined)card.dataset.infoOrder=String(order);
+  order=Math.max(order,Number(card.dataset.infoOrder)+1);
+ }
  function appendNode(card){
   const column=columns.reduce((best,next)=>next.getBoundingClientRect().height<best.getBoundingClientRect().height?next:best);
   column.append(card);

@@ -173,6 +173,19 @@
  font: 27px/1 system-ui;
  cursor: pointer;
 }
+html:has(.card-reader-dialog[open]) { overflow-y: hidden; }
+[data-card-reader] { cursor: pointer; }
+.card-reader-dialog > [data-community-reader-content] {
+ position: absolute;
+ inset: 58px 0 0;
+ height: auto;
+ overflow-y: auto;
+ overscroll-behavior: contain;
+ padding: 4px clamp(16px, 4vw, 44px) max(24px, env(safe-area-inset-bottom));
+ scroll-padding: 12px 0 24px;
+}
+.card-reader-dialog .article-layout { display: block; }
+.card-reader-dialog .article-aside { display: block; margin-block-start: 20px; }
 .community-reading-layout {
  display: grid;
  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
@@ -574,6 +587,12 @@ body[data-view=post] #redesign-content:has(> .community-reading-layout) {
   margin: 0;
   border: 0;
   border-radius: 0;
+ }
+ .card-reader-dialog {
+  width: calc(100% - 16px);
+  height: calc(100dvh - 24px);
+  margin: auto;
+  border-radius: 16px;
  }
  .community-reading-layout {
   grid-template-columns: minmax(0, 1fr);

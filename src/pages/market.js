@@ -4,7 +4,26 @@ import {taskExampleCard,taskExampleDetail} from '../modules/task-example-view.js
 import {h,link,button,date,money,pageHeading,empty,pager,categoryLabels} from '../modules/shared-ui.js';
 import {validateTaskPayload,taskReadError} from '../modules/task-market-data.js';
 import {readPublicTaskReferences,renderPublicTaskReferences} from '../modules/task-source-references.js';
-export function taskCard(t,c){const own=t.publisher.id===c.user?.id;return `<article class="rd-card task-card" data-task-id="${h(t.id)}"><div class="rd-task-top"><span class="tag">${h(categoryLabels[t.category]||'未分类')}</span><strong>${money(t.budget)}</strong></div><h3>${link(t.title,{view:'task',id:t.id})}</h3><p>${h(t.description)}</p><div class="rd-chip-row">${(t.tags||[]).slice(0,4).map(x=>`<span class="skill">${h(x)}</span>`).join('')}</div><footer><small>${creatorIdentity(t.publisher)} · ${h(t.deadline)}<br>${date(t.createdAt)}</small><span>${t.status==='matching'?'招募中':'已关闭'}</span></footer><div class="rd-card-actions">${button(c.isFavorite('task',t.id)?'已收藏':'收藏','favorite',`data-kind="task" data-id="${h(t.id)}" aria-pressed="${c.isFavorite('task',t.id)}"`)}${own?link('管理任务',{view:'task',id:t.id},'text-button'):button('联系发布者','contact',`data-task-id="${h(t.id)}"`,'primary-button')}</div></article>`;}
+function renderTaskCardActions(task,c){
+ const favorite=Boolean(c.isFavorite('task',task.id));
+ const collaboration=task.publisher.id===c.user?.id
+  ?link('管理任务',{view:'task',id:task.id},'text-button')
+  :button('联系发布者','contact',`data-task-id="${h(task.id)}"`,'primary-button');
+ return button(favorite?'已收藏':'收藏','favorite',`data-kind="task" data-id="${h(task.id)}" aria-pressed="${favorite}"`)+collaboration;
+}
+export function syncTaskCardActions(root,c){
+ const template=root.ownerDocument.createElement('template');
+ for(const task of c.marketSnapshot?.payload?.items||[]){
+  const actions=root.querySelector('.task-card[data-task-id="'+CSS.escape(task.id)+'"] .rd-card-actions');
+  if(!actions)continue;
+  template.innerHTML=renderTaskCardActions(task,c);
+  for(const [index,next] of [...template.content.children].entries()){
+   const current=actions.children[index];
+   if(current&&!current.isEqualNode(next))current.replaceWith(next);
+  }
+ }
+}
+export function taskCard(t,c){return `<article class="rd-card task-card" data-card-reader="${h(t.id)}" data-task-id="${h(t.id)}"><div class="rd-task-top"><span class="tag">${h(categoryLabels[t.category]||'未分类')}</span><strong>${money(t.budget)}</strong></div><h3>${link(t.title,{view:'task',id:t.id})}</h3><p>${h(t.description)}</p><div class="rd-chip-row">${(t.tags||[]).slice(0,4).map(x=>`<span class="skill">${h(x)}</span>`).join('')}</div><footer><small>${creatorIdentity(t.publisher)} · ${h(t.deadline)}<br>${date(t.createdAt)}</small><span>${t.status==='matching'?'招募中':'已关闭'}</span></footer><div class="rd-card-actions">${renderTaskCardActions(t,c)}</div></article>`;}
 export const marketQuery=route=>({industry:route.industry||'all',q:route.q,category:route.category||'all',sort:route.sort||'newest',page:route.page||1,minBudget:route.minBudget,maxBudget:route.maxBudget});
 export function renderTaskResults(tasks,route,c,industries){
  const examples=Number(route.page||1)===1?filterTaskExamples(route,industries.map(i=>i.id)):[],selected=industries.find(i=>i.id===route.industry);

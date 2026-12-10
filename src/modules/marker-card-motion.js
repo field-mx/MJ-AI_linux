@@ -41,6 +41,7 @@ function createCardMotion(){
    reset();
    modal=dialog;options=settings;
    dialog.showModal();
+   options.beforeMeasure?.();
    const source=options.source();
    options.position?.(modal,source);
    if(canAnimate())try{play(frames(source),timing.open,true);}catch{/* Keep the usable dialog when animation is unavailable. */}
@@ -115,14 +116,18 @@ export function createMarkerCardMotion(){
  }};
 }
 
-export function createCommunityCardMotion(){
+const communityCover=card=>{
+ const cover=card.querySelector('.community-card-cover');
+ return cover?.querySelector('.community-image img:not([hidden])')?cover:null;
+};
+
+export function createCommunityCardMotion(getCover=communityCover){
  const motion=createCardMotion();
- return {...motion,open(dialog,getCard){
+ return {...motion,open(dialog,getCard,beforeMeasure){
   motion.open(dialog,{
-   backdrop:true,
+   backdrop:true,beforeMeasure,
    source(){
-    const card=getCard(),cover=card?.querySelector('.community-card-cover');
-    const element=cover?.querySelector('.community-image img:not([hidden])')?cover:card;
+    const card=getCard(),element=card&&(getCover(card)||card);
     if(!element?.isConnected)return null;
     const rect=element.getBoundingClientRect();
     if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight||rect.right<=0||rect.left>=innerWidth)return null;

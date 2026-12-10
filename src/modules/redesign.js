@@ -25,6 +25,7 @@ import {renderMyReplies,renderCommunityNotifications} from '../pages/community-d
 import {createCommunitySelectionStore,prepareCommunityQuestion,renderCommunitySelectionBanner,referencesFromContext} from './community-context.js';
 import {createCommunityState} from './community-state.js';
 import {createCommunityCardMotion} from './marker-card-motion.js';
+import {mountCardReader,paintCardReader} from './card-reader.js';
 import {createCommunityDraftStore} from './community-drafts.js';
 import {captureCommunityEditor,communityMayLeave,stopCommunityWriter,mountCommunityAuthoring} from './community-authoring.js';
 import {renderPostEditor,renderMyPosts,renderCommunityReport,renderCommunityAdmin} from '../pages/community-authoring.js';
@@ -43,7 +44,7 @@ import {mountRankingControls} from './ranking-controls.js';
 import {renderRankings} from '../pages/rankings.js';
 import {renderModels,renderModel} from '../pages/models.js';
 import {renderCompare,handleComparisonAction,handleComparisonSubmit} from '../pages/compare.js';
-import {renderMarket,renderTask} from '../pages/market.js';
+import {renderMarket,renderTask,syncTaskCardActions} from '../pages/market.js';
 import {renderCreatorProfile,renderCreatorEdit,mountCreatorControls,handleCreatorAction,handleCreatorSubmit,openCreatorMessage} from '../pages/creator-profile.js';
 import {renderCase,handleProviderAction,handleProviderSubmit} from '../pages/providers.js';
 import {handleCaseEditorAction,handleCaseEditorSubmit} from '../pages/case-editor.js';
@@ -65,7 +66,7 @@ export function createRedesign(bridge){
  const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
- let renderedRoute=null,mobileHeader,mobileAccount,communityNavigation=0;
+ let renderedRoute=null,mobileHeader,mobileAccount,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
  c.communityDrafts=createCommunityDraftStore();c.communityFormDrafts=new Map();c.replyDrafts=createReplyDraftStore();c.communitySelections=createCommunitySelectionStore();
@@ -164,7 +165,13 @@ export function createRedesign(bridge){
   await navigate(prepared.route);if(c.route.view==='post-edit'&&c.route.id===prepared.draft.id)c.communitySelections.clear(owner);
  }
  async function contact(id){return requireLogin({kind:'contact',id},()=>bridge.contact(id));}
- async function favorite(kind,id){return requireLogin({kind:'favorite',favoriteKind:kind,id},async()=>{const list=readLocal(favKey(kind),[]),has=list.includes(id);writeLocal(favKey(kind),has?list.filter(x=>x!==id):[...list,id]);bridge.toast(has?'已取消收藏':'已收藏到当前账号、本设备');if(kind==='task')bridge.refreshFavorites();await navigate(c.route,{replace:true,force:true});});}
+ async function favorite(kind,id){return requireLogin({kind:'favorite',favoriteKind:kind,id},async()=>{
+  const list=readLocal(favKey(kind),[]),has=list.includes(id);
+  writeLocal(favKey(kind),has?list.filter(x=>x!==id):[...list,id]);
+  bridge.toast(has?'已取消收藏':'已收藏到当前账号、本设备');
+  if(kind==='task')bridge.refreshFavorites();
+  await navigate(c.route,{replace:true,force:true});
+ });}
  function newsInputSnapshot(preserveApplicationDraft=true,preserveGlobalInputs=true){return ['news-q','news-industry',...(preserveGlobalInputs?['site-search','search-scope']:[]),...(preserveApplicationDraft?['application-industry','application-task']:[]),'application-search-q','application-search-industry','application-search-task','application-search-source-type','application-search-topic','application-search-sort'].map(id=>{const el=document.getElementById(id);return el?{id,value:el.value}:null;}).filter(Boolean);}
  const expandedSourceSnapshot=()=>[...document.querySelectorAll('[data-source-card],[data-application-source]')].map(e=>[e.hasAttribute('data-source-card')?'data-source-card':'data-application-source',e.dataset.sourceCard??e.dataset.applicationSource,e.open]);
  function restoreNewsInputs(fields){for(const field of fields){const el=document.getElementById(field.id);if(el)el.value=field.value;}}
@@ -200,29 +207,30 @@ export function createRedesign(bridge){
   else navigate(communityReturnRoute(route),{replace:true,resumeCommunity:true,communityCloseConfirmed:true});
  }
  function mountCommunityOverlay(overlay,content){
-  const dialog=document.createElement('dialog');
-  dialog.className='community-reader-dialog';dialog.dataset.communityDialog='';
-  dialog.setAttribute('aria-label','社区帖子');
-  dialog.innerHTML='<button class="community-reader-close" type="button" data-community-close autofocus aria-label="关闭帖子">×</button><div data-community-reader-content aria-busy="true"><p class="community-reader-loading" role="status">正在打开帖子…</p></div>';
-  const close=()=>closeCommunityPost(overlay,c.route);
-  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  // Native dialogs retarget a backdrop click to the dialog itself. Require the
-  // interaction to start there, so dragging across the edge never closes it.
-  let backdropPressed=false;
-  const onBackdrop=event=>{
-   if(event.target!==dialog)return false;
-   const rect=dialog.getBoundingClientRect();
-   return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
-  };
-  dialog.addEventListener('pointerdown',event=>{backdropPressed=onBackdrop(event);});
-  dialog.addEventListener('click',event=>{if(event.target.closest('[data-community-close]')||backdropPressed&&onBackdrop(event))close();backdropPressed=false;});
-  overlay.resize=new AbortController();
-  const resized=()=>overlay.motion.reposition();
-  window.addEventListener('resize',resized,{signal:overlay.resize.signal});
-  content.replaceChildren(overlay.background,dialog);
-  overlay.dialog=dialog;
-  overlay.motion.open(dialog,()=>overlay.background.querySelector('[data-post-id="'+CSS.escape(overlay.sourcePostId)+'"]'));
-  return dialog;
+  Object.assign(overlay,mountCardReader({
+   content,background:overlay.background,motion:overlay.motion,label:'社区帖子',closeLabel:'帖子',
+   getCard:()=>overlay.background.querySelector('[data-post-id="'+CSS.escape(overlay.sourcePostId)+'"]'),
+   close:()=>closeCommunityPost(overlay,c.route)
+  }));
+  overlay.dialog.dataset.communityDialog='';
+  return overlay.dialog;
+ }
+ const cardSourceView={task:'market',article:'info'};
+ const cardReaderLinks=(card,target)=>[...card.querySelectorAll('a[data-route]')].filter(a=>{
+  const params=new URL(a.href).searchParams;
+  return params.get('view')===target.view&&params.get('id')===target.id;
+ });
+ function openCardLink(nav,target){
+  const card=nav.closest('[data-card-reader]');
+  if(!card||c.route.view!==cardSourceView[target.view])return false;
+  const index=cardReaderLinks(card,target).indexOf(nav);
+  return index<0?false:navigate(target,{cardTriggerIndex:index});
+ }
+ function closeCardReader(overlay){
+  if(cardReader!==overlay||overlay.leaving||overlay.requestedClose)return;
+  overlay.requestedClose=true;
+  if(history.state?.cardReader?.listUrl===overlay.listUrl)history.back();
+  else navigate(parseRoute(overlay.listUrl),{replace:true});
  }
  function paintRankingView(section,selected){
   const panel=section?.querySelector(`[data-ranking-results-view="${selected}"]`);
@@ -235,7 +243,7 @@ export function createRedesign(bridge){
   }
   return true;
  }
- async function navigate(route,{replace=false,fromHistory=false,force=false,preserveScroll=false,deferForInput=true,preserveApplicationDraft=true,resumeSearch=false,resumeCommunity=false,syncAppliedGlobal=false,communityCloseConfirmed=false}={}){
+ async function navigate(route,{replace=false,fromHistory=false,force=false,preserveScroll=false,deferForInput=true,preserveApplicationDraft=true,resumeSearch=false,resumeCommunity=false,syncAppliedGlobal=false,communityCloseConfirmed=false,cardTriggerIndex=null}={}){
   const confirmedClose=communityCloseConfirmed||fromHistory&&route.view==='community'&&c.communityOverlay?.confirmedClose;
   if(c.communityOverlay)c.communityOverlay.confirmedClose=false;
   if(!communityMayLeave(c,$('#redesign-content'))||!confirmedClose&&!replyMayLeave(c,$('#redesign-content'))){
@@ -262,6 +270,56 @@ export function createRedesign(bridge){
   if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>草稿已保存在当前设备。你可以继续编辑，或保存草稿并离开。</p>${button('继续编辑','close-dialog')}${button('保存并离开','leave-publish','','primary-button')}`);return;}
   if((!isPublic(route)||route.view==='creator'&&!route.id)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   const outlet=$('#redesign-content');
+  const outgoingCard=cardReader,targetUrl=routeUrl(route),currentUrl=routeUrl(c.route);
+  const restoreCardList=outgoingCard&&targetUrl===outgoingCard.listUrl;
+  const keepCard=outgoingCard&&!outgoingCard.leaving&&targetUrl===outgoingCard.detailUrl;
+  const cardHistory=fromHistory?history.state?.cardReader:null;
+  if(keepCard)replace=true;
+  if(outgoingCard&&!keepCard){
+   if(!outgoingCard.leaving){
+    ++c.sequence;c.abort?.abort();
+    if(restoreCardList)outgoingCard.leaving=outgoingCard.motion.close();
+    else{
+     outgoingCard.dialog.close();outgoingCard.motion.reset();
+     outgoingCard.leaving=Promise.resolve();
+    }
+   }
+   const intent=++cardNavigation;
+   await outgoingCard.leaving;
+   if(intent!==cardNavigation)return;
+   outgoingCard.resize.abort();outgoingCard.dialog.remove();cardReader=null;
+   // Forward can interrupt the return animation while the original list is still mounted.
+   if(cardHistory?.listUrl===outgoingCard.listUrl&&targetUrl===outgoingCard.detailUrl){
+    cardReader={...outgoingCard,dialog:null,leaving:null,requestedClose:false};
+   }else if(!restoreCardList){
+    parkedCardReader={...outgoingCard,dialog:null,leaving:null,requestedClose:false};
+   }
+  }
+  const triggerIndex=cardHistory?.listUrl===currentUrl?cardHistory.triggerIndex:cardTriggerIndex;
+  if(!outgoingCard&&Number.isInteger(triggerIndex)&&renderedRoute===c.route&&c.route.view===cardSourceView[route.view]){
+   const card=outlet.querySelector('[data-card-reader="'+CSS.escape(route.id||'')+'"]');
+   const trigger=card&&cardReaderLinks(card,route)[triggerIndex];
+   if(trigger){
+    // Cancel any section slide before reading the source card's on-screen geometry.
+    runContentTransition(()=>{},{root:outlet,animate:false});
+    const background=document.createElement('div');
+    const motion=createCommunityCardMotion(source=>{
+     const cover=source.querySelector('[data-card-reader-cover]');
+     if(!cover?.querySelector('img:not([hidden])'))return null;
+     const box=cover.getBoundingClientRect();
+     return box.bottom>0&&box.top<innerHeight?cover:null;
+    });
+    const listState=c.route.view==='info'
+     ?{infoFeedSnapshot:c.infoFeedSnapshot,infoRankingDashboard:c.infoRankingDashboard}
+     :{marketSnapshot:c.marketSnapshot,marketIndustries:c.marketIndustries};
+    cardReader={background,card,trigger,triggerIndex,motion,listState,detailUrl:targetUrl,listUrl:currentUrl,scrollY:scrollBefore};
+    parkedCardReader=null;
+   }
+  }
+  if(!cardReader&&parkedCardReader&&cardHistory?.listUrl===parkedCardReader.listUrl&&targetUrl===parkedCardReader.detailUrl){
+   // Returning from a link in the reader should reopen it over the same list.
+   cardReader=parkedCardReader;parkedCardReader=null;
+  }
   const leaving=c.communityOverlay;
   const communityReturn=Boolean(leaving&&route.view==='community');
   const restoreCommunity=communityReturn&&leaving.feedKey===communityKey(route);
@@ -288,7 +346,11 @@ export function createRedesign(bridge){
    c.communityOverlay={background,feedKey:communityKey(c.route),feedSnapshot:c.communitySnapshot,sourcePostId:route.id,canGoBack:!fromHistory||Boolean(history.state?.communityOverlay),motion:createCommunityCardMotion()};
   }else if(route.view!=='post')c.communityOverlay=null;
   const communityOverlay=route.view==='post'?c.communityOverlay:null;
-  if(!fromHistory){history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);history[replace?'replaceState':'pushState'](communityOverlay?{communityOverlay:communityOverlay.canGoBack}:{},'',routeUrl(route));}
+  if(!fromHistory){
+   history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);
+   const state=cardReader?{cardReader:{listUrl:cardReader.listUrl,triggerIndex:cardReader.triggerIndex}}:communityOverlay?{communityOverlay:communityOverlay.canGoBack}:{};
+   history[replace?'replaceState':'pushState'](state,'',targetUrl);
+  }
   document.body.classList.toggle('community-reader-open',Boolean(communityOverlay));
   if(routeUrl(c.route)!==routeUrl(route))closeQuickActions();
   const direction=sectionSlideDirection(renderedRoute||c.route,route);
@@ -298,8 +360,8 @@ export function createRedesign(bridge){
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
   if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
-  const content=$('#redesign-content'),animate=!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
-  const restoringInfoFeed=route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
+  const content=$('#redesign-content'),animate=!cardReader&&!restoreCardList&&!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
+  const restoringInfoFeed=!restoreCardList&&route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
   if(restoringInfoFeed){
    // Native history/layout scroll changes are not an instruction to discard the saved position.
    // A real pointer, wheel, touch or key action while loading still takes precedence.
@@ -307,9 +369,23 @@ export function createRedesign(bridge){
   }
   if(route.view==='publish'){c.draft=currentTaskDraft();c.dirty=false;}
   const postDialog=communityOverlay?(communityOverlay.dialog||mountCommunityOverlay(communityOverlay,content)):null;
+  const activeCard=cardReader;
+  if(activeCard&&!activeCard.dialog){
+   if(!activeCard.background.contains(activeCard.card)){
+    // Moving the list can adjust the native scroll anchor. Save its history entry first.
+    const nodes=[...content.childNodes];
+    content.append(activeCard.background);activeCard.background.append(...nodes);
+   }
+   Object.assign(activeCard,mountCardReader({
+    content,background:activeCard.background,motion:activeCard.motion,variant:'card-reader-dialog',
+    label:route.view==='task'?'任务详情':'资讯详情',getCard:()=>activeCard.card,close:()=>closeCardReader(activeCard),
+    beforeMeasure:()=>window.scrollTo({top:activeCard.scrollY,behavior:'instant'})
+   }));
+  }
   try{
    let html;
    if(restoreCommunity)c.communitySnapshot={...leaving.feedSnapshot,route};
+   else if(restoreCardList)Object.assign(c,outgoingCard.listState);
    else{html=await renderers[route.view](route,c);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;}
    let deferred=false,infoFeedPendingInteraction=false;
    await runContentTransition(()=>{
@@ -328,8 +404,14 @@ export function createRedesign(bridge){
      html=searchState.retainFailure(html,route,content);
     }
     const rankingDraft=preservingRankingDraft?[...content.querySelectorAll('#leaderboard-filters input[name],#leaderboard-filters select[name],#ranking-filters input[name],#ranking-filters select[name],#purpose-ranking-filters select[name],#ranking-compare-search input[name]')].map(node=>({form:node.form?.id,name:node.name,type:node.type,value:node.value,checked:node.checked})):[],rankingOpen=preservingRankingDraft?['ranking-methodology-archive','ranking-options','ranking-sync-note'].map(name=>({name,open:content.querySelector('details.'+name)?.open})):[];
-    if(postDialog){
-     const reader=postDialog.querySelector('[data-community-reader-content]');reader.innerHTML=html;reader.setAttribute('aria-busy','false');
+    const readerDialog=postDialog||activeCard?.dialog;
+    if(readerDialog){
+     const reader=readerDialog.querySelector('[data-community-reader-content]');
+     if(activeCard)paintCardReader(reader,html);
+     else{reader.innerHTML=html;reader.setAttribute('aria-busy','false');}
+    }else if(restoreCardList){
+     if(route.view==='market')syncTaskCardActions(outgoingCard.background,c);
+     outgoingCard.background.replaceWith(...outgoingCard.background.childNodes);
     }else if(restoreCommunity)content.replaceChildren(...leaving.background.childNodes);
     else content.innerHTML=html;
     if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='table'?'table':'chart');
@@ -352,24 +434,28 @@ export function createRedesign(bridge){
    c.discussionLocateAllowed=Boolean(postDialog)||!postInteraction;
    const infoFeedInteraction=restoringInfoFeed&&(infoFeedPendingInteraction||document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused);
    const newSearchInteraction=postInteraction||infoFeedInteraction||((resumeSearch||fromHistory)&&route.view==='info'&&route.mode==='search'||(resumeCommunity||fromHistory)&&route.view==='community')&&(document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused);
-   if(!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
+   if(!activeCard&&!restoreCardList&&!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
    if(route.view==='work')mountWorkDetail(content,c.abort.signal);
    if(route.view==='work-edit')mountWorkEditor(content,c);
-   if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:fromHistory||route.feedResume==='1',preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
+   if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:restoringInfoFeed,preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
    if(route.view==='learn')unmountTimeline=mountLearnJourney(content,route,c,{restore:fromHistory||preserveScroll});
    if(['info','industry'].includes(route.view))unmountApplications=mountApplicationControls(content,route);
    if(route.view==='info'&&route.mode==='search')unmountSearch=mountApplicationSearch(content,route);
-   if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c);
+   if(['market','task'].includes(route.view))unmountTasks=mountTaskMarket(c,{dialog:activeCard?.dialog,revalidate:Boolean(restoreCardList)});
    if(route.view==='case')unmountPublicProfile=mountPublicProfiles(c);
    if(['my-replies','community-notifications'].includes(route.view))unmountDiscussionPrivate=mountDiscussionPrivate(c);
    if(['community','post'].includes(route.view))unmountCommunity=mountCommunity(c,{revalidate:restoreCommunity});
    if(['post-edit','my-posts','community-report','community-admin'].includes(route.view))unmountCommunityAuthor=mountCommunityAuthoring(c);
    if(fromHistory||resumeCommunity)communityState.restore(content,route,{initialFocus:focused});
-   if(!preserveScroll&&!communityOverlay&&!newSearchInteraction)mobileHeader.resetPosition();
+   if(restoreCardList){
+    window.scrollTo({top:outgoingCard.scrollY,behavior:'instant'});
+    const trigger=outgoingCard.trigger.isConnected?outgoingCard.trigger:outgoingCard.card.querySelector('h3 a[data-route]');
+    trigger?.focus({preventScroll:true});
+   }else if(!preserveScroll&&!activeCard&&!communityOverlay&&!newSearchInteraction)mobileHeader.resetPosition();
    if(route.view==='rankings'){
     unmountRankings=mountRankingControls(content);let checking=false;const signal=c.abort.signal;
     let matrixRevision=c.rankingVersion,matrixHour=Math.floor(Date.now()/3600000);
@@ -394,6 +480,11 @@ export function createRedesign(bridge){
     return;
    }
    if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}
+   if(activeCard){
+    paintCardReader(activeCard.dialog.querySelector('[data-community-reader-content]'),empty(error.message));
+    renderedRoute=route;
+    return;
+   }
    if(communityOverlay){communityOverlay.resize?.abort();postDialog?.close();communityOverlay.motion.reset();c.communityOverlay=null;document.body.classList.remove('community-reader-open');}
    content.innerHTML=empty(error.message)+(route.view==='post'?link('返回社区内容流',communityReturnRoute(route),'secondary-button community-return'):'');
   }
@@ -434,8 +525,14 @@ export function createRedesign(bridge){
  }if(intent?.kind==='favorite')return favorite(intent.favoriteKind,intent.id);if(intent?.kind==='navigate')return navigate(intent.route,{replace:true,force:true});return navigate(c.route,{replace:true,force:true});}
  async function closeAuth(){bridge.dismissAuth();setPending(null);await navigate(isPublic(c.route)?c.route:{view:'learn'},{replace:true,force:true});}
  async function actions(event){
+  const modified=event.metaKey||event.ctrlKey||event.shiftKey||event.altKey;
   const a=event.target.closest('[data-action]'),nav=event.target.closest('a[data-route],#global-nav [data-view],#global-orders');
-  if(nav){if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const target=parseRoute(new URL(nav.getAttribute('href')||nav.href,location.href).search);
+  if(nav){if(event.button!==0||modified||nav.target&&nav.target!=='_self'||nav.hasAttribute('download'))return;event.preventDefault();const target=parseRoute(new URL(nav.getAttribute('href')||nav.href,location.href).search);
+  if(cardReader?.dialog.contains(nav)&&(c.route.view==='article'&&target.view==='info'||routeUrl(target)===cardReader.listUrl)){
+   closeCardReader(cardReader);return;
+  }
+  const reader=openCardLink(nav,target);
+  if(reader)return reader;
   if(nav.dataset.rankingView&&c.route.view==='rankings'){
    const selected=nav.dataset.rankingView;
    if(paintRankingView(nav.closest('[data-overview-source]'),selected)){
@@ -458,11 +555,17 @@ export function createRedesign(bridge){
    const post=card?.querySelector('.community-card-title');
    if(post){post.focus({preventScroll:true});return navigate(parseRoute(new URL(post.href,location.href).search));}
   }
-  if(!a){const card=event.target.closest('.task-card[data-task-id],.demo-task-card[data-demo-task-id]');if(card&&!event.target.closest('a,button'))return navigate({view:'task',id:card.dataset.taskId||card.dataset.demoTaskId});return;}
+  if(!a){
+   if(event.button!==0||modified||event.target.closest('a,button,input,select,textarea,summary,details,label,[contenteditable]'))return;
+   const card=event.target.closest('[data-card-reader]');
+   const title=card?.querySelector('h2 a[data-route],h3 a[data-route]');
+   if(title)return openCardLink(title,parseRoute(new URL(title.href).search));
+   return;
+  }
   const id=a.dataset.modelId||a.dataset.id;
   if(await handleWorkDetailAction(a,c)||await handleWorkEditorAction(a,c)||await handleWorkAdminAction(a,c)||await handleDirectRequestAction(a,c)||await handleCreatorAction(a,c)||await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
   switch(a.dataset.action){
-   case 'back':if(history.state&&history.length>1)history.back();else await navigate({view:c.route.view==='task'?'market':c.route.view==='model'?'models':'info'});break;
+   case 'back':if(cardReader)closeCardReader(cardReader);else if(history.state&&history.length>1)history.back();else await navigate({view:c.route.view==='task'?'market':c.route.view==='model'?'models':'info'});break;
    case 'retry':await navigate(c.route,{replace:true,force:true});break;
    case 'ranking-point-details':showRankingPointDetails(a,c);break;
    case 'leaderboard-scope':await navigate({...c.route,scope:a.dataset.scope},{replace:true,preserveScroll:true});break;

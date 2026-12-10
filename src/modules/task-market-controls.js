@@ -8,8 +8,8 @@ export {taskMarketSignature} from './task-market-data.js';
 const cards='.task-card[data-task-id],.demo-task-card[data-demo-task-id]';
 const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
 const encode=value=>JSON.stringify(stable(value));
-export function mountTaskMarket(c){
- const doc=globalThis.document,root=doc?.querySelector('#redesign-content'),route=c.route;
+export function mountTaskMarket(c,{dialog,revalidate=false}={}){
+ const doc=globalThis.document,root=dialog||doc?.querySelector('#redesign-content'),route=c.route;
  if(!root||!['market','task'].includes(route?.view))return()=>{};
  if(route.view==='market'&&c.marketSnapshot?.validationError)return()=>{};
  const detail=route.view==='task',region=root.querySelector(detail?'[data-task-detail]':'[data-task-results]'),notice=root.querySelector('[data-task-refresh-notice]');
@@ -18,7 +18,7 @@ export function mountTaskMarket(c){
  let active=true,busy=false,deferred=false,resumeTimer=null,signature=null,noticeKey=null,referenceSignature=encode(detail&&c.taskReferences?.taskId===route.id?c.taskReferences?.items||[]:[]);
  try{signature=taskMarketSignature(detail?{item:c.task}:c.marketSnapshot?.payload,{detail});}catch{/* First valid read can repair an incomplete initial snapshot. */}
  const current=()=>active&&c.route===route&&root.isConnected&&region.isConnected;
- const interacting=()=>Boolean(doc.activeElement?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.activeElement?.isContentEditable||doc.querySelector('dialog[open]'));
+ const interacting=()=>Boolean(doc.activeElement?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.activeElement?.isContentEditable||[...doc.querySelectorAll('dialog[open]')].some(open=>open!==dialog));
  const blocked=()=>doc.hidden||interacting();
  const cardKey=node=>node?.dataset?.taskId?'task:'+node.dataset.taskId:node?.dataset?.demoTaskId?'demo:'+node.dataset.demoTaskId:null;
  const cardFor=key=>[...region.querySelectorAll(cards)].find(node=>cardKey(node)===key);
@@ -48,7 +48,7 @@ export function mountTaskMarket(c){
  }
  function paint(html){
   // Capture at commit time, after the request: a new outside focus always wins.
-  const focus=focusState(),scroll=view.scrollY;
+  const focus=focusState(),scroller=dialog?.querySelector('[data-community-reader-content]'),scroll=scroller?.scrollTop??view.scrollY;
   const expanded=[...region.querySelectorAll('details')].map(node=>[detailsKey(node),node.open]);
   const visible=[...region.querySelectorAll(cards)].find(node=>{const box=node.getBoundingClientRect();return box.bottom>0&&box.top<view.innerHeight;});
   const anchor=visible?{key:cardKey(visible),top:visible.getBoundingClientRect().top}:null;
@@ -68,9 +68,9 @@ export function mountTaskMarket(c){
   // Do not move the page away from a header or other newly focused control.
   const now=doc.activeElement;
   if(focus.external||now!==doc.body&&now!==doc.documentElement&&now!==focus.node&&!region.contains(now)&&now!==notice)return;
-  const remaining=anchor&&cardFor(anchor.key),top=focusedTarget&&Number.isFinite(focus.top)?view.scrollY+focusedTarget.getBoundingClientRect().top-focus.top:remaining?view.scrollY+remaining.getBoundingClientRect().top-anchor.top:scroll;
+  const remaining=anchor&&cardFor(anchor.key),currentScroll=scroller?.scrollTop??view.scrollY,top=focusedTarget&&Number.isFinite(focus.top)?currentScroll+focusedTarget.getBoundingClientRect().top-focus.top:remaining?currentScroll+remaining.getBoundingClientRect().top-anchor.top:scroll;
   // Native scrolling clamps a shortened page to its actual maximum scroll.
-  view.scrollTo({top:Math.max(0,top),behavior:'instant'});
+  (scroller||view).scrollTo({top:Math.max(0,top),behavior:'instant'});
  }
  async function refresh(){
   if(!current())return;
@@ -120,6 +120,7 @@ export function mountTaskMarket(c){
  const retry=event=>{if(event.target.closest('[data-task-market-retry]')){event.preventDefault();refresh();}};
  root.addEventListener('click',retry);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',visible);view.addEventListener('focus',visible);
  const timer=setInterval(()=>refresh(),60000);
+ if(revalidate)refresh();
  return()=>{
   if(!active)return;active=false;controller.abort();clearInterval(timer);if(resumeTimer!==null)clearTimeout(resumeTimer);
   root.removeEventListener('click',retry);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',visible);view.removeEventListener('focus',visible);
