@@ -40,6 +40,6 @@ export function renderInfoFeed(data,route={}, {rankingDashboard}={}){
  ${renderIndustryPicker(facets.industries||[],route)}
  <div class="info-stream-directory"><details class="info-stream-coverage"><summary>收录范围与来源</summary><p>${h(data.meta?.coverage?.scopeText||'现有公开应用、编辑指南及资讯；来源材料')}</p><p>${section?'后台每 5 分钟检查公开来源，有符合条件的资料才会更新。应用案例、教程和研究资料均可核对原始出处。':'推荐图文仅展示有对应原图的报道；文字资料可切换频道或按行业查找。'}</p><button type="button" class="text-button" data-info-retry>重新读取资料</button></details><span class="info-stream-page-size">向下滚动 · 发现更多 AI 应用</span></div>
  <p class="info-stream-notice${data.readFailure||data.meta?.hasError||data.unavailable?'':' is-quiet'}" data-info-notice role="status" tabindex="-1">${data.readFailure?'本次读取未完成。':data.unavailable?'部分资料状态已变化，不可读入口已移除。':data.meta?.hasError?'部分来源尚未完成核对，当前为已保存的公开资料。':''}</p><div data-info-results>${renderInfoFeedResults(data,route)}</div>
- <button type="button" data-info-top class="info-back-to-top" aria-label="回到页面最上方" hidden><span aria-hidden="true">↑</span>回到顶部</button></section>`;
+ <button type="button" data-info-top class="info-back-to-top" aria-label="回到页面最上方" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></section>`;
 }
 function href(route){const params=new URLSearchParams();for(const [key,value]of Object.entries(route))if(value!==undefined&&value!==null&&value!=='')params.set(key,value);return '?'+params;}

@@ -73,13 +73,7 @@ body.redesign-active #floating-actions {
 }
 .mobile-back-to-top, .mobile-account-trigger { display: none; }
 body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) {
-  width: 60px;
-  height: 60px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
   border-radius: 50%;
-  place-content: center;
 }
 @media (min-width: 1200px) {
   body[data-portal-section]:not([data-portal-section=""]) .main {
