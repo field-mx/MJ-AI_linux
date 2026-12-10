@@ -67,6 +67,10 @@ export function handleEasyWrite(req, res, url, publicRoot) {
   }
 
   if (modelBytes) headers['cache-control'] = 'public, max-age=31536000, immutable';
+  if (pageName === 'index.html') {
+    // Prevent intermediaries from injecting scripts into the tool document.
+    headers['cache-control'] = 'private, no-store, max-age=0, must-revalidate, no-transform';
+  }
   const extension = file.slice(file.lastIndexOf('.') + 1);
   if (pageName === 'index.html' || pageName === 'recognition-worker.js') {
     headers['content-security-policy'] = policy;

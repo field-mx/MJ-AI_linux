@@ -76,6 +76,11 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   const html = await fetchRoute('/tools/easywrite/');
   assert.equal(html.status, 200);
   assert.equal(html.headers.get('x-content-type-options'), 'nosniff');
+  const documentCache = 'private, no-store, max-age=0, must-revalidate, no-transform';
+  assert.equal(html.headers.get('cache-control'), documentCache);
+  const index = await fetchRoute('/tools/easywrite/index.html', {method:'HEAD'});
+  assert.equal(index.status, 200);
+  assert.equal(index.headers.get('cache-control'), documentCache);
   const csp = html.headers.get('content-security-policy');
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
   assert.match(csp, /worker-src 'self'; connect-src 'self'/);
@@ -86,6 +91,7 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
 
   const worker = await fetchRoute('/tools/easywrite/recognition-worker.js', {method:'HEAD'});
   assert.equal(worker.headers.get('content-security-policy'), csp);
+  assert.equal(worker.headers.get('cache-control'), 'no-store');
   assert.match(worker.headers.get('content-type'), /^text\/javascript/);
   assert.equal(await worker.text(), '');
 
@@ -94,7 +100,7 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.equal(asset.status, 200);
   assert.equal(asset.headers.get('content-type'), 'application/wasm');
   assert.equal(asset.headers.get('content-length'), String(wasm.bytes));
-  assert.match(asset.headers.get('cache-control'), /public.*immutable/);
+  assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.equal(asset.headers.get('content-security-policy'), null);
 
   for (const path of [
