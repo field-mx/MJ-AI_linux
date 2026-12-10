@@ -1,6 +1,11 @@
 import {createReadStream, statSync} from 'node:fs';
 import {join} from 'node:path';
 import modelAssets from '../../src/tools/easywrite/model-assets.js';
+import {communityAvatarUrl} from '../domain/community.mjs';
+import {creatorProfile, findCreator, isActiveCreator} from '../domain/creator-profile.mjs';
+import {invalid} from '../domain/task-category.mjs';
+import {isWorkAdmin} from '../domain/works.mjs';
+import {requireSameOrigin} from '../security/http-guard.mjs';
 
 const base = '/tools/easywrite';
 const contentTypes = {
@@ -18,6 +23,7 @@ const pageFiles = new Map([
   ['index.html', 'index.html'],
   ['easywrite.css', 'easywrite.css'],
   ['easywrite.js', 'easywrite.js'],
+  ['trial.js', 'trial.js'],
   ['ink.js', 'ink.js'],
   ['recognition-worker.js', 'recognition-worker.js'],
   ['model-assets.js', 'model-assets.js']
@@ -35,6 +41,112 @@ const policy = [
   "base-uri 'none'",
   "form-action 'none'"
 ].join('; ');
+
+const api = '/api/easywrite';
+const adminApi = '/api/admin/works/easywrite';
+const requestIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+
+function trialAuthor(store, id) {
+  const user = id && findCreator(store, id);
+  if (!user) return null;
+  return {
+    id: user.id,
+    name: typeof user.name === 'string' ? user.name.slice(0, 80) : '',
+    avatarUrl: communityAvatarUrl(user),
+    signature: creatorProfile(store, user).signature
+  };
+}
+
+function trialStatus(store, trial, user) {
+  const {authorId, recognitionLimit, used} = trial;
+  const author = trialAuthor(store, authorId);
+  const limit = authorId && !author ? 0 : recognitionLimit;
+  return {
+    author,
+    limit,
+    remaining: limit === null || !user ? null : Math.max(0, limit - used),
+    viewerId: user?.id ?? null,
+    canConfigure: Boolean(user && authorId === user.id),
+    offlineAllowed: authorId === null
+  };
+}
+
+function expectFields(body, fields) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+      || Object.keys(body).length !== fields.length || !fields.every(key => Object.hasOwn(body, key))) {
+    throw invalid('EasyWrite 请求字段无效');
+  }
+}
+
+export function isEasyWriteAuthorAvatar(store, trial, id) {
+  return trial.authorId === id && Boolean(trialAuthor(store, id)?.avatarUrl);
+}
+
+export async function handleEasyWriteApi(req, res, url, ctx) {
+  const path = url.pathname;
+  const recognition = path === api + '/recognitions';
+  if (path !== api && path !== adminApi && !recognition) return false;
+  const send = (payload, status = 200) => {
+    ctx.sendJson(res, status, payload, {'cache-control': 'private, no-store'});
+    return true;
+  };
+  if (recognition ? req.method !== 'POST' : !['GET', 'PUT'].includes(req.method)) {
+    throw invalid('不支持的 EasyWrite 操作', 405);
+  }
+
+  let body;
+  if (req.method !== 'GET') {
+    requireSameOrigin(req, url, ctx.siteOrigin, {requireJson: true});
+    body = await ctx.readBody(req, 1024);
+  }
+  const store = ctx.readStore();
+  const session = ctx.sessionUser(req, store);
+  const user = isActiveCreator(session) ? session : null;
+
+  if (path === adminApi) {
+    if (!session) throw invalid('请先登录', 401);
+    if (!isWorkAdmin(user)) throw invalid('仅管理员可绑定 EasyWrite 上传者', 403);
+    if (req.method === 'GET') {
+      const trial = ctx.easyWriteStore.read();
+      return send({author: trialAuthor(store, trial.authorId)});
+    }
+    expectFields(body, ['creatorId']);
+    if (typeof body.creatorId !== 'string' || !body.creatorId.trim() || body.creatorId.length > 100) {
+      throw invalid('请输入有效的公开作者 ID');
+    }
+    const author = trialAuthor(store, body.creatorId.trim());
+    if (!author) throw invalid('找不到可公开访问的作者主页', 404);
+    ctx.easyWriteStore.bindAuthor(author.id);
+    return send({author});
+  }
+
+  if (req.method === 'GET') {
+    return send(trialStatus(store, ctx.easyWriteStore.read(user?.id), user));
+  }
+  if (req.method === 'PUT') {
+    if (!session) throw invalid('请先登录', 401);
+    if (!user) throw invalid('仅已绑定的上传者可设置 EasyWrite 试用规则', 403);
+    expectFields(body, ['limit']);
+    if (body.limit !== null && (!Number.isSafeInteger(body.limit) || body.limit < 0)) {
+      throw invalid('试用上限必须是大于或等于 0 的整数，完全开放请选择不限');
+    }
+    const trial = ctx.easyWriteStore.saveLimit(user.id, body.limit);
+    return send(trialStatus(store, trial, user));
+  }
+
+  expectFields(body, ['requestId', 'viewerId', 'automatic']);
+  if (typeof body.requestId !== 'string' || !requestIdPattern.test(body.requestId)
+      || (body.viewerId !== null && typeof body.viewerId !== 'string')
+      || typeof body.automatic !== 'boolean') {
+    throw invalid('识别请求标识无效');
+  }
+  const {trial, denial} = ctx.easyWriteStore.authorize(user?.id ?? null, {
+    ...body,
+    requestId: body.requestId.toLowerCase()
+  }, id => Boolean(trialAuthor(store, id)));
+  const status = trialStatus(store, trial, user);
+  return denial ? send({...status, error: denial[1]}, denial[0]) : send(status);
+}
 
 export function handleEasyWrite(req, res, url, publicRoot) {
   const pathname = url.pathname;
@@ -72,9 +184,8 @@ export function handleEasyWrite(req, res, url, publicRoot) {
     headers['cache-control'] = 'private, no-store, max-age=0, must-revalidate, no-transform';
   }
   const extension = file.slice(file.lastIndexOf('.') + 1);
-  if (pageName === 'index.html' || pageName === 'recognition-worker.js') {
-    headers['content-security-policy'] = policy;
-  }
+  if (pageName === 'index.html') headers['content-security-policy'] = policy + "; img-src 'self'";
+  if (pageName === 'recognition-worker.js') headers['content-security-policy'] = policy;
   res.writeHead(200, {
     ...headers,
     'content-type': contentTypes[extension],

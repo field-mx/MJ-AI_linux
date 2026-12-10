@@ -21,6 +21,46 @@
       <p>写下单行数学公式，生成可编辑的 LaTeX，也可导出裁边 PNG。</p>
     </div>
     <div class="workspace">
+      <aside class="trial-panel" aria-labelledby="trial-title">
+        <section>
+          <h2 id="trial-title">上传者</h2>
+          <div class="trial-author">
+            <div class="trial-avatar" aria-hidden="true">
+              <span id="trial-avatar-initial">—</span>
+              <img id="trial-avatar" alt="" hidden>
+            </div>
+            <div class="trial-author-text">
+              <p id="trial-author-name">正在读取资料…</p>
+              <a id="trial-author-link" hidden>查看作者主页</a>
+            </div>
+          </div>
+          <p id="trial-signature" class="trial-note" hidden></p>
+        </section>
+        <section class="trial-access" aria-labelledby="trial-access-title">
+          <h2 id="trial-access-title">在线试用</h2>
+          <p id="trial-access" role="status">正在读取试用规则…</p>
+          <p id="trial-network" class="trial-note" hidden></p>
+          <a id="trial-login" href="/?view=profile" target="_blank" rel="noopener" hidden>登录账号（新标签页）</a>
+          <button id="trial-refresh" type="button" hidden>刷新状态</button>
+        </section>
+        <details id="trial-settings" class="trial-access" hidden>
+          <summary>设置在线试用</summary>
+          <form id="trial-settings-form">
+            <label for="trial-mode">公式识别权限</label>
+            <select id="trial-mode">
+              <option value="open">完全开放 · 不限次数</option>
+              <option value="limited">限次开放 · 登录后使用</option>
+              <option value="closed">关闭在线识别</option>
+            </select>
+            <label id="trial-limit-field" for="trial-limit" hidden>每个账号的累计上限
+              <input id="trial-limit" type="number" min="1" max="9007199254740991" step="1" inputmode="numeric" disabled>
+            </label>
+            <p class="trial-note">限次期间使用过的次数会保留。规则仅适用于本站识别入口。</p>
+            <button id="trial-save" type="submit">保存试用规则</button>
+            <p id="trial-save-status" class="action-status" role="status"></p>
+          </form>
+        </details>
+      </aside>
       <section class="input-panel" aria-labelledby="drawing-title">
         <header class="panel-header">
           <h2 id="drawing-title">手写区</h2>
@@ -42,14 +82,14 @@
       <section class="output-panel" aria-labelledby="latex-title">
         <header class="panel-header">
           <h2 id="latex-title"><label for="latex">LaTeX</label></h2>
-          <label class="automatic"><input type="checkbox" id="automatic" autocomplete="off"> 自动识别</label>
+          <label class="automatic" id="automatic-control" hidden><input type="checkbox" id="automatic" autocomplete="off"> 自动识别</label>
         </header>
         <textarea id="latex" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" placeholder="识别结果将在这里显示"></textarea>
         <div class="output-controls" role="group" aria-label="LaTeX 操作">
           <button type="button" class="primary" id="recognize" disabled>识别公式</button>
           <button type="button" id="copy-latex" disabled>复制 LaTeX</button>
         </div>
-        <p class="recognition-status" id="recognition-status" role="status">写完后点击「识别公式」，或开启自动识别。</p>
+        <p class="recognition-status" id="recognition-status" role="status">写完后点击「识别公式」。</p>
         <p class="action-status" id="latex-status" role="status"></p>
         <p class="privacy">笔迹和识别结果仅在当前浏览器处理。首次识别需下载约 129 MB 模型和运行组件。</p>
       </section>

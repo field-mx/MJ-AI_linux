@@ -31,7 +31,8 @@ import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
-import {handleEasyWrite} from './server/routes/easywrite.mjs';
+import {handleEasyWrite, handleEasyWriteApi, isEasyWriteAuthorAvatar} from './server/routes/easywrite.mjs';
+import {createEasyWriteStore} from './server/storage/easywrite-store.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
@@ -85,6 +86,7 @@ const uploadsDir = join(dataDir, "uploads");
 const tradeService=createTradeService({dbPath:join(dataDir,'trades.sqlite')});
 const tradeRoutes=createTradeRoutes({service:tradeService,evidenceDir:join(dataDir,'trade-evidence'),payments:createPaymentCapability()});
 const eventsStore=createEventsStore({dbPath:join(dataDir,'events.sqlite')});
+const easyWriteStore=createEasyWriteStore(join(dataDir,'easywrite.sqlite'));
 const phoneVerifyStore=createPhoneVerificationStore({filePath:join(dataDir,'phone-verification.json')});
 const port = Number(process.env.PORT || 4173);
 const secureCookies = process.env.COOKIE_SECURE === "1";
@@ -1490,7 +1492,8 @@ async function handleApi(req, res, url) {
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取资本动态'},{allow:'GET'});
     return sendJson(res,200,readCapital(readContent()),{'cache-control':'public, max-age=60'});
   }
-  if(await handleCommunityPeople(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
+  if(await handleCommunityPeople(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:siteOriginFor(url),
+   easyWriteAuthorAvatar:(store,id)=>isEasyWriteAuthorAvatar(store,easyWriteStore.read(),id)}))return;
   if(await handleCommunityInteractions(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityAuthoring(req,res,url,{readStore,readContent,applicationConfig,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
@@ -1510,6 +1513,7 @@ async function handleApi(req, res, url) {
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
+  if(await handleEasyWriteApi(req,res,url,{readStore,sessionUser,readBody,sendJson,siteOrigin,easyWriteStore}))return;
   if(await handleArticleInteractions(req,res,url,{readStore,readContent,sessionUser,requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
   if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,agentMatrixPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;

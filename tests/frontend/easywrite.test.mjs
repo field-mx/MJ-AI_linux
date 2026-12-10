@@ -84,13 +84,16 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   const csp = html.headers.get('content-security-policy');
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
   assert.match(csp, /worker-src 'self'; connect-src 'self'/);
+  assert.match(csp, /; img-src 'self'$/);
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
   const markup = await html.text();
   assert.match(markup, /<script type="module" src="\.\/easywrite\.js"><\/script>/);
+  assert.match(markup, /<aside class="trial-panel" aria-labelledby="trial-title">/);
+  assert.match(markup, /<button type="button" id="download-image"/);
   assert.doesNotMatch(markup, /<script[^>]*>[^<]+|\son\w+=|id="automatic"[^>]*\bchecked\b/);
 
   const worker = await fetchRoute('/tools/easywrite/recognition-worker.js', {method:'HEAD'});
-  assert.equal(worker.headers.get('content-security-policy'), csp);
+  assert.equal(worker.headers.get('content-security-policy'), csp.replace(/; img-src 'self'$/, ''));
   assert.equal(worker.headers.get('cache-control'), 'no-store');
   assert.match(worker.headers.get('content-type'), /^text\/javascript/);
   assert.equal(await worker.text(), '');

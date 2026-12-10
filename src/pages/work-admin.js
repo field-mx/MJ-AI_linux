@@ -7,8 +7,23 @@ const tabs=[
  ['pending_review','待审核'],
  ['published','已过审'],
  ['rejected','已退回'],
- ['all','全部']
+ ['all','全部'],
+ ['easywrite','EasyWrite 试点']
 ];
+
+function renderEasyWriteAdmin(author){
+ const creatorLink=author?link(author.name||'查看作者主页',{view:'creator',id:author.id}):'尚未绑定上传者';
+ return `<section class="work-admin-card" aria-labelledby="easywrite-admin-title">
+  <h2 id="easywrite-admin-title">EasyWrite 试点</h2>
+  <p>当前上传者 ${creatorLink}</p>
+  <div class="work-admin-hosting">
+   <label>上传者的公开作者 ID<input type="text" required maxlength="100" data-easywrite-creator value="${h(author?.id||'')}" autocomplete="off"></label>
+   <p class="work-editor-hint">从已确认的作者主页获取 ID。新上传者绑定后，公式识别关闭，直到上传者本人选择开放方式。</p>
+   ${button('绑定上传者','work-admin-easywrite','','secondary-button')}
+  </div>
+  <p><a href="/tools/easywrite/" target="_blank" rel="noopener">打开 EasyWrite 试用页</a></p>
+ </section>`;
+}
 
 function renderWorkRuntime(item){
  const modes=(Array.isArray(item.deployMode)?item.deployMode:[item.deployMode]).map(mode=>deployLabels[mode]).filter(Boolean);
@@ -45,7 +60,9 @@ export async function renderWorkAdmin(route,c){
   return `<section class="rd-empty"><h1>仅管理员可访问作品审核队列</h1>${link('返回首页',{view:'learn'},'secondary-button')}</section>`;
  }
  const status=route.status||'pending_review';
- const data=await request('/api/admin/works?status='+encodeURIComponent(status),{signal:c.abort?.signal});
+ const easywrite=status==='easywrite';
+ const path=easywrite?'/api/admin/works/easywrite':'/api/admin/works?status='+encodeURIComponent(status);
+ const data=await request(path,{signal:c.abort?.signal});
  const items=Array.isArray(data?.items)?data.items:[];
 
  return `<section class="work-admin-page" data-work-admin>
@@ -55,7 +72,7 @@ export async function renderWorkAdmin(route,c){
   <nav class="works-hub-types" aria-label="审核状态筛选">
    ${tabs.map(([id,label])=>`<a data-route class="works-hub-pill${status===id?' is-active':''}" href="?view=work-admin&status=${h(id)}">${h(label)}</a>`).join('')}
   </nav>
-  ${items.length?`<div class="work-admin-list">${items.map(item=>`<article class="work-admin-card" data-admin-work="${h(item.id)}">
+  ${easywrite?renderEasyWriteAdmin(data.author):items.length?`<div class="work-admin-list">${items.map(item=>`<article class="work-admin-card" data-admin-work="${h(item.id)}">
    <div class="work-owned-meta">
     <span class="work-status-pill is-${h(item.status)}">${h(item.status)}</span>
     ${item.workCode?`<span class="work-code-badge">${h(item.workCode)} · v${h(item.currentVersion||1)}</span>`:''}
@@ -90,7 +107,19 @@ export async function handleWorkAdminAction(a,c){
  const approve=a.dataset.action==='work-admin-approve';
  const reject=a.dataset.action==='work-admin-reject';
  const runtime=a.dataset.action==='work-admin-runtime';
- if(!approve&&!reject&&!runtime)return false;
+ const easywrite=a.dataset.action==='work-admin-easywrite';
+ if(!approve&&!reject&&!runtime&&!easywrite)return false;
+ if(easywrite){
+  const input=a.closest('.work-admin-hosting')?.querySelector('[data-easywrite-creator]');
+  if(!input?.reportValidity())return true;
+  a.disabled=true;
+  try{
+   await request('/api/admin/works/easywrite',{method:'PUT',body:JSON.stringify({creatorId:input.value.trim()})});
+   c.toast?.('已绑定 EasyWrite 上传者');
+   await c.navigate(c.route,{replace:true,force:true});
+  }finally{a.disabled=false;}
+  return true;
+ }
  const id=a.dataset.id;
  if(runtime){
   const input=a.closest('.work-admin-hosting')?.querySelector('[data-admin-sandbox]');

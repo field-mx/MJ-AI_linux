@@ -1,5 +1,6 @@
 import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
+import {mountTrial} from './trial.js';
 
 const elements = Object.fromEntries([
   'drawing', 'undo', 'redo', 'clear', 'try-example', 'download-image', 'copy-image',
@@ -11,7 +12,7 @@ const context = canvas.getContext('2d');
 const committedInk = createInkCanvas();
 const committedContext = committedInk.getContext('2d');
 const canCopyImage = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const idleMessage = '写完后点击「识别公式」，或开启自动识别。';
+const idleMessage = '写完后点击「识别公式」。';
 const unsupportedMessage = '当前浏览器无法运行识别模型。可继续书写，导出 PNG 或手动编辑 LaTeX。';
 const past = [];
 const future = [];
@@ -29,6 +30,26 @@ let timer;
 let dirty = false;
 let failed = false;
 let unsupported = false;
+let modelReady = false;
+let pendingAuthorization;
+
+function canUseOffline() {
+  return navigator.onLine === false && trial.state?.offlineAllowed && trial.state.limit === null && modelReady;
+}
+
+function retryMatches(state, inkRevision) {
+  return pendingAuthorization?.revision === inkRevision && pendingAuthorization.viewerId === state?.viewerId;
+}
+
+function trialBlockReason(state, automatic = false, inkRevision = revision) {
+  if (!state) return '请联网核对试用权限。画板和 PNG 导出可继续使用。';
+  if (state.limit === 0) return '在线公式识别已关闭。画板和 PNG 导出可继续使用。';
+  if (state.limit === null) return '';
+  if (automatic) return '限次试用需手动点击「识别公式」。';
+  if (!state.viewerId) return '请登录账号后试用公式识别。';
+  if (state.remaining === 0 && !retryMatches(state, inkRevision)) return '当前账号的识别次数已用完。';
+  return '';
+}
 
 function status(message) {
   elements['recognition-status'].textContent = message;
@@ -42,7 +63,8 @@ function refreshControls() {
   elements['try-example'].disabled = !empty;
   elements['download-image'].disabled = empty;
   elements['copy-image'].disabled = empty || !canCopyImage;
-  elements.recognize.disabled = empty || unsupported || Boolean(active && active.revision === revision && !dirty);
+  const blocked = trial.state && trialBlockReason(trial.state);
+  elements.recognize.disabled = empty || unsupported || Boolean(blocked || active && active.revision === revision && !dirty);
   elements['copy-latex'].disabled = !elements.latex.value.trim();
 }
 
@@ -77,7 +99,7 @@ function resetQueue() {
 function scheduleRecognition() {
   resetQueue();
   if (elements.automatic.checked && !dirty && !failed && strokes.length) {
-    timer = setTimeout(startRecognition, 900);
+    timer = setTimeout(() => startRecognition(true), 900);
   }
 }
 
@@ -221,6 +243,7 @@ document.addEventListener('keydown', event => {
 function workerFailed() {
   worker?.terminate();
   worker = undefined;
+  modelReady = false;
   if (active) finishRecognition({type: 'error', id: active.id, reason: 'unavailable'});
 }
 
@@ -239,6 +262,9 @@ function initWorker() {
       } else {
         status('正在识别公式…');
       }
+    } else if (message.type === 'ready') {
+      modelReady = true;
+      void authorizeRecognition(active);
     } else if (message.type === 'result' || message.type === 'error') {
       finishRecognition(message);
     }
@@ -270,26 +296,76 @@ function finishRecognition(message) {
       if (message.type === 'result' && latex) {
         elements.latex.value = latex;
         status('识别完成。可检查和编辑 LaTeX。');
+      } else if (message.reason === 'trial') {
+        status(message.detail);
       } else {
         status('未能识别。试着将单行公式写大一些，再点击「识别公式」。');
       }
     }
   }
   refreshControls();
-  if (queued && !failed) startRecognition();
+  if (queued && !failed && elements.automatic.checked) void startRecognition(true);
 }
 
-function startRecognition() {
+function stopRecognition(attempt, detail) {
+  worker?.postMessage({type: 'cancel', id: attempt.id});
+  finishRecognition({type: 'error', id: attempt.id, reason: 'trial', detail});
+}
+
+async function authorizeRecognition(attempt) {
+  if (attempt.revision !== revision || drawing || dirty) {
+    stopRecognition(attempt, '点击「识别公式」处理当前笔迹。');
+    return;
+  }
+  let denial = '';
+  if (!canUseOffline()) {
+    status('正在核对试用权限…');
+    const {viewerId, automatic, revision: inkRevision} = attempt;
+    if (!retryMatches({viewerId}, inkRevision)) {
+      pendingAuthorization = {viewerId, revision: inkRevision, requestId: crypto.randomUUID()};
+    }
+    const {requestId} = pendingAuthorization;
+    try {
+      try {
+        denial = await trial.authorize({requestId, viewerId, automatic});
+      } catch {
+        denial = await trial.authorize({requestId, viewerId, automatic});
+      }
+      pendingAuthorization = undefined;
+    } catch {
+      if (!canUseOffline()) denial = '暂无法核对试用权限，请联网后点击「识别公式」重试。';
+    }
+  }
+  if (active !== attempt) return;
+  if (denial) stopRecognition(attempt, denial);
+  else worker.postMessage({type: 'run', id: attempt.id});
+}
+
+async function startRecognition(automatic = false) {
   resetQueue();
   if (drawing || dirty || !strokes.length) return;
   if (active) {
-    queued = active.revision !== revision;
+    queued = automatic && active.revision !== revision;
     return;
   }
 
   const id = ++requestId;
-  active = {id, revision, timeout: setTimeout(workerFailed, 180000)};
+  const attempt = {id, revision, automatic, timeout: setTimeout(workerFailed, 180000)};
+  active = attempt;
   refreshControls();
+  status('正在核对试用权限…');
+  const fresh = await trial.refresh();
+  if (active !== attempt) return;
+  if (attempt.revision !== revision || drawing || dirty) {
+    stopRecognition(attempt, '点击「识别公式」处理当前笔迹。');
+    return;
+  }
+  const denial = trialBlockReason(fresh || (canUseOffline() ? trial.state : null), automatic, attempt.revision);
+  if (denial) {
+    stopRecognition(attempt, denial);
+    return;
+  }
+  attempt.viewerId = (fresh || trial.state).viewerId;
   status('正在准备识别…');
   try {
     initWorker();
@@ -299,7 +375,7 @@ function startRecognition() {
       return;
     }
     const image = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height);
-    worker.postMessage({type: 'recognize', id, image}, [image.data.buffer]);
+    worker.postMessage({type: 'prepare', id, image}, [image.data.buffer]);
   } catch {
     workerFailed();
   }
@@ -398,4 +474,6 @@ for (const [path, title] of [
 }
 
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
+const trial = mountTrial(refreshControls);
+void trial.refresh();
 refreshControls();

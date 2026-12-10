@@ -12,6 +12,7 @@ const REQUIRED_WEB_APIS = typeof OffscreenCanvas !== 'undefined'
 
 let loaded;
 let jobs = Promise.resolve();
+let prepared;
 
 async function loadModel() {
   const {env, InferenceSession, Tensor} = await import(runtimeUrl('ort.wasm.min.mjs'));
@@ -141,14 +142,13 @@ async function infer(input, model) {
   }
 }
 
-async function handleMessage(message) {
+async function prepareRecognition(message) {
   const { id } = message;
   const send = (payload) => self.postMessage({ id, ...payload });
   if (!REQUIRED_WEB_APIS) {
     send({ type: 'error', reason: 'unsupported' });
     return;
   }
-  let input;
   try {
     const pixels = encodeImage(message.image);
     if (!pixels) {
@@ -156,13 +156,18 @@ async function handleMessage(message) {
       return;
     }
     if (!loaded) send({ type: 'progress', stage: 'loading' });
-    let model;
-    try {
-      model = await getModel();
-    } catch (error) {
-      send({ type: 'error', reason: 'unavailable', detail: String(error.message ?? error) });
-      return;
-    }
+    const model = await getModel();
+    prepared = {id, model, pixels};
+    send({ type: 'ready' });
+  } catch (error) {
+    send({ type: 'error', reason: 'unavailable', detail: String(error.message ?? error) });
+  }
+}
+
+async function runRecognition({id, model, pixels}) {
+  const send = (payload) => self.postMessage({ id, ...payload });
+  let input;
+  try {
     input = new model.Tensor('float32', pixels, [1, 3, IMAGE_SIDE, IMAGE_SIDE]);
     send({ type: 'progress', stage: 'recognizing' });
     const latex = await infer(input, model);
@@ -175,6 +180,14 @@ async function handleMessage(message) {
 }
 
 self.addEventListener('message', ({ data }) => {
-  if (data?.type !== 'recognize') return;
-  jobs = jobs.then(() => handleMessage(data));
+  if (data?.type === 'prepare') {
+    jobs = jobs.then(() => prepareRecognition(data));
+  } else if (data?.type === 'run' || data?.type === 'cancel') {
+    jobs = jobs.then(() => {
+      if (prepared?.id !== data.id) return;
+      const job = prepared;
+      prepared = undefined;
+      if (data.type === 'run') return runRecognition(job);
+    });
+  }
 });
