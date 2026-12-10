@@ -1,3 +1,4 @@
+import {mobileReaderFeedLine,mobileReaderHeader,mobileReaderQuick,mobileReaderTextCover,sourceIdentity} from '../modules/mobile-reader-shell.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
@@ -18,7 +19,9 @@ export function renderCommunityResults(data,route){
   const tags=Array.isArray(item.tags)&&item.tags.length?`<div class="community-card-tags">${item.tags.slice(0,3).map(t=>`<span class="community-tag">#${h(t)}</span>`).join('')}</div>`:'';
   const likeCount=item.likeCount??0;
   const commentCount=item.commentCount??0;
-  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${item.images.length} 张配图">${item.images.length} 图</span>`:''}</div>`:''}<div class="community-card-copy">${testLabel(item)}<p class="community-topic">${h(item.topicName)}</p><h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2><p class="community-excerpt">${h(item.subtitle||item.excerpt)}</p>${tags}</div><div class="community-card-footer">${author(item)}<div class="community-card-stats"><button type="button" class="community-stat-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}" aria-label="点赞">${item.liked?'♥':'♡'} <span data-like-count>${h(likeCount)}</span></button> ${link('💬 '+commentCount,communityPostRoute(item.id,route),'community-stat-link').replace('<a ','<a aria-label="查看 '+h(commentCount)+' 条评论" ')}</div></div></article>`;
+  const mobile=mobileReaderFeedLine(sourceIdentity(item.author.name,{...item.author,creatorAvailable:false}),item.liked,likeCount);
+  const textCover=item.images.length?'':mobileReaderTextCover(item.subtitle||item.excerpt||item.title);
+  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${textCover}${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${item.images.length} 张配图">${item.images.length} 图</span>`:''}</div>`:''}<div class="community-card-copy">${testLabel(item)}<p class="community-topic">${h(item.topicName)}</p><h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2><p class="community-excerpt">${h(item.subtitle||item.excerpt)}</p>${tags}</div><div class="community-card-footer">${author(item)}<div class="community-card-stats"><button type="button" class="community-stat-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}" aria-label="点赞">${item.liked?'♥':'♡'} <span data-like-count>${h(likeCount)}</span></button> ${link('💬 '+commentCount,communityPostRoute(item.id,route),'community-stat-link').replace('<a ','<a aria-label="查看 '+h(commentCount)+' 条评论" ')}</div></div>${mobile}</article>`;
  }).join('')}</div>${pagination(data,route)}`;
 }
 function pagination(data,route){return data.total>data.pageSize||data.page>1?`<nav class="rd-pagination" aria-label="社区分页">${data.page>1?link('上一页',{...route,view:'community',page:data.page-1},'secondary-button'):''}<span>第 ${h(data.page)} 页 · 共 ${h(data.total)} 篇公开帖子</span>${data.page*data.pageSize<data.total?link('下一页',{...route,view:'community',page:data.page+1},'secondary-button'):''}</nav>`:'';}
@@ -62,19 +65,20 @@ function renderPostMedia(item){
 function renderPostHeader(item,route,c){
  const platform=Boolean(item?.automation||item?.editorial||item?.author?.isBot);
  const showFollow=item&&!platform&&!item.isTest&&c.user?.id!==item.author.id;
- return `<div class="community-reader-identity">
-  ${item?`<div class="community-author">${creatorIdentity(item.author,{linkable:!platform,className:'community-author-name',schoolBadge:true})}${badge(item)}</div>`:''}
-  ${!c.communityOverlay?link('返回社区',communityReturnRoute(route),'text-button community-return'):''}
- </div><div class="community-reader-controls">
-  ${showFollow?`<button type="button" class="community-follow-button" data-community-follow="${h(item.author.id)}" aria-pressed="${item.author.following===true}">${item.author.following?'已关注':'关注'}</button>`:''}
-  <details class="community-reader-menu"><summary aria-label="更多帖子操作">···</summary><div class="community-reader-menu-items">
-   ${item?'<button type="button" class="text-button" data-community-share>分享笔记</button>':''}
+ const follow=showFollow?`<button type="button" class="community-follow-button" data-community-follow="${h(item.author.id)}" aria-pressed="${h(item.author.following===true)}">${item.author.following?'已关注':'关注'}</button>`:'';
+ const menu=`<details class="community-reader-menu"><summary aria-label="更多帖子操作">···</summary><div class="community-reader-menu-items">
+   ${item?'<button type="button" class="text-button desktop-post-share" data-community-share>分享笔记</button>':''}
    ${item?.canDelete?`<button type="button" class="text-button community-delete-btn" data-community-delete-post="${h(item.id)}">删除笔记</button>`:''}
    ${communityWritingLinks(c,route.id,item?.author?.id)}
    ${item?'<button type="button" class="text-button" data-action="community-post-task">把这篇讨论带入任务草稿</button>':''}
    <button type="button" class="text-button" data-community-retry>重新读取讨论</button>
-  </div></details>
- </div>`;
+  </div></details>`;
+ const desktop=`<div class="desktop-post-header"><div class="community-reader-identity">
+  ${item?`<div class="community-author">${creatorIdentity(item.author,{linkable:!platform,className:'community-author-name',schoolBadge:true})}${badge(item)}</div>`:''}
+  ${!c.communityOverlay?link('返回社区',communityReturnRoute(route),'text-button community-return'):''}
+ </div><div class="community-reader-controls">${follow}${menu}</div></div>`;
+ const identity=item?creatorIdentity(item.author,{linkable:!platform,className:'mobile-reader-identity',schoolBadge:true}):sourceIdentity('AI 社区');
+ return desktop+mobileReaderHeader(identity,follow,menu);
 }
 function renderPostCopy(item,references,missing){
  if(!item)return missing?communityUnavailable():readError();
@@ -99,7 +103,7 @@ function renderPostReactions(item){
 export function renderCommunityPost(item,references=[],{route={view:'post',id:item?.id},c={},replies=null,missing=false,error=false}={}){
  const sort=route.replySort||'oldest';
  const onlyAuthor=route.onlyAuthor==='1'||route.onlyAuthor===true;
- return `<div class="community-reading-layout">
+ return `<div class="community-reading-layout mobile-reader" data-mobile-reader>
   <div class="community-xhs-surface">
    <div class="community-xhs-media" data-community-media data-community-part>${renderPostMedia(item)}</div>
    <header class="community-xhs-header" data-community-author data-community-part>${renderPostHeader(item,route,c)}</header>
@@ -107,7 +111,7 @@ export function renderCommunityPost(item,references=[],{route={view:'post',id:it
     <p data-community-share-status class="community-status" role="status"></p>
     <p class="community-status" data-community-notice tabindex="-1" role="status">${missing?'帖子目前不可公开读取。':error?'本次读取未完成。':''}</p>
     <section data-community-content data-community-part aria-label="帖子正文">${renderPostCopy(item,references,missing)}</section>
-    <section class="community-discussion" aria-labelledby="community-discussion-heading">
+    <section class="community-discussion mobile-reader-comments" aria-labelledby="community-discussion-heading">
      <div class="community-discussion-head">
       <h2 id="community-discussion-heading" tabindex="-1">共 <span data-comment-count>${h(item?.commentCount??0)}</span> 条评论</h2>
       <nav class="community-discussion-filters" aria-label="评论排序与筛选">
@@ -115,7 +119,8 @@ export function renderCommunityPost(item,references=[],{route={view:'post',id:it
        ${link('只看作者',{...route,reply:undefined,thread:undefined,threadPage:undefined,onlyAuthor:onlyAuthor?undefined:'1',replyPage:1},`text-button${onlyAuthor?' is-active':''}`)}
       </nav>
      </div>
-     <div data-discussion-replies tabindex="-1">${replies?renderReplies(replies,route,c.user?.id,item?.author.id):missing?'<p>父帖不可公开，回复暂不可查看。</p>':''}</div>
+     ${item?mobileReaderQuick(c.user):''}
+     <div data-discussion-replies tabindex="-1">${replies?renderReplies(replies,route,c.user?.id,item?.author.id,{mobile:c.mobileReaderEnabled}):missing?'<p>父帖不可公开，回复暂不可查看。</p>':''}</div>
     </section>
    </div>
   </div>

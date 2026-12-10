@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { publicCommunityAuthors } from '../domain/community.mjs';
 import { followedCommunityAuthorIds, isFollowing, removeFollow } from '../domain/follows.mjs';
 import { publicCommunityReply } from '../domain/community-discussion-public.mjs';
+import { hasPublicArticleAuthorAvatar } from '../domain/article-interactions.mjs';
 import { communityError, enabledCommunityActor } from '../domain/community-authoring.mjs';
 import { readCommunityJson, requireCommunitySameOrigin } from './community-authoring.mjs';
 
@@ -57,7 +58,10 @@ export async function handleCommunityPeople(req, res, url, ctx) {
     if (avatar) {
       if (req.method !== 'GET') return send(405, { error: '仅支持读取头像。' }, { allow: 'GET' });
       const id = avatar[1];
-      const image = visibleAvatar(ctx.readStore(), id) && avatarBytes(ctx.avatarsDir, id);
+      const store = ctx.readStore();
+      const articleAuthor = () => store.articleComments?.some(row => row.authorId === id && !row.deleted)
+        && hasPublicArticleAuthorAvatar(store, ctx.readContent(), id);
+      const image = (visibleAvatar(store, id) || articleAuthor()) && avatarBytes(ctx.avatarsDir, id);
       if (!image) return send(404, { error: '头像暂不可用。' });
       res.writeHead(200, { ...headers, 'content-type': image.type, 'content-length': image.bytes.length });
       res.end(image.bytes);

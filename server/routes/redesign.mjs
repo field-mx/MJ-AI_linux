@@ -7,6 +7,7 @@ import {companyAttribution,publicCompanies} from '../domain/companies.mjs';
 import {publicCompanyDirections} from '../domain/company-directions.mjs';
 import {publicApplications,resolveApplications} from '../domain/applications.mjs';
 import {searchApplications} from '../domain/application-search.mjs';
+import {projectArticleLikes} from '../domain/article-interactions.mjs';
 import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContextRefs,validateTaskSourceContextRefs,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
@@ -24,6 +25,16 @@ import {rankingRevision} from '../domain/ranking-revision.mjs';
 export function toPublicTask(task,publisher){return {id:task.id,title:task.title,description:task.description,budget:task.budget,deadline:task.deadline,category:taskCategory(task),industryId:taskIndustry(task),tags:task.tags||[],status:task.status,createdAt:task.createdAt,context:task.context||null,journeyContext:publicJourneyRefs(task.journeyContext),publisher:{id:publisher?.id||task.buyerId,name:publisher?.name||'平台成员',hasAvatar:Boolean(publisher?.avatarAt),avatarAt:publisher?.avatarAt||null}};}
 function pageOf(params){const page=Number(params.get('page')||1),limit=Number(params.get('limit')||12);if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(limit)||limit<1||limit>50)throw invalid('分页参数无效');return {page,limit};}
 function paged(items,params,meta){const {page,limit}=pageOf(params);return {items:items.slice((page-1)*limit,page*limit),total:items.length,page,pageSize:limit,meta};}
+function withNewsLikes(result,content,req,c){
+ const ids=result.items.filter(item=>item.kind==='news').map(item=>item.id);
+ if(!ids.length)return result;
+ let project=()=>({likeCount:0});
+ try{
+  const store=c.readStore(),viewer=c.sessionUser(req,store);
+  project=projectArticleLikes(store,viewer&&!viewer.disabledAt&&!viewer.isDemo?viewer.id:null,content,ids);
+ }catch{ /* The public search remains readable if the business store is unavailable. */ }
+ return {...result,items:result.items.map(item=>item.kind==='news'?{...item,...project(item.id)}:item)};
+}
 function publicTasks(store,params,ownId){
   const category=params.get('category')||'all',sort=params.get('sort')||'newest',industry=params.get('industry')||'all';
   if(industry!=='all'&&!taskIndustryIds.has(industry))throw invalid('任务行业筛选无效');
@@ -48,7 +59,7 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/landscape'){if(c.landscapeRefresh?.status().scheduled)c.landscapeRefresh.trigger();return send(publicLandscape(rawContent,c.landscapeConfig,publicCompanies(rawContent,companyConfig,c.companyRefresh?.status()),c.landscapeRefresh?.status(),newsPresentation));}
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
-  if(path==='/api/public/application-search')return send(searchApplications(rawContent,{applicationConfig,newsConfig:{...newsPresentation,localizations:rawContent.newsLocalizations||[]},sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q));
+  if(path==='/api/public/application-search')return send(withNewsLikes(searchApplications(rawContent,{applicationConfig,newsConfig:{...newsPresentation,localizations:rawContent.newsLocalizations||[]},sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status()},q),rawContent,req,c));
   if(path==='/api/public/applications')return send(publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),q));
   if(path.startsWith('/api/public/applications/')){const id=decodePathParam(path.slice('/api/public/applications/'.length),'应用地址格式无效');const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}

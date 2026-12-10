@@ -5,11 +5,11 @@ import {newReplyDraft,replyDraftFromOwned} from '../modules/community-reply-draf
 
 function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-label="讨论分页">${data.page>1?link('上一页',{...route,[key]:data.page-1},'secondary-button'):''}<span>共 ${h(data.total)} 条 · 第 ${h(data.page)} 页</span>${data.page*data.pageSize<data.total?link('下一页',{...route,[key]:data.page+1},'secondary-button'):''}</nav>`;}
 function replyRow(item,route,ownerId,postAuthorId){
- if(item.deleted)return `<article class="community-reply community-reply-deleted" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-deleted-text muted">该评论已删除</p></article>`;
+ if(item.deleted)return `<article class="community-reply community-reply-deleted mobile-comment-row mobile-comment-deleted" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-deleted-text muted">该评论已删除</p></article>`;
  const isPostAuthor=postAuthorId&&item.author.id===postAuthorId;
- return `<article class="community-reply" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button community-reply-like${item.liked?' is-active':''}" aria-label="给评论点赞" data-reply-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}">${item.liked?'♥':'♡'} <span data-like-count>${h(item.likeCount??0)}</span></button><button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
+ return `<article class="community-reply mobile-comment-row" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button community-reply-like mobile-comment-like${item.liked?' is-active':''}" aria-label="给评论点赞" data-reply-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}">${item.liked?'♥':'♡'} <span data-like-count>${h(item.likeCount??0)}</span></button><button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
 }
-export function renderReplies(data,route,ownerId,postAuthorId){
+export function renderReplies(data,route,ownerId,postAuthorId,{mobile=false}={}){
  if(!data.items.length)return data.total>0
   ? '<div class="rd-empty">这一页暂无公开评论</div>'+pages(data,{...route,reply:undefined,thread:undefined,threadPage:undefined},'replyPage')
   : '<div class="rd-empty">暂时没有评论，来抢个沙发吧</div>';
@@ -19,7 +19,14 @@ export function renderReplies(data,route,ownerId,postAuthorId){
   const thread=threads.get(item.id);
   const preview=thread?.preview||(thread?.page===1?thread.items[0]:null);
   const remaining=thread?.page===1?thread.items.slice(1):thread?.items||[];
-  const children=thread?`<div class="community-reply-children">
+  const expanded=thread&&(thread.open||route.thread===item.id||preview?.id===route.reply||remaining.some(child=>child.id===route.reply));
+  const mobileChildren=thread?.total?`<details class="community-reply-thread mobile-comment-thread" data-thread-id="${h(item.id)}"${expanded?' open':''}>
+   <summary>查看 ${h(thread.total)} 条回复</summary>
+   ${preview?replyRow(preview,route,ownerId,postAuthorId):''}
+   ${remaining.map(child=>replyRow(child,route,ownerId,postAuthorId)).join('')}
+   ${thread.total>thread.pageSize?pages(thread,{...reset,replyPage:data.page,thread:item.id},'threadPage'):''}
+  </details>`:'';
+  const desktopChildren=thread?`<div class="community-reply-children">
    ${preview?replyRow(preview,route,ownerId,postAuthorId):''}
    ${thread.total>1?`<details class="community-reply-thread" data-thread-id="${h(item.id)}" ${thread.open||route.thread===item.id?'open':''}>
     <summary>展开 ${h(thread.total-1)} 条回复</summary>
@@ -27,7 +34,7 @@ export function renderReplies(data,route,ownerId,postAuthorId){
     ${thread.total>thread.pageSize?pages(thread,{...reset,replyPage:data.page,thread:item.id},'threadPage'):''}
    </details>`:''}
   </div>`:'';
-  return `<div class="community-reply-group">${replyRow(item,route,ownerId,postAuthorId)}${children}</div>`;
+  return `<div class="community-reply-group">${replyRow(item,route,ownerId,postAuthorId)}${mobile?mobileChildren:desktopChildren}</div>`;
  }).join('')+(data.total>data.pageSize||data.page>1?pages(data,reset,'replyPage'):'');
 }
 export async function prepareReplyEditor(route,c){

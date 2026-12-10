@@ -1,3 +1,4 @@
+import {mountMobileReaderShell} from './mobile-reader-shell.js';
 import { request } from './api-client.js';
 import { hideBrokenCommunityAvatar } from './community-avatar.js';
 import { communityReturnRoute } from './community-data.js';
@@ -5,6 +6,13 @@ import { openCommunityShareDialog } from './community-share.js';
 
 export function mountCommunityReader(root, c, route, signal) {
   let followBusy = false;
+  const mobile = Boolean(c.mobileReaderEnabled&&!c.communityOverlay);
+  if(mobile)mountMobileReaderShell(root,c,route,signal);
+  const followButtons=()=>[...root.querySelectorAll('[data-community-follow]')];
+  const authenticate=(action,id,selected,owner=null)=>mobile
+    ?c.mobileReaderAuthenticate({route,action,id,selected},owner)
+    :c.communityAuthenticate(route,owner);
+
   function paintFollow(button, following) {
     button.setAttribute('aria-pressed', String(following));
     button.textContent = following ? '已关注' : '关注';
@@ -12,12 +20,11 @@ export function mountCommunityReader(root, c, route, signal) {
   async function changeFollow(event) {
     const button = event.target.closest('[data-community-follow]');
     if (!button || followBusy) return;
-    if (!c.user || c.user.isDemo) { c.communityAuthenticate(route, null); return; }
     const id = button.dataset.communityFollow;
     const wasFollowing = button.getAttribute('aria-pressed') === 'true';
+    if (!c.user || c.user.isDemo) { authenticate('post-follow',id,!wasFollowing); return; }
     followBusy = true;
-    button.disabled = true;
-    paintFollow(button, !wasFollowing);
+    for(const current of followButtons()){current.disabled=true;paintFollow(current,!wasFollowing);}
     try {
       const data = await request('/api/me/follows/' + encodeURIComponent(id), {
         method: wasFollowing ? 'DELETE' : 'POST', signal
@@ -26,18 +33,16 @@ export function mountCommunityReader(root, c, route, signal) {
       const following = Boolean(data.following);
       const author = c.discussionSnapshot?.payload?.item?.author;
       if (author?.id === id) author.following = following;
-      paintFollow(root.querySelector('[data-community-follow]') || button, following);
+      for(const current of followButtons())paintFollow(current,following);
       c.toast(following ? '已关注作者' : '已取消关注');
     } catch (error) {
       if (signal.aborted) return;
-      paintFollow(root.querySelector('[data-community-follow]') || button, wasFollowing);
-      if (error.status === 401) c.communityAuthenticate(route, c.user?.id);
+      for(const current of followButtons())paintFollow(current,wasFollowing);
+      if (error.status === 401) authenticate('post-follow',id,!wasFollowing,c.user?.id);
       else c.toast(error.message || '暂时无法更新关注状态');
     } finally {
       followBusy = false;
-      button.disabled = false;
-      const current = root.querySelector('[data-community-follow]');
-      if (current) current.disabled = false;
+      for(const current of followButtons())current.disabled=false;
     }
   }
 
@@ -75,9 +80,9 @@ export function mountCommunityReader(root, c, route, signal) {
   async function toggleReaction(btn, kind) {
     const id = kind === 'like' ? btn.dataset.communityLike : btn.dataset.communityBookmark;
     if (!id || btn.disabled) return;
-    if (!c.user || c.user.isDemo) { c.communityAuthenticate(route, null); return; }
     const wasActive = btn.getAttribute('aria-pressed') === 'true';
     const next = !wasActive;
+    if (!c.user || c.user.isDemo) { authenticate('post-'+kind,id,next); return; }
     const countEl = btn.querySelector(kind === 'like' ? '[data-like-count]' : '[data-bookmark-count]');
     const prevCount = Number(countEl?.textContent || 0);
     const paint = (active, count) => {
@@ -106,11 +111,32 @@ export function mountCommunityReader(root, c, route, signal) {
     } catch (error) {
       if (!signal.aborted) {
         paint(wasActive, prevCount);
-        c.toast(error.message || '操作失败，请稍后重试');
+        if(error.status===401&&mobile)authenticate('post-'+kind,id,next,c.user?.id);
+        else c.toast(error.message || '操作失败，请稍后重试');
       }
     } finally {
       btn.disabled = false;
     }
+  }
+
+  let dragStart=null, swipeTime=-Infinity;
+  if(mobile){
+    root.addEventListener('touchstart',event=>{
+      const gallery=event.target.closest('[data-community-gallery]');
+      const touch=event.touches[0];
+      dragStart=gallery&&event.touches.length===1&&!event.target.closest('dialog')
+        ?{gallery,x:touch.clientX,y:touch.clientY}:null;
+    },{passive:true,signal});
+    root.addEventListener('touchend',event=>{
+      if(!dragStart)return;
+      const {gallery,x,y}=dragStart,touch=event.changedTouches[0];
+      dragStart=null;
+      const dx=touch.clientX-x,dy=touch.clientY-y;
+      if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3){
+        swipeTime=performance.now();showSlide(gallery,dx<0?1:-1);
+      }
+    },{passive:true,signal});
+    root.addEventListener('touchcancel',()=>{dragStart=null;},{passive:true,signal});
   }
 
   root.addEventListener('click', changeFollow, { signal });
@@ -121,6 +147,7 @@ export function mountCommunityReader(root, c, route, signal) {
     if (dot) { showSlide(dot.closest('[data-community-gallery]'), 0, Number(dot.dataset.galleryIndex)); return; }
     const zoom = event.target.closest('[data-community-lightbox-open]');
     if (zoom) {
+      if(mobile&&performance.now()-swipeTime<450)return;
       const gallery = zoom.closest('[data-community-gallery]');
       lightboxIndex = Number(zoom.dataset.communityLightboxOpen) || 0;
       paintLightbox(gallery);
@@ -182,8 +209,7 @@ export function mountCommunityReader(root, c, route, signal) {
     if (gallery) showSlide(gallery);
     for (const image of root.querySelectorAll('[data-community-avatar]'))
       if (image.complete && !image.naturalWidth) image.hidden = true;
-    const follow = root.querySelector('[data-community-follow]');
-    if (follow) follow.disabled = followBusy;
+    for(const current of followButtons())current.disabled=followBusy;
   }
   sync();
   return sync;

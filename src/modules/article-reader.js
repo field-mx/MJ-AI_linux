@@ -1,0 +1,219 @@
+import {request} from './api-client.js';
+import {articlePath,loadArticleInteractions,setArticleBookmark} from './article-bookmarks.js';
+import {clientId} from './client-id.js';
+import {communityAvatar} from './community-avatar.js';
+import {mobileReaderHeader,mobileReaderQuick,mobileReaderReaction,mountMobileReaderShell,readerIcon,revealReaderComments,sourceIdentity} from './mobile-reader-shell.js';
+import {date,external,h} from './shared-ui.js';
+
+function commentRow(item,authorId){
+  if(item.deleted)return '<article class="mobile-comment-row mobile-comment-deleted">该评论已删除</article>';
+  const label=item.author.id===authorId?'<span class="community-author-tag">作者</span>':'';
+  return `<article class="mobile-comment-row" data-article-comment="${h(item.id)}" tabindex="-1">
+    <p class="community-reply-author">${communityAvatar(item.author)}<strong>${h(item.author.name)}</strong>${label}</p>
+    <div class="community-body">${h(item.body)}</div>
+    <p class="community-date"><time datetime="${h(item.createdAt)}">${h(date(item.createdAt))}</time></p>
+    <div class="portal-actions">
+      <button type="button" class="text-button mobile-comment-like" data-article-action="comment-like" aria-pressed="${h(item.liked)}" aria-label="给评论点赞">${readerIcon('heart')}<span data-mobile-count>${h(item.likeCount)}</span></button>
+      ${item.replyToId?'': '<button type="button" class="text-button" data-article-action="reply">回复</button>'}
+      ${item.canDelete?'<button type="button" class="text-button" data-article-action="delete">删除</button>':''}
+    </div>
+  </article>`;
+}
+
+function comments(items,authorId) {
+  if(!items.length)return '<p class="mobile-reader-empty">暂时没有评论</p>';
+  return items.map(item=>`<div class="mobile-comment-group">
+    ${commentRow(item,authorId)}
+    ${item.replies.length?`<details class="mobile-comment-thread" data-article-thread="${h(item.id)}">
+      <summary>查看 ${h(item.replies.length)} 条回复</summary>
+      ${item.replies.map(child=>commentRow(child,authorId)).join('')}
+    </details>`:''}
+  </div>`).join('');
+}
+
+export function renderArticleMobile(article,{identity,content,media,interactions,user,closed=false}){
+  const author=identity?.creator, title=article.displayTitle;
+  const follow=author&&author.id!==user?.id?`<button class="community-follow-button" type="button" data-article-action="follow" data-follow-id="${h(author.id)}" aria-pressed="${h(identity.following)}">${identity.following?'已关注':'关注'}</button>`:'';
+  const state=interactions||{likeCount:0,bookmarkCount:0,commentCount:0,comments:[]};
+  const source=article.sourceName||article.authorName||'AI 资讯';
+  const {category,publishedAt}=article;
+  return `<div class="mobile-reader mobile-article-reader" data-mobile-reader data-article-reader data-article-author="${h(author?.id||'')}" data-article-available="${h(Boolean(interactions))}">
+    <header class="mobile-reader-header">${mobileReaderHeader(sourceIdentity(source,author),follow)}</header>
+    ${media?'<div class="mobile-reader-media">'+media+'</div>':''}
+    <article class="mobile-reader-content">
+      <h1>${h(title)}</h1>
+      ${content}
+      ${article.canonicalUrl?`<p class="mobile-reader-original">${external(article.canonicalUrl,'阅读原文')}</p>`:''}
+      <p class="mobile-reader-meta">${publishedAt?`<time datetime="${h(publishedAt)}">${h(date(publishedAt))}</time>`:''}${category?`<span>${h(category)}</span>`:''}</p>
+    </article>
+    ${closed?'':`<section class="mobile-reader-comments" aria-labelledby="article-comments-heading">
+      <h2 id="article-comments-heading" tabindex="-1">共 <span data-article-comment-total>${h(state.commentCount)}</span> 条评论</h2>
+      ${mobileReaderQuick(user)}
+      <p class="mobile-reader-notice" data-article-notice role="status">${interactions?'':'互动暂时无法读取。'}</p>
+      <button class="text-button" type="button" data-article-action="retry"${interactions?' hidden':''}>重新读取</button>
+      <div data-article-comments>${interactions?comments(state.comments,author?.id):''}</div>
+    </section>
+    <footer class="mobile-reader-footer">
+      <form class="mobile-reader-compose" data-article-comment-form>
+        <p class="mobile-reader-reply-target" data-article-reply-target hidden><span></span><button type="button" data-article-action="clear-reply" aria-label="取消回复对象">×</button></p>
+        <div class="mobile-reader-input-row">
+          <label><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="1" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
+          <button class="primary-button" type="submit" aria-label="发送公开评论">发送</button>
+        </div>
+      </form>
+      <div class="mobile-reader-reactions">
+        ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
+        ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
+        ${mobileReaderReaction('comment',state.commentCount)}
+      </div>
+    </footer>`}
+  </div>`;
+}
+
+export function mountArticleReader(root,c,route,signal){
+  const reader=root.querySelector('[data-article-reader]');
+  if(!reader)return;
+  mountMobileReaderShell(reader,c,route,signal);
+  const form=reader.querySelector('[data-article-comment-form]');
+  if(!form)return;
+  const body=form.elements.body,notice=reader.querySelector('[data-article-notice]');
+  const replies=reader.querySelector('[data-article-comments]'),retry=reader.querySelector('[data-article-action="retry"]');
+  const heading=reader.querySelector('#article-comments-heading'),path=articlePath(route.id);
+  const find=(action,id)=>[...reader.querySelectorAll('[data-article-action]')].find(button=>
+    button.dataset.articleAction===action&&(!id||button.closest('[data-article-comment]')?.dataset.articleComment===id));
+  let busy=false,replyToId=null,lastSubmission=null;
+  const active=()=>!signal.aborted&&c.route===route;
+  const setNotice=message=>{notice.textContent=message;};
+  const say=message=>{setNotice(message);c.toast(message);};
+  const currentIntention=(action,fields={})=>({action,route,...fields});
+  const realUser=()=>Boolean(c.user&&!c.user.isDemo);
+  function paint(button,selected,count){
+    button.setAttribute('aria-pressed',String(selected));
+    const value=button.querySelector('[data-mobile-count]');
+    if(value)value.textContent=count;
+  }
+  function selectReply(id){
+    const target=form.querySelector('[data-article-reply-target]');
+    const author=id&&find('reply',id)?.closest('[data-article-comment]')?.querySelector('strong');
+    if(id&&!author){say('这条评论已无法回复');return false;}
+    replyToId=id||null;
+    target.hidden=!id;
+    target.querySelector('span').textContent=id?'回复 @'+author.textContent:'';
+    body.focus({preventScroll:true});
+    return true;
+  }
+  async function refresh({showComment=null,thread=null}={}){
+    try{
+      const data=await loadArticleInteractions(route.id,c.user,signal);
+      if(!active())return false;
+      reader.dataset.articleAvailable='true';retry.hidden=true;
+      paint(find('like'),data.liked,data.likeCount);
+      paint(find('bookmark'),data.bookmarked,data.bookmarkCount);
+      reader.querySelector('[data-article-comment-total]').textContent=data.commentCount;
+      find('comment').querySelector('[data-mobile-count]').textContent=data.commentCount;
+      const open=new Set([...replies.querySelectorAll('details[open]')].map(node=>node.dataset.articleThread));
+      if(thread)open.add(thread);
+      replies.innerHTML=comments(data.comments,reader.dataset.articleAuthor);
+      for(const node of replies.querySelectorAll('details'))node.open=open.has(node.dataset.articleThread);
+      if(showComment){
+        const posted=[...replies.querySelectorAll('[data-article-comment]')].find(node=>node.dataset.articleComment===showComment);
+        body.blur();
+        revealReaderComments(posted||heading);
+      }
+      setNotice('');
+      return true;
+    }catch(error){
+      if(active()){retry.hidden=false;setNotice('互动暂时无法读取。');}
+      return false;
+    }
+  }
+  async function mutate(intent){
+    const {action,id}=intent;
+    const button=find(action,id);
+    if(busy||!active())return;
+    if(action==='retry'){busy=true;try{await refresh();}finally{busy=false;}return;}
+    if(action==='reply'){selectReply(id);return;}
+    if(action==='focus'){body.focus({preventScroll:true});return;}
+    if(!realUser()){c.mobileReaderAuthenticate(intent);return;}
+    if(action!=='follow'&&reader.dataset.articleAvailable!=='true'){
+      say('请重新读取互动后再操作');return;
+    }
+    if(action==='send'&&intent.replyToId&&!find('reply',intent.replyToId)){
+      say('回复目标已不可用，评论内容已保留');return;
+    }
+    if(action!=='send'&&!button)return;
+    const selected=intent.selected??button?.getAttribute('aria-pressed')!=='true';
+    const method=selected?'POST':'DELETE';
+    busy=true;
+    if(button)button.disabled=true;
+    const send=form.querySelector('[type="submit"]');
+    send.disabled=true;body.readOnly=true;
+    try{
+      if(action==='send'){
+        const {item}=await request(path+'/comments',{method:'POST',headers:{'Idempotency-Key':intent.requestId},
+          body:JSON.stringify({body:intent.body,...(intent.replyToId?{replyToId:intent.replyToId}:{})}),signal});
+        if(!active())return;
+        body.value='';lastSubmission=null;
+        const thread=replyToId;
+        selectReply(null);
+        await refresh({showComment:item.id,thread});
+        if(active())c.toast('评论已发布');
+      }else if(action==='like'){
+        const result=await request(path+'/like',{method,signal});
+        if(active())paint(button,result.liked,result.likeCount);
+      }else if(action==='bookmark'){
+        const result=await setArticleBookmark(c.user,route.id,selected,signal);
+        if(active()){paint(button,result.bookmarked,result.bookmarkCount);c.toast(result.bookmarked?'已收藏':'已取消收藏');}
+      }else if(action==='comment-like'){
+        const result=await request(path+'/comments/'+encodeURIComponent(id)+'/like',{method,signal});
+        if(active())paint(button,result.liked,result.likeCount);
+      }else if(action==='delete'){
+        await request(path+'/comments/'+encodeURIComponent(id),{method:'DELETE',signal});
+        if(active()){await refresh();if(active())c.toast('评论已删除');}
+      }else if(action==='follow'){
+        const result=await request('/api/me/follows/'+encodeURIComponent(button.dataset.followId),{method,signal});
+        if(active()){button.setAttribute('aria-pressed',String(result.following));button.textContent=result.following?'已关注':'关注';}
+      }
+    }catch(error){
+      if(!active())return;
+      if(error.status===401)c.mobileReaderAuthenticate(intent,c.user.id);
+      else say(error.message||'操作暂时失败');
+    }finally{
+      busy=false;send.disabled=false;body.readOnly=false;
+      if(button)button.disabled=false;
+    }
+  }
+  reader.addEventListener('click',event=>{
+    if(event.target.closest('[data-mobile-comment-entry]')){body.focus({preventScroll:true});return;}
+    const button=event.target.closest('[data-article-action]');
+    if(!button||busy)return;
+    const {articleAction:action}=button.dataset;
+    const id=button.closest('[data-article-comment]')?.dataset.articleComment;
+    if(action==='comment'){revealReaderComments(heading);return;}
+    if(action==='clear-reply'){selectReply(null);return;}
+    if(action==='delete'&&!window.confirm('确认删除这条评论吗？'))return;
+    const intent=currentIntention(action,{id,selected:button.getAttribute('aria-pressed')!=='true'});
+    if(action==='reply'&&!realUser()){c.mobileReaderAuthenticate({...intent,body:body.value});return;}
+    void mutate(intent);
+  },{signal});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=body.value.trim();
+    if(!value){say('请输入评论');return;}
+    const requestId=lastSubmission?.body===value&&lastSubmission.replyToId===replyToId?lastSubmission.requestId:clientId();
+    lastSubmission=currentIntention('send',{body:value,replyToId,requestId});
+    void mutate(lastSubmission);
+  },{signal});
+  body.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){
+      event.preventDefault();form.requestSubmit();
+    }
+  },{signal});
+  reader.addEventListener('mobile-reader-resume',event=>{
+    const intent=event.detail;
+    if(typeof intent.body==='string')body.value=intent.body;
+    if(intent.action==='send'&&intent.replyToId)selectReply(intent.replyToId);
+    if(intent.action==='send')lastSubmission=intent;
+    void mutate(intent);
+  },{signal});
+}

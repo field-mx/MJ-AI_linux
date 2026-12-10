@@ -1,3 +1,4 @@
+import {revealReaderComments} from './mobile-reader-shell.js';
 import {mountCommunityReader} from './community-reader.js';
 import {openCommunityShareDialog} from './community-share.js';
 import {request,queryPath} from './api-client.js';
@@ -18,7 +19,7 @@ export function captureReplyDraft(c,root=globalThis.document?.querySelector('#re
 }
 export function replyMayLeave(c,root){captureReplyDraft(c,root);return !c.replyWriter?.storageFailed||globalThis.confirm('回复稿未能保存到本设备。建议先复制正文备份。仍要离开？');}
 const held=(doc,root)=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||[...doc.querySelectorAll('dialog[open]')].some(dialog=>dialog!==root);
-function paintRegion(node,html){const doc=node.ownerDocument,scroller=node.closest('.community-xhs-scroll'),surface=node.closest('.community-xhs-surface'),view=scroller&&doc.defaultView.getComputedStyle(scroller).overflowY==='auto'?scroller:surface||doc.defaultView,focused=doc.activeElement,inside=node.contains(focused),old=inside?focused.getBoundingClientRect().top:null,href=focused?.getAttribute?.('href'),top=node.getBoundingClientRect().top,scroll=view.scrollTop??view.scrollY;
+function paintRegion(node,html){const doc=node.ownerDocument,scroller=node.closest('.community-xhs-scroll'),surface=node.closest('.community-xhs-surface'),view=scroller&&doc.defaultView.getComputedStyle(scroller).overflowY==='auto'?scroller:surface&&doc.defaultView.getComputedStyle(surface).display!=='contents'?surface:doc.defaultView,focused=doc.activeElement,inside=node.contains(focused),old=inside?focused.getBoundingClientRect().top:null,href=focused?.getAttribute?.('href'),top=node.getBoundingClientRect().top,scroll=view.scrollTop??view.scrollY;
  const identities=['data-reply-id','data-notification-id','data-owned-reply','data-post-id'],card=focused?.closest?.(identities.map(a=>'['+a+']').join(',')),identity=card&&identities.find(a=>card.hasAttribute(a)),cardId=identity&&card.getAttribute(identity),actions=['data-notification-read','data-reply-withdraw','data-reply-to','data-reply-like','data-community-follow','data-community-like','data-community-bookmark','data-community-discussion-link','data-gallery-index','data-gallery-direction'],action=actions.find(a=>focused?.hasAttribute?.(a)),actionId=action&&focused.getAttribute(action);node.innerHTML=html;
  if(inside){
   if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&doc.activeElement!==focused)return;
@@ -36,8 +37,11 @@ export function mountCommunityDiscussion(c){
  const current=()=>active&&c.route===route&&root.isConnected&&c.user?.id===owner;
  const scrollBox=root.querySelector('.community-xhs-scroll');
  const surface=root.querySelector('.community-xhs-surface');
+ const mobile=Boolean(c.mobileReaderEnabled&&!c.communityOverlay);
+ const authenticate=(action,fields={},ownerId=null)=>c.mobileReaderAuthenticate({route,action,...fields},ownerId);
  const readingScroll=()=>view.getComputedStyle(scrollBox).overflowY==='auto'?scrollBox:surface;
  function showComment(node,{center=false}={}){
+  if(mobile){revealReaderComments(node);return;}
   const scroller=readingScroll(),rect=node.getBoundingClientRect();
   const offset=center?(scroller.clientHeight-rect.height)/2:Number.parseFloat(view.getComputedStyle(node).scrollMarginTop)||0;
   scroller.scrollBy({top:rect.top-scroller.getBoundingClientRect().top-offset,behavior:'instant'});
@@ -86,14 +90,14 @@ export function mountCommunityDiscussion(c){
  }const imageIds=new Set(data.item.images.map(x=>x.id));for(const node of media.querySelectorAll('[data-community-image-id]'))if(!imageIds.has(node.dataset.communityImageId)){node.remove();changed=true;}const currentRefs=new Map(currentReferences.map(ref=>[referenceKey(ref),ref]));for(const node of parent.querySelectorAll('[data-public-reference]')){const ref=currentRefs.get(node.dataset.publicReference);if(!ref){node.remove();changed=true;}else {const label=node.querySelector('[data-reference-label]'),state=node.querySelector('[data-reference-status]');if(ref.status==='unavailable'&&label&&label.textContent!=='当前不可公开读取'){label.textContent='当前不可公开读取';changed=true;}const publicLink=label?.querySelector('a'),pending=ref.status==='available'&&(!publicLink||publicLink.textContent!==ref.title),text=ref.status==='read_error'?' · 本次读取失败，尚未重新核验'+(publicLink?'，保留上次公共名称':''):pending?' · 已核对可公开，结束输入后更新资料':'';if(state&&state.textContent!==text){state.textContent=text;changed=true;}}}for(const node of parent.querySelectorAll('[data-author-public-profile]'))if(node.dataset.authorPublicProfile!==data.item.author.publicProfile?.id){(node.closest('.community-public-profile')||node).remove();changed=true;}if(changed){signature=null;replyMarkup=null;for(const part of postParts)partMarkup.delete(part);}}
  function locate(data){if(targetLocated||!route.reply)return;const node=[...replies.querySelectorAll('[data-reply-id]')].find(x=>x.dataset.replyId===route.reply);if(node){if(interacting())return;if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&!doc.activeElement?.matches('[data-community-close]')||Math.abs(view.scrollY-locateScroll)>2){targetLocated=true;return;}node.focus({preventScroll:true});showComment(node,{center:true});targetLocated=true;}else if(data.replies.selectedReplyMissing){say('这条目标回复已不可公开读取，其余公开讨论仍可阅读。');targetLocated=true;}}
  function readingAnchor(){
-  const bounds=readingScroll().getBoundingClientRect();
-  const node=[...scrollBox.querySelectorAll('[data-post-id],[data-reply-id]')].find(node=>node.getBoundingClientRect().bottom>bounds.top);
+  const top=mobile?0:readingScroll().getBoundingClientRect().top;
+  const node=[...scrollBox.querySelectorAll('[data-post-id],[data-reply-id]')].find(node=>node.getBoundingClientRect().bottom>top);
   return node?{id:node.id,top:node.getBoundingClientRect().top}:null;
  }
  function restoreReadingAnchor(anchor){
   if(!anchor)return;
   const node=anchor.id?doc.getElementById(anchor.id):parent.querySelector('[data-post-id]');
-  if(node?.isConnected)readingScroll().scrollTop+=node.getBoundingClientRect().top-anchor.top;
+  if(node?.isConnected){const delta=node.getBoundingClientRect().top-anchor.top;if(mobile)view.scrollBy({top:delta,behavior:'instant'});else readingScroll().scrollTop+=delta;}
  }
  async function read(){if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{const data=validateDiscussion(await request(queryPath('/api/public/community/posts/'+encodeURIComponent(route.id)+'/discussion',{page:route.replyPage||undefined,limit:12,replyId:route.reply||undefined,threaded:'1',thread:route.thread,threadPage:route.threadPage,sort:route.replySort&&route.replySort!=='oldest'?route.replySort:undefined,onlyAuthor:route.onlyAuthor==='1'?'1':undefined}),{signal:controller.signal}),route.id);if(!current())return;const currentReferences=await readPublicReferences(data.item.references||[],(path,query)=>request(queryPath(path,query),{signal:controller.signal}),referenceItems);if(!current())return;referenceItems=currentReferences;parentAvailable=true;known=data;c.communitySnapshot={route,payload:data,error:false};c.discussionSnapshot={route,payload:data,referenceItems};
@@ -118,16 +122,20 @@ export function mountCommunityDiscussion(c){
  }
  async function click(event){const target=event.target;
   if(target.closest('[data-community-retry]')){event.preventDefault();read();}
-  if(target.closest('[data-reply-login]')){event.preventDefault();c.communityAuthenticate(route,null);}
+  if(target.closest('[data-mobile-comment-entry]')||target.closest('[data-reply-login]')){
+   event.preventDefault();
+   if(mobile){if(writerCurrent())form.elements.body.focus({preventScroll:true});else if(parentAvailable)authenticate('post-focus');}
+   else c.communityAuthenticate(route,null);
+  }
   const replyLike=target.closest('[data-reply-like]');
   if(replyLike&&!replyLike.disabled){
    event.preventDefault();
-   if(!owner||c.user?.isDemo){c.communityAuthenticate(route,null);return;}
    const id=replyLike.dataset.replyLike,wasLiked=replyLike.getAttribute('aria-pressed')==='true',next=!wasLiked,countEl=replyLike.querySelector('[data-like-count]'),prevCount=Number(countEl?.textContent||0);
-   const paint=(liked,cnt)=>{replyLike.classList.toggle('is-active',liked);replyLike.setAttribute('aria-pressed',liked?'true':'false');replyLike.innerHTML=`${liked?'♥':'♡'} <span data-like-count>${cnt}</span>`;};
+   if(!owner||c.user?.isDemo){if(mobile)authenticate('post-comment-like',{id,selected:next});else c.communityAuthenticate(route,null);return;}
+   const paint=(liked,cnt)=>{replyLike.classList.toggle('is-active',liked);replyLike.setAttribute('aria-pressed',liked?'true':'false');replyLike.innerHTML=`${liked?'♥':'♡'} <span data-like-count>${h(cnt)}</span>`;};
    paint(next,Math.max(0,prevCount+(next?1:-1)));replyLike.disabled=true;
    try{const res=await request('/api/me/community/replies/'+encodeURIComponent(id)+'/like',{method:'PUT',body:JSON.stringify({liked:next}),signal:controller.signal});if(current())paint(Boolean(res.liked),res.likeCount??Math.max(0,prevCount+(next?1:-1)));}
-   catch(e){if(current()&&e.name!=='AbortError'){paint(wasLiked,prevCount);c.toast?.(e.message||'点赞失败');}}
+   catch(e){if(current()&&e.name!=='AbortError'){paint(wasLiked,prevCount);if(mobile&&e.status===401)authenticate('post-comment-like',{id,selected:next},owner);else c.toast?.(e.message||'点赞失败');}}
    finally{replyLike.disabled=false;}
    return;
   }
@@ -142,7 +150,7 @@ export function mountCommunityDiscussion(c){
    return;
   }
   if(target.closest('[data-reply-clear-target]')&&writerCurrent()&&!w.busy){event.preventDefault();w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:true});return;}
-  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();form.elements.body.focus();}
+  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){if(mobile)authenticate('post-reply',{id:replyTo.dataset.replyTo});else c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:mobile});}
   if(target.closest('[data-reply-save]'))captureReplyDraft(c,root);
   if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
   if(target.closest('[data-reply-latest]')&&!w?.busy)try{await latest();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}
