@@ -1,10 +1,10 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {isIP} from 'node:net';
 import {readFileSync} from 'node:fs';
 import {invalid} from './task-category.mjs';
 import {isActiveCreator,creatorProfile} from './creator-profile.mjs';
 import {communityAvatarUrl} from './community.mjs';
 import {workMediaUrl} from './work-media.mjs';
+import {isWorkLinkInput,isPublicWorkHttps} from '../../src/modules/work-link-policy.js';
 
 const config=JSON.parse(readFileSync(new URL('../../config/work-categories.json',import.meta.url),'utf8'));
 const categoryMap=new Map(config.categories.map(c=>[c.id,new Set(c.subs.map(s=>s.id))]));
@@ -67,35 +67,14 @@ export function isWorkAdmin(user){
  return Boolean(user&&user.isAdmin===true&&!user.isDemo&&!user.disabledAt&&!user.deletedAt);
 }
 
-function isPrivateIpv4(ip){
- const parts=ip.split('.').map(Number);
- if(parts.length!==4||parts.some(n=>!Number.isInteger(n)||n<0||n>255))return true;
- const [a,b]=parts;
- if(a===0||a===10||a===127)return true;
- if(a===169&&b===254)return true;
- if(a===172&&b>=16&&b<=31)return true;
- if(a===192&&b===168)return true;
- if(a===100&&b>=64&&b<=127)return true;
- return false;
-}
-
-function isForbiddenHost(hostname){
- const host=String(hostname||'').trim().toLowerCase().replace(/^\[|\]$/g,'').replace(/\.$/,'');
- const ipVer=isIP(host);
- if(ipVer===4)return isPrivateIpv4(host);
- if(ipVer===6)return !/^[23]/.test(host);
- return !host.includes('.')||host.endsWith('.localhost')||host.endsWith('.local')||
-  host.endsWith('.internal')||host==='home.arpa'||host.endsWith('.home.arpa');
-}
-
 export function validateSafeHttpsUrl(value,fieldName='链接'){
  if(value===undefined||value===null||value==='')return '';
- if(typeof value!=='string'||value.length>1000||/[\u0000-\u001f\u007f]/.test(value))throw invalid(fieldName+'格式或长度无效');
+ if(!isWorkLinkInput(value))throw invalid(fieldName+'格式或长度无效');
  const trimmed=value.trim();
  if(!trimmed)return '';
  let url;
  try{url=new URL(trimmed);}catch{throw invalid(fieldName+'必须是有效的 HTTPS 网址');}
- if(url.protocol!=='https:'||url.username||url.password||isForbiddenHost(url.hostname)){
+ if(!isPublicWorkHttps(url)){
   throw invalid(fieldName+'仅支持公网 HTTPS 网址');
  }
  return url.href;

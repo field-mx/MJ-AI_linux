@@ -104,6 +104,16 @@
 .work-runtime-option input,.work-runtime-check input{width:17px!important;min-height:0!important;height:17px;margin:2px 0 0;flex:none;accent-color:#286447}
 .work-runtime-fields,.work-manifest{display:grid;gap:10px}
 .work-runtime-fields,.work-runtime-guide [data-work-package-panel]{margin-top:14px}
+.work-release-plan{align-self:stretch;justify-self:stretch;min-width:0;padding:10px 12px;border-inline-start:3px solid #407550;border-radius:0 10px 10px 0;background:#fff}
+.work-runtime-guide .work-release-plan{margin-top:14px}
+.work-release-title{display:block;color:#174b36}
+.work-release-plan ul{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.work-release-plan li{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:baseline;gap:3px 12px;line-height:1.5}
+.work-release-plan li span,.work-release-plan p{color:#465a4b;font-size:13px}
+.work-release-plan p{margin:4px 0 0}
+.work-release-plan a{color:#174b36;text-decoration:underline;text-underline-offset:2px}
+.work-release-plan a:focus-visible{outline:2px solid #316747;outline-offset:2px}
+@media(max-width:580px){.work-release-plan li{grid-template-columns:minmax(0,1fr)}}
 .work-manifest legend{font-size:inherit}
 .work-upload-field{position:relative;background:#fff}
 .work-upload-field .work-file-input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}

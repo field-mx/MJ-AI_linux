@@ -1,7 +1,7 @@
 import {h,link,button,date,external} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategoryName,workSubName,workTypeName} from '../modules/work-categories.js';
-import {deployLabels,runtimeLabels,runtimeStatusLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox} from '../modules/work-runtime.js';
+import {deployLabels,runtimeLabels,runtimeStatusLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
 
 const tabs=[
  ['pending_review','待审核'],
@@ -21,6 +21,7 @@ function renderWorkRuntime(item){
   <p><strong>运行方式</strong> ${h(modes.join('、')||'未选择')}</p>
   <p><strong>程序类型</strong> ${h(runtimeLabels[item.runtimeType]||'无运行环境')}</p>
   <p><strong>运行状态</strong> ${h(runtimeStatusLabels[item.runtimeStatus]||'未托管')}</p>
+  <div class="work-release-plan" data-work-release-plan>${renderWorkReleasePlan(item,{review:true})}</div>
   ${pkg?`<div class="work-package-preview"><p><strong>${h(pkg.fileName)}</strong> · ${h(formatWorkFileSize(pkg.byteSize))} · ${h(pkg.fileCount)} 个文件</p>
    <p>${h(pkg.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}，${h(pkg.hasServerScripts?'含服务端文件':'未检测到服务端文件')}</p>
    <p>SHA-256 <code class="work-hash">${h(pkg.sha256)}</code></p>
@@ -69,7 +70,6 @@ export async function renderWorkAdmin(route,c){
    ${item.description?`<details><summary>展开详细介绍</summary><p class="work-admin-desc">${h(item.description)}</p></details>`:''}
    ${item.installPrompt?`<details><summary>查看安装提示词</summary><pre class="work-prompt-code"><code>${h(item.installPrompt)}</code></pre></details>`:''}
    <p class="work-admin-links">
-    ${item.demoUrl?external(item.demoUrl,'体验链接'):''}
     ${item.downloadUrl?external(item.downloadUrl,'下载链接'):''}
     ${item.videoUrl?external(item.videoUrl,'视频链接'):''}
    </p>

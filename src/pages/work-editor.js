@@ -1,7 +1,7 @@
 import {h,link,button,date} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
-import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox} from '../modules/work-runtime.js';
+import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
 
 const statusLabels={
  draft:'草稿',
@@ -43,7 +43,7 @@ function renderUploadPreview(kind,files){
  if(kind==='demo')return renderWorkDemo(attachment)+remove;
  return `<div class="work-package-preview">
   <p><strong>${h(attachment.fileName)}</strong> · ${h(formatWorkFileSize(attachment.byteSize))}</p>
-  <p>${h(attachment.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}</p>
+  <p>${h(attachment.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}，${h(attachment.hasServerScripts?'含服务端文件':'未检测到服务端文件')}</p>
   <p>SHA-256 <code class="work-hash">${h(attachment.sha256)}</code></p>${remove}
  </div>`;
 }
@@ -63,8 +63,8 @@ function renderDropzone(kind,files){
 }
 
 const modeOptions=[
- ['local_package','本地电脑跑的程序','上传 ZIP，选择纯前端网页或后端程序。'],
- ['online_service','已部署在线服务','填写访客可以直接打开的 HTTPS 体验链接。'],
+ ['local_package','上传程序 ZIP','纯前端网页、桌面程序或 Python / Node 后端。'],
+ ['online_service','提供 HTTPS 在线体验','已有公开体验地址，可和程序 ZIP 一起提交。'],
  ['open_source','想开源分享','提供 Git 仓库链接、ZIP 源码包，或两者皆可。']
 ];
 
@@ -76,7 +76,7 @@ const manifestInputs={
 };
 
 function renderRuntimeGuide(work,files){
- const modes=Array.isArray(work?.deployMode)?work.deployMode:work?.demoUrl?['online_service']:[];
+ const modes=Array.isArray(work?.deployMode)?work.deployMode:work?.deployMode?[work.deployMode]:work?.demoUrl?['online_service']:[];
  const runtimeType=work?.runtimeType||'none';
  return `<fieldset class="work-runtime-guide"><legend>软件怎么跑？</legend>
   <p class="work-editor-hint">按作品实际情况选择，可以多选。</p>
@@ -87,7 +87,6 @@ function renderRuntimeGuide(work,files){
   <div class="work-runtime-fields" data-work-mode-panel="local_package" ${modes.includes('local_package')?'':'hidden'}>
    <label>程序类型<select name="runtimeType">${Object.entries(runtimeLabels).map(([id,label])=>
     `<option value="${h(id)}" ${id===runtimeType?'selected':''}>${h(id==='none'?'请选择程序类型':label)}</option>`).join('')}</select></label>
-   <p class="work-editor-hint" data-work-runtime-hint></p>
    <fieldset class="work-manifest" data-work-manifest ${['python_backend','node_backend'].includes(runtimeType)?'':'hidden'}>
     <legend>程序启动清单</legend>
     ${Object.entries(manifestLabels).map(([field,label])=>{
@@ -107,6 +106,7 @@ function renderRuntimeGuide(work,files){
    <label>开源 Git 仓库链接<input name="repoUrl" type="url" maxlength="1000" value="${h(work?.repoUrl||'')}" placeholder="GitHub / Gitee / GitLab HTTPS 地址"></label>
   </div>
   <div data-work-package-panel ${modes.some(mode=>mode==='local_package'||mode==='open_source')?'':'hidden'}>${renderDropzone('package',files)}</div>
+  <div class="work-release-plan" data-work-release-plan aria-live="polite"></div>
  </fieldset>`;
 }
 
@@ -228,7 +228,31 @@ export async function renderWorkEditor(route,c){
  </section>`;
 }
 
-function refreshRuntimeGuide(form){
+function readReleaseFields(fields,state){
+ const deployMode=fields.getAll('deployMode');
+ const local=deployMode.includes('local_package');
+ const online=deployMode.includes('online_service');
+ const openSource=deployMode.includes('open_source');
+ return {
+  type:fields.get('type'),
+  deployMode,
+  runtimeType:local?String(fields.get('runtimeType')||'none'):'none',
+  packageFile:(local||openSource)?state.files.package:null,
+  demoUrl:online?String(fields.get('demoUrl')||''):'',
+  allowDemoEmbed:online&&fields.has('allowDemoEmbed'),
+  repoUrl:openSource?String(fields.get('repoUrl')||''):'',
+  downloadUrl:String(fields.get('downloadUrl')||''),
+  installPrompt:String(fields.get('installPrompt')||'')
+ };
+}
+
+function refreshReleasePlan(form,state){
+ const preview=form.querySelector('[data-work-release-plan]');
+ const html=renderWorkReleasePlan(readReleaseFields(new FormData(form),state));
+ if(preview.innerHTML!==html)preview.innerHTML=html;
+}
+
+function refreshRuntimeGuide(form,state){
  const modes=new FormData(form).getAll('deployMode');
  for(const panel of form.querySelectorAll('[data-work-mode-panel]')){
   panel.hidden=!modes.includes(panel.dataset.workModePanel);
@@ -240,20 +264,13 @@ function refreshRuntimeGuide(form){
  form.elements.entryFile.placeholder=isNode?'server.js':'app.py';
  form.elements.installCommand.placeholder=isNode?'npm ci':'pip install -r requirements.txt';
  form.elements.startCommand.placeholder=isNode?'node server.js':'python app.py';
- const hints={
-  static_web:'包内需有 index.html。过审后可在站内直接运行。',
-  python_backend:'过审后提供下载，进入 Star Top 10 后可由管理员配置专用服务器。',
-  node_backend:'过审后提供下载，进入 Star Top 10 后可由管理员配置专用服务器。',
-  other_binary:'过审后提供下载，访客可在自己的设备运行。'
- };
  form.querySelector('[data-work-manifest]').hidden=!['python_backend','node_backend'].includes(type);
- const hint=form.querySelector('[data-work-runtime-hint]');
- hint.textContent=hints[type]||'';
- hint.hidden=!hint.textContent;
+ refreshReleasePlan(form,state);
 }
 
 function refreshUploadPreview(field,kind,state){
  field.querySelector('[data-work-upload-preview]').innerHTML=renderUploadPreview(kind,state.files);
+ if(kind==='package')refreshReleasePlan(field.closest('form'),state);
 }
 
 function refreshEditorButtons(form,state){
@@ -333,7 +350,10 @@ export function mountWorkEditor(content,c){
  const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Set(),saving:false};
  editorStates.set(form,state);
  form.removeAttribute('data-work-files');
- refreshRuntimeGuide(form);
+ refreshRuntimeGuide(form,state);
+ form.addEventListener('input',event=>{
+  if(event.target.matches('[name="demoUrl"],[name="repoUrl"],[name="downloadUrl"],[name="installPrompt"]'))refreshReleasePlan(form,state);
+ },{signal});
  for(const field of form.querySelectorAll('[data-work-upload]')){
   const zone=field.querySelector('[data-work-dropzone]');
   let depth=0;
@@ -374,12 +394,14 @@ export async function handleWorkEditorChange(target,c){
  if(target.matches('[data-work-type-select]')){
   const skillPanel=target.form?.querySelector('[data-skill-panel]');
   if(skillPanel)skillPanel.hidden=target.value!=='skill';
+  const state=editorStates.get(target.form);
+  if(state)refreshReleasePlan(target.form,state);
   return true;
  }
  const state=editorStates.get(target.form);
  if(!state)return false;
  if(target.matches('[name="deployMode"],[name="runtimeType"]')){
-  refreshRuntimeGuide(target.form);
+  refreshRuntimeGuide(target.form,state);
   return true;
  }
  const field=target.closest('[data-work-upload]');
@@ -442,32 +464,21 @@ export async function handleWorkEditorSubmit(form,c,submitter){
  const state=editorStates.get(form);
  if(!state||state.saving||state.uploading.size)return true;
  const f=new FormData(form);
- const deployMode=f.getAll('deployMode');
- const local=deployMode.includes('local_package');
- const online=deployMode.includes('online_service');
- const openSource=deployMode.includes('open_source');
- const runtimeType=local?String(f.get('runtimeType')||'none'):'none';
- const backend=['python_backend','node_backend'].includes(runtimeType);
+ const release=readReleaseFields(f,state);
+ const backend=['python_backend','node_backend'].includes(release.runtimeType);
  const submitMode=submitter?.dataset?.submitMode==='submit';
  const workId=form.dataset.workId||'';
  const splitTags=String(f.get('tags')||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
  const body={
-  type:f.get('type'),
+  ...release,
   category:f.get('category'),
   subCategory:f.get('subCategory'),
   title:String(f.get('title')||''),
   summary:String(f.get('summary')||''),
   description:String(f.get('description')||''),
-  installPrompt:String(f.get('installPrompt')||''),
-  deployMode,
-  runtimeType,
   runtimeManifest:backend?Object.fromEntries(Object.keys(manifestLabels).map(name=>[name,String(f.get(name)||'')])):{},
-  demoUrl:online?String(f.get('demoUrl')||''):'',
-  allowDemoEmbed:online&&f.has('allowDemoEmbed'),
-  repoUrl:openSource?String(f.get('repoUrl')||''):'',
-  packageFile:(local||openSource)?state.files.package?.id||null:null,
+  packageFile:release.packageFile?.id||null,
   demoVideo:state.files.demo?{id:state.files.demo.id,durationHint:state.files.demo.durationHint||''}:null,
-  downloadUrl:String(f.get('downloadUrl')||''),
   videoUrl:String(f.get('videoUrl')||''),
   tags:splitTags,
   coverImages:state.files.cover,
