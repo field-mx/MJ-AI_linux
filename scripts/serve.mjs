@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {handleEasyWrite} from "../server/routes/easywrite.mjs";
 
 const root = resolve(process.cwd(), process.argv[2] || "dist");
 const port = Number(process.env.PORT || 4173);
@@ -28,6 +29,8 @@ function resolveFile(requestUrl) {
 }
 
 const server = createServer((req, res) => {
+  const url = new URL(req.url || "/", "http://localhost");
+  if (handleEasyWrite(req, res, url, root)) return;
   const file = resolveFile(req.url || "/");
   if (!file) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });

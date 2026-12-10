@@ -124,7 +124,7 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
  assert.match(html,/works-hub-categories/);
  assert.match(html,/works-hub-types/);
  for(const name of ['科研辅助','内容创作','美术设计','数据处理','编程开发','办公效率'])assert.ok(html.includes(name),name);
- assert.equal((html.match(/data-works-card/g)||[]).length,applicationItems.length);
+ assert.equal((html.match(/data-works-card/g)||[]).length,applicationItems.length+1);
  assert.match(html,/data-works-category="data"/);
  assert.match(html,/data-works-sub="analysis"/);
  assert.match(html,/去任务广场招募同类开发/);
@@ -138,7 +138,7 @@ test('renderWorksHub expands the sub category bar only for a selected scenario a
  const research=await renderWorksHub({view:'works',category:'research'},c);
  assert.match(research,/works-hub-subs/);
  for(const name of ['理科','工科','文科','医学'])assert.ok(research.includes(name),name);
- assert.equal((research.match(/data-works-card/g)||[]).length,1);
+ assert.equal((research.match(/data-works-card/g)||[]).length,2);
  const medicine=await renderWorksHub({view:'works',category:'research',sub:'medicine'},c);
  assert.equal((medicine.match(/data-works-card/g)||[]).length,0);
  assert.match(medicine,/暂无已收录的案例/);
@@ -147,7 +147,7 @@ test('renderWorksHub expands the sub category bar only for a selected scenario a
  const searched=await renderWorksHub({view:'works',q:'预测'},c);
  assert.equal((searched.match(/data-works-card/g)||[]).length,1);
  const invalid=await renderWorksHub({view:'works',category:'nope',sub:'nope',type:'nope'},c);
- assert.equal((invalid.match(/data-works-card/g)||[]).length,applicationItems.length);
+ assert.equal((invalid.match(/data-works-card/g)||[]).length,applicationItems.length+1);
 });
 
 test('renderWorksHub escapes dynamic text and never emits inline scripts or onclick handlers',async()=>{

@@ -317,3 +317,33 @@
  .work-author-avatar .community-avatar{width:54px;height:54px}
 }
 @media (prefers-reduced-motion:reduce){.works-banner-track{transition:none}}
+
+/* Same specimen as the dot-grid tool, sized for an application card. */
+.works-hub-tool-example {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  min-height: 108px;
+  padding: 1rem;
+  border-bottom: 1px solid #d7dfec;
+  color: #29436c;
+  background: #f4f7fc radial-gradient(#a6b6ce .65px, transparent .8px) center / 13px 13px;
+}
+.works-hub-tool-ink {
+  font: italic 1.6rem/1.3 Georgia, serif;
+  white-space: nowrap;
+}
+.works-hub-tool-example code {
+  padding: .32rem .5rem;
+  border: 1px solid #d7dfec;
+  border-radius: .25rem;
+  background: #fff;
+  color: #244995;
+  font: 600 .83rem/1.5 Consolas, monospace;
+  white-space: nowrap;
+}
+.works-hub-card.is-builtin-tool {
+  border-color: #c9d5e9;
+}

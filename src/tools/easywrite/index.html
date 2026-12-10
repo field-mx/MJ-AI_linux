@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用鼠标、触屏或数位笔手写数学公式，在浏览器中转换成 LaTeX，或导出裁边 PNG。">
+  <title>EasyWrite 手写公式 · 觅解 AI</title>
+  <link rel="stylesheet" href="./easywrite.css">
+  <script type="module" src="./easywrite.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="/?view=works&amp;category=research&amp;sub=science&amp;type=app" class="back-link"><span aria-hidden="true">←</span> AI 应用案例</a>
+      <span>觅解 AI</span>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>EasyWrite <span>手写公式</span></h1>
+      <p>写下单行数学公式，生成可编辑的 LaTeX，也可导出裁边 PNG。</p>
+    </div>
+    <div class="workspace">
+      <section class="input-panel" aria-labelledby="drawing-title">
+        <header class="panel-header">
+          <h2 id="drawing-title">手写区</h2>
+          <button type="button" class="text-button" id="try-example">载入示例</button>
+        </header>
+        <canvas id="drawing" width="1000" height="640" tabindex="0" aria-label="公式手写区" aria-describedby="canvas-help"></canvas>
+        <div class="input-controls" role="group" aria-label="画板操作">
+          <button type="button" id="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled><span aria-hidden="true">↶</span> 撤销</button>
+          <button type="button" id="redo" aria-keyshortcuts="Control+Y Meta+Shift+Z" disabled><span aria-hidden="true">↷</span> 重做</button>
+          <button type="button" id="clear" disabled>清空</button>
+          <div class="image-controls" role="group" aria-label="PNG 导出">
+            <button type="button" id="download-image" disabled>下载 PNG</button>
+            <button type="button" id="copy-image" disabled>复制 PNG</button>
+          </div>
+        </div>
+        <p class="canvas-help" id="canvas-help">可用鼠标、触屏或数位笔。键盘用方向键移动，空格落笔或抬笔。</p>
+        <p class="action-status" id="image-status" role="status"></p>
+      </section>
+      <section class="output-panel" aria-labelledby="latex-title">
+        <header class="panel-header">
+          <h2 id="latex-title"><label for="latex">LaTeX</label></h2>
+          <label class="automatic"><input type="checkbox" id="automatic" autocomplete="off"> 自动识别</label>
+        </header>
+        <textarea id="latex" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" placeholder="识别结果将在这里显示"></textarea>
+        <div class="output-controls" role="group" aria-label="LaTeX 操作">
+          <button type="button" class="primary" id="recognize" disabled>识别公式</button>
+          <button type="button" id="copy-latex" disabled>复制 LaTeX</button>
+        </div>
+        <p class="recognition-status" id="recognition-status" role="status">写完后点击「识别公式」，或开启自动识别。</p>
+        <p class="action-status" id="latex-status" role="status"></p>
+        <p class="privacy">笔迹和识别结果仅在当前浏览器处理。首次识别需下载约 129 MB 模型和运行组件。</p>
+      </section>
+    </div>
+    <details class="model-details">
+      <summary>识别模型与许可</summary>
+      <div id="model-notices"></div>
+    </details>
+  </main>
+</body>
+</html>

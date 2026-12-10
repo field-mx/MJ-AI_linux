@@ -1,6 +1,7 @@
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
+import {builtinTools} from '../modules/builtin-tools.js';
 import {workCount,workCoverImages,workExternalEmbed,workHttps,workLocalSandbox,workUploadedDemo} from '../modules/work-public-media.js';
 import {workCategories,workTypes,workSubcategories,isWorkCategory,isWorkSub,isWorkType,workCategoryName,workSubName,workTypeName,mapLegacyIndustryToCategory} from '../modules/work-categories.js';
 
@@ -45,7 +46,20 @@ function capability(item,type){
  return '';
 }
 
+function worksHubBuiltinCard({item,category,sub,type}){
+ return `<article class="works-hub-card is-builtin-tool" data-works-card data-builtin-tool="${h(item.id)}" data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
+  <div class="works-hub-tool-example" aria-hidden="true"><span class="works-hub-tool-ink">${h(item.example.ink)}</span><span>→</span><code>${h(item.example.output)}</code></div>
+  <div class="works-hub-card-body">
+   <p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
+   <h3>${h(item.title)}</h3>
+   <p class="works-hub-card-summary">${h(item.summary)}</p>
+   <footer class="works-hub-card-footer"><a class="primary-button" href="${h(item.url)}">${h(item.cta)}</a></footer>
+  </div>
+ </article>`;
+}
+
 function worksHubCard(row){
+ if(row.isBuiltinTool)return worksHubBuiltinCard(row);
  const {item,category,sub,type,isCreatorWork}=row,industry=detailIndustry(item),summary=summaryOf(item),nature=natureOf(item);
  const detail=isCreatorWork?workRoute(item):(industry?{view:'industry',id:industry,applicationId:item.id}:null);
  const author=item.author||item.authorUser;
@@ -229,7 +243,8 @@ export async function renderWorksHub(route={},c={}){
   return {item,isCreatorWork:true,...mapped,searchText:searchTextOf(item,mapped)};
  });
  const appRows=appItems.map(item=>{const mapped=mapLegacyIndustryToCategory(item);return {item,isCreatorWork:false,...mapped,searchText:searchTextOf(item,mapped)};});
- const rows=[...workRows,...appRows];
+ const builtinRows=builtinTools.map(item=>({item,isBuiltinTool:true,category:item.category,sub:item.sub,type:item.type,searchText:searchTextOf(item,item)}));
+ const rows=[...builtinRows,...workRows,...appRows];
  const codeQuery=normalizeCode(query.q);
  const searched=codeQuery
   ?rows.filter(row=>row.item.workCode===codeQuery||row.searchText.includes(query.q.toLowerCase()))
@@ -267,6 +282,6 @@ export async function renderWorksHub(route={},c={}){
   ${subPills?`<nav class="works-hub-subs" aria-label="${h(workCategoryName(query.category))}细分场景">${subPills}</nav>`:''}
   <nav class="works-hub-types" aria-label="作品类型">${typePills}</nav>
   <p class="works-hub-status" role="status">${readFailure?'本次读取未完成，请重新读取。':`${scope?scope+' · ':''}共 ${visible.length} 个案例`}</p>
-  <div data-works-results>${readFailure?'<div class="works-hub-empty"><strong>应用案例暂时读取失败</strong><p>请稍后重新读取。</p><button type="button" class="secondary-button" data-action="retry">重新读取</button></div>':renderWorksHubCards(visible)}</div>
+  <div data-works-results>${readFailure?'<div class="works-hub-empty"><strong>应用案例暂时读取失败</strong><p>请稍后重新读取。</p><button type="button" class="secondary-button" data-action="retry">重新读取</button></div>':''}${visible.length||!readFailure?renderWorksHubCards(visible):''}</div>
  </section>`;
 }

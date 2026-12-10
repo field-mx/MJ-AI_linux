@@ -31,6 +31,7 @@ import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
+import {handleEasyWrite} from './server/routes/easywrite.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
@@ -2101,6 +2102,7 @@ const server = createServer(async (req, res) => {
   try {
     const canonical=canonicalRedirect(req,url);
     if(canonical){req.resume();res.writeHead(308,{location:canonical,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end();return;}
+    if (handleEasyWrite(req, res, url, publicRoot)) return;
     if ((req.url || '').startsWith('/sandbox/works/') || url.pathname.startsWith('/sandbox/works/')) {
       if (url.pathname.startsWith('/sandbox/works/') && await handleWorks(req, res, url, worksContext(url))) return;
       throw new HttpError(404, '作品沙箱不存在');
