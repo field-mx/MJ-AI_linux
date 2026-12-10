@@ -1,11 +1,11 @@
-import {createHash,randomUUID} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {createReadStream,lstatSync,readFileSync,renameSync,rmSync} from 'node:fs';
-import {mkdir,open} from 'node:fs/promises';
 import {extname,join} from 'node:path';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
 import {invalid} from '../domain/task-category.mjs';
 import {communityMediaExtension,validateCommunityImage} from '../domain/community.mjs';
 import {isActiveCreator} from '../domain/creator-profile.mjs';
+import {stageUpload} from '../storage/stage-upload.mjs';
 import {
  MAX_WORK_PACKAGE_BYTES,safeUploadName,workMediaUploadSpec,buildWorkMedia,workMediaUrl,workMediaPath,
  workPackagePath,workFileStat,inspectWorkPackage,safeWorkPath,sandboxMediaType,sandboxPackageRoot,sandboxAsset,prepareStaticPackage
@@ -101,31 +101,6 @@ function countTrack(req,c,buf,work,event){
  buf.deltas.set(work.id,current);
  scheduleTrackFlush(c.mutateBusinessStore,buf);
  return true;
-}
-
-async function stageUpload(req,directory,maxBytes){
- const tooLarge=()=>invalid('上传文件超过大小限制',413);
- if(Number(req.headers['content-length'])>maxBytes)throw tooLarge();
- await mkdir(directory,{recursive:true});
- const temporary=join(directory,'.upload-'+randomUUID()+'.tmp');
- let handle,complete=false;
- try{
-  handle=await open(temporary,'wx',0o600);
-  let length=0;
-  for await(const chunk of req.iterator({destroyOnReturn:false})){
-   length+=chunk.length;
-   if(length>maxBytes){req.resume();throw tooLarge();}
-   await handle.writeFile(chunk);
-  }
-  if(!length)throw invalid('请选择非空文件');
-  await handle.close();
-  handle=null;
-  complete=true;
-  return temporary;
- }finally{
-  if(handle)await handle.close();
-  if(!complete)rmSync(temporary,{force:true});
- }
 }
 
 function validateUploader(user){

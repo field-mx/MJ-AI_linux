@@ -2,6 +2,7 @@ import {h,link,button,date} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
 import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
+import {mountPrivateSourcePanel,renderPrivateSourcePanel} from '../modules/private-source-panel.js';
 
 const statusLabels={
  draft:'草稿',
@@ -13,7 +14,7 @@ const statusLabels={
 const editorStates=new WeakMap();
 const MiB=1024*1024;
 const uploadKinds={
- package:{title:'源码 / 应用压缩包',hint:'ZIP · 50 MB 以内',types:{zip:['application/zip',50]},accept:'.zip'},
+ package:{title:'公开发布的源码 / 应用压缩包',hint:'ZIP · 50 MB 以内 · 供审核及过审后的下载或体验',types:{zip:['application/zip',50]},accept:'.zip'},
  demo:{title:'演示视频 / 动图',hint:'MP4 / WebM · 20 MB 以内，GIF / WebP · 8 MB 以内',
   types:{mp4:['video/mp4',20],webm:['video/webm',20],gif:['image/gif',8],webp:['image/webp',8]},accept:'video/mp4,video/webm,image/gif,image/webp'},
  cover:{title:'效果展示图',hint:'PNG / JPG / WebP · 每张 5 MB 以内 · 最多 6 张',
@@ -63,7 +64,7 @@ function renderDropzone(kind,files){
 }
 
 const modeOptions=[
- ['local_package','上传程序 ZIP','纯前端网页、桌面程序或 Python / Node 后端。'],
+ ['local_package','上传公开程序 ZIP','纯前端网页、桌面程序或 Python / Node 后端。'],
  ['online_service','提供 HTTPS 在线体验','已有公开体验地址，可和程序 ZIP 一起提交。'],
  ['open_source','想开源分享','提供 Git 仓库链接、ZIP 源码包，或两者皆可。']
 ];
@@ -156,6 +157,17 @@ export async function renderMyWorks(route,c){
 }
 
 export async function renderWorkEditor(route,c){
+ if(route.tool==='easywrite'){
+  const trial=await request('/api/easywrite',{signal:c.abort?.signal});
+  if(!trial.canConfigure)return '<section class="rd-empty"><h1>仅 EasyWrite 已绑定的上传者可管理私有源包</h1><a class="secondary-button" href="/tools/easywrite/">返回 EasyWrite</a></section>';
+  return `<section class="work-editor-page" data-work-editor>
+   <header class="work-editor-head">
+    <div><p class="portal-kicker">创作者工作台</p><h1>EasyWrite 私有源包</h1></div>
+    <div class="works-hub-actions"><a class="secondary-button" href="/tools/easywrite/">返回 EasyWrite 试用设置</a></div>
+   </header>
+   ${renderPrivateSourcePanel({endpoint:'/api/me/tools/easywrite/private-source',ownerId:trial.viewerId})}
+  </section>`;
+ }
  let work=null;
  if(route.id){
   const data=await request('/api/me/works',{signal:c.abort?.signal});
@@ -172,7 +184,7 @@ export async function renderWorkEditor(route,c){
  return `<section class="work-editor-page" data-work-editor>
   <header class="work-editor-head">
    <div><p class="portal-kicker">创作者工作台</p><h1>${work?'编辑 AI 作品':'上架我的 AI 作品'}</h1><p>${work?.workCode?`当前存证编号：${h(work.workCode)} · v${h(work.currentVersion||1)}`:'过审后将自动颁发唯一类 arXiv 存证编号（MJ:YYMM.NNNNN）并生成 SHA-256 指纹。'}</p></div>
-   <div class="works-hub-actions">${link('我的作品列表',{view:'my-works'},'secondary-button')}</div>
+   <div class="works-hub-actions">${link('我的作品列表',{view:'my-works'},'secondary-button')}${work?'<button type="button" class="secondary-button" data-private-source-jump aria-controls="private-source">作者私有源包</button>':''}</div>
   </header>
 
   ${renderWorkSandbox(work)}
@@ -225,6 +237,7 @@ export async function renderWorkEditor(route,c){
     <button type="submit" class="primary-button" data-submit-mode="submit">提交审核</button>
    </div>
   </form>
+  ${renderPrivateSourcePanel(work?{endpoint:'/api/me/works/'+encodeURIComponent(work.id)+'/private-source',ownerId:c.user?.id}:undefined)}
  </section>`;
 }
 
@@ -344,9 +357,10 @@ async function uploadFiles(field,files,state){
 }
 
 export function mountWorkEditor(content,c){
+ const signal=c.abort.signal;
+ mountPrivateSourcePanel(content,signal);
  const form=content.querySelector('#work-editor-form');
  if(!form)return;
- const signal=c.abort.signal;
  const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Set(),saving:false};
  editorStates.set(form,state);
  form.removeAttribute('data-work-files');

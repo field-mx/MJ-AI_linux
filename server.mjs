@@ -33,6 +33,7 @@ import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
 import {handleEasyWrite, handleEasyWriteApi, isEasyWriteAuthorAvatar} from './server/routes/easywrite.mjs';
 import {createEasyWriteStore} from './server/storage/easywrite-store.mjs';
+import {handlePrivateSource} from './server/routes/private-source.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
 import {isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
@@ -1514,6 +1515,8 @@ async function handleApi(req, res, url) {
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
   if(await handleEasyWriteApi(req,res,url,{readStore,sessionUser,readBody,sendJson,siteOrigin,easyWriteStore}))return;
+  if(await handlePrivateSource(req,res,url,{readStore,requireAuth,siteOrigin,
+   directory:join(dataDir,'work-private-source'),easyWriteAuthorId:()=>easyWriteStore.read().authorId}))return;
   if(await handleArticleInteractions(req,res,url,{readStore,readContent,sessionUser,requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
   if(await handleEditorial(req,res,url,{readContent,contentPath:contentDataPath,agentMatrixPath,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;

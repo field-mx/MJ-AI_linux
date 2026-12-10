@@ -91,6 +91,16 @@
 /* Work editor uploads and runtime */
 .work-editor-form{min-width:0}
 .work-editor-form [hidden]{display:none!important}
+.work-private-source{min-width:0;margin-top:24px;padding:18px;border:1px solid var(--portal-edge,#dce5db);border-radius:14px;background:#f5f9f5;scroll-margin-top:7rem}
+.work-private-source h2{margin:0 0 6px;color:#174b36;font-size:20px}
+.work-private-source p{margin:0;color:#465a4b}
+.work-private-source-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.work-private-source-forms .portal-form{align-content:start;min-width:0;padding:14px;border:1px solid var(--portal-edge,#dce5db);border-radius:11px;background:#fff}
+.work-private-source-forms input,.work-private-source-forms button{min-width:0;max-width:100%}
+.work-private-source-forms button{justify-self:start}
+.work-private-source-forms [role="status"]{overflow-wrap:anywhere}
+.work-private-source-forms [role="status"]:empty{display:none}
+@media (max-width:650px){.work-private-source{padding:13px;scroll-margin-top:6rem}.work-private-source-forms{grid-template-columns:minmax(0,1fr)}}
 .work-runtime-guide,.work-upload-field,.work-manifest{min-width:0;margin:0;padding:14px 16px 16px;border:1px solid var(--portal-edge,#dce5db);border-radius:14px}
 .work-runtime-guide{background:#f5f9f5}
 .work-runtime-guide legend,.work-upload-field legend,.work-manifest legend{padding:0 4px;color:#174b36;font-weight:700}
