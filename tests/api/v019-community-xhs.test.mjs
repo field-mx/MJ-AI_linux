@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { startTestServer } from '../helpers/test-server.mjs';
+import { newCommunityDraft, prepareCommunityEditorPublication } from '../../src/modules/community-drafts.js';
+import { validateCommunityPayload } from '../../src/modules/community-data.js';
 
 function makeUser(id, email, password, extras = {}) {
   const salt = randomBytes(16).toString('hex');
@@ -239,4 +241,35 @@ test('v0.19 Milestone 1: tags, likes, bookmarks, sort/tag filtering, reply & pos
   // Admin can delete postB
   assert.equal((await req(`/api/me/community/posts/${postBId}`, 'DELETE', {}, cAdmin)).status, 200);
   assert.equal((await req(`/api/public/community/posts/${postBId}`, 'GET')).status, 404);
+});
+
+test('求助帖可发布和读取，公开频道独立筛选并保留旧 AI提问 帖子', async t => {
+  const legacyId = 'community_legacy_question';
+  const legacyPost = {id:legacyId,authorId:'author-1',topic:'question',status:'published',visibility:'public',
+    title:'之前的 AI 提问',body:'旧频道原有内容。',version:1,publishedAt:'2026-11-01T10:00:00Z',updatedAt:'2026-11-01T10:00:00Z'};
+  const s = await startTestServer({businessFixture:{...fixtureBusiness(),communityPosts:[legacyPost]}});
+  t.after(s.stop);
+  const cookie = await login(s,'author1@example.test','Pass123456!');
+  const id = 'community_help_post';
+  const draft = {...newCommunityDraft('author-1',id),title:'求助工作流',body:'遇到导入问题，想请教处理方法。',topic:'help'};
+  const saved = await fetch(s.baseUrl+'/api/me/community/posts/'+id,{
+    method:'PUT',
+    headers:{'content-type':'application/json',origin:s.baseUrl,cookie},
+    body:JSON.stringify(prepareCommunityEditorPublication(draft).payload)
+  });
+  assert.equal(saved.status,200,await saved.clone().text());
+  assert.equal((await saved.json()).item.topic,'help');
+
+  const postsUrl = s.baseUrl+'/api/public/community/posts';
+  for (const [topic,postId,name] of [['help',id,'求助帖'],['question',legacyId,'AI提问']]) {
+    const response = await fetch(postsUrl+'?topic='+topic);
+    assert.equal(response.status,200);
+    const feed = validateCommunityPayload(await response.json());
+    assert.deepEqual(feed.items.map(post => [post.id,post.topicName]),[[postId,name]]);
+    assert.deepEqual(feed.topics.slice(3,5),[{id:'question',name:'AI提问'},{id:'help',name:'求助帖'}]);
+  }
+  const response = await fetch(postsUrl+'/'+id);
+  assert.equal(response.status,200);
+  const detail = validateCommunityPayload(await response.json(),{detail:true,postId:id});
+  assert.equal(detail.item.topicName,'求助帖');
 });

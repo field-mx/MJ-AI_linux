@@ -22,7 +22,9 @@ export async function renderPostEditor(route,c){
  try{const data=await c.get('/api/me/community/posts/'+encodeURIComponent(route.id));item=validateOwnedCommunityPost(data.item,{ownerId:owner,postId:route.id});}catch(e){if(e.name==='AbortError')throw e;if(e.status===401)c.communityAuthenticate?.(route,owner);if(e.status===404)missing=true;else error=e.status===403?(route.new==='1'?'当前账号不能使用社区写作，请使用已启用的正式账号。':'当前记录不属于此账号，或当前账号没有编辑它的权限。请从“我的帖子”选择本人记录。'):'本人帖子暂时读取失败，请稍后重新打开；已有本设备草稿保持。';}
  if(error)return `<header class="learn-intro"><h1>${route.new==='1'?'社区写作暂不可用':'这条记录目前无法编辑'}</h1><p>${h(error)}</p>${link('返回社区',{view:'community'},'secondary-button')}${link('我的帖子',{view:'my-posts'},'text-button')}</header>`;
  if(missing&&!local&&route.new!=='1')return `<div class="rd-empty"><strong>这条本人记录不存在或不属于当前账号</strong><p>没有载入其他账号的内容。你可以回到自己的帖子，或另写新帖。</p>${link('我的帖子',{view:'my-posts'},'secondary-button')}${link('另写新帖',{view:'post-edit'},'text-button')}</div>`;
- let draft=local||item&&draftFromOwnedPost(item,owner)||newCommunityDraft(owner,route.id);let save={draft,persisted:true};
+ let draft=local||(item?draftFromOwnedPost(item,owner):newCommunityDraft(owner,route.id));
+ if(!local&&!item&&route.new==='1'&&route.topic==='help')draft.topic='help';
+ let save={draft,persisted:true};
  try{if(local||!item){save=c.communityDrafts.save(owner,draft);draft=save.draft;}}catch(e){return `<div class="rd-empty"><strong>${h(e.message)}</strong>${link('管理本设备草稿',{view:'my-posts'},'secondary-button')}</div>`;}
  const conflict=Boolean(item&&draft.baseVersion!==item.version||missing&&draft.baseVersion>0);
  c.communityWriter={ownerId:owner,id:draft.id,draft,item,conflict,latest:item,missing:missing&&draft.baseVersion>0,busy:false,uploading:false,sequence:0,storageFailed:!save.persisted};

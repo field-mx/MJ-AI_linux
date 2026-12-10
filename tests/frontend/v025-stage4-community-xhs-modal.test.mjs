@@ -9,6 +9,7 @@ import { renderPostEditor } from '../../src/pages/community-authoring.js';
 import { renderReplies, renderReplyComposer } from '../../src/pages/community-discussion.js';
 import { createCommunityDraftStore, newCommunityDraft, prepareCommunityEditorPublication, prepareCommunityPublication } from '../../src/modules/community-drafts.js';
 import { prepareCommunityQuestion } from '../../src/modules/community-context.js';
+import { parseRoute } from '../../src/modules/router.js';
 
 const time = '2026-12-09T10:00:00Z';
 const reference = {kind: 'model', id: 'legacy-model'};
@@ -165,4 +166,35 @@ test('阅读样式保留 900 像素断点、安全区和弹层尺寸', () => {
   assert.match(css,/backdrop-filter: blur\(4px\)/);
   assert.match(css,/@media \(width < 900px\)/);
   assert.match(css,/env\(safe-area-inset-bottom\)/);
+});
+
+test('求助帖频道紧随 AI提问，新草稿预选求助帖并保留已有稿件分类', async () => {
+  const db = store();
+  const helpRoute = {view:'community',topic:'help'};
+  const c = {get: async (path, query) => publicCommunityPosts(db,query)};
+  const helpHtml = await renderCommunity(helpRoute,c);
+  assert.match(helpHtml,/topic=question">AI提问<\/a><a [^>]*href="\?view=community&amp;topic=help" aria-current="page">求助帖<\/a>/);
+  const writeHref = helpHtml.match(/class="primary-button community-stream-write" data-route href="([^"]+)"/)?.[1];
+  assert.equal(writeHref,'?view=post-edit&amp;topic=help');
+  const route = {...parseRoute(writeHref.replaceAll('&amp;','&')),id:'help_post',new:'1'};
+  const questionHtml = await renderCommunity({view:'community',topic:'question'},c);
+  assert.match(questionHtml,/class="primary-button community-stream-write" data-route href="\?view=post-edit"/);
+
+  const missingPost = () => {throw Object.assign(Error('missing'),{status:404});};
+  let localDraft = null;
+  const editor = {user:viewer,communityDrafts:{
+    get:() => localDraft,save:(owner,draft) => ({draft,persisted:true})
+  },get:missingPost};
+  assert.match(await renderPostEditor(route,editor),/<option value="help" selected>求助帖<\/option>/);
+  assert.match(await renderPostEditor({...route,topic:undefined},editor),/<option value="general" selected>/);
+
+  localDraft = {...newCommunityDraft(viewer.id,route.id),topic:'practice'};
+  await renderPostEditor(route,editor);
+  assert.equal(editor.communityWriter.draft.topic,'practice');
+
+  localDraft = null;
+  editor.get = async () => ({item:{...post,id:route.id,authorId:viewer.id,topic:'question',images:[],
+    isPublic:true,moderationHidden:false,canPublish:true}});
+  await renderPostEditor(route,editor);
+  assert.equal(editor.communityWriter.draft.topic,'question');
 });

@@ -1,5 +1,6 @@
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
+import {routeUrl} from '../modules/router.js';
 import {communityQuery,communityTopics,popularCommunityTags,communityPostRoute,communityReturnRoute,validateCommunityPayload} from '../modules/community-data.js';
 import {readPublicReferences,renderPostReferences} from '../modules/public-references.js';
 import {validateDiscussion} from '../modules/community-discussion-data.js';
@@ -129,11 +130,12 @@ export async function renderCommunity(route,c){
  c.communitySnapshot={route,payload,error};
  const sideLinks=[['我的帖子与草稿','my-posts'],['我的回复与草稿','my-replies'],['讨论通知','community-notifications']];
  const topics=[{id:'all',name:'推荐'},...communityTopics];
+ const writeHref=routeUrl({view:'post-edit',topic:query.topic==='help'?'help':undefined});
  const sorts=[{id:'latest',name:'最新'},{id:'hot',name:'最热'},...(c.user?[{id:'bookmarked',name:'我的收藏'}]:[])];
  const tagOptions=[...new Set([...popularCommunityTags,...(query.tag&&!popularCommunityTags.includes(query.tag)?[query.tag]:[])])];
  return `<div class="community-stream">
   <aside class="community-sidebar">
-   <div class="community-sidebar-intro"><div><h1 class="community-stream-heading">AI 社区</h1><p>分享做法，聊聊 AI 怎样解决实际问题。</p></div><a class="primary-button community-stream-write" data-route href="?view=post-edit"><span class="community-stream-write-icon" aria-hidden="true">+</span>发布笔记</a></div>
+   <div class="community-sidebar-intro"><div><h1 class="community-stream-heading">AI 社区</h1><p>分享做法，聊聊 AI 怎样解决实际问题。</p></div><a class="primary-button community-stream-write" data-route href="${h(writeHref)}"><span class="community-stream-write-icon" aria-hidden="true">+</span>发布笔记</a></div>
    <nav class="community-topics" aria-label="AI社区频道">${topics.map(t=>`<a data-route class="community-topic-link${query.topic===t.id?' is-active':''}" href="${h(postChannelHref(t.id,query,route))}"${query.topic===t.id?' aria-current="page"':''}>${h(t.name)}</a>`).join('')}</nav>
    <details class="community-my-links"><summary>我的社区</summary><nav aria-label="我的社区">${sideLinks.map(([name,view])=>link(name,{view},'text-button')).join('')}</nav></details>
   </aside>

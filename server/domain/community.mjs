@@ -8,7 +8,7 @@ import {isActiveCreator} from './creator-profile.mjs';
 
 export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
- {id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}
+ {id:'question',name:'AI提问'},{id:'help',name:'求助帖'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}
 ]);
 export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000,tags:5,tagLength:20});
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;

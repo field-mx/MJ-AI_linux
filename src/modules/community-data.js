@@ -1,5 +1,5 @@
 import {isPostReferences,referenceId} from './public-references.js';
-export const communityTopics=[{id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},{id:'question',name:'AI提问'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}];
+export const communityTopics=[{id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},{id:'question',name:'AI提问'},{id:'help',name:'求助帖'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}];
 export const popularCommunityTags=['DeepSeek','Agent实战','Prompt技巧','AI编程','效率工具','模型评测','开源项目'];
 export function communityQuery(route={}){return {q:route.q||'',topic:route.topic||'all',page:route.page||1,limit:route.limit||12,format:['text','illustrated'].includes(route.format)?route.format:'all',sort:['latest','hot','bookmarked'].includes(route.sort)?route.sort:'latest',tag:typeof route.tag==='string'?route.tag.trim():''};}
 export function communityReturnRoute(route={}){return {view:'community',q:route.communityQ||undefined,topic:route.communityTopic||undefined,page:route.communityPage||undefined,limit:route.communityLimit||undefined,format:route.communityFormat||undefined,sort:route.communitySort||undefined,tag:route.communityTag||undefined};}
