@@ -49,7 +49,7 @@ test('an unavailable leaderboard leaves the case wall, counts and category selec
  assert.match(html,/示例作品/);
 });
 
-test('the author profile enriches the left sidebar and keeps the Stage 5 isolated iframe in the right tryout panel',async()=>{
+test('the author and tryout are separate theme blocks and preserve social actions and sandbox isolation',async()=>{
  const otherWorks=[{...work,id:'other',workCode:'',title:'作者的另一作品',starsCount:3}];
  const sandbox='/sandbox/works/'+id+'/index.html';
  const calls=[];
@@ -60,7 +60,9 @@ test('the author profile enriches the left sidebar and keeps the Stage 5 isolate
    :{work:{...work,runtimeStatus:'static_sandbox',sandboxUrl:sandbox,viewerStarred:true,hostedEligible:true,demoVideo:{url:media,mimeType:'video/mp4'}},author,otherWorks};
  }});
  assert.deepEqual(calls,['/api/public/works/MJ%3A2612.00001','/api/public/creators/stage6-author']);
- const [left,main]=html.split('class="work-detail-main"');
+ const left=html.match(/<aside[^>]+data-theme-block="author_ip"[\s\S]*?<\/aside>/)?.[0];
+ const main=html.match(/<section[^>]+data-theme-block="app_stage"[\s\S]*?<\/section>/)?.[0];
+ assert.match(html,/data-theme-block="author_ip"[\s\S]*data-theme-block="app_stage"/);
  assert.match(left,/class="work-detail-sidebar"/);
  assert.match(left,/class="community-avatar"/);
  assert.match(left,/school-badge-overlay[\s\S]*alt="清华大学校徽"/);
@@ -71,10 +73,10 @@ test('the author profile enriches the left sidebar and keeps the Stage 5 isolate
  assert.match(left,/view=direct-help&amp;target=stage6-author/);
  assert.match(left,/view=creator&amp;id=stage6-author/);
  assert.match(left,/作者的另一作品[\s\S]*★ 3/);
- assert.match(main,/data-action="work-toggle-star" aria-pressed="true"[\s\S]*data-work-stars>12/);
- assert.match(main,/使用人数 <strong data-work-uses aria-live="polite">4/);
- assert.match(main,/防抄袭存证记录/);
- assert.match(main,/作品演示[\s\S]*<video[^>]+controls muted playsinline[\s\S]*work-tryout-panel/);
+ assert.match(html,/data-action="work-toggle-star" aria-pressed="true"[\s\S]*data-work-stars>12/);
+ assert.match(html,/使用人数 <strong data-work-uses aria-live="polite">4/);
+ assert.match(html,/防抄袭存证记录/);
+ assert.match(html,/data-theme-block="demo_gallery"[\s\S]*作品演示[\s\S]*<video[^>]+controls muted playsinline/);
  assert.match(main,/<iframe class="work-sandbox-iframe" src="\/sandbox\/works\/[^"]+\/index\.html" sandbox="allow-scripts allow-forms"/);
  assert.doesNotMatch(main,/allow-same-origin/);
 });

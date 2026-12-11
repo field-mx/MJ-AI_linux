@@ -1,5 +1,5 @@
-import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, uploadThemeImage} from '../domain/work-page-theme.mjs';
-import {workThemeImage} from '../../src/modules/work-page-theme.js';
+import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, serveThemePreview, themePreviewUrl, uploadThemeImage} from '../domain/work-page-theme.mjs';
+import {workThemeImage, workThemePreviewPath} from '../../src/modules/work-page-theme.js';
 import {createReadStream, statSync} from 'node:fs';
 import {join} from 'node:path';
 import modelAssets from '../../src/tools/easywrite/model-assets.js';
@@ -34,7 +34,12 @@ const pageFiles = new Map([
   ['dock/work-page-theme.js', '../../modules/work-page-theme.js'],
   ['dock/page-theme-style.js', '../../modules/page-theme-style.js'],
   ['dock/global-dock.css', '../../styles/global-dock.css'],
-  ['dock/page-theme.css', '../../styles/page-theme.css']
+  ['dock/page-theme.css', '../../styles/page-theme.css'],
+  ['dock/work-theme-runtime.js', '../../modules/work-theme-runtime.js'],
+  ['dock/work-studio-editor.js', '../../modules/work-studio-editor.js'],
+  ['dock/api-client.js', '../../modules/api-client.js'],
+  ['dock/work-theme-frames.css', '../../styles/work-theme-frames.css'],
+  ['dock/work-studio.css', '../../styles/work-studio.css']
 ]);
 const assetPrefix = 'assets/' + modelAssets.revision + '/';
 const modelFiles = new Map(modelAssets.files.map(({path, bytes}) => [path, bytes]));
@@ -98,6 +103,15 @@ export async function handleEasyWriteApi(req, res, url, ctx) {
   const theme = path === api + '/page-theme';
   const background = path === api + '/page-theme/background';
   const image = workThemeImage.exec(path)?.[1] === 'easywrite';
+  const preview = workThemePreviewPath.exec(path)?.[1] === 'easywrite';
+  if (preview) {
+    const store = ctx.readStore();
+    const author = ctx.sessionUser(req, store);
+    if (!isActiveCreator(author) || ctx.easyWriteStore.read().authorId !== author.id) {
+      throw invalid('主题背景图片不存在或未公开', 404);
+    }
+    return serveThemePreview(req, res, url, ctx, 'easywrite', author.id);
+  }
   if (theme || background || image) {
     if (image) {
       const store = ctx.readStore();
@@ -121,7 +135,7 @@ export async function handleEasyWriteApi(req, res, url, ctx) {
       const backgroundImage = await uploadThemeImage(req, ctx, 'easywrite', authorId, () => {
         if (owner(ctx.readStore()) !== authorId) throw invalid('仅已绑定的上传者可设置页面主题', 403);
       });
-      ctx.sendJson(res, 201, {backgroundImage}, {'cache-control': 'private, no-store'});
+      ctx.sendJson(res, 201, {backgroundImage, previewUrl: themePreviewUrl(req, ctx, backgroundImage.url)}, {'cache-control': 'private, no-store'});
     } else {
       const body = req.method === 'PUT' ? await ctx.readBody(req, 16384) : null;
       const store = ctx.readStore();

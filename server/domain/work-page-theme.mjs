@@ -1,7 +1,7 @@
 import {openSync, lstatSync, readFileSync, closeSync, fstatSync, constants, renameSync, rmSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {createHash, timingSafeEqual} from 'node:crypto';
 import {join} from 'node:path';
-import {communityThemeImage, workThemeImage, validatePageTheme, savedPageTheme} from '../../src/modules/work-page-theme.js';
+import {communityThemeImage, workThemeImage, workThemePreviewPath, validatePageTheme, savedPageTheme} from '../../src/modules/work-page-theme.js';
 import {inspectCommunityImage, resolveCommunityMedia, validateCommunityImage} from './community.mjs';
 import {invalid} from './task-category.mjs';
 import {stageUpload} from '../storage/stage-upload.mjs';
@@ -94,12 +94,34 @@ export async function uploadThemeImage(req, context, workId, authorId, reauthori
   }
 }
 
+export function themePreviewUrl(req, context, publicUrl) {
+  const image = workThemeImage.exec(publicUrl);
+  if (!image) return null;
+  const path = '/api/me/works/' + image[1] + '/page-theme/background/' + image[2] + '.' + image[3];
+  const signature = context.themePreviewSignature(req, path);
+  return signature ? path + '?preview=' + signature : null;
+}
+
+export function serveThemePreview(req, res, url, context, workId, authorId) {
+  const proof = url.searchParams.get('preview');
+  const fetchSite = req.headers['sec-fetch-site'];
+  const signature = context.themePreviewSignature(req, url.pathname);
+  if ((fetchSite && fetchSite !== 'same-origin') || (req.headers.origin && req.headers.origin !== context.siteOrigin)
+      || !signature || !/^[a-f0-9]{64}$/.test(proof) || url.search !== '?preview=' + proof
+      || !timingSafeEqual(Buffer.from(proof, 'hex'), Buffer.from(signature, 'hex'))) throw missing();
+  return serveScopedThemeImage(req, res, workThemePreviewPath.exec(url.pathname), context, workId, authorId);
+}
+
 export function serveThemeImage(req, res, url, theme, context, workId, authorId) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') throw invalid('仅支持读取主题图片', 405);
   if (savedPageTheme(theme)?.backgroundImage.url !== url.pathname) throw missing();
+  return serveScopedThemeImage(req, res, workThemeImage.exec(url.pathname), context, workId, authorId);
+}
+
+function serveScopedThemeImage(req, res, path, context, workId, authorId) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') throw invalid('仅支持读取主题图片', 405);
   let image;
   try {
-    image = readScoped(workThemeImage.exec(url.pathname), context, workId, authorId);
+    image = readScoped(path, context, workId, authorId);
   } catch {
     throw missing();
   }

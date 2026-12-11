@@ -21,7 +21,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; }
+body { margin: 0; background: #ffffff; }
 a { color: var(--accent); text-underline-offset: .2em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
@@ -30,7 +30,7 @@ h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--work-text, var(--accent));
+  color: var(--wt-text, var(--accent));
   font-size: .875rem;
   font-weight: 600;
 }
@@ -46,15 +46,16 @@ h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
 }
 .skip-link:focus { transform: none; }
 
-main {
-  width: calc(100% - clamp(3rem, 4vw, 8rem));
+main.work-theme-surface {
+  width: 100%;
+  min-height: max(480px, calc(100dvh - var(--global-dock-offset, 0px)));
   margin-inline: auto;
-  padding-block: clamp(24px, 4vw, 44px) 32px;
+  padding: clamp(14px, 3vw, 36px) clamp(10px, 2vw, 28px) 32px;
 }
-.intro { margin-bottom: 22px; }
+.intro { min-width: 0; }
 .intro h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-size: clamp(1.8rem, 4cqw, 2.5rem);
   font-weight: 750;
   letter-spacing: -.035em;
   line-height: 1.2;
@@ -66,17 +67,21 @@ main {
   line-height: 1.6;
 }
 
-.workspace {
+.workspace { min-width: 0; container: writing-stage / inline-size; }
+.easywrite-tool-panels {
   display: grid;
-  grid-template-columns: clamp(14rem, 25%, 40rem) repeat(2, minmax(0, 1fr));
-  /* A longer profile can extend below the two tool cards. */
-  grid-template-rows: max-content 1fr;
-  grid-template-areas:
-    "author drawing output"
-    "author . .";
-  align-items: start;
-  column-gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wt-gap, 18px);
+  min-width: 0;
 }
+.workspace[data-theme-height="compact"] #latex { min-height: 9rem; aspect-ratio: auto; }
+.workspace[data-theme-height="tall"] .easywrite-tool-panels { min-block-size: 460px; }
+.workspace[data-theme-height="tall"] #latex { min-height: clamp(280px, 42cqw, 455px); }
+@container writing-stage (width < 570px) {
+  .easywrite-tool-panels { grid-template-columns: minmax(0, 1fr); }
+  .easywrite-tool-panels #latex { aspect-ratio: auto; }
+}
+.work-theme-surface .panel :is(button, a) { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 .panel {
   min-width: 0;
   background: var(--surface);
@@ -84,8 +89,19 @@ main {
   border-radius: var(--radius-card);
   box-shadow: 0 2px 10px rgb(31 46 36 / 4%);
 }
+.work-theme-surface .panel {
+  --ink: var(--wt-text);
+  --muted: var(--wt-muted);
+  --surface: var(--wt-surface);
+  --accent: var(--wt-primary);
+  --accent-hover: var(--wt-text);
+  --soft: color-mix(in srgb, var(--wt-surface) 88%, var(--wt-text));
+  --subtle: color-mix(in srgb, var(--wt-surface) 94%, var(--wt-text));
+}
+.work-theme-surface .intro h1 { color: var(--wt-text); }
+.work-theme-surface .model-details { color: var(--wt-muted); }
+.work-theme-surface .model-details :is(summary, a) { color: var(--wt-text); }
 .trial-panel {
-  grid-area: author;
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -93,8 +109,7 @@ main {
   overflow-wrap: anywhere;
 }
 .input-panel, .output-panel { align-self: stretch; padding: 16px; }
-.input-panel { grid-area: drawing; }
-.output-panel { grid-area: output; display: flex; flex-direction: column; }
+.output-panel { display: flex; flex-direction: column; }
 .author-panel {
   overflow: clip;
   animation: enter 240ms var(--ease) both;
@@ -334,25 +349,12 @@ button span { font-size: 1.1em; line-height: 1; }
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
-@media (width < 1200px) {
-  .workspace {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
-    grid-template-areas: "drawing output" "author author";
-    row-gap: 16px;
-  }
-}
 @media (width < 900px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "drawing" "output" "author";
-  }
+  .easywrite-tool-panels { grid-template-columns: minmax(0, 1fr); }
   #latex { aspect-ratio: auto; min-height: 9rem; }
 }
+.work-theme-surface[data-wt-preview="phone"] .easywrite-tool-panels { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 480px) {
-  main { width: calc(100% - 24px); }
-  .intro { margin-bottom: 16px; }
-  .workspace { gap: 12px; }
   .input-panel, .output-panel { padding: 12px; }
   .image-controls { flex-wrap: wrap; }
 }

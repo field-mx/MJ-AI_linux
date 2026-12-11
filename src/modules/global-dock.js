@@ -144,11 +144,9 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
   const skip = host.querySelector(':scope > .skip-link');
   if (skip) skip.after(frame);
   else host.prepend(frame);
-  if (skip) {
-    const syncSkipOffset = () => host.style.setProperty('--global-dock-offset', frame.offsetHeight + 'px');
-    syncSkipOffset();
-    new view.ResizeObserver(syncSkipOffset).observe(frame);
-  }
+  const syncDockOffset = () => host.style.setProperty('--global-dock-offset', frame.offsetHeight + 'px');
+  syncDockOffset();
+  new view.ResizeObserver(syncDockOffset).observe(frame);
 
   function close() {
     if (drawer.open) drawer.close();

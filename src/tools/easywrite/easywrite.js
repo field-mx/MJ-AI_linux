@@ -2,14 +2,25 @@ import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
 import {mountTrial} from './trial.js';
 import {mountGlobalDock} from './dock/global-dock.js';
-import {applyWorkPageTheme} from './dock/page-theme-style.js';
+import {mountWorkThemeRuntime} from './dock/work-theme-runtime.js';
+import {mountWorkStudio} from './dock/work-studio-editor.js';
 
 const dock = mountGlobalDock(document.body);
 dock.setCollapsible(true);
 const worksTab = dock.header.querySelector('[data-view="works"]');
 worksTab.classList.add('is-active');
 worksTab.setAttribute('aria-current', 'page');
-applyWorkPageTheme(document.body, null);
+const studioHost = document.querySelector('.work-studio-host');
+const themeRuntime = mountWorkThemeRuntime(studioHost.querySelector('.work-theme-surface'), {
+  setDockTheme: theme => dock.setTheme(theme)
+});
+let studio;
+function setCustomizeQuery(enabled) {
+  const url = new URL(location.href);
+  if (enabled) url.searchParams.set('customize', '1');
+  else url.searchParams.delete('customize');
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
 
 const elements = Object.fromEntries([
   'drawing', 'undo', 'redo', 'clear', 'try-example', 'download-image', 'copy-image',
@@ -507,10 +518,23 @@ window.addEventListener('pageshow', () => document.body.classList.remove('is-lea
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
 let themeKey;
 const trial = mountTrial(state => {
-  const key = JSON.stringify(state?.pageTheme ?? null);
-  if (key !== themeKey) {
-    themeKey = key;
-    dock.setTheme(applyWorkPageTheme(document.body, state?.pageTheme));
+  if (state) {
+    const allowed = Boolean(state.canConfigure && state.viewerId && state.author?.id === state.viewerId);
+    const key = JSON.stringify([state.pageTheme ?? null, allowed, state.viewerId]);
+    if (key !== themeKey) {
+      themeKey = key;
+      if (studio) studio.sync(state.pageTheme, allowed);
+      else {
+        themeRuntime.apply(state.pageTheme);
+        studio = mountWorkStudio({
+          host: studioHost, runtime: themeRuntime, endpoint: '/api/easywrite/page-theme',
+          title: 'EasyWrite 手写公式', published: state.pageTheme, canEdit: allowed,
+          autoOpen: new URL(location.href).searchParams.get('customize') === '1',
+          onOpenChange: setCustomizeQuery
+        });
+        if (new URL(location.href).searchParams.get('customize') !== '1') setCustomizeQuery(false);
+      }
+    }
   }
   refreshControls();
 });

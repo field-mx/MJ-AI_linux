@@ -12,7 +12,7 @@ import { createServer } from "node:http";
 import {createCanonicalSitePolicy} from './server/security/canonical-site.mjs';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { connect as tlsConnect } from "node:tls";
 import { networkInterfaces } from "node:os";
@@ -1473,8 +1473,14 @@ async function handleAuth(req, res, url) {
   throw new HttpError(404, "接口不存在");
 }
 
+function themePreviewSignature(req, path) {
+  const token = parseCookies(req).mijie_session;
+  if (!token || typeof token !== 'string') return null;
+  return createHmac('sha256', token).update('work-theme-preview\n' + path).digest('hex');
+}
+
 function worksContext(url) {
-  return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin:siteOriginFor(url),
+  return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,themePreviewSignature,siteOrigin:siteOriginFor(url),
     communityMediaDir:join(dataDir,'community-media'),workMediaDir:join(dataDir,'work-media'),themeMediaDir:join(dataDir,'work-theme-media'),workSandboxDir:join(dataDir,'work-sandbox')};
 }
 

@@ -1,5 +1,5 @@
-import {prepareWorkPageTheme, serveThemeImage, uploadThemeImage} from '../domain/work-page-theme.mjs';
-import {workThemeImage} from '../../src/modules/work-page-theme.js';
+import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, serveThemePreview, themePreviewUrl, uploadThemeImage} from '../domain/work-page-theme.mjs';
+import {workThemeImage, workThemePreviewPath} from '../../src/modules/work-page-theme.js';
 import {createHash} from 'node:crypto';
 import {createReadStream,lstatSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {extname,join} from 'node:path';
@@ -254,6 +254,7 @@ export async function handleWorks(req,res,url,c){
  const pubDetail=/^\/api\/public\/works\/([^/]+)$/.exec(path);
  const pubMedia=/^\/api\/public\/works\/media\/([^/]+)$/.exec(path);
  const themeImage=workThemeImage.exec(path);
+ const themePreview=workThemePreviewPath.exec(path);
  const meTheme=/^\/api\/me\/works\/([^/]+)\/page-theme(\/background)?$/.exec(path);
  const pubPackage=/^\/api\/public\/works\/([^/]+)\/package$/.exec(path);
  const sandbox=/^\/sandbox\/works\/([^/]+)(?:\/(.*))?$/.exec(path);
@@ -268,11 +269,17 @@ export async function handleWorks(req,res,url,c){
  const adminRuntime=/^\/api\/admin\/works\/([^/]+)\/runtime$/.exec(path);
  const adminMedia=/^\/api\/admin\/works\/([^/]+)\/media\/([^/]+)$/.exec(path);
  if(!isPubList&&!isLeaderboard&&!pubTrack&&!pubDetail&&!pubMedia&&!pubPackage&&!sandbox&&
-  !themeImage&&!meTheme&&!isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminRuntime&&!adminMedia)return false;
+  !themeImage&&!themePreview&&!meTheme&&!isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminRuntime&&!adminMedia)return false;
 
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
  const store=c.readStore();
 
+ if(themePreview){
+  const user=c.sessionUser(req,store);
+  const work=(store.creatorWorks||[]).find(item=>item.id===themePreview[1]&&!item.deletedAt);
+  if(!work||work.authorId!==user?.id||!isActiveCreator(user))throw invalid('主题背景图片不存在或未公开',404);
+  return serveThemePreview(req,res,url,c,work.id,work.authorId);
+ }
  if(themeImage){
   const work=(store.creatorWorks||[]).find(item=>item.id===themeImage[1]);
   if(!work||!publishedAuthor(store,work))throw invalid('主题背景图片不存在或未公开',404);
@@ -344,7 +351,13 @@ export async function handleWorks(req,res,url,c){
     const fresh=c.readStore();
     themeOwner(fresh,c.requireAuth(req,fresh),work.id);
    });
-   return send({backgroundImage},201);
+   c.sendJson(res,201,{backgroundImage,previewUrl:themePreviewUrl(req,c,backgroundImage.url)},{'cache-control':'private, no-store'});
+   return true;
+  }
+  if(req.method==='GET'){
+   const pageTheme=savedPageTheme(work.pageTheme);
+   c.sendJson(res,200,{pageTheme,previewUrl:themePreviewUrl(req,c,pageTheme?.backgroundImage.url)},{'cache-control':'private, no-store'});
+   return true;
   }
   if(!['PUT','DELETE'].includes(req.method))throw invalid('不支持的页面主题操作',405);
   requireSameOrigin(req,url,c.siteOrigin,{requireJson:req.method==='PUT'});

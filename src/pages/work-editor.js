@@ -3,6 +3,7 @@ import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
 import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
 import {mountPrivateSourcePanel,renderPrivateSourcePanel} from '../modules/private-source-panel.js';
+import {ownedEasyWrite,renderWorkThemeEntry} from '../modules/work-theme-entry.js';
 
 const statusLabels={
  draft:'草稿',
@@ -112,7 +113,11 @@ function renderRuntimeGuide(work,files){
 }
 
 export async function renderMyWorks(route,c){
- const data=await request('/api/me/works',{signal:c.abort?.signal});
+ const [data,trial]=await Promise.all([
+  request('/api/me/works',{signal:c.abort?.signal}),
+  request('/api/easywrite',{signal:c.abort?.signal}).catch(error=>{if(error.name==='AbortError')throw error;return null;})
+ ]);
+ const easyWrite=ownedEasyWrite(trial,c.user?.id);
  const items=Array.isArray(data?.items)?data.items:[];
  const totals=items.reduce((acc,w)=>({
   views:acc.views+(w.stats?.views||0),
@@ -125,6 +130,10 @@ export async function renderMyWorks(route,c){
    <div><p class="portal-kicker">创作者工作台</p><h1>我的 AI 作品</h1><p>管理草稿、审核进度、已颁发的 MJ: 存证编号与作品使用数据。</p></div>
    <div class="works-hub-actions">${link('上架新作品',{view:'work-edit'},'primary-button')}${link('浏览应用案例',{view:'works'},'secondary-button')}</div>
   </header>
+  ${easyWrite?`<div class="work-owned-list"><article class="work-owned-card" data-owned-work="easywrite">
+   <h2>${h(easyWrite.title)}</h2><p>${h(easyWrite.summary)}</p>
+   <div class="work-owned-actions"><a class="text-button" href="${easyWrite.url}">查看公开页</a>${renderWorkThemeEntry(easyWrite)}</div>
+  </article></div>`:''}
   ${items.length?`<div class="work-stats-summary" aria-label="作品总数据概览">
    <article class="work-stat-box"><span>总浏览量</span><strong>${h(totals.views)}</strong></article>
    <article class="work-stat-box"><span>提示词复制</span><strong>${h(totals.promptCopies)}</strong></article>
@@ -148,6 +157,7 @@ export async function renderMyWorks(route,c){
    ${item.status==='rejected'&&item.reviewNote?`<p class="work-reject-note" role="status">退回原因：${h(item.reviewNote)}</p>`:''}
    <div class="work-owned-actions">
     ${link('编辑',{view:'work-edit',id:item.id},'secondary-button')}
+    ${c.user?.isDemo?'':renderWorkThemeEntry(item)}
     ${(item.status==='draft'||item.status==='rejected')?button('提交审核','work-submit-owned',`data-id="${h(item.id)}"`,'primary-button'):''}
     ${item.status==='published'?link('查看公开页',{view:'work',id:item.workCode||item.id},'text-button'):''}
     ${button('删除','work-delete-owned',`data-id="${h(item.id)}"`,'text-button')}

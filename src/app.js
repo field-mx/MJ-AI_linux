@@ -2959,9 +2959,11 @@ async function init() {
   });
   connectDeviceMonitor();
   try {
-    await api("/api/auth/me");
-    await loadData();
-    await prepareChatIdentity();
+    if (redesign.route.view !== "work" || (await api("/api/me/session")).user) {
+      await api("/api/auth/me");
+      await loadData();
+      await prepareChatIdentity();
+    }
   } catch (error) {
     if (error.status !== 401) toast(`加载账号失败：${error.message}`, "error");
   }

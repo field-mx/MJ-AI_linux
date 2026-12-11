@@ -7,6 +7,7 @@ import {prepareCommunityImage} from '../modules/community-images.js';
 import {findSchool,listSchools,renderSchoolBadge} from '../modules/school-badge.js';
 import {workTypeName} from '../modules/work-categories.js';
 import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
+import {renderWorkThemeEntry} from '../modules/work-theme-entry.js';
 
 const bannerPresets=[['emerald','翡翠'],['midnight','午夜'],['sunset','落日'],['ink','墨色'],['ocean','深海']];
 const mediaPath=/^\/api\/public\/community\/media\/([A-Za-z0-9_-]{1,80})$/;
@@ -31,7 +32,7 @@ function banner(value,{preview=false}={}){
  return `<div class="creator-banner" data-theme="${h(bannerTheme(value))}" aria-hidden="true">${src?`<img src="${h(src)}" alt="">`:''}</div>`;
 }
 
-function renderWorkCard(item){
+function renderWorkCard(item,own=false){
  if(item.builtinTool===true&&item.id===easyWriteTool.id){
   return `<article class="creator-work-card" data-creator-work-id="${easyWriteTool.id}">
    <a href="${easyWriteTool.url}" aria-label="直接试用 ${h(easyWriteTool.title)}">
@@ -42,6 +43,7 @@ function renderWorkCard(item){
      <span class="primary-button creator-tool-cta">直接试用</span>
     </div>
    </a>
+   ${own?renderWorkThemeEntry(item):''}
   </article>`;
  }
  const title=item.title||item.name||'公开作品';
@@ -55,7 +57,7 @@ function renderWorkCard(item){
    <h3>${h(title)}</h3>${item.summary?`<p>${h(item.summary)}</p>`:''}
    <div class="creator-work-stats"><span>${h(count(item.usesCount))} 人用过</span><span><span aria-label="Star">★</span> ${h(count(item.starsCount))}</span>${item.hostedEligible?'<span class="creator-top-work">Top 10</span>':''}</div>
   </div>
- </a></article>`;
+ </a>${own?renderWorkThemeEntry(item):''}</article>`;
 }
 
 function contentCard(item,kind){
@@ -76,7 +78,7 @@ function renderTabs(payload,own){
   <p data-creator-work-status role="status"></p>
  </div>`:'';
  const groups=[
-  ['works','作品',rows(works).length?`<div class="creator-work-grid">${works.map(renderWorkCard).join('')}</div>${more}`:
+  ['works','作品',rows(works).length?`<div class="creator-work-grid">${works.map(item=>renderWorkCard(item,own)).join('')}</div>${more}`:
    `<p class="creator-empty">${own?link('立即上架你的第一个 AI 作品',{view:'work-edit'},'text-button'):'还没有公开作品。'}</p>`],
   ['posts','帖子',rows(posts).length?`<div class="creator-content-grid">${posts.map(item=>contentCard(item,'post')).join('')}</div>`:
    '<p class="creator-empty">还没有公开帖子。</p>']
@@ -351,7 +353,7 @@ async function loadCreatorWorks(control,c){
    seen.add(item.id);
    return true;
   });
-  grid.insertAdjacentHTML('beforeend',incoming.map(renderWorkCard).join(''));
+  grid.insertAdjacentHTML('beforeend',incoming.map(item=>renderWorkCard(item,profile.dataset.creatorId===c.user?.id&&!c.user?.isDemo)).join(''));
   control.dataset.page=String(page+1);
   control.hidden=page*pageSize>=total;
   status.textContent=incoming.length?`已加载 ${incoming.length} 件作品`:'';

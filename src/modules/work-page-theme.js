@@ -28,6 +28,8 @@ export function defaultPageTheme() {
 
 export const communityThemeImage = /^\/api\/public\/community\/media\/([a-zA-Z0-9_-]{1,80})(?![\s\S])/;
 export const workThemeImage = /^\/api\/public\/works\/([a-zA-Z0-9_-]{1,100})\/theme-bg\/([a-f0-9]{64})\.(png|jpg|webp)(?![\s\S])/;
+export const workThemePreviewPath = /^\/api\/me\/works\/([a-zA-Z0-9_-]{1,100})\/page-theme\/background\/([a-f0-9]{64})\.(png|jpg|webp)(?![\s\S])/;
+export const workThemePreview = /^\/api\/me\/works\/([a-zA-Z0-9_-]{1,100})\/page-theme\/background\/([a-f0-9]{64})\.(png|jpg|webp)\?preview=[a-f0-9]{64}(?![\s\S])/;
 const color = value => typeof value === 'string' && value.length === 7 && /^#[0-9a-fA-F]{6}$/.test(value);
 const choice = (...values) => value => values.includes(value);
 const range = (min, max) => value => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;

@@ -8,6 +8,7 @@ import {infoFeedRoute} from './info-feed-data.js';
 import {mountLearnJourney} from './learn-journey-controls.js';
 import {mobilePortalQuery,mountMobileHeader} from './mobile-header.js';
 import {dockSearchRoute, mountGlobalDock} from './global-dock.js';
+import {ownedEasyWrite, renderProfileThemeWorks} from './work-theme-entry.js';
 import{renderTradeCentre,renderTradeWorkspace,renderTradeAdmin,handleTradeAction,handleTradeSubmit}from'../pages/trades.js';
 import {renderLearn} from '../pages/learn.js';
 import {mountTimelineControls} from './timeline-controls.js';
@@ -71,7 +72,7 @@ export function createRedesign(bridge){
  const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
- let profileBookmarksAbort=null;
+ let profileBookmarksAbort=null,profileThemeAbort=null,workStudio=null;
  let renderedRoute=null,mobileHeader,globalDock,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
@@ -282,6 +283,10 @@ export function createRedesign(bridge){
   return true;
  }
  async function navigate(route,{replace=false,fromHistory=false,force=false,preserveScroll=false,deferForInput=true,preserveApplicationDraft=true,resumeSearch=false,resumeCommunity=false,syncAppliedGlobal=false,communityCloseConfirmed=false,cardTriggerIndex=null}={}){
+  if(workStudio&&!workStudio.mayLeave()){
+   if(fromHistory)history.replaceState(history.state,'',routeUrl(c.route));
+   return;
+  }
   const confirmedClose=communityCloseConfirmed||fromHistory&&route.view==='community'&&c.communityOverlay?.confirmedClose;
   if(c.communityOverlay)c.communityOverlay.confirmedClose=false;
   if(!communityMayLeave(c,$('#redesign-content'))||!confirmedClose&&!replyMayLeave(c,$('#redesign-content'))){
@@ -407,7 +412,8 @@ export function createRedesign(bridge){
    globalDock.setTheme(null);
    if(route.view==='work'||isMobileReader)mobileHeader.resetPosition();
   }
-  c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
+  c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();workStudio=null;profileThemeAbort?.abort();c.abort=new AbortController();const seq=++c.sequence;
+  if(!sameWork)globalDock.setTheme(null);
   clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
@@ -491,7 +497,14 @@ export function createRedesign(bridge){
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
-   if(route.view==='work')globalDock.setTheme(mountWorkDetail(content,c.abort.signal));
+   if(route.view==='work'){
+    workStudio=mountWorkDetail(content,c.abort.signal,{setDockTheme:theme=>globalDock.setTheme(theme),autoOpen:route.customize==='1',
+     onOpenChange:enabled=>{
+      if(enabled)route.customize='1';else delete route.customize;
+      history.replaceState(history.state,'',routeUrl(route));
+     }});
+    if(route.customize&&(!workStudio||route.customize!=='1')){delete route.customize;history.replaceState(history.state,'',routeUrl(route));}
+   }
    if(route.view==='work-edit')mountWorkEditor(content,c);
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:restoringInfoFeed,preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
@@ -554,7 +567,22 @@ export function createRedesign(bridge){
   if(!$('#my-works-entry')){const w=document.createElement('a');w.id='my-works-entry';w.dataset.route='';w.href='?view=my-works';w.className='secondary-button';w.textContent='我的 AI 作品';$('#provider-profile-entry')?.after(w);}
   if(!$('#my-helps-entry')){const dh=document.createElement('a');dh.id='my-helps-entry';dh.dataset.route='';dh.href='?view=my-helps';dh.className='secondary-button';dh.textContent='我的求助';$('#my-works-entry')?.after(dh);}
   profileBookmarksAbort?.abort();
-  const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();if(!c.user)return;
+  const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();
+  const owned=$('#profile-theme-works');
+  profileThemeAbort?.abort();
+  owned.hidden=true;owned.replaceChildren();
+  if(!c.user)return;
+  if(!c.user.isDemo&&state.profileSection==='published'){
+   profileThemeAbort=new AbortController();
+   const signal=profileThemeAbort.signal,viewerId=c.user.id;
+   void Promise.allSettled([request('/api/me/works',{signal}),request('/api/easywrite',{signal})]).then(([works,trial])=>{
+    if(signal.aborted||bridge.getUser()?.id!==viewerId||bridge.getState().view!=='profile')return;
+    const items=works.status==='fulfilled'?works.value.items.slice():[];
+    const easy=ownedEasyWrite(trial.status==='fulfilled'?trial.value:null,viewerId);
+    if(easy)items.unshift(easy);
+    if(items.length){owned.innerHTML=renderProfileThemeWorks(items);owned.hidden=false;}
+   });
+  }
   let tabs=$('#favorite-types');
   if(!tabs){tabs=document.createElement('div');tabs.id='favorite-types';tabs.className='rd-chip-row';$('#profile-section-subtitle').after(tabs);}
   tabs.classList.toggle('is-hidden',state.profileSection!=='favorites');if(state.profileSection!=='favorites')return;
@@ -802,5 +830,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();mountDiscussionBadge(c,bridge);
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncMobileAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncMobileAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{if(workStudio){c.abort?.abort();workStudio=null;}captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }
