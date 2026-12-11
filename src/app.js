@@ -1,6 +1,10 @@
 import { createRedesign } from './modules/redesign.js';
 import { selectOrderPage } from './modules/order-list.js';
 import {prepareMessageIntent,finishMessageIntent} from './modules/message-send-intents.js';
+import { conversationTime, parseChatShare, renderChatAvatar, renderChatTimeline } from './modules/chat-message-view.js';
+import { hideBrokenCommunityAvatar } from './modules/community-avatar.js';
+import { routeUrl } from './modules/router.js';
+import { h } from './modules/shared-ui.js';
 let redesign;
 const state = {
   view: "market",
@@ -10,6 +14,20 @@ const state = {
   selectedRoomId: null,
   roomQuery: "",
   messageDrafts: new Map(),
+  pendingText: new Map(),
+  roomHelps: new Map(),
+  roomTrades: new Map(),
+  roomListMarkup: null,
+  messageRefresh: null,
+  messageSnapshot: null,
+  activeMessageKey: "",
+  messageRows: new Map(),
+  roomScroll: new Map(),
+  roomListScroll: 0,
+  activityRequestToken: 0,
+  activityRefreshing: false,
+  roomHelpRequestToken: 0,
+  returnRoomFocus: null,
   messageIntents: new Map(),
   messageSendGeneration: 0,
   composerKey: null,
@@ -57,6 +75,8 @@ const elements = {
   cryptoWait: $("#crypto-wait"),
   messageForm: $("#message-form"),
   messageInput: $("#message-input"),
+  sendMessage: $("#message-form .send-button"),
+  roomDetails: $("#room-details-controls"),
   imageButton: $("#image-button"),
   imageInput: $("#image-input"),
   fileButton: $("#file-button"),
@@ -137,22 +157,8 @@ function money(value) {
   return `¥${currencyFormatter.format(Number(value || 0))}`;
 }
 
-function timeLabel(value) {
-  return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
-}
-
 function dateLabel(value) {
   return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
-}
-
-function relativeTimeLabel(value) {
-  if (!value) return "";
-  const elapsed = Date.now() - new Date(value).getTime();
-  if (elapsed < 60_000) return "刚刚";
-  if (elapsed < 3_600_000) return `${Math.max(1, Math.floor(elapsed / 60_000))} 分钟前`;
-  if (elapsed < 86_400_000) return timeLabel(value);
-  if (elapsed < 172_800_000) return "昨天";
-  return new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" }).format(new Date(value));
 }
 
 function formatFileSize(value) {
@@ -193,6 +199,10 @@ function restoreUrlState() {
   const lane = params.get("lane");
   const profileSection = params.get("section");
   if (["market", "rooms", "orders", "profile"].includes(view)) state.view = view;
+  if (view === "rooms") {
+    state.selectedRoomId = params.get("room");
+    state.mobileStage = state.selectedRoomId ? "deal" : "demand";
+  }
   if (["all", "expert", "quick"].includes(lane)) state.lane = lane;
   if (["published", "accepted", "favorites", "transactions"].includes(profileSection)) state.profileSection = profileSection;
 }
@@ -201,6 +211,8 @@ function syncUrlState(method = "replaceState") {
   if (redesign) return redesign.syncLegacy(method);
   const params = new URLSearchParams(window.location.search);
   params.set("view", state.view);
+  if (state.view === "rooms" && state.selectedRoomId) params.set("room", state.selectedRoomId);
+  else params.delete("room");
   if (state.view === "market") params.set("lane", state.lane);
   else params.delete("lane");
   if (state.view === "profile") params.set("section", state.profileSection);
@@ -384,25 +396,16 @@ function updateUnreadState() {
 }
 
 function renderUnreadIndicator() {
-  const hasUnread = state.notificationsEnabled && state.unreadRoomIds.size > 0 && state.view !== "rooms";
+  const view = redesign?.route.view || state.view;
+  const hasUnread = state.notificationsEnabled && state.unreadRoomIds.size > 0 && view !== "rooms";
   $("#message-unread-dot").classList.toggle("is-hidden", !hasUnread);
 }
 
-function markRoomRead(roomId, timestamp) {
-  const room = state.data?.rooms.find((item) => item.id === roomId);
-  const latestAt = timestamp || room?.latestMessageAt;
-  if (!roomId || !latestAt) return;
-  state.readRooms[roomId] = latestAt;
-  state.unreadRoomIds.delete(roomId);
-  saveReadRooms();
-  renderUnreadIndicator();
-}
-
-function markAllRoomsRead() {
-  for (const room of state.data?.rooms || []) {
-    if (room.latestMessageAt) state.readRooms[room.id] = room.latestMessageAt;
-  }
-  state.unreadRoomIds.clear();
+function markRoomRead(room, timestamp) {
+  const readAt = new Date(timestamp).getTime();
+  if (!Number.isFinite(readAt) || readAt <= new Date(state.readRooms[room.id] || 0).getTime()) return;
+  state.readRooms[room.id] = timestamp;
+  if (readAt >= new Date(room.latestMessageAt || 0).getTime()) state.unreadRoomIds.delete(room.id);
   saveReadRooms();
   renderUnreadIndicator();
 }
@@ -440,8 +443,8 @@ function peerForRoom(room) {
 
 function storedMessagePreview(message) {
   if (!message) return "还没有消息";
-  if (message.kind === "image") return "图片";
-  if (message.kind === "file") return `文件 · ${message.file?.name || "附件"}`;
+  if (message.kind === "image") return "[图片]";
+  if (message.kind === "file") return `[文件] ${message.file?.name || "附件"}`;
   if (message.mode !== "standard") return "私密消息";
   return String(message.text || "新消息").replace(/\s+/g, " ").trim().slice(0, 64);
 }
@@ -449,7 +452,7 @@ function storedMessagePreview(message) {
 async function hydrateRoomActivity(rooms) {
   await Promise.all(rooms.map(async (room) => {
     if (Object.hasOwn(room, "latestMessageAt")) return;
-    const messages = await api(`/api/rooms/${room.id}/messages`);
+    const messages = await api(`/api/rooms/${encodeURIComponent(room.id)}/messages`);
     const latest = messages.at(-1);
     room.latestMessageAt = latest?.createdAt || null;
     room.latestMessageSenderId = latest?.senderId || null;
@@ -458,40 +461,113 @@ async function hydrateRoomActivity(rooms) {
   rooms.sort((a, b) => new Date(b.latestMessageAt || b.createdAt || 0) - new Date(a.latestMessageAt || a.createdAt || 0));
 }
 
-async function loadData() {
-  state.data = await api("/api/bootstrap");
-  await hydrateRoomActivity(state.data.rooms);
+async function loadData(isCurrent = () => true) {
+  const data = await api("/api/bootstrap");
+  await hydrateRoomActivity(data.rooms);
+  if (!isCurrent()) return;
+  state.data = data;
   loadLocalState();
   applyProfileOverride();
   if (!state.selectedDemandId || !state.data.demands.some((item) => item.id === state.selectedDemandId)) {
     state.selectedDemandId = state.data.demands[0]?.id || null;
   }
   if (state.selectedRoomId && !state.data.rooms.some((item) => item.id === state.selectedRoomId)) state.selectedRoomId = null;
-  if (!state.selectedRoomId && state.view === "rooms") state.selectedRoomId = state.data.rooms[0]?.id || null;
   updateUnreadState();
   state.activitySignature = roomActivitySignature(state.data.rooms);
   await loadMatches();
 }
 
 function roomActivitySignature(rooms) {
-  return rooms.map((room) => `${room.id}:${room.latestMessageAt || ""}:${room.quotedAmount || ""}`).join("|");
+  return JSON.stringify(rooms.map(room => [room.id, room.latestMessageAt, room.latestMessageSenderId, room.latestMessagePreview, room.quotedAmount]));
+}
+
+async function refreshRoomHelps() {
+  const userId = currentUser()?.id;
+  if (!userId || state.view !== "rooms") return;
+  const token = ++state.roomHelpRequestToken;
+  try {
+    const { items = [] } = await api("/api/me/direct-requests?box=all");
+    if (currentUser()?.id !== userId || state.view !== "rooms" || token !== state.roomHelpRequestToken) return;
+    const helps = new Map();
+    for (const item of items) {
+      if (!item.roomId) continue;
+      const group = helps.get(item.roomId) || [];
+      group.push({ title: item.title, box: item.requesterId === userId ? "sent" : "received" });
+      helps.set(item.roomId, group);
+    }
+    const previous = state.roomHelps;
+    state.roomHelps = helps;
+    const room = selectedRoom();
+    if (room) {
+      renderRoomHelpLink(room);
+      if (JSON.stringify(previous.get(room.id)) !== JSON.stringify(helps.get(room.id))) paintMessages(room);
+    }
+    renderDemandList();
+  } catch {
+    // The conversation remains available if its related help requests are temporarily unavailable.
+  }
+}
+
+async function refreshRoomTrades(isCurrent) {
+  const userId = currentUser()?.id;
+  try {
+    const { items = [] } = await api("/api/trades");
+    if (!isCurrent() || currentUser()?.id !== userId || redesign?.route.view !== "rooms") return;
+    state.roomTrades = new Map();
+    for (const item of items) {
+      if (!state.roomTrades.has(item.roomId)) state.roomTrades.set(item.roomId, item.id);
+    }
+    const room = selectedRoom();
+    if (room) renderRoomOrderActions(room);
+    renderDemandList();
+  } catch {
+    // The related task and its existing transaction entry remain available.
+  }
 }
 
 async function pollActivity() {
-  if (!state.data || document.hidden) return;
+  const userId = currentUser()?.id;
+  if (!userId || document.hidden || state.activityRefreshing) return;
+  state.activityRefreshing = true;
+  const token = ++state.activityRequestToken;
+  const isCurrent = () => currentUser()?.id === userId && token === state.activityRequestToken;
   try {
     const snapshot = await api("/api/bootstrap");
     await hydrateRoomActivity(snapshot.rooms);
+    if (!isCurrent()) return;
     const signature = roomActivitySignature(snapshot.rooms);
     if (signature === state.activitySignature && snapshot.orders.length === state.data.orders.length) return;
-    state.activitySignature = signature;
+    const existing = new Map(state.data.rooms.map(room => [room.id, room]));
+    // A message fetch can finish after the bootstrap request began.
+    for (const room of snapshot.rooms) {
+      const cached = existing.get(room.id);
+      if (!cached || new Date(cached.latestMessageAt || 0) <= new Date(room.latestMessageAt || 0)) continue;
+      room.latestMessageAt = cached.latestMessageAt;
+      room.latestMessageSenderId = cached.latestMessageSenderId;
+      room.latestMessagePreview = cached.latestMessagePreview;
+    }
+    snapshot.rooms.sort((a, b) => new Date(b.latestMessageAt || b.createdAt || 0) - new Date(a.latestMessageAt || a.createdAt || 0));
+    state.activitySignature = roomActivitySignature(snapshot.rooms);
     state.data = { ...state.data, ...snapshot };
     updateUnreadState();
+    if (redesign && redesign.route.view !== state.view) return;
     renderHeader();
-    if (state.view === "rooms") renderDemandList();
+    if (state.view === "rooms") {
+      if (state.selectedRoomId && !selectedRoom()) {
+        state.selectedRoomId = null;
+        state.mobileStage = "demand";
+        syncUrlState();
+        render();
+      } else {
+        renderDemandList();
+      }
+      void refreshRoomHelps();
+    }
     if (state.view === "profile") renderProfile();
   } catch (error) {
-    if (error.status === 401) showAuth();
+    if (isCurrent() && error.status === 401) showAuth();
+  } finally {
+    if (token === state.activityRequestToken) state.activityRefreshing = false;
   }
 }
 
@@ -534,8 +610,8 @@ function renderHeader() {
   elements.marketSummary.classList.toggle("is-hidden", state.view !== "market");
   elements.workspace.classList.toggle("is-hidden", state.view === "profile");
   elements.profileView.classList.toggle("is-hidden", state.view !== "profile");
-  elements.emptyDeal.querySelector("h2").textContent = state.view === "rooms" ? "选择联系人，开始沟通" : "选择人才开始沟通";
-  elements.emptyDeal.querySelector("p").textContent = state.view === "rooms" ? "从左侧打开会话，或点击「新建对话」联系成员。" : "匹配路径会延伸到会话，后续报价、交付和验收都有记录。";
+  elements.emptyDeal.querySelector("h2").textContent = state.view === "rooms" ? "选择左侧会话开始聊天" : "选择人才开始沟通";
+  elements.emptyDeal.querySelector("p").textContent = state.view === "rooms" ? "" : "匹配路径会延伸到会话，后续报价、交付和验收都有记录。";
   renderUnreadIndicator();
 }
 
@@ -559,15 +635,41 @@ function renderDemandCard(demand, active, label, allowFavorite = true) {
 function renderRoomCard(room) {
   const peer = peerForRoom(room);
   const demand = demandForRoom(room);
-  const title = room.kind === "direct_dm" ? "私信" : demand?.title || "直接私聊";
-  const description = room.latestMessagePreview || "还没有消息，打个招呼吧";
+  const order = state.roomTrades.has(room.id) || state.data.orders.some(item => item.roomId === room.id);
+  const tag = order ? "订单" : demand ? "任务" : state.roomHelps.has(room.id) ? "求助" : "";
+  const rawPreview = room.latestMessagePreview || "还没有消息";
+  const share = parseChatShare(rawPreview, location.origin);
+  const preview = share ? "[分享]" : rawPreview === "图片" ? "[图片]" : rawPreview.replace(/^文件 · /, "[文件] ");
   const unread = state.unreadRoomIds.has(room.id);
-  return `<button class="demand-item contact-item ${room.id === state.selectedRoomId ? "is-active" : ""}" type="button" data-room-id="${escapeHtml(room.id)}" aria-pressed="${room.id === state.selectedRoomId}">
-    ${avatarHtml(peer)}<span class="contact-copy"><span class="contact-top"><h3>${escapeHtml(peer.name)}</h3><time>${relativeTimeLabel(room.latestMessageAt)}</time></span><span class="contact-context">${escapeHtml(title)}</span><span class="contact-preview">${escapeHtml(description)}</span></span>${unread ? '<i class="room-unread-dot"><span class="sr-only">未读</span></i>' : ""}</button>`;
+  const active = room.id === state.selectedRoomId;
+  const time = conversationTime(room.latestMessageAt || room.createdAt);
+  return `<button class="demand-item contact-item ${active ? "is-active" : ""}" type="button" data-room-id="${h(room.id)}" aria-pressed="${active}">
+    <span class="contact-avatar">${renderChatAvatar(peer)}${unread ? '<span class="room-unread-dot"></span><span class="sr-only">未读</span>' : ""}</span>
+    <span class="contact-copy"><span class="contact-top"><strong>${h(peer.name)}</strong>${time ? `<time>${h(time)}</time>` : ""}</span>
+      <span class="contact-bottom">${tag ? `<span class="contact-context">${h(tag)}</span>` : ""}<span class="contact-preview">${h(preview)}</span></span>
+    </span></button>`;
+}
+
+function chatMarkup(markup) {
+  // These renderers escape strings with h() and build routes from approved fields.
+  return document.createRange().createContextualFragment(markup);
+}
+
+function showRoomList(markup) {
+  if (state.roomListMarkup === markup) return;
+  const list = elements.demandList;
+  const focusedRoom = list.contains(document.activeElement) ? document.activeElement.dataset.roomId : null;
+  const scrollTop = state.roomListScroll;
+  list.replaceChildren(chatMarkup(markup));
+  list.scrollTop = scrollTop;
+  if (focusedRoom) [...list.querySelectorAll("[data-room-id]")]
+    .find(item => item.dataset.roomId === focusedRoom)?.focus({ preventScroll: true });
+  state.roomListMarkup = markup;
 }
 
 function renderDemandList() {
   const user = currentUser();
+  if (state.view !== "rooms") state.roomListMarkup = null;
   $("#contacts-button").classList.toggle("is-hidden", state.view !== "rooms");
   elements.demandSearch.placeholder = state.view === "rooms" ? "搜索联系人、任务或消息" : "搜索需求：关键词、技能标签…";
   elements.demandSearch.value = state.view === "rooms" ? state.roomQuery : state.demandQuery;
@@ -587,7 +689,7 @@ function renderDemandList() {
       : (query ? '<div class="empty-list">没有匹配的需求，换个关键词试试</div>' : '<div class="empty-list">当前分类暂无需求</div>');
   } else if (state.view === "rooms") {
     $("#demand-heading").textContent = "消息";
-    $("#demand-subtitle").textContent = `${state.data.rooms.length} 个会话`;
+    $("#demand-subtitle").textContent = state.unreadRoomIds.size ? `${state.unreadRoomIds.size} 未读` : "";
     $("#lane-filter").classList.add("is-hidden");
     const query = state.roomQuery.trim().toLowerCase();
     const rooms = state.data.rooms.filter(room => {
@@ -595,8 +697,8 @@ function renderDemandList() {
       const text = `${peer.name} ${peer.company || ""} ${demandForRoom(room)?.title || "直接私聊"} ${room.latestMessagePreview || ""}`.toLowerCase();
       return !query || query.split(/\s+/).every(word => text.includes(word));
     });
-    elements.demandList.innerHTML = rooms.length ? rooms.map(renderRoomCard).join("")
-      : `<div class="empty-list">${query ? "没有找到会话，试试姓名或任务名称" : "还没有会话，点击「新建对话」联系成员"}</div>`;
+    showRoomList(rooms.length ? rooms.map(renderRoomCard).join("")
+      : `<div class="empty-list">${query ? "没有找到会话" : "还没有会话"}</div>`);
   } else {
     $("#demand-heading").textContent = "订单中心";
     $("#demand-subtitle").textContent = `${state.data.orders.length} 个平台内订单`;
@@ -668,17 +770,8 @@ function renderCenter() {
       ? state.matches.map((seller, index) => sellerCardHtml(seller, demand, demand.buyerId === currentUser().id, index === 0)).join("")
       : '<div class="empty-list">暂时没有合适的协作人才</div>';
   } else if (state.view === "rooms") {
-    const room = selectedRoom();
-    const demand = demandForRoom(room);
-    $("#match-heading").textContent = room ? "会话资料" : "注册用户";
-    $("#match-subtitle").textContent = room ? "需求、报价和沟通统一归档" : "选择用户开启一对一私聊";
-    if (demand) elements.selectedDemand.innerHTML = selectedDemandHtml(demand, false);
-    else if (room) {
-      const peer = peerForRoom(room);
-      const standard = room.chatMode === "standard";
-      elements.selectedDemand.innerHTML = `<div class="selected-demand-top"><div><p class="eyebrow">直接私聊</p><h3>与 ${escapeHtml(peer.name)} 的私聊</h3></div><span class="encrypted-chip ${standard ? "is-standard" : ""}">${standard ? "云端保存" : "端到端加密"}</span></div><p>${escapeHtml(peer.company)} · 独立于任务的用户间会话</p>`;
-    } else elements.selectedDemand.innerHTML = '<div class="selected-demand-top"><div><p class="eyebrow">MEMBER DIRECTORY</p><h3>选择一位成员开始沟通</h3></div></div><p>只有会话双方能够进入房间和读取消息。</p>';
-    elements.sellerList.innerHTML = memberDirectoryHtml();
+    elements.selectedDemand.replaceChildren();
+    elements.sellerList.replaceChildren();
   } else {
     const candidates=selectOrderPage(state.data.orders,{status:state.orderStatus,role:state.orderRole,page:state.orderPage},currentUser().id).items;
     const order = state.data.orders.find((item) => item.id === state.selectedOrderId) || candidates[0];
@@ -697,12 +790,58 @@ function orderDetailHtml(order) {
   return `<article class="seller-card"><div class="seller-head"><span class="avatar">单</span><div><h3>${labels[order.status]}</h3><p>创建于 ${dateLabel(order.createdAt)}</p></div><div class="match-score"><b>${money(order.amount)}</b><span>成交金额</span></div></div><div class="seller-facts"><span><b>${money(order.commission)}</b>演示服务费</span><span><b>站内</b>沟通留痕</span><span><b>双方</b>交付验收</span></div><p class="rd-note">订单托管和付款为演示流程。</p><div class="rd-action-row"><button type="button" class="secondary-button" data-action="order-conversation" data-room-id-link="${escapeHtml(order.roomId)}">去对应会话</button><button type="button" class="secondary-button" data-action="orders-return">返回订单列表</button></div></article>`;
 }
 
+function syncSendButton() {
+  const pending = state.pendingText.get(state.composerKey)?.decoded.status === "pending";
+  elements.sendMessage.disabled = pending || !elements.messageInput.value.trim();
+  setButtonLabel(elements.sendMessage, pending ? "发送中…" : "发送");
+}
+
 function syncComposer(room) {
-  const key = room ? `${currentUser().id}:${room.id}` : null;
-  if (key === state.composerKey) return;
-  if (state.composerKey) state.messageDrafts.set(state.composerKey, elements.messageInput.value);
-  state.composerKey = key;
-  elements.messageInput.value = key ? state.messageDrafts.get(key) || "" : "";
+  const key = room ? currentUser().id + ":" + room.id : null;
+  if (key !== state.composerKey) {
+    if (state.composerKey) state.messageDrafts.set(state.composerKey, elements.messageInput.value);
+    state.composerKey = key;
+    elements.messageInput.value = key ? state.messageDrafts.get(key) || "" : "";
+  }
+  elements.messageInput.placeholder = state.view === "rooms" ? "发消息…" : "输入消息，Enter 发送，Shift+Enter 换行";
+  syncSendButton();
+}
+
+function renderRoomHelpLink(room) {
+  const help = state.roomHelps.get(room.id)?.[0];
+  const link = $("#chat-help-link");
+  link.hidden = !help || state.view !== "rooms";
+  if (help) link.href = routeUrl({ view: "my-helps", box: help.box });
+  else link.removeAttribute("href");
+}
+
+function renderRoomIdentity(room, peer) {
+  const container = $("#chat-room-identity");
+  const knownMember = Boolean(room.peer || userById(peer.id));
+  const href = knownMember && !currentUser().isDemo ? routeUrl({ view: "creator", id: peer.id }) : "";
+  const content = renderChatAvatar(peer) + '<h2 id="chat-room-name">' + h(peer.name) + '</h2>';
+  container.replaceChildren(chatMarkup(href ? '<a data-route href="' + h(href) + '">' + content + '</a>' : '<div>' + content + '</div>'));
+}
+
+function resetRoomMessages(key) {
+  const log = elements.chatLog;
+  if (state.activeMessageKey === key) return;
+  if (state.messageSnapshot?.key === state.activeMessageKey) {
+    state.roomScroll.set(state.activeMessageKey, nearChatBottom(log) ? null : log.scrollTop);
+  }
+  clearImageUrls();
+  state.fileMessages.clear();
+  state.messageSnapshot = null;
+  state.messageRows.clear();
+  state.activeMessageKey = key;
+  log.removeAttribute("data-room-id");
+  const loading = document.createElement("div");
+  loading.className = "empty-list";
+  loading.textContent = "正在加载消息…";
+  log.replaceChildren(loading);
+  $("#chat-status").classList.add("is-hidden");
+  elements.cryptoWait.classList.add("is-hidden");
+  elements.messageForm.classList.add("is-hidden");
 }
 
 async function renderRoom() {
@@ -710,47 +849,69 @@ async function renderRoom() {
   state.messageTimer = null;
   const room = selectedRoom();
   const renderToken = ++state.roomRenderToken;
+  const inRooms = state.view === "rooms";
+  const detailsMount = inRooms ? $("#chat-details-mount") : $("#room-details-home");
+  if (elements.roomDetails.parentElement !== detailsMount) detailsMount.append(elements.roomDetails);
   syncComposer(room);
+  resetRoomMessages(state.composerKey || "");
   if (!room) {
     elements.dealRoom.classList.add("is-hidden");
     elements.emptyDeal.classList.remove("is-hidden");
     return;
   }
 
-  if (elements.chatLog.dataset.roomId !== room.id) {
-    elements.chatLog.innerHTML = '<div class="empty-list">正在加载消息…</div>';
-    $("#chat-status").classList.add("is-hidden");
-  }
-  const user = currentUser();
   const demand = demandForRoom(room);
   const peer = peerForRoom(room);
   const seller = sellerById(room.sellerId);
-  const order = state.data.orders.find((item) => item.roomId === room.id);
   elements.emptyDeal.classList.add("is-hidden");
   elements.dealRoom.classList.remove("is-hidden");
-  setAvatarElement("#room-avatar", peer);
-  $("#room-name").textContent = peer.name;
-  $("#room-company").textContent = peer.company;
+  if (inRooms) renderRoomIdentity(room, peer);
+  else {
+    setAvatarElement("#room-avatar", peer);
+    $("#room-name").textContent = peer.name;
+    $("#room-company").textContent = peer.company;
+  }
   $("#room-demand-title").textContent = room.kind === "direct_dm" ? "私信" : demand?.title || "直接私聊";
   const modeChip = $("#room-mode-chip");
   const standard = room.chatMode === "standard";
   modeChip.textContent = standard ? "普通对话" : "端到端加密";
   modeChip.classList.toggle("is-standard", standard);
+  renderRoomHelpLink(room);
 
-  const orderButton = $("#create-order-button");
-  if (room.kind === "direct_dm" || room.type === "direct" || order) orderButton.classList.add("is-hidden");
-  else {
-    orderButton.classList.remove("is-hidden");
-    orderButton.textContent = user.id === room.sellerId ? "填写报价" : room.quotedAmount ? "拟定交易合同" : "拟定交易合同";
-  }
   elements.quoteForm.classList.add("is-hidden");
   elements.quoteAmount.value = room.quotedAmount || seller?.basePrice || demand?.budget || 100;
-  renderOrderProgress(order);
-  let tradeLink=document.querySelector('#conversation-trade-link');
-  if(!tradeLink){tradeLink=document.createElement('a');tradeLink.id='conversation-trade-link';tradeLink.className='trade-conversation-link';document.querySelector('#create-order-button').insertAdjacentElement('afterend',tradeLink);}
-  tradeLink.href='?view=order&roomId='+encodeURIComponent(room.id);tradeLink.textContent='拟定／查看交易合同';tradeLink.hidden=room.kind==='direct_dm'||room.type==='direct';
+  renderRoomOrderActions(room);
   await renderMessages();
-  if (renderToken === state.roomRenderToken && selectedRoom()?.id === room.id) state.messageTimer = setInterval(renderMessages, 2500);
+  if (renderToken === state.roomRenderToken && selectedRoom()?.id === room.id) {
+    state.messageTimer = setInterval(() => {
+      if (!document.hidden) void renderMessages();
+    }, 2500);
+  }
+}
+
+function renderRoomOrderActions(room) {
+  const inRooms = state.view === "rooms";
+  const order = state.data.orders.find(item => item.roomId === room.id);
+  const tradeId = inRooms ? state.roomTrades.get(room.id) : null;
+  const orderId = tradeId || order?.id;
+  const hasTask = room.kind !== "direct_dm" && room.type !== "direct";
+  const detailsButton = $("#conversation-details-button");
+  detailsButton.classList.toggle("is-hidden", inRooms && !hasTask && !orderId);
+  detailsButton.textContent = inRooms ? (orderId ? "查看关联订单" : "查看关联任务") : "会话资料";
+  const orderButton = $("#create-order-button");
+  orderButton.classList.toggle("is-hidden", !hasTask || Boolean(orderId));
+  orderButton.textContent = currentUser().id === room.sellerId ? "填写报价" : "拟定交易合同";
+  renderOrderProgress(order);
+  let tradeLink = $("#conversation-trade-link");
+  if (!tradeLink) {
+    tradeLink = document.createElement("a");
+    tradeLink.id = "conversation-trade-link";
+    tradeLink.className = "trade-conversation-link";
+    orderButton.after(tradeLink);
+  }
+  tradeLink.href = orderId ? routeUrl({ view: "order", id: orderId }) : routeUrl({ view: "order", roomId: room.id });
+  tradeLink.textContent = tradeId ? "查看交易合同" : order ? "查看历史订单" : "拟定／查看交易合同";
+  tradeLink.hidden = !hasTask && !orderId;
 }
 
 function renderOrderProgress(order) {
@@ -1189,6 +1350,7 @@ function render() {
 
 function renderMobilePipeline() {
   elements.workspace.dataset.mobileStage = state.mobileStage;
+  if (state.view === "rooms" && state.mobileStage === "demand") elements.demandList.scrollTop = state.roomListScroll;
   const inMarket = state.view === "market";
   elements.mobilePipeline.classList.toggle("is-hidden", !inMarket);
   elements.mobileMatchCta.classList.toggle("is-hidden", !inMarket);
@@ -1200,7 +1362,7 @@ function renderMobilePipeline() {
   // 返回按钮：发现页分层浏览、或任何视图的小屏分层时需要
   const layered = inMarket || window.matchMedia("(max-width: 980px)").matches;
   elements.matchBackButton.classList.toggle("is-hidden", !layered);
-  elements.closeDealButton.classList.toggle("is-hidden", !layered);
+  elements.closeDealButton.classList.toggle("is-hidden", !layered || state.view === "rooms");
 }
 
 function base64(bytes) {
@@ -1385,7 +1547,7 @@ async function decryptMessage(message, fallbackKey) {
   }
 }
 
-async function imageUrlForMessage(message) {
+async function imageUrlForMessage(message, isCurrent) {
   const expectedVariant = message.image.originalAvailable ? "original" : "archive";
   const expectedKey = `${message.id}:${expectedVariant}`;
   if (state.imageUrls.has(expectedKey)) return state.imageUrls.get(expectedKey);
@@ -1417,6 +1579,7 @@ async function imageUrlForMessage(message) {
     blob = new Blob([decrypted], { type: message.image.contentType || "image/jpeg" });
   }
 
+  if (!isCurrent()) return null;
   for (const [cacheKey, url] of state.imageUrls.entries()) {
     if (cacheKey.startsWith(`${message.id}:`)) {
       URL.revokeObjectURL(url);
@@ -1428,13 +1591,13 @@ async function imageUrlForMessage(message) {
   return url;
 }
 
-async function decodeStoredMessage(message, standard, fallbackKey) {
+async function decodeStoredMessage(message, standard, fallbackKey, isCurrent) {
   if (message.kind === "file") {
     return { status: message.file?.available ? "ok" : "expired" };
   }
   if (message.kind === "image") {
     try {
-      return { imageUrl: await imageUrlForMessage(message), status: "ok" };
+      return { imageUrl: await imageUrlForMessage(message, isCurrent), status: "ok" };
     } catch {
       return {
         text: message.mode === "e2ee"
@@ -1444,47 +1607,96 @@ async function decodeStoredMessage(message, standard, fallbackKey) {
       };
     }
   }
-  return standard
+  return standard || message.mode === "standard"
     ? { text: message.text || "", status: "ok" }
     : decryptMessage(message, fallbackKey);
 }
 
-function messageBodyHtml(message) {
-  if (message.kind === "file") {
-    const file = message.file;
-    const extension = file.name.includes(".") ? file.name.split(".").pop().slice(0, 5).toUpperCase() : "FILE";
-    const expires = dateTimeFormatter.format(new Date(file.expiresAt));
-    const meta = file.available
-      ? `${formatFileSize(file.size)} · 保存 ${file.retentionDays} 天 · ${expires} 到期`
-      : `${formatFileSize(file.size)} · 文件已过期`;
-    const content = `<span class="file-icon">${escapeHtml(extension)}</span>
-      <span class="file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
-      <span class="file-meta">${escapeHtml(meta)}</span>`;
-    if (!file.available) return `<div class="file-bubble is-expired">${content}</div>`;
-    if (message.mode === "standard") {
-      return `<a class="file-bubble" href="/api/rooms/${escapeHtml(message.roomId)}/files/${escapeHtml(message.id)}">${content}</a>`;
-    }
-    return `<button class="file-bubble" type="button" data-download-file="${escapeHtml(message.id)}">${content}</button>`;
-  }
-  if (message.kind !== "image" || !message.decoded.imageUrl) {
-    return `<div class="bubble ${message.decoded.status !== "ok" ? "is-unreadable" : ""}">${escapeHtml(message.decoded.text)}</div>`;
-  }
-  const remainingDays = Math.max(0, Math.ceil((new Date(message.image.originalExpiresAt).getTime() - Date.now()) / 86400000));
-  const retention = message.image.originalAvailable
-    ? `高清版保留 ${remainingDays} 天，之后显示压缩版`
-    : "已转为归档压缩版";
-  return `<a class="image-bubble" href="${escapeHtml(message.decoded.imageUrl)}" target="_blank" rel="noreferrer">
-    <img src="${escapeHtml(message.decoded.imageUrl)}" alt="聊天图片" width="${Number(message.image.width || 960)}" height="${Number(message.image.height || 640)}" loading="lazy" />
-    <span class="image-retention">${retention}</span>
-  </a>`;
+function nearChatBottom(log) {
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 64;
 }
 
-async function renderMessages() {
+function paintMessages(room, { follow = false } = {}) {
+  const log = elements.chatLog;
+  const user = currentUser();
+  const key = user.id + ":" + room.id;
+  if (state.activeMessageKey !== key) return;
+  const pending = state.pendingText.get(key);
+  const snapshot = state.messageSnapshot?.key === key ? state.messageSnapshot : null;
+  if (!snapshot && !pending) return;
+  const messages = [...(snapshot?.messages || [])];
+  if (pending && !messages.some(item => item.id === pending.id
+      || pending.clientRequestId && item.clientRequestId === pending.clientRequestId)) messages.push(pending);
+  const options = { user, peer: peerForRoom(room), origin: location.origin, helps: state.roomHelps.get(room.id), formatFileSize };
+  const rows = messages.length ? renderChatTimeline(messages, options)
+    : [["empty", '<div class="empty-list chat-empty-history">还没有消息</div>']];
+
+  const first = log.dataset.roomId !== room.id;
+  const pinned = follow || nearChatBottom(log);
+  const previousTop = log.scrollTop;
+  const previous = state.messageRows;
+  const next = new Map();
+  let changed = first;
+  let anchor;
+  if (!first && !pinned) {
+    const top = log.getBoundingClientRect().top;
+    for (const [id, { node }] of previous) {
+      const bounds = node.getBoundingClientRect();
+      if (bounds.bottom > top) {
+        anchor = { id, offset: bounds.top - top };
+        break;
+      }
+    }
+  }
+  if (first) log.replaceChildren();
+  let cursor = log.firstChild;
+  for (const [id, markup] of rows) {
+    const old = previous.get(id);
+    const node = old?.markup === markup ? old.node : chatMarkup(markup).firstElementChild;
+    if (node !== cursor) {
+      log.insertBefore(node, cursor);
+      changed = true;
+    }
+    cursor = node.nextSibling;
+    next.set(id, { node, markup });
+  }
+  for (const [id, { node }] of previous) {
+    if (next.get(id)?.node !== node) {
+      node.remove();
+      changed = true;
+    }
+  }
+  state.messageRows = next;
+  log.dataset.roomId = room.id;
+  if (!changed) return;
+  if (first) {
+    log.scrollTop = state.roomScroll.get(key) ?? log.scrollHeight;
+  } else if (pinned) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    log.scrollTo({ top: log.scrollHeight, behavior: reduced ? "instant" : "smooth" });
+  } else {
+    const node = anchor && next.get(anchor.id)?.node;
+    log.scrollTop = node ? log.scrollTop + node.getBoundingClientRect().top - log.getBoundingClientRect().top - anchor.offset : previousTop;
+  }
+}
+
+function renderMessages({ force = false } = {}) {
   const room = selectedRoom();
-  if (!room || !state.data) return;
-  const userId = currentUser().id;
+  const userId = currentUser()?.id;
+  if (!room || !userId) return Promise.resolve();
+  const key = userId + ":" + room.id;
+  if (!force && state.messageRefresh?.key === key) return state.messageRefresh.promise;
   const requestToken = ++state.messageRequestToken;
   const isCurrent = () => selectedRoom()?.id === room.id && currentUser()?.id === userId && requestToken === state.messageRequestToken;
+  const promise = refreshMessages(room, key, isCurrent);
+  state.messageRefresh = { key, promise };
+  void promise.finally(() => {
+    if (state.messageRefresh?.promise === promise) state.messageRefresh = null;
+  });
+  return promise;
+}
+
+async function refreshMessages(room, key, isCurrent) {
   try {
     const standard = room.chatMode === "standard";
     const cryptoSupported = e2eeAvailable();
@@ -1493,6 +1705,7 @@ async function renderMessages() {
     const waitingForCrypto = !standard && !material;
     elements.cryptoWait.classList.toggle("is-hidden", !waitingForCrypto);
     elements.messageForm.classList.toggle("is-hidden", waitingForCrypto);
+    syncSendButton();
 
     if (waitingForCrypto) {
       elements.cryptoWait.querySelector("b").textContent = cryptoSupported ? "等待对方建立加密身份" : state.identitySetupFailed ? "本页加密身份暂不可用" : "当前连接不能启用端到端加密";
@@ -1502,34 +1715,29 @@ async function renderMessages() {
     }
 
     $("#cipher-status").textContent = standard ? "云端保存 · 跨设备同步" : material ? "发送前本地加密" : "等待密钥交换";
-    const messages = await api(`/api/rooms/${room.id}/messages`);
+    const messages = await api(`/api/rooms/${encodeURIComponent(room.id)}/messages`);
     if (!isCurrent()) return;
-    const latest = messages.at(-1);
-    if (latest) {
-      room.latestMessageAt = latest.createdAt;
-      room.latestMessageSenderId = latest.senderId;
-      room.latestMessagePreview = storedMessagePreview(latest);
-      markRoomRead(room.id, latest.createdAt);
-    }
     const decoded = await Promise.all(messages.map(async (message) => ({
       ...message,
-      decoded: await decodeStoredMessage(message, standard, material?.key)
+      decoded: await decodeStoredMessage(message, standard, material?.key, isCurrent)
     })));
     if (!isCurrent()) return;
+    state.messageSnapshot = { key, messages: decoded };
     state.fileMessages = new Map(messages.filter((message) => message.kind === "file").map((message) => [message.id, message]));
     $("#chat-status").classList.add("is-hidden");
-    const log = elements.chatLog;
-    const firstLoad = log.dataset.roomId !== room.id;
-    const followLatest = firstLoad || log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-    const previousScroll = log.scrollTop;
-    const html = decoded.length ? decoded.map((message) => `
-      <div class="message ${message.senderId === currentUser().id ? "is-me" : ""}">
-        <div class="message-meta"><span>${message.senderId === currentUser().id ? "我" : escapeHtml(userById(message.senderId)?.name || "对方")}</span><span>${timeLabel(message.createdAt)}</span></div>
-        ${messageBodyHtml(message)}
-      </div>`).join("") : `<div class="empty-list">${standard ? "普通对话已就绪，消息会同步到登录设备" : "私密房间已就绪，可以开始沟通"}</div>`;
-    if (log.innerHTML !== html) log.innerHTML = html;
-    log.dataset.roomId = room.id;
-    log.scrollTop = followLatest ? log.scrollHeight : previousScroll;
+    const activeRoom = selectedRoom();
+    paintMessages(activeRoom);
+    const latest = messages.at(-1);
+    if (latest && !document.hidden) {
+      if (new Date(latest.createdAt) >= new Date(activeRoom.latestMessageAt || 0)) {
+        activeRoom.latestMessageAt = latest.createdAt;
+        activeRoom.latestMessageSenderId = latest.senderId;
+        activeRoom.latestMessagePreview = storedMessagePreview(latest);
+        state.data.rooms.sort((a, b) => new Date(b.latestMessageAt || b.createdAt || 0) - new Date(a.latestMessageAt || a.createdAt || 0));
+      }
+      markRoomRead(activeRoom, latest.createdAt);
+      if (state.view === "rooms") renderDemandList();
+    }
   } catch (error) {
     if (!isCurrent()) return;
     if (error.status === 401) showAuth();
@@ -1552,24 +1760,36 @@ async function selectDemand(id) {
   }
 }
 
-async function openRoom(roomId) {
-  if (state.selectedRoomId !== roomId) clearImageUrls();
+function openRoom(roomId) {
+  if (state.selectedRoomId === roomId || !state.data.rooms.some(room => room.id === roomId)) return;
+  const fromList = !state.selectedRoomId && state.view === "rooms";
   state.selectedRoomId = roomId;
-  markRoomRead(roomId);
   state.mobileStage = "deal";
   renderDemandList();
   renderCenter();
   renderMobilePipeline();
-  await renderRoom();
-  redesign?.syncLegacy();
-  if (window.matchMedia("(max-width: 980px)").matches) {
-    $("#deal-heading").scrollIntoView({ block: "start" });
+  syncUrlState("pushState");
+  history.replaceState({ ...history.state, chatListEntry: fromList }, "", location.href);
+  void renderRoom();
+  if (window.matchMedia("(width < 900px)").matches) elements.chatLog.focus({ preventScroll: true });
+}
+
+function stopChatPolling() {
+  clearInterval(state.messageTimer);
+  clearInterval(state.notificationTimer);
+  state.roomRenderToken++;
+  state.messageRequestToken++;
+  state.activityRequestToken++;
+  state.activityRefreshing = false;
+  state.roomHelpRequestToken++;
+  state.messageRefresh = null;
+  for (const dialog of ["#chat-details-dialog", "#chat-image-preview"]) {
+    if ($(dialog).open) $(dialog).close();
   }
 }
 
 function showAuth(tab = "login") {
-  clearInterval(state.messageTimer);
-  clearInterval(state.notificationTimer);
+  stopChatPolling();
   document.body.classList.add("auth-pending");
   setAuthTab(tab);
   const savedEmail = localStorage.getItem(SAVED_EMAIL_KEY);
@@ -1589,15 +1809,15 @@ function setAuthTab(tab) {
 function invalidateMessageSends() {
   state.messageSendGeneration++;
   state.messageIntents.clear();
+  state.pendingText.clear();
   state.sendingImage = false;
   state.sendingFile = false;
   elements.imageInput.value = '';
   elements.fileInput.value = '';
-  const button = elements.messageForm.querySelector('[type="submit"]');
-  button.disabled = false;
-  setButtonLabel(button, '发送');
+  syncSendButton();
   for (const [button,label] of [[elements.imageButton,'图片'],[elements.fileButton,'文件']]) {
     button.disabled = false;
+    button.removeAttribute("aria-busy");
     setButtonLabel(button,label);
   }
 }
@@ -1662,15 +1882,19 @@ async function createPendingConversation() {
     });
   }
 
-  state.selectedRoomId = room.id;
-  state.view = "rooms";
-  state.mobileStage = "deal";
   state.pendingConversation = null;
   elements.conversationModal.close();
-  await loadData();
-  render();
-  if (window.matchMedia("(max-width: 980px)").matches) {
-    $("#deal-heading").scrollIntoView({ block: "start" });
+  if (redesign) {
+    const fromList = redesign.route.view === "rooms" && !redesign.route.room;
+    await redesign.navigate({ view: "rooms", room: room.id });
+    if (selectedRoom()?.id === room.id) history.replaceState({ ...history.state, chatListEntry: fromList }, "", location.href);
+  } else {
+    state.selectedRoomId = room.id;
+    state.view = "rooms";
+    state.mobileStage = "deal";
+    await loadData();
+    syncUrlState("pushState");
+    render();
   }
   toast(`${state.newChatMode === "standard" ? "普通对话" : "端到端私密对话"}已开启`);
 }
@@ -1734,7 +1958,7 @@ document.addEventListener("click", async (event) => {
   if (demandButton) await selectDemand(demandButton.dataset.demandId);
 
   const roomButton = event.target.closest("[data-room-id]");
-  if (roomButton) await openRoom(roomButton.dataset.roomId);
+  if (roomButton) openRoom(roomButton.dataset.roomId);
 
   const orderButton = event.target.closest("#demand-list [data-order-id]");
   if (orderButton) {
@@ -1793,14 +2017,7 @@ document.querySelectorAll("[data-view]").forEach((button) => button.addEventList
   if (redesign) return redesign.navigate({ view: button.dataset.view });
   state.view = button.dataset.view;
   state.mobileStage = "demand";
-  if (state.view === "rooms") {
-    if (!state.selectedRoomId) state.selectedRoomId = state.data.rooms[0]?.id || null;
-    markAllRoomsRead();
-    // 小屏且没有会话时，直接展示成员目录（可发起第一场私聊）
-    if (!state.data.rooms.length && window.matchMedia("(max-width: 980px)").matches) {
-      state.mobileStage = "match";
-    }
-  }
+  if (state.view === "rooms") state.selectedRoomId = null;
   if (state.view === "orders" && !state.selectedOrderId) state.selectedOrderId = state.data.orders[0]?.id || null;
   syncUrlState("pushState");
   render();
@@ -1833,10 +2050,9 @@ document.querySelectorAll("[data-mobile-stage]").forEach((button) => button.addE
   const stage = button.dataset.mobileStage;
   // 第 3 步"去沟通"：若当前没有进行中的会话，直接带去消息页
   if (stage === "deal" && state.view === "market" && !state.selectedRoomId) {
+    if (redesign) return redesign.navigate({ view: "rooms" });
     state.view = "rooms";
     state.mobileStage = "demand";
-    if (!state.selectedRoomId) state.selectedRoomId = state.data.rooms[0]?.id || null;
-    markAllRoomsRead();
     syncUrlState("pushState");
     render();
     return;
@@ -1863,8 +2079,31 @@ elements.closeDealButton.addEventListener("click", () => {
   renderRoom();
 });
 
+$("#chat-mobile-back").addEventListener("click", (event) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  state.returnRoomFocus = state.selectedRoomId;
+  if (history.state?.chatListEntry) history.back();
+  else if (redesign) void redesign.navigate({ view: "rooms" }, { replace: true });
+  else {
+    state.selectedRoomId = null;
+    state.mobileStage = "demand";
+    syncUrlState();
+    render();
+  }
+});
+
+elements.demandList.addEventListener("scroll", () => {
+  if (state.view === "rooms" && elements.demandList.getClientRects().length) {
+    state.roomListScroll = elements.demandList.scrollTop;
+  }
+}, { passive: true });
+
 elements.demandSearch.addEventListener("input", () => {
-  if (state.view === "rooms") state.roomQuery = elements.demandSearch.value;
+  if (state.view === "rooms") {
+    state.roomQuery = elements.demandSearch.value;
+    state.roomListScroll = 0;
+  }
   else state.demandQuery = elements.demandSearch.value;
   if (["market", "rooms"].includes(state.view)) renderDemandList();
 });
@@ -2318,13 +2557,19 @@ $("#logout-button").addEventListener("click", async () => {
   invalidateMessageSends();
   await api("/api/auth/logout", { method: "POST", body: "{}" });
   elements.accountModal.close();
-  clearInterval(state.notificationTimer);
-  clearImageUrls();
+  stopChatPolling();
+  resetRoomMessages("");
   state.data = null;
+  state.roomScroll.clear();
+  state.roomListScroll = 0;
+  state.roomHelps.clear();
+  state.roomTrades.clear();
+  state.returnRoomFocus = null;
   state.messageDrafts.clear();
   state.messageIntents.clear();
   state.composerKey = null;
   elements.messageInput.value = "";
+  syncSendButton();
   state.selectedRoomId = null;
   state.selectedDemandId = null;
   state.localUserId = null;
@@ -2401,28 +2646,51 @@ elements.messageForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = elements.messageInput.value.trim();
   const room = selectedRoom();
-  if (!text || !room) return;
-  const draftKey = `${currentUser().id}:${room.id}`;
-  const ownerId = currentUser().id, generation = state.messageSendGeneration;
+  if (!text || !room || elements.sendMessage.disabled || elements.messageForm.classList.contains("is-hidden")) return;
+  const ownerId = currentUser().id;
+  const draftKey = ownerId + ":" + room.id;
+  const generation = state.messageSendGeneration;
   const currentSend = () => currentUser()?.id === ownerId && state.messageSendGeneration === generation;
-  const submitButton = event.currentTarget.querySelector('[type="submit"]');
-  if (submitButton.disabled) return;
-  const resetPending = setButtonPending(submitButton, "发送中…");
+  const readingRoom = () => selectedRoom()?.id === room.id && (!redesign || redesign.route.view === "rooms");
+  const pending = {
+    id: "pending:" + draftKey,
+    roomId: room.id,
+    senderId: ownerId,
+    kind: "text",
+    createdAt: new Date().toISOString(),
+    decoded: { text, status: "pending" }
+  };
+  state.pendingText.set(draftKey, pending);
+  syncSendButton();
+  paintMessages(room, { follow: true });
   try {
     const intent = await prepareMessageIntent(state.messageIntents, draftKey, text,
-      () => room.chatMode === "standard" ? {text} : encryptMessage(room.id, text), currentSend);
-    if (!currentSend()) { finishMessageIntent(state.messageIntents,draftKey,intent); return; }
-    await api(`/api/rooms/${room.id}/messages`, { method: "POST", body: JSON.stringify(intent.payload) });
+      () => room.chatMode === "standard" ? { text } : encryptMessage(room.id, text), currentSend);
+    if (!currentSend()) { finishMessageIntent(state.messageIntents, draftKey, intent); return; }
+    pending.clientRequestId = intent.payload.clientRequestId;
+    const saved = await api(`/api/rooms/${encodeURIComponent(room.id)}/messages`, { method: "POST", body: JSON.stringify(intent.payload) });
     finishMessageIntent(state.messageIntents, draftKey, intent);
     if (!currentSend()) return;
     if (state.messageDrafts.get(draftKey)?.trim() === text) state.messageDrafts.delete(draftKey);
     if (state.composerKey === draftKey && elements.messageInput.value.trim() === text) elements.messageInput.value = "";
-    if (selectedRoom()?.id === room.id) elements.chatLog.scrollTop = elements.chatLog.scrollHeight;
-    await renderMessages();
+    if (readingRoom()) {
+      const messages = state.messageSnapshot?.key === draftKey ? state.messageSnapshot.messages : [];
+      if (!messages.some(item => item.id === saved.id)) {
+        state.messageSnapshot = { key: draftKey, messages: [...messages, { ...saved, decoded: { text, status: "ok" } }] };
+      }
+      // A poll may already contain the acknowledged message. Use the same server ID in both paths.
+      pending.id = saved.id;
+      paintMessages(room, { follow: true });
+      void renderMessages({ force: true });
+    }
   } catch (error) {
     if (currentSend()) toast(error.message, "error");
   } finally {
-    if (currentSend()) resetPending();
+    if (currentSend()) {
+      state.pendingText.delete(draftKey);
+      syncSendButton();
+      if (readingRoom()) paintMessages(room);
+    }
   }
 });
 
@@ -2439,8 +2707,9 @@ elements.imageInput.addEventListener("change", async () => {
 
   state.sendingImage = true;
   elements.imageButton.disabled = true;
+  elements.imageButton.setAttribute("aria-busy", "true");
   elements.fileButton.disabled = true;
-    setButtonLabel(elements.imageButton, "压缩中…");
+  setButtonLabel(elements.imageButton, "压缩中…");
   try {
     const original = await compressImage(file, 2048, 0.84, 2_000_000);
     const archive = await compressImage(file, 960, 0.58, 600_000);
@@ -2470,17 +2739,18 @@ elements.imageInput.addEventListener("change", async () => {
     setButtonLabel(elements.imageButton, "发送中…");
     await api(`/api/rooms/${room.id}/messages`, { method: "POST", body: JSON.stringify(payload) });
     if (!currentSend()) return;
-    await renderMessages();
+    if (selectedRoom()?.id === room.id) await renderMessages({ force: true });
     toast("图片已发送，高清版保留 7 天后转为压缩版");
   } catch (error) {
     if (currentSend()) toast(error.message, "error");
   } finally {
     if (currentSend()) {
-    state.sendingImage = false;
-    elements.imageButton.disabled = false;
-    elements.fileButton.disabled = false;
-    setButtonLabel(elements.imageButton, "图片");
-    elements.imageInput.value = "";
+      state.sendingImage = false;
+      elements.imageButton.disabled = false;
+      elements.imageButton.removeAttribute("aria-busy");
+      elements.fileButton.disabled = false;
+      setButtonLabel(elements.imageButton, "图片");
+      elements.imageInput.value = "";
     }
   }
 });
@@ -2508,6 +2778,7 @@ elements.fileInput.addEventListener("change", async () => {
 
   state.sendingFile = true;
   elements.fileButton.disabled = true;
+  elements.fileButton.setAttribute("aria-busy", "true");
   elements.imageButton.disabled = true;
   try {
     const metadata = {
@@ -2534,18 +2805,19 @@ elements.fileInput.addEventListener("change", async () => {
       if (currentSend()) setButtonLabel(elements.fileButton, `${progress}%`);
     });
     if (!currentSend()) return;
-    await renderMessages();
+    if (selectedRoom()?.id === room.id) await renderMessages({ force: true });
     const retentionDays = file.size > 50 * 1024 * 1024 ? 3 : 7;
     toast(`文件已发送，将保存 ${retentionDays} 天`);
   } catch (error) {
     if (currentSend()) toast(error.message, "error");
   } finally {
     if (currentSend()) {
-    state.sendingFile = false;
-    elements.fileButton.disabled = false;
-    elements.imageButton.disabled = false;
-    setButtonLabel(elements.fileButton, "文件");
-    elements.fileInput.value = "";
+      state.sendingFile = false;
+      elements.fileButton.disabled = false;
+      elements.fileButton.removeAttribute("aria-busy");
+      elements.imageButton.disabled = false;
+      setButtonLabel(elements.fileButton, "文件");
+      elements.fileInput.value = "";
     }
   }
 });
@@ -2587,44 +2859,96 @@ elements.chatLog.addEventListener("click", async (event) => {
   }
 });
 
+let composingMessage = false;
+elements.messageInput.addEventListener("compositionstart", () => { composingMessage = true; });
+elements.messageInput.addEventListener("compositionend", () => { composingMessage = false; syncSendButton(); });
+elements.messageInput.addEventListener("blur", () => { composingMessage = false; });
+elements.messageInput.addEventListener("input", syncSendButton);
 elements.messageInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
-    event.preventDefault();
-    elements.messageForm.requestSubmit();
+  if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey
+      || event.isComposing || event.keyCode === 229 || composingMessage) return;
+  event.preventDefault();
+  if (!event.repeat && !elements.sendMessage.disabled) elements.messageForm.requestSubmit(elements.sendMessage);
+});
+
+elements.workspace.addEventListener("error", hideBrokenCommunityAvatar, true);
+document.addEventListener("visibilitychange", () => {
+  if (state.view === "rooms" && !document.hidden && redesign?.route.view === "rooms") {
+    void pollActivity();
+    void renderMessages();
   }
 });
 
 $("#contacts-button").addEventListener("click", () => {
   $("#contact-search").value = "";
-  $("#contact-directory").innerHTML = memberDirectoryHtml();
+  $("#contact-directory").replaceChildren(chatMarkup(memberDirectoryHtml()));
   $("#contacts-dialog").showModal();
   $("#contact-search").focus();
 });
 $("#contact-search").addEventListener("input", event => {
-  $("#contact-directory").innerHTML = memberDirectoryHtml(event.target.value);
+  $("#contact-directory").replaceChildren(chatMarkup(memberDirectoryHtml(event.target.value)));
 });
 $("#conversation-details-button").addEventListener("click", () => {
-  $("#chat-details-content").innerHTML = elements.selectedDemand.innerHTML;
+  const room = selectedRoom();
+  if (!room) return;
+  const content = $("#chat-details-content");
+  const demand = demandForRoom(room);
+  if (state.view === "rooms") content.replaceChildren(demand ? chatMarkup(selectedDemandHtml(demand, false)) : document.createDocumentFragment());
+  else content.replaceChildren(...[...elements.selectedDemand.childNodes].map(node => node.cloneNode(true)));
+  if (demand && !["private", "direct"].includes(demand.visibility)) {
+    const link = document.createElement("a");
+    link.href = routeUrl({ view: "task", id: demand.id });
+    link.dataset.route = "";
+    link.className = "chat-related-link";
+    link.textContent = "打开任务详情";
+    link.addEventListener("click", () => $("#chat-details-dialog").close());
+    content.append(link);
+  }
+  $("#chat-details-title").textContent = $("#conversation-details-button").textContent;
   $("#chat-details-dialog").showModal();
 });
+const imagePreview = $("#chat-image-preview");
+elements.chatLog.addEventListener("click", event => {
+  const link = event.target.closest("a.image-bubble");
+  if (!link || state.view !== "rooms" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  imagePreview.querySelector("img").src = link.href;
+  imagePreview.showModal();
+});
+imagePreview.addEventListener("close", () => imagePreview.querySelector("img").removeAttribute("src"));
+
 document.querySelectorAll("[data-close-chat-dialog]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
 
 async function init() {
   redesign = createRedesign({
     getUser: currentUser, getState: () => state, showAuth, toast,
     dismissAuth: () => { elements.authModal.close(); document.body.classList.remove('auth-pending'); },
-    stopPolling: () => { clearInterval(state.messageTimer); clearInterval(state.notificationTimer); },
+    stopPolling: stopChatPolling,
     refreshFavorites: () => { state.favorites = new Set(JSON.parse(localStorage.getItem(localStateKey('favorites')) || '[]')); },
     renderLegacy: async (route, isCurrent = () => true) => {
-      await loadData();
+      await loadData(isCurrent);
       if (!isCurrent()) return;
       state.view = route.view === 'order' ? 'orders' : route.view;
       if (route.view === 'profile') state.profileSection = route.section || 'published';
       if (route.view === 'orders') { state.orderStatus=route.status||'all';state.orderRole=route.role||'all';state.orderPage=Number(route.page)||1;const page=selectOrderPage(state.data.orders,{status:state.orderStatus,role:state.orderRole,page:state.orderPage},currentUser().id);state.orderPage=page.page;state.selectedOrderId=page.items[0]?.id||null; }
-      if (route.view === 'rooms') { state.selectedRoomId = route.room || null; state.mobileStage = route.room ? 'deal' : 'demand'; markAllRoomsRead(); }
+      if (route.view === "rooms") {
+        state.selectedRoomId = state.data.rooms.find(room => room.id === route.room)?.id || null;
+        state.mobileStage = state.selectedRoomId ? "deal" : "demand";
+      }
       if (route.view === 'order') { const order = state.data.orders.find(o => o.id === route.id); if (!order) throw new Error('订单不存在或无权访问'); state.selectedOrderId = order.id; state.selectedRoomId = order.roomId; state.mobileStage = 'match'; }
       if (route.view === 'orders') { state.mobileStage = 'demand'; state.selectedRoomId = null; }
-      render(); startNotificationPolling();
+      render();
+      startNotificationPolling();
+      if (route.view === "rooms") {
+        void refreshRoomHelps();
+        void refreshRoomTrades(isCurrent);
+        const target = state.returnRoomFocus;
+        state.returnRoomFocus = null;
+        if (!state.selectedRoomId && target) {
+          const row = [...elements.demandList.querySelectorAll("[data-room-id]")].find(item => item.dataset.roomId === target);
+          (row || $("#contacts-button")).focus({ preventScroll: true });
+        }
+      }
     },
     contact: async (id) => { await loadData(); const demand = state.data.demands.find(d => d.id === id); if (!demand) throw new Error('任务不存在'); state.selectedDemandId = id;if(demand.status!=='matching'){const room=state.data.rooms.find(r=>r.demandId===id);if(room)return redesign.navigate({view:'rooms',room:room.id});throw new Error('该任务已关闭招募，你没有可继续的任务会话。可返回任务广场查看其他机会。');}openConversationChoice({ kind: 'accept', peerId: demand.buyerId, demandId: id }); },
     taskRooms: async (id) => { await loadData(); const room = state.data.rooms.find(r => r.demandId === id); await redesign.navigate({ view: 'rooms', ...(room ? { room: room.id } : {}) }); }
@@ -2647,10 +2971,7 @@ window.addEventListener("pageshow", () => {
 window.addEventListener("popstate", () => {
   if (redesign) return;
   restoreUrlState();
-  if (state.data) {
-    if (state.view === "rooms") markAllRoomsRead();
-    render();
-  }
+  if (state.data) render();
 });
 
 init();

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./styles.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/portal.css?v=0.28.1" />
-  <link rel="stylesheet" href="./styles/collaboration.css?v=0.17.16" />
+  <link rel="stylesheet" href="./styles/collaboration.css?v=0.28.2" />
   <link rel="stylesheet" href="./styles/presentation.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/task-plaza.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/discover.css?v=0.28.1" />
@@ -258,29 +258,39 @@
           </div>
           <div class="deal-room is-hidden" id="deal-room">
             <header class="room-header">
+              <a class="chat-mobile-back" id="chat-mobile-back" href="?view=rooms" aria-label="返回会话列表"><span aria-hidden="true">←</span></a>
+              <div class="chat-room-identity" id="chat-room-identity"></div>
               <div class="room-person">
                 <span class="avatar seller-avatar" id="room-avatar">梁</span>
                 <div><h2 id="room-name">梁工</h2><p><span class="online-dot" aria-hidden="true"></span><span id="room-company">工业智能实验室</span></p></div>
               </div>
-              <div class="room-header-actions"><span class="encrypted-chip" id="room-mode-chip">端到端加密</span><button class="secondary-button" id="conversation-details-button" type="button">会话资料</button></div>
+              <div class="room-header-actions">
+                <span class="encrypted-chip" id="room-mode-chip">端到端加密</span>
+                <a class="chat-related-link" id="chat-help-link" data-route hidden>查看求助</a>
+                <button class="secondary-button" id="conversation-details-button" type="button">会话资料</button>
+              </div>
             </header>
 
-            <div class="room-context">
-              <span>当前项目</span>
-              <b id="room-demand-title">板结构冲击定位识别</b>
-              <button id="create-order-button" type="button">拟定交易合同</button>
-            </div>
+            <div id="room-details-home">
+              <div id="room-details-controls">
+                <div class="room-context">
+                  <span>当前项目</span>
+                  <b id="room-demand-title">板结构冲击定位识别</b>
+                  <button id="create-order-button" type="button">拟定交易合同</button>
+                </div>
 
-            <form class="quote-box is-hidden" id="quote-form">
-              <label><span>本次报价</span><span class="money-input">¥ <input id="quote-amount" name="quoteAmount" inputmode="numeric" type="number" min="1" required /></span></label>
-              <button type="submit">提交报价</button>
-            </form>
+                <form class="quote-box is-hidden" id="quote-form">
+                  <label><span>本次报价</span><span class="money-input">¥ <input id="quote-amount" name="quoteAmount" inputmode="numeric" type="number" min="1" required /></span></label>
+                  <button type="submit">提交报价</button>
+                </form>
 
-            <div class="order-progress is-hidden" id="order-progress">
-              <div class="order-summary"><span>订单金额</span><b id="order-amount">¥0</b><small id="order-commission">含平台服务费</small></div>
-              <div class="progress-track" id="progress-track"><i></i></div>
-              <div class="progress-labels"><span>待托管</span><span>进行中</span><span>待验收</span><span>已完成</span></div>
-              <button class="advance-button" id="advance-order-button" type="button" disabled>历史记录，仅供查看</button>
+                <div class="order-progress is-hidden" id="order-progress">
+                  <div class="order-summary"><span>订单金额</span><b id="order-amount">¥0</b><small id="order-commission">含平台服务费</small></div>
+                  <div class="progress-track" id="progress-track"><i></i></div>
+                  <div class="progress-labels"><span>待托管</span><span>进行中</span><span>待验收</span><span>已完成</span></div>
+                  <button class="advance-button" id="advance-order-button" type="button" disabled>历史记录，仅供查看</button>
+                </div>
+              </div>
             </div>
 
             <div class="chat-status is-hidden" id="chat-status" role="status"></div>
@@ -294,17 +304,17 @@
               <textarea id="message-input" name="message" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行" maxlength="1000"></textarea>
               <div class="composer-actions">
                 <div class="composer-tools">
-                  <button class="image-button" id="image-button" type="button">
+                  <button class="image-button" id="image-button" type="button" title="发送图片">
                     <svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg><span>图片</span>
                   </button>
                   <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
-                  <button class="file-button" id="file-button" type="button">
+                  <button class="file-button" id="file-button" type="button" title="发送文件">
                     <svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><span>文件</span>
                   </button>
                   <input id="file-input" type="file" hidden />
                   <span id="cipher-status">发送前本地加密</span><span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
                 </div>
-                <button class="send-button" type="submit">发送</button>
+                <button class="send-button" type="submit" disabled>发送</button>
               </div>
             </form>
           </div>
@@ -608,6 +618,12 @@
   <dialog id="chat-details-dialog" class="portal-dialog chat-dialog" aria-labelledby="chat-details-title">
     <header><h2 id="chat-details-title">会话资料</h2><button type="button" class="secondary-button" data-close-chat-dialog>关闭</button></header>
     <div id="chat-details-content"></div>
+    <div id="chat-details-mount"></div>
+  </dialog>
+
+  <dialog id="chat-image-preview" class="portal-dialog chat-image-preview" aria-labelledby="chat-image-preview-title">
+    <header><h2 id="chat-image-preview-title">聊天图片</h2><button type="button" class="secondary-button" data-close-chat-dialog>关闭</button></header>
+    <img alt="聊天图片预览" />
   </dialog>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
