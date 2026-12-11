@@ -1,0 +1,81 @@
+[data-page-theme] {
+  position: relative;
+  isolation: isolate;
+  font-family: var(--work-font);
+  color: var(--work-text);
+  background: var(--work-page-bg);
+}
+[data-page-theme="gradient"] {
+  background: linear-gradient(var(--work-gradient-angle), var(--work-page-bg), var(--work-gradient-to));
+}
+[data-page-theme]::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(color-mix(in srgb, var(--work-page-bg) var(--work-image-overlay), transparent), color-mix(in srgb, var(--work-page-bg) var(--work-image-overlay), transparent)), var(--work-image) center / cover;
+  filter: blur(var(--work-image-blur));
+  clip-path: inset(0);
+}
+[data-page-theme] [data-theme-hide] { display: none !important; }
+[data-page-theme] :is(.work-author-card, .work-other-works, .work-detail-head, .work-demo-panel, .work-tryout-panel, .work-conversion-bar, .panel) {
+  background: color-mix(in srgb, var(--work-surface) var(--work-surface-opacity), transparent);
+  backdrop-filter: blur(var(--work-surface-blur));
+  border-color: color-mix(in srgb, var(--work-muted) 36%, var(--work-surface));
+  border-radius: var(--work-radius);
+  box-shadow: var(--work-shadow);
+  color: var(--work-text);
+}
+[data-page-theme] :is(.work-detail-head h1, .work-author-identity h2, .work-other-works h2, .work-tryout-panel h2, .work-demo-panel h2, .intro h1) { color: var(--work-text); }
+[data-page-theme] :is(.intro h1 span, .intro p, .work-detail-head .work-detail-summary, .work-author-identity p, .work-author-signature, .work-detail-metrics) { color: var(--work-muted); }
+[data-page-theme] :is(.work-other-title, .work-detail .text-button, .work-tryout-empty, .work-tryout-queue) { color: var(--work-text); }
+[data-page-theme] :is(.work-other-meta, .work-description .work-description-body) { color: var(--work-muted); }
+[data-page-theme] :is(.work-tryout-empty, .work-tryout-queue) { background: var(--work-surface); }
+[data-page-theme] :is(.primary, .primary-button):enabled, [data-page-theme] a.primary-button { color: var(--work-primary-ink); background: var(--work-primary); }
+[data-page-theme] .work-tryout-stage { background: transparent; }
+[data-work-frame="hairline"] :is([data-theme-block], .panel) { border-width: 1px; }
+[data-work-frame="double_vintage"] :is([data-theme-block], .panel) { border: 3px double var(--work-muted); }
+[data-work-frame="dashed_sketch"] :is([data-theme-block], .panel) { border-style: dashed; }
+[data-work-frame="stamp_scallop"] :is([data-theme-block], .panel) { border-style: dotted; border-width: 3px; }
+[data-work-frame="pixel_step"] :is([data-theme-block], .panel) { border-radius: 0; border-width: 2px; }
+[data-work-frame="neon_glow"] :is([data-theme-block], .panel) { border-color: var(--work-primary); box-shadow: 0 0 12px color-mix(in srgb, var(--work-primary) 40%, transparent); }
+[data-work-frame="academy_corner"] :is([data-theme-block], .panel) { border-radius: 0 var(--work-radius); }
+[data-page-theme] :is(.workspace, .work-detail-layout) { gap: var(--work-gap); }
+[data-page-theme] .work-theme-grid {
+  width: min(100%, var(--work-canvas-width));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+  align-items: start;
+  gap: var(--work-gap);
+}
+[data-page-theme] .work-theme-grid > [data-theme-block] { grid-column: span var(--work-span, 12); min-width: 0; }
+[data-page-theme] .work-theme-grid .work-description { background: var(--work-surface); color: var(--work-text); }
+[data-page-theme] .work-theme-grid .work-detail-sidebar { position: static; max-height: none; }
+[data-page-theme] [data-theme-height="compact"] .work-sandbox-iframe { min-height: 300px; }
+[data-page-theme] [data-theme-height="tall"] .work-sandbox-iframe { min-height: 620px; }
+body[data-view="work"] .work-theme-surface[data-page-theme] { padding: clamp(8px, 1.6vw, 24px); }
+.easywrite-theme[data-page-theme] { min-height: 100dvh; }
+.easywrite-theme[data-page-theme] :is(
+  .canvas-help, .recognition-status, .privacy, .automatic, .trial-access .trial-note,
+  .author-role, .author-school, .author-text, .author-bio, .author-stats dt
+) { color: var(--work-muted); }
+.easywrite-theme[data-page-theme] :is(
+  .author-signature, .author-links a, .trial-access .text-link, .trial-access summary,
+  .text-button, .action-status, .model-details, .model-details :is(summary, a)
+) { color: var(--work-text); }
+.easywrite-theme[data-page-theme] .author-stats {
+  color: var(--work-text);
+  background: color-mix(in srgb, var(--work-text) 6%, var(--work-surface));
+}
+.easywrite-theme[data-work-has-image] :is(.intro, .model-details) {
+  padding: 8px 16px 16px;
+  border-radius: var(--work-radius);
+  background: var(--work-surface);
+}
+.easywrite-theme[data-page-theme] main { width: min(calc(100% - 24px), var(--work-canvas-width)); }
+.easywrite-theme .skip-link { z-index: 34; }
+@media (width < 900px) {
+  [data-page-theme] .work-theme-grid { grid-template-columns: minmax(0,1fr); }
+  [data-page-theme] .work-theme-grid > [data-theme-block] { grid-column: 1; }
+}

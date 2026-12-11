@@ -1,3 +1,4 @@
+import {communityUnreadCount} from './server/domain/community-discussion.mjs';
 import{createTradeService}from'./server/trades/service.mjs';
 import{createTradeRoutes}from'./server/trades/routes.mjs';
 import{createPaymentCapability}from'./server/trades/payments.mjs';
@@ -1474,11 +1475,32 @@ async function handleAuth(req, res, url) {
 
 function worksContext(url) {
   return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin:siteOriginFor(url),
-    communityMediaDir:join(dataDir,'community-media'),workMediaDir:join(dataDir,'work-media'),workSandboxDir:join(dataDir,'work-sandbox')};
+    communityMediaDir:join(dataDir,'community-media'),workMediaDir:join(dataDir,'work-media'),themeMediaDir:join(dataDir,'work-theme-media'),workSandboxDir:join(dataDir,'work-sandbox')};
 }
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if(path==='/api/me/session'){
+    if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取会话状态'},{allow:'GET'});
+    const store=readStore();
+    const user=sessionUser(req,store);
+    const headers={'cache-control':'private, no-store'};
+    if(!user||user.disabledAt)return sendJson(res,200,{user:null,messageActivity:[],discussionUnread:0},headers);
+    const latest=new Map(store.rooms.filter(room=>room.buyerId===user.id||room.sellerId===user.id).map(room=>[room.id,null]));
+    for(const message of store.messages){
+      if(!latest.has(message.roomId))continue;
+      const previous=latest.get(message.roomId);
+      if(!previous||Date.parse(message.createdAt)>Date.parse(previous.createdAt))latest.set(message.roomId,message);
+    }
+    const messageActivity=[...latest].flatMap(([roomId,message])=>message&&message.senderId!==user.id
+      ?[{roomId,latestAt:message.createdAt}]:[]);
+    const avatarUrl=user.avatarAt&&/^[a-zA-Z0-9-]{1,64}$/.test(user.id)
+      ?'/api/avatar/'+user.id+'?v='+encodeURIComponent(user.avatarAt):null;
+    return sendJson(res,200,{
+      user:{id:user.id,name:user.name,avatarUrl,isDemo:Boolean(user.isDemo)},
+      messageActivity,discussionUnread:communityUnreadCount(store,user.id)
+    },headers);
+  }
   if(path==='/api/public/rankings/agent-matrix'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取原生支持关系'},{allow:'GET'});
     const scope=url.searchParams.get('scope')||'global';
@@ -1514,7 +1536,7 @@ async function handleApi(req, res, url) {
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
-  if(await handleEasyWriteApi(req,res,url,{readStore,sessionUser,readBody,sendJson,siteOrigin,easyWriteStore,
+  if(await handleEasyWriteApi(req,res,url,{...worksContext(url),easyWriteStore,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
   if(await handlePrivateSource(req,res,url,{readStore,requireAuth,siteOrigin,
    directory:join(dataDir,'work-private-source'),easyWriteAuthorId:()=>easyWriteStore.read().authorId}))return;
@@ -1576,7 +1598,7 @@ async function handleApi(req, res, url) {
     const targetId = decodePathParam(path.slice("/api/avatar/".length), "头像编号无效");
     const file = join(avatarsDir, `${targetId}.jpg`);
     if (!/^[a-zA-Z0-9-]{1,64}$/.test(targetId) || !existsSync(file)) throw new HttpError(404, "头像不存在");
-    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff" });
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin" });
     createReadStream(file).pipe(res);
     return;
   }

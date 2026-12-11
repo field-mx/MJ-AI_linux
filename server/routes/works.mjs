@@ -1,3 +1,5 @@
+import {prepareWorkPageTheme, serveThemeImage, uploadThemeImage} from '../domain/work-page-theme.mjs';
+import {workThemeImage} from '../../src/modules/work-page-theme.js';
 import {createHash} from 'node:crypto';
 import {createReadStream,lstatSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {extname,join} from 'node:path';
@@ -237,6 +239,13 @@ function removeExtractedPackage(path){
  catch(error){console.error('清理旧作品沙箱失败：'+error.code);}
 }
 
+function themeOwner(store, user, id) {
+ const work = (store.creatorWorks || []).find(item => item.id === id && !item.deletedAt);
+ if (!work) throw invalid('作品不存在', 404);
+ if (work.authorId !== user.id || !isActiveCreator(user)) throw invalid('仅作品作者可修改页面主题', 403);
+ return work;
+}
+
 export async function handleWorks(req,res,url,c){
  const path=url.pathname;
  const isPubList=path==='/api/public/works';
@@ -244,6 +253,8 @@ export async function handleWorks(req,res,url,c){
  const pubTrack=/^\/api\/public\/works\/([^/]+)\/track$/.exec(path);
  const pubDetail=/^\/api\/public\/works\/([^/]+)$/.exec(path);
  const pubMedia=/^\/api\/public\/works\/media\/([^/]+)$/.exec(path);
+ const themeImage=workThemeImage.exec(path);
+ const meTheme=/^\/api\/me\/works\/([^/]+)\/page-theme(\/background)?$/.exec(path);
  const pubPackage=/^\/api\/public\/works\/([^/]+)\/package$/.exec(path);
  const sandbox=/^\/sandbox\/works\/([^/]+)(?:\/(.*))?$/.exec(path);
  const uploadMedia=path==='/api/me/works/upload-media';
@@ -257,11 +268,16 @@ export async function handleWorks(req,res,url,c){
  const adminRuntime=/^\/api\/admin\/works\/([^/]+)\/runtime$/.exec(path);
  const adminMedia=/^\/api\/admin\/works\/([^/]+)\/media\/([^/]+)$/.exec(path);
  if(!isPubList&&!isLeaderboard&&!pubTrack&&!pubDetail&&!pubMedia&&!pubPackage&&!sandbox&&
-  !isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminRuntime&&!adminMedia)return false;
+  !themeImage&&!meTheme&&!isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminRuntime&&!adminMedia)return false;
 
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
  const store=c.readStore();
 
+ if(themeImage){
+  const work=(store.creatorWorks||[]).find(item=>item.id===themeImage[1]);
+  if(!work||!publishedAuthor(store,work))throw invalid('主题背景图片不存在或未公开',404);
+  return serveThemeImage(req,res,url,work.pageTheme,c,work.id,work.authorId);
+ }
  const buf=getTrackBuffer(c.mutateBusinessStore);
  if(sandbox||pubMedia||pubPackage){
   if(req.method!=='GET'&&req.method!=='HEAD')throw invalid('仅支持读取作品文件',405);
@@ -319,6 +335,27 @@ export async function handleWorks(req,res,url,c){
  }
 
  const user=c.requireAuth(req,store);
+ if(meTheme){
+  const work=themeOwner(store,user,decodePathParam(meTheme[1],'作品编号无效'));
+  if(meTheme[2]){
+   if(req.method!=='POST')throw invalid('仅支持 POST 上传主题背景图片',405);
+   requireSameOrigin(req,url,c.siteOrigin);
+   const backgroundImage=await uploadThemeImage(req,c,work.id,user.id,()=>{
+    const fresh=c.readStore();
+    themeOwner(fresh,c.requireAuth(req,fresh),work.id);
+   });
+   return send({backgroundImage},201);
+  }
+  if(!['PUT','DELETE'].includes(req.method))throw invalid('不支持的页面主题操作',405);
+  requireSameOrigin(req,url,c.siteOrigin,{requireJson:req.method==='PUT'});
+  const body=req.method==='PUT'?await c.readBody(req,16384):null;
+  const pageTheme=c.mutateBusinessStore(fresh=>{
+   const current=themeOwner(fresh,c.requireAuth(req,fresh),work.id);
+   current.pageTheme=req.method==='PUT'?prepareWorkPageTheme(body,fresh,c,work.id,user.id):null;
+   return current.pageTheme;
+  });
+  return send({pageTheme});
+ }
 
  if(uploadMedia||uploadPackage){
   if(req.method!=='POST')throw invalid('仅支持 POST 上传作品文件',405);

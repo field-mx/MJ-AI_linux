@@ -26,44 +26,14 @@ a { color: var(--accent); text-underline-offset: .2em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
 
-.site-header {
-  background: #f9faf8;
-  border-bottom: 1px solid var(--edge);
-}
-.site-header-inner {
-  width: min(calc(100% - 3rem), 1232px);
-  margin-inline: auto;
-  min-height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.site-brand, .back-link {
-  min-height: 44px;
+ .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: var(--accent-hover);
-  text-decoration: none;
-  font-weight: 700;
+  min-height: 44px;
+  color: var(--work-text, var(--accent));
+  font-size: .875rem;
+  font-weight: 600;
 }
-.site-brand { white-space: nowrap; }
-.back-link { font-size: .9375rem; }
-.back-link:hover, .site-brand:hover { text-decoration: underline; }
-.back-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  background: var(--surface);
-  font-size: 1.25rem;
-  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease);
-}
-.back-link:hover .back-icon { background: var(--soft); border-color: var(--edge-strong); transform: translateX(-2px); }
-.back-link:active .back-icon { transform: scale(.95); }
 .skip-link {
   position: absolute;
   z-index: 2;
@@ -274,6 +244,7 @@ details.trial-access { padding-block: 2px; }
   border-radius: var(--radius-control);
 }
 #drawing {
+  scroll-margin-block-start: calc(var(--global-dock-offset, 0px) + 8px);
   height: auto;
   background: #fbfdfb radial-gradient(#b7c6b7 .8px, transparent .9px) center / 16px 16px;
   cursor: crosshair;
@@ -379,7 +350,7 @@ button span { font-size: 1.1em; line-height: 1; }
   #latex { aspect-ratio: auto; min-height: 9rem; }
 }
 @media (max-width: 480px) {
-  .site-header-inner, main { width: calc(100% - 24px); }
+  main { width: calc(100% - 24px); }
   .intro { margin-bottom: 16px; }
   .workspace { gap: 12px; }
   .input-panel, .output-panel { padding: 12px; }
@@ -392,7 +363,6 @@ button span { font-size: 1.1em; line-height: 1; }
     transition: none !important;
   }
   details::details-content { transition: none !important; }
-  .back-link:is(:hover, :active) .back-icon,
   :is(button:not(:disabled), .button):is(:hover, :active) { transform: none; }
 }
 

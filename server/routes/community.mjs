@@ -24,7 +24,7 @@ export async function handleCommunity(req,res,url,c){
   if(typeof c.communityMediaDir!=='string')return send(503,{error:'社区图片暂时无法读取，请稍后重试。'});
   let bytes;
   try{const file=join(c.communityMediaDir,media.id+'.'+media.extension),stat=lstatSync(file);if(!stat.isFile()||stat.isSymbolicLink()||stat.size!==media.byteSize)return send(404,{error:'图片不存在或未公开。'});bytes=readFileSync(file);validateCommunityImage(bytes,media);}catch{return send(404,{error:'图片不存在或未公开。'});}
-  res.writeHead(200,{...headers,'content-type':media.mimeType,'content-length':bytes.length});res.end(bytes);return true;
+  res.writeHead(200,{...headers,'cross-origin-resource-policy':'same-origin','content-type':media.mimeType,'content-length':bytes.length});res.end(bytes);return true;
  }catch(error){
   const status=[400,404,503].includes(error.status)?error.status:503;
   return send(status,{error:status===503?'社区资料暂时无法读取，请稍后重试。':status===404?'帖子不存在或未公开。':error.message});

@@ -87,7 +87,6 @@ body[data-view=rooms] .app-shell {
   overflow: hidden;
   background: #f6f8f6;
 }
-body[data-view=rooms] .global-header { flex: none; }
 body[data-view=rooms] .app-shell > .main {
   flex: 1;
   width: 100%;
@@ -102,7 +101,7 @@ body[data-view=rooms] #workspace {
   --chat-divider: #ecefef;
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr);
-  height: calc(100dvh - var(--global-dock-height, 64px));
+  height: 100%;
   max-height: 100%;
   min-height: 0;
   margin: 0;
@@ -467,13 +466,11 @@ body[data-view=rooms] :is(.contact-item, .room-header a, .room-header button, .c
 body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled:active { transform: translateY(1px); }
 
 @media (width < 900px) {
-  body[data-view=rooms] #workspace { grid-template-columns: minmax(0, 1fr); height: 100%; border: 0; }
+  body[data-view=rooms] #workspace { grid-template-columns: minmax(0, 1fr); border: 0; }
   body[data-view=rooms] #demand-search { font-size: 16px; }
   body[data-view=rooms] #workspace[data-mobile-stage=deal] > .demand-column,
   body[data-view=rooms] #workspace:not([data-mobile-stage=deal]) > .deal-column { display: none; }
   body[data-view=rooms] #workspace > .demand-column { border: 0; }
-  body[data-view=rooms]:has(#workspace[data-mobile-stage=deal]) .global-header,
-  body.redesign-active[data-view=rooms]:has(#workspace[data-mobile-stage=deal]) > button.mobile-account-trigger[aria-controls="mobile-account-drawer"] { display: none; }
   body[data-view=rooms] .room-header {
     height: auto;
     min-height: calc(58px + env(safe-area-inset-top, 0px));

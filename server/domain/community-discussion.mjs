@@ -85,6 +85,10 @@ export function communityNotificationDTO(store,row){
  validateNotification(row);let current=null;try{current=publicCommunityReply(store,row.postId,row.replyId);}catch(error){if(error.status!==404)throw error;}
  return {id:row.id,type:'community_reply',postId:row.postId,replyId:row.replyId,createdAt:row.createdAt,readAt:row.readAt,available:!!current,actor:current?{...current.item.author}:null,postTitle:current?current.parent.title:null,excerpt:current?Array.from(current.item.body.replace(/\s+/g,' ').trim()).slice(0,160).join(''):null};
 }
+export function communityUnreadCount(store, actorId) {
+ return notificationRows(store).filter(row => row.recipientId === actorId && row.readAt === null).length;
+}
+
 export function communityNotifications(store,actorId,query={}){
  enabledCommunityActor(store,actorId);const {page,pageSize}=discussionPage(query,20),rows=notificationRows(store).filter(x=>x.recipientId===actorId);rows.forEach(validateNotification);rows.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id.localeCompare(a.id));
  const data={items:rows.slice((page-1)*pageSize,page*pageSize).map(x=>communityNotificationDTO(store,x)),total:rows.length,page,pageSize,unreadCount:rows.filter(x=>x.readAt===null).length};return {...data,revision:hash(data)};

@@ -1,3 +1,5 @@
+import {applyWorkPageTheme} from '../modules/page-theme-style.js';
+import {savedPageTheme} from '../modules/work-page-theme.js';
 import {h,link,button,date} from '../modules/shared-ui.js';
 import {communityAvatar} from '../modules/community-avatar.js';
 import {renderSchoolBadge} from '../modules/school-badge.js';
@@ -31,7 +33,7 @@ function authorSidebar(author,otherWorks,{code,following,viewerId}){
  const attrs=`data-id="${h(author.id)}"`;
  const own=author.id===viewerId;
  const remaining=Array.isArray(otherWorks)?otherWorks:[];
- return `<aside class="work-detail-sidebar" aria-label="作品作者">
+ return `<aside class="work-detail-sidebar" data-theme-block="author_ip" aria-label="作品作者">
   <section class="work-author-card">
    <div class="work-author-identity">
     <div class="work-author-avatar">${communityAvatar({...author,name})}${renderSchoolBadge(author,{size:'sm',overlay:true})}</div>
@@ -74,7 +76,7 @@ function demoSection(work){
  }
  const tags=Array.isArray(work.tags)?work.tags:[];
  if(!media&&!legacy&&!images.length&&!work.description&&!tags.length)return '';
- return `<section class="work-demo-panel" aria-label="作品演示">
+ return `<section class="work-demo-panel" data-theme-block="demo_gallery" aria-label="作品演示">
   <h2>作品演示</h2>
   ${media}
   ${legacy?publicExternalLink(legacy.url,'新窗口观看演示 ↗',{className:'text-button'}):''}
@@ -106,7 +108,7 @@ function tryoutSection(work,code){
   <pre class="work-prompt-code"><code data-work-install-prompt>${h(work.installPrompt)}</code></pre>
  </div>`:'';
  const linkOptions={className:'primary-button',event:'demo_click'};
- return `<section class="work-tryout-panel" aria-label="在线试用">
+ return `<section class="work-tryout-panel" data-theme-block="app_stage" aria-label="在线试用">
   <h2>在线试用</h2>
   ${queued?`<p class="work-tryout-queue">${rank?`当前 Star 排名第 ${h(rank)} 名`:'暂未进入前 10'}。打星助推冲进前 10 解锁平台免费在线托管。</p>`:''}
   ${tryoutUrl?`<div class="work-tryout-stage" data-work-tryout-stage>
@@ -127,11 +129,12 @@ export function renderWorkDetailBody(payload,{viewerId}={}){
  const {work,author,versions,otherWorks}=payload;
  const code=work.workCode||work.id;
  const starred=work.viewerStarred===true;
+ const config=savedPageTheme(work.pageTheme);
  const sidebar=authorSidebar(author,otherWorks,{code,following:payload.viewerState?.following===true,viewerId});
- return `<article class="work-detail work-detail-layout${sidebar?'':' has-no-author'}" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}">
+ return `<div class="work-theme-surface"${config?` data-work-theme-config="${h(JSON.stringify(config))}"`:''}><article class="work-detail work-detail-layout${sidebar?'':' has-no-author'}" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}">
   ${sidebar}
   <div class="work-detail-main">
-   <header class="work-detail-head">
+   <header class="work-detail-head" data-theme-block="hero_header">
     <div class="work-detail-badges">
      <span class="work-code-badge" data-work-code-badge>存证编号 ${h(code)} · v${h(work.currentVersion||1)}</span>
      ${button('复制编号','work-copy-code',`data-code="${h(code)}"`,'text-button')}
@@ -150,9 +153,9 @@ export function renderWorkDetailBody(payload,{viewerId}={}){
    </header>
    ${demoSection(work)}
    ${tryoutSection(work,code)}
-   <footer class="work-conversion-bar">${button('去任务广场公开招募','work-to-publish','','secondary-button')}</footer>
+   <footer class="work-conversion-bar" data-theme-block="source_actions">${button('去任务广场公开招募','work-to-publish','','secondary-button')}</footer>
   </div>
- </article>`;
+ </article></div>`;
 }
 
 export async function renderWorkDetail(route,c){
@@ -183,7 +186,26 @@ async function trackWork(root,event){
 
 export function mountWorkDetail(container,signal){
  const root=container.querySelector('[data-work-detail]');
- if(!root||signal?.aborted)return;
+ if(!root||signal?.aborted)return null;
+ const surface=root.closest('.work-theme-surface');
+ const config=surface.dataset.workThemeConfig ? JSON.parse(surface.dataset.workThemeConfig) : null;
+ if(config){
+  const description=root.querySelector('.work-description');
+  const detail=root.querySelector('.work-detail-main');
+  if(description){
+   description.dataset.themeBlock='intro_body';
+   detail.append(description);
+  }
+  const sources=root.querySelector('.work-app-links');
+  if(sources)root.querySelector('[data-theme-block="source_actions"]').prepend(sources);
+  root.classList.add('work-theme-grid');
+  for(const block of config.layout.blocks){
+   const element=root.querySelector('[data-theme-block="'+block.id+'"]');
+   if(element)root.append(element);
+  }
+  detail.remove();
+ }
+ const theme=applyWorkPageTheme(surface,config);
  void trackWork(root,'view');
  root.addEventListener('error',event=>{
   if(event.target.matches?.('[data-work-media]'))(event.target.closest('.work-gallery-item')||event.target).hidden=true;
@@ -198,6 +220,7 @@ export function mountWorkDetail(container,signal){
    full.setAttribute('aria-pressed',String(active));
   },{signal});
  }
+ return theme;
 }
 
 async function toggleWorkReaction(control,root,c,kind){

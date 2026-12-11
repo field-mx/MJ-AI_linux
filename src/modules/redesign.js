@@ -7,7 +7,7 @@ import {mountInfoFeed} from './info-feed-controls.js';
 import {infoFeedRoute} from './info-feed-data.js';
 import {mountLearnJourney} from './learn-journey-controls.js';
 import {mobilePortalQuery,mountMobileHeader} from './mobile-header.js';
-import {mountMobileAccount} from './mobile-account.js';
+import {dockSearchRoute, mountGlobalDock} from './global-dock.js';
 import{renderTradeCentre,renderTradeWorkspace,renderTradeAdmin,handleTradeAction,handleTradeSubmit}from'../pages/trades.js';
 import {renderLearn} from '../pages/learn.js';
 import {mountTimelineControls} from './timeline-controls.js';
@@ -72,7 +72,7 @@ export function createRedesign(bridge){
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
  let profileBookmarksAbort=null;
- let renderedRoute=null,mobileHeader,mobileAccount,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
+ let renderedRoute=null,mobileHeader,globalDock,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
  c.communityDrafts=createCommunityDraftStore();c.communityFormDrafts=new Map();c.replyDrafts=createReplyDraftStore();c.communitySelections=createCommunitySelectionStore();
@@ -110,8 +110,7 @@ export function createRedesign(bridge){
  }
  function shell(){
   c.user=bridge.getUser();c.refreshDiscussionBadge?.();document.body.classList.add('redesign-active');
-  mobileAccount.update(c.user);
-  $('[data-creator-account]').hidden=!c.user||Boolean(c.user.isDemo);
+  globalDock.update(c.user);
   document.querySelectorAll('#global-nav [data-view]').forEach(a=>{const active=a.dataset.view===sectionFor(c.route);a.classList.toggle('is-active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
   const section=sectionFor(c.route);
   document.body.dataset.portalSection=section||'';
@@ -402,6 +401,12 @@ export function createRedesign(bridge){
   if(routeUrl(c.route)!==routeUrl(route))closeQuickActions();
   const direction=sectionSlideDirection(renderedRoute||c.route,route);
   c.mobileReaderEnabled=isMobileReader;
+  const sameWork=c.route.view==='work'&&route.view==='work'&&c.route.id===route.id;
+  globalDock.setCollapsible(route.view==='work',!sameWork);
+  if(!sameWork){
+   globalDock.setTheme(null);
+   if(route.view==='work'||isMobileReader)mobileHeader.resetPosition();
+  }
   c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();c.abort=new AbortController();const seq=++c.sequence;
   clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
@@ -486,7 +491,7 @@ export function createRedesign(bridge){
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
-   if(route.view==='work')mountWorkDetail(content,c.abort.signal);
+   if(route.view==='work')globalDock.setTheme(mountWorkDetail(content,c.abort.signal));
    if(route.view==='work-edit')mountWorkEditor(content,c);
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:restoringInfoFeed,preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
@@ -616,6 +621,11 @@ export function createRedesign(bridge){
  async function closeAuth(){bridge.dismissAuth();setPending(null);await navigate(isPublic(c.route)?c.route:{view:'learn'},{replace:true,force:true});}
  async function actions(event){
   const modified=event.metaKey||event.ctrlKey||event.shiftKey||event.altKey;
+  const globalPublish=event.target.closest('a.dock-publish');
+  if(globalPublish){
+   if(modified||event.button!==0)return;
+   event.preventDefault();
+  }
   const a=event.target.closest('[data-action]'),nav=event.target.closest('a[data-route],#global-nav [data-view],#global-orders');
   if(nav){if(event.button!==0||modified||nav.target&&nav.target!=='_self'||nav.hasAttribute('download'))return;event.preventDefault();const target=parseRoute(new URL(nav.getAttribute('href')||nav.href,location.href).search);
   if(cardReader?.dialog.contains(nav)&&(c.route.view==='article'&&target.view==='info'||routeUrl(target)===cardReader.listUrl)){
@@ -701,11 +711,16 @@ export function createRedesign(bridge){
   }
  }
  function mount(){
-  const header=document.createElement('header');header.className='global-header';header.innerHTML=`<div class="global-primary-navigation"><div class="global-brand-slot"></div><nav id="global-nav" class="global-nav" aria-label="主导航">${link('AI是什么',{view:'learn'},'nav-item')}${link('AI能做什么',{view:'works'},'nav-item')}${link('AI社区',{view:'info'},'nav-item').replace('<a ','<a data-section="community" ')}</nav></div><form id="global-search"><label class="sr-only" for="search-scope">搜索范围</label><select id="search-scope"><option value="works">应用案例</option><option value="applications">检索资料</option><option value="news">资讯</option><option value="community">社区帖子</option><option value="tasks">任务</option><option value="models">模型</option><option value="rankings">榜单</option></select><label class="sr-only" for="site-search">搜索</label><input id="site-search" type="search" placeholder="搜索资讯、模型或任务"/><button type="submit" aria-label="搜索">搜索</button></form><div class="global-account"><a data-creator-account data-route href="?view=creator" hidden>我的主页</a><a data-route data-view="profile" href="?view=profile">个人中心</a><a data-route href="?view=my-works">我的作品</a><a data-route href="?view=my-helps">我的求助</a><a data-route href="?view=rooms" aria-label="消息中心">消息</a><a data-route href="?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a><a id="global-orders" href="?view=orders">我的订单</a><div id="global-account-slot"></div></div>`;
-  $('.app-shell').prepend(header);$('.global-brand-slot').append($('.brand'));$('#global-account-slot').append($('#identity-button'));
-  document.querySelectorAll('#global-nav a').forEach(a => { a.dataset.view = a.dataset.section || parseRoute(new URL(a.href,location.href).search).view; });
-  $('.global-account a[href="?view=rooms"]').append($('#message-unread-dot'));
-  $('.brand').href='?view=learn';$('.brand').setAttribute('data-route','');
+  globalDock=mountGlobalDock($('.app-shell'),{
+   brand:$('.brand'),identity:$('#identity-button'),messageDot:$('#message-unread-dot'),
+   onSearch(scope,q){
+    const target=dockSearchRoute(scope,q);
+    if(target.view==='work')return navigate(target);
+    if(scope==='applications')return navigate(applicationSearchRoute(c.route.view==='info'&&c.route.mode==='search'?c.route:{industry:c.route.industry,task:c.route.task},{q,page:1}));
+    if(scope==='works')return navigate(target);
+    return navigate({...(target.view===c.route.view&&c.route.mode!=='search'?c.route:{}),...target,q,page:1});
+   }
+  });
   const sectionNav=document.createElement('div');sectionNav.id='section-navigation';$('.main').prepend(sectionNav);
   const content=document.createElement('section');content.id='redesign-content';$('.main').append(content);
   const era=document.createElement('nav');
@@ -725,8 +740,7 @@ export function createRedesign(bridge){
   quick.setAttribute('aria-expanded','false');quick.setAttribute('aria-controls','floating-actions');
   quick.textContent='快捷操作';document.body.append(quick);
   const mobile=matchMedia(mobilePortalQuery);
-  mobileAccount=mountMobileAccount(header,mobile);
-  mobileHeader=mountMobileHeader(header,mobile);
+  mobileHeader=mountMobileHeader(globalDock.header,mobile);
   document.addEventListener('keydown',event=>{
    if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]')||
     !dock.classList.contains('is-open'))return;
@@ -738,7 +752,6 @@ export function createRedesign(bridge){
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);
   document.addEventListener('error',event=>{const image=event.target;if(image.matches?.('[data-news-image],[data-news-cover]')&&!image.dataset.fallback){image.dataset.fallback='1';image.hidden=true;const container=image.closest('.news-cover');if(container){container.classList.add('image-unavailable');const note=document.createElement('span');note.className='image-unavailable-note';note.textContent=container.dataset.newsCoverKind==='editorial'?'封面暂时无法加载，文字仍可阅读':'原文图片暂时无法加载，点击阅读报道';container.append(note);}const label=container?.querySelector('.cover-credit,figcaption');if(label)label.textContent=container?.dataset.newsCoverKind==='editorial'?'栏目封面暂不可用':'原文配图暂不可用';}else if(image.matches?.('[data-ai-logo]'))image.hidden=true;},true);
   document.addEventListener('click',event=>{if(!event.target.closest('#operator-menu')||event.target.closest('#operator-menu a'))$('#operator-menu')?.removeAttribute('open');Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
-  $('#global-search').addEventListener('submit',event=>{event.preventDefault();const scope=$('#search-scope').value,q=$('#site-search').value.trim();const mjMatch=/^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(q);if(mjMatch){navigate({view:'work',id:`MJ:${mjMatch[1]}.${mjMatch[2]}`});return;}if(scope==='applications'){navigate(applicationSearchRoute(c.route.view==='info'&&c.route.mode==='search'?c.route:{industry:c.route.industry,task:c.route.task},{q,page:1}));return;}if(scope==='works'){navigate({view:'works',q:q||undefined});return;}const view={community:'community',news:'info',tasks:'market',models:'models',rankings:'rankings'}[scope];navigate({...(view===c.route.view&&c.route.mode!=='search'?c.route:{}),view,q,page:1});});
   document.addEventListener('submit',async event=>{const form=event.target;
    if(form.id==='works-hub-filters'){
     event.preventDefault();
@@ -781,7 +794,7 @@ export function createRedesign(bridge){
    if(readerView(c.route))navigate(c.route,{replace:true,force:true,preserveScroll:true});
   });
   window.addEventListener('popstate',()=>{
-   mobileAccount.close();
+   globalDock.close();
    navigate(parseRoute(location.search),{fromHistory:true,force:true});
   });
  }
@@ -789,5 +802,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();mountDiscussionBadge(c,bridge);
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncMobileAccount:()=>mobileAccount.update(bridge.getUser()),loggedOut:()=>{captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncMobileAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }

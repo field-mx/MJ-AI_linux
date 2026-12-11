@@ -165,7 +165,7 @@ export function mountTrial(onChange) {
       limitField.value = limited ? String(limit) : '';
       syncLimitField();
     }
-    onChange();
+    onChange(state);
   }
 
   async function request(path, {method = 'GET', body} = {}) {

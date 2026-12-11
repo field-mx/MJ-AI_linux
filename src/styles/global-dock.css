@@ -1,0 +1,335 @@
+.global-dock-frame {
+  --dock-bg: rgb(246 248 245 / .97);
+  --dock-ink: #242d26;
+  --dock-muted: #49574e;
+  --dock-border: #adb9ae;
+  --dock-accent: #28543d;
+  --dock-accent-ink: #fff;
+  --dock-control-bg: #edf0eb;
+  --dock-gutter: clamp(12px, 2vw, 32px);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 32;
+  flex: none;
+  pointer-events: none;
+  color: var(--dock-ink);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.global-dock-frame *, .global-dock-frame *::before, .global-dock-frame *::after { box-sizing: border-box; }
+.global-dock-frame [hidden] { display: none !important; }
+.global-dock-height {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 210ms cubic-bezier(.22, 1, .36, 1);
+}
+.global-dock-frame .global-header.global-dock {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: auto minmax(240px, 420px) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  min-height: 0;
+  padding: 8px var(--dock-gutter);
+  border: 0;
+  border-bottom: 1px solid var(--dock-border);
+  border-radius: 0;
+  background: var(--dock-bg);
+  color: var(--dock-ink);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform 210ms cubic-bezier(.22, 1, .36, 1);
+}
+.global-dock-frame[data-collapsible] .global-header.global-dock { padding-right: max(56px, var(--dock-gutter)); }
+.global-dock-track { min-height: 0; }
+.global-dock-frame[data-collapsed] .global-dock-height { grid-template-rows: 0fr; }
+.global-dock-frame[data-collapsed] .global-header.global-dock {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+.global-dock-frame .global-primary-navigation { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.global-dock-frame .global-dock .global-brand-slot { display: block; }
+.global-dock-frame .global-brand-slot .brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  color: var(--dock-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.global-dock-frame .brand .brand-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dock-accent-ink);
+  background: var(--dock-accent);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.global-dock-frame .global-brand-slot .brand-copy { display: block; color: var(--dock-ink); }
+.global-dock-frame .global-brand-slot .brand-copy b { color: inherit; font-family: inherit; font-size: 15px; }
+.global-dock-frame .global-dock #global-nav {
+  display: flex;
+  position: static;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.global-dock-frame #global-nav .nav-item,
+.global-dock-frame .global-account > a,
+.global-dock-frame #identity-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--dock-ink);
+  background: transparent;
+  font-weight: 500;
+  line-height: 1.3;
+  font-size: 13px;
+  font-family: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.global-dock-frame #global-nav .nav-item:hover,
+.global-dock-frame .global-account > a:hover,
+.global-dock-frame #identity-button:hover { background: var(--dock-control-bg); }
+.global-dock-frame #global-nav .nav-item.is-active,
+.global-dock-frame .global-account > a.dock-publish {
+  color: var(--dock-accent-ink);
+  background: var(--dock-accent);
+}
+.global-dock-frame .global-account > a.dock-publish { padding-inline: 11px; margin-inline-end: 4px; }
+.global-dock-frame .global-dock #global-search {
+  grid-column: auto;
+  grid-row: auto;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 46px;
+  border: 1px solid var(--dock-border);
+  border-radius: 7px;
+  background: var(--dock-control-bg);
+  overflow: visible;
+}
+.global-dock-frame #global-search :is(input, select, button) {
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--dock-ink);
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+}
+.global-dock-frame #global-search #site-search { width: 8ch; flex: 1 1 auto; padding-inline: 8px; font-size: 14px; }
+.global-dock-frame #discussion-unread-count { color: inherit; }
+.global-dock-frame #global-search input::placeholder { color: var(--dock-muted); opacity: 1; }
+.global-dock-frame #global-search select { flex: 0 0 84px; width: 84px; padding: 0 4px; border-right: 1px solid var(--dock-border); }
+.global-dock-frame #global-search option { color: var(--dock-ink); background: var(--dock-control-bg); }
+.global-dock-frame #global-search button { flex: none; padding: 0 11px; border-left: 1px solid var(--dock-border); border-radius: 0 6px 6px 0; }
+.global-dock-frame #global-search button:hover { color: var(--dock-accent-ink); background: var(--dock-accent); }
+.global-dock-frame .global-account { display: flex; align-items: center; justify-content: flex-end; gap: 0; min-width: 0; margin: 0; }
+.global-dock-frame #identity-button { gap: 6px; margin: 0; min-width: 0; width: auto; }
+.global-dock-frame #identity-button > span:not(.avatar) { display: block; min-width: 0; }
+.global-dock-frame #identity-name {
+  display: block;
+  overflow: hidden;
+  max-width: 8ch;
+  color: var(--dock-ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.global-dock-frame #identity-button :is(.chevron, small) { display: none; }
+.global-dock-frame .avatar, .global-dock-frame .global-dock-account {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  color: var(--dock-accent-ink);
+  background: var(--dock-accent);
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+}
+.global-dock-frame .avatar img, .global-dock-frame .global-dock-account img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.global-dock-frame #message-unread-dot {
+  position: static;
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--dock-ink);
+  border-radius: 50%;
+  background: var(--dock-accent);
+}
+.global-dock-frame [data-dock-message-count]:not(:empty) + #message-unread-dot,
+.global-dock-frame #message-unread-dot.is-hidden { display: none; }
+.global-dock-frame .global-dock-account {
+  display: none;
+  position: relative;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--dock-border);
+}
+.global-dock-frame .global-dock-account img { border-radius: 50%; }
+.global-dock-frame .global-dock-account[data-unread]::after {
+  position: absolute;
+  inset: 1px 1px auto auto;
+  width: 9px;
+  height: 9px;
+  content: "";
+  border: 1px solid var(--dock-control-bg);
+  border-radius: 50%;
+  background: var(--dock-ink);
+}
+.global-dock-frame .global-dock-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(340px, calc(100vw - 24px));
+  height: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px 12px;
+  overflow: auto;
+  border: 0;
+  border-right: 1px solid var(--dock-border);
+  color: var(--dock-ink);
+  background: var(--dock-control-bg);
+  pointer-events: auto;
+}
+.global-dock-frame .global-dock-drawer::backdrop { background: #172b225e; }
+.global-dock-drawer > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 6px;
+}
+.global-dock-drawer > header h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.global-dock-drawer > header button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: var(--dock-ink);
+  background: transparent;
+  font: 22px/1 system-ui;
+}
+.global-dock-frame .global-dock-drawer[data-standalone-account] #global-account-slot { display: none; }
+.global-dock-drawer .dock-account-editor {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--dock-border);
+  color: var(--dock-ink);
+  font: 600 13px/1.3 system-ui, sans-serif;
+}
+.global-dock-frame .global-dock-drawer .global-account { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: normal; gap: 2px; }
+.global-dock-frame .global-dock-drawer :is(.global-account > a, #identity-button) { justify-content: start; width: 100%; padding-inline: 10px; }
+.global-dock-frame .global-dock-drawer .global-account > a:not(.dock-publish):hover { text-decoration: underline !important; }
+.global-dock-frame .global-dock-drawer #global-account-slot { grid-row: 1; padding-block: 5px; border-block-end: 1px solid var(--dock-border); }
+.global-dock-frame .operator-menu-list { color: var(--dock-ink); background: var(--dock-control-bg); border-color: var(--dock-border); }
+.global-dock-frame .operator-menu-list a, .global-dock-frame .operator-menu > summary { color: var(--dock-ink); background: var(--dock-control-bg); }
+.global-dock-frame .operator-menu { flex: none; }
+.global-dock-frame .global-dock-drawer .operator-menu-list { position: static; }
+.global-dock-frame .global-dock-toggle {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--dock-border);
+  border-radius: 8px;
+  color: var(--dock-ink);
+  background: var(--dock-control-bg);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.global-dock-frame .global-dock-hide { inset: auto 4px 4px auto; }
+.global-dock-frame .global-dock-show { inset: max(4px, env(safe-area-inset-top, 0px)) 4px auto auto; }
+.global-dock-frame .global-dock-toggle::after {
+  width: 8px;
+  height: 8px;
+  border-block-start: 2px solid currentColor;
+  border-inline-start: 2px solid currentColor;
+  content: "";
+  transform: translateY(2px) rotate(45deg);
+}
+.global-dock-frame .global-dock-show::after { transform: translateY(-2px) rotate(225deg); }
+.global-dock-frame .global-dock-toggle:hover { color: var(--dock-accent-ink); background: var(--dock-accent); }
+.global-dock-frame :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--dock-ink);
+  outline-offset: 2px;
+}
+.global-dock-frame #global-search :is(input, select, button):focus-visible { outline-offset: -3px; }
+.dock-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (900px <= width < 1510px) {
+  .global-dock-frame:has(.global-dock-drawer[open]) .global-header.global-dock { grid-template-rows: auto 44px; }
+}
+@media (width < 1510px) {
+  .global-dock-frame .global-header.global-dock { grid-template-columns: minmax(0, 1fr) minmax(240px, 410px); }
+  .global-dock-frame .global-primary-navigation { grid-area: 1 / 1; }
+  .global-dock-frame .global-dock #global-search {
+    grid-area: 1 / 1 / span 1 / -1;
+    justify-self: center;
+    width: min(430px, calc(100% - 610px));
+  }
+  .global-dock-frame .global-dock > .global-account { grid-area: 2 / 1 / span 1 / -1; }
+}
+@media (width < 900px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  .global-dock-frame .global-header.global-dock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: max(5px, env(safe-area-inset-top, 0px)) var(--dock-gutter) 6px;
+  }
+  .global-dock-frame[data-collapsible] .global-header.global-dock { padding-right: var(--dock-gutter); }
+  .global-dock-frame .global-primary-navigation { display: contents; }
+  .global-dock-frame .global-brand-slot { grid-area: 1 / 1; }
+  .global-dock-frame .global-dock-account { display: grid; grid-area: 1 / 2; justify-self: end; }
+  .global-dock-frame .global-dock #global-nav {
+    display: grid;
+    grid-area: 2 / 1 / span 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px;
+  }
+  .global-dock-frame .global-dock #global-nav .nav-item { justify-content: center; padding-inline: 2px; min-height: 44px !important; }
+  .global-dock-frame .global-dock #global-search { grid-area: 3 / 1 / span 1 / -1; width: 100%; }
+  .global-dock-frame[data-collapsible] .global-dock #global-search { grid-column: 1; }
+  .global-dock-frame .global-dock-hide { grid-area: 3 / 2; position: static; justify-self: end; }
+  .global-dock-frame #global-search #site-search { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-dock-frame .global-dock-height,
+  .global-dock-frame .global-header.global-dock,
+  .global-dock-frame :is(a,button,input,select) { transition: none; }
+}

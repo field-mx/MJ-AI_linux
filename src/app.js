@@ -398,7 +398,10 @@ function updateUnreadState() {
 function renderUnreadIndicator() {
   const view = redesign?.route.view || state.view;
   const hasUnread = state.notificationsEnabled && state.unreadRoomIds.size > 0 && view !== "rooms";
-  $("#message-unread-dot").classList.toggle("is-hidden", !hasUnread);
+  const unreadDot = $("#message-unread-dot");
+  unreadDot.classList.toggle("is-hidden", !hasUnread);
+  if (hasUnread) unreadDot.dataset.unreadCount = String(state.unreadRoomIds.size);
+  else delete unreadDot.dataset.unreadCount;
 }
 
 function markRoomRead(room, timestamp) {
@@ -2938,6 +2941,7 @@ async function init() {
       if (route.view === 'order') { const order = state.data.orders.find(o => o.id === route.id); if (!order) throw new Error('订单不存在或无权访问'); state.selectedOrderId = order.id; state.selectedRoomId = order.roomId; state.mobileStage = 'match'; }
       if (route.view === 'orders') { state.mobileStage = 'demand'; state.selectedRoomId = null; }
       render();
+      if (route.view === 'profile' && route.account === 'edit') openAccountModal();
       startNotificationPolling();
       if (route.view === "rooms") {
         void refreshRoomHelps();

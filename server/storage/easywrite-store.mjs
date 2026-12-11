@@ -13,6 +13,17 @@ export function createEasyWriteStore(dbPath) {
       recognition_limit INTEGER CHECK (recognition_limit >= 0)
     ) STRICT;
     INSERT OR IGNORE INTO trial (id) VALUES (1);
+    CREATE TABLE IF NOT EXISTS page_theme (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      author_id TEXT NOT NULL,
+      configuration TEXT NOT NULL
+    ) STRICT;
+    CREATE TRIGGER IF NOT EXISTS clear_page_theme_on_rebind
+    AFTER UPDATE OF author_id ON trial
+    WHEN OLD.author_id IS NOT NEW.author_id
+    BEGIN
+      DELETE FROM page_theme WHERE id = 1;
+    END;
     CREATE TABLE IF NOT EXISTS recognitions (
       user_id TEXT NOT NULL,
       request_id TEXT NOT NULL,
@@ -22,6 +33,8 @@ export function createEasyWriteStore(dbPath) {
 
   const status = db.prepare(`
     SELECT author_id AS authorId, recognition_limit AS recognitionLimit,
+           (SELECT configuration FROM page_theme
+            WHERE id = trial.id AND author_id = trial.author_id) AS themeConfiguration,
            (SELECT COUNT(*) FROM recognitions WHERE user_id = ?) AS used
     FROM trial WHERE id = 1
   `);
@@ -29,11 +42,22 @@ export function createEasyWriteStore(dbPath) {
     UPDATE trial SET author_id = ?, recognition_limit = 0 WHERE author_id IS NOT ?
   `);
   const update = db.prepare('UPDATE trial SET recognition_limit = ? WHERE author_id = ?');
+  const upsertTheme = db.prepare(`
+    INSERT INTO page_theme (id, author_id, configuration)
+    SELECT id, author_id, ? FROM trial WHERE id = 1 AND author_id = ?
+    ON CONFLICT (id) DO UPDATE SET author_id = excluded.author_id, configuration = excluded.configuration
+  `);
+  const resetTheme = db.prepare('DELETE FROM page_theme WHERE id = 1 AND author_id = ?');
   const receipt = db.prepare('SELECT 1 FROM recognitions WHERE user_id = ? AND request_id = ?');
   const record = db.prepare('INSERT INTO recognitions (user_id, request_id) VALUES (?, ?)');
 
   function read(userId = null) {
-    return status.get(userId);
+    const {themeConfiguration, ...trial} = status.get(userId);
+    let pageTheme = null;
+    if (themeConfiguration) {
+      try { pageTheme = JSON.parse(themeConfiguration); } catch { /* Keep trial access available for legacy data. */ }
+    }
+    return {...trial, pageTheme};
   }
 
   function bindAuthor(authorId) {
@@ -44,6 +68,20 @@ export function createEasyWriteStore(dbPath) {
   function saveLimit(authorId, limit) {
     if (!update.run(limit, authorId).changes) throw invalid('仅已绑定的上传者可设置 EasyWrite 试用规则', 403);
     return read(authorId);
+  }
+
+  function saveTheme(authorId, theme) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (read().authorId !== authorId) throw invalid('仅已绑定的上传者可设置页面主题', 403);
+      if (theme === null) resetTheme.run(authorId);
+      else upsertTheme.run(JSON.stringify(theme), authorId);
+      db.exec('COMMIT');
+      return theme;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   function authorize(userId, {requestId, viewerId, automatic}, hasPublicAuthor) {
@@ -74,5 +112,5 @@ export function createEasyWriteStore(dbPath) {
     }
   }
 
-  return {read, bindAuthor, saveLimit, authorize, close: () => db.close()};
+  return {read, bindAuthor, saveLimit, saveTheme, authorize, close: () => db.close()};
 }

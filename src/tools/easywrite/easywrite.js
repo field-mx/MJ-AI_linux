@@ -1,6 +1,15 @@
 import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
 import {mountTrial} from './trial.js';
+import {mountGlobalDock} from './dock/global-dock.js';
+import {applyWorkPageTheme} from './dock/page-theme-style.js';
+
+const dock = mountGlobalDock(document.body);
+dock.setCollapsible(true);
+const worksTab = dock.header.querySelector('[data-view="works"]');
+worksTab.classList.add('is-active');
+worksTab.setAttribute('aria-current', 'page');
+applyWorkPageTheme(document.body, null);
 
 const elements = Object.fromEntries([
   'drawing', 'undo', 'redo', 'clear', 'try-example', 'download-image', 'copy-image',
@@ -496,6 +505,14 @@ backLink.addEventListener('click', event => {
 window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving'));
 
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
-const trial = mountTrial(refreshControls);
+let themeKey;
+const trial = mountTrial(state => {
+  const key = JSON.stringify(state?.pageTheme ?? null);
+  if (key !== themeKey) {
+    themeKey = key;
+    dock.setTheme(applyWorkPageTheme(document.body, state?.pageTheme));
+  }
+  refreshControls();
+});
 void trial.refresh();
 refreshControls();

@@ -1,3 +1,5 @@
+import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, uploadThemeImage} from '../domain/work-page-theme.mjs';
+import {workThemeImage} from '../../src/modules/work-page-theme.js';
 import {createReadStream, statSync} from 'node:fs';
 import {join} from 'node:path';
 import modelAssets from '../../src/tools/easywrite/model-assets.js';
@@ -26,7 +28,13 @@ const pageFiles = new Map([
   ['trial.js', 'trial.js'],
   ['ink.js', 'ink.js'],
   ['recognition-worker.js', 'recognition-worker.js'],
-  ['model-assets.js', 'model-assets.js']
+  ['model-assets.js', 'model-assets.js'],
+  ['dock/global-dock.js', '../../modules/global-dock.js'],
+  ['dock/theme-contrast.js', '../../modules/theme-contrast.js'],
+  ['dock/work-page-theme.js', '../../modules/work-page-theme.js'],
+  ['dock/page-theme-style.js', '../../modules/page-theme-style.js'],
+  ['dock/global-dock.css', '../../styles/global-dock.css'],
+  ['dock/page-theme.css', '../../styles/page-theme.css']
 ]);
 const assetPrefix = 'assets/' + modelAssets.revision + '/';
 const modelFiles = new Map(modelAssets.files.map(({path, bytes}) => [path, bytes]));
@@ -63,6 +71,7 @@ function trialStatus(store, trial, user) {
   const limit = authorId && !author ? 0 : recognitionLimit;
   return {
     author,
+    pageTheme: author ? savedPageTheme(trial.pageTheme) : null,
     limit,
     remaining: limit === null || !user ? null : Math.max(0, limit - used),
     viewerId: user?.id ?? null,
@@ -86,6 +95,43 @@ export function isEasyWriteAuthorAvatar(store, trial, id) {
 export async function handleEasyWriteApi(req, res, url, ctx) {
   const path = url.pathname;
   const recognition = path === api + '/recognitions';
+  const theme = path === api + '/page-theme';
+  const background = path === api + '/page-theme/background';
+  const image = workThemeImage.exec(path)?.[1] === 'easywrite';
+  if (theme || background || image) {
+    if (image) {
+      const store = ctx.readStore();
+      const trial = ctx.easyWriteStore.read();
+      if (!trial.authorId || !findCreator(store, trial.authorId)) throw invalid('主题背景图片不存在或未公开', 404);
+      return serveThemeImage(req, res, url, trial.pageTheme, ctx, 'easywrite', trial.authorId);
+    }
+    const owner = store => {
+      const session = ctx.requireAuth(req, store);
+      if (!isActiveCreator(session) || ctx.easyWriteStore.read().authorId !== session.id) {
+        throw invalid('仅已绑定的上传者可设置页面主题', 403);
+      }
+      return session.id;
+    };
+    const authorId = owner(ctx.readStore());
+    if (background ? req.method !== 'POST' : !['PUT', 'DELETE'].includes(req.method)) {
+      throw invalid('不支持的页面主题操作', 405);
+    }
+    requireSameOrigin(req, url, ctx.siteOrigin, {requireJson: req.method === 'PUT'});
+    if (background) {
+      const backgroundImage = await uploadThemeImage(req, ctx, 'easywrite', authorId, () => {
+        if (owner(ctx.readStore()) !== authorId) throw invalid('仅已绑定的上传者可设置页面主题', 403);
+      });
+      ctx.sendJson(res, 201, {backgroundImage}, {'cache-control': 'private, no-store'});
+    } else {
+      const body = req.method === 'PUT' ? await ctx.readBody(req, 16384) : null;
+      const store = ctx.readStore();
+      if (owner(store) !== authorId) throw invalid('仅已绑定的上传者可设置页面主题', 403);
+      const pageTheme = req.method === 'PUT' ? prepareWorkPageTheme(body, store, ctx, 'easywrite', authorId) : null;
+      ctx.easyWriteStore.saveTheme(authorId, pageTheme);
+      ctx.sendJson(res, 200, {pageTheme}, {'cache-control': 'private, no-store'});
+    }
+    return true;
+  }
   if (path !== api && path !== adminApi && !recognition) return false;
   const send = (payload, status = 200) => {
     ctx.sendJson(res, status, payload, {'cache-control': 'private, no-store'});

@@ -29,8 +29,7 @@
   html:has(body[data-view=post] #redesign-content > .mobile-reader),
   body[data-view=post]:has(#redesign-content > .mobile-reader) { overflow: visible; }
 
-  body:has(#redesign-content > .mobile-reader) :is(.global-header, #section-navigation, #floating-actions, .quick-toggle, .mobile-back-to-top),
-  body.redesign-active:has(#redesign-content > .mobile-reader) > button.mobile-account-trigger[aria-controls="mobile-account-drawer"] {
+  body:has(#redesign-content > .mobile-reader) :is(#section-navigation, #floating-actions, .quick-toggle, .mobile-back-to-top) {
     display: none;
   }
 
@@ -56,7 +55,7 @@
     --reader-line: #e3eae6;
     --reader-paper: #eef3f0;
     --reader-accent: #2e644b;
-    --reader-top: calc(52px + env(safe-area-inset-top, 0px));
+    --reader-top: 52px;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -79,10 +78,10 @@
   .mobile-reader :is(.mobile-reader-header, .community-xhs-header) {
     position: sticky;
     order: -1;
-    top: 0;
+    top: var(--portal-header-size, 154px);
     z-index: 8;
     min-height: var(--reader-top);
-    padding: env(safe-area-inset-top, 0px) 10px 0;
+    padding: 0 10px;
     border-bottom: 1px solid var(--reader-line);
     background: #fff;
   }

@@ -65,7 +65,7 @@ test('EasyWrite binds only public creators, protects author settings, and persis
     request(server, recognitionApi, {method: 'POST', cookie, body: {requestId, viewerId, automatic}});
 
   assert.deepEqual(await (await get(api)).json(), {
-    author: null, limit: null, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: true
+    author: null, pageTheme: null, limit: null, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: true
   });
   assert.equal((await recognize()).status, 200);
   assert.equal((await get(adminApi)).status, 401);
@@ -99,7 +99,7 @@ test('EasyWrite binds only public creators, protects author settings, and persis
       stats: {followingCount: 0, followersCount: 0, likesAndFavoritesCount: 0, worksCount: 1},
       viewerState: {following: false}
     },
-    limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
+    pageTheme: null, limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
   });
   assert.doesNotMatch(JSON.stringify(closedStatus.author), /email|phone|passwordHash|passwordSalt|isAdmin/);
   assert.equal((await get(avatarUrl)).status, 200);
@@ -161,7 +161,7 @@ test('EasyWrite binds only public creators, protects author settings, and persis
   onDisk.users.find(user => user.id === 'author').disabledAt = '2026-12-02';
   writeFileSync(server.paths.business, JSON.stringify(onDisk));
   assert.deepEqual(await (await get(api)).json(), {
-    author: null, limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
+    author: null, pageTheme: null, limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
   });
   assert.equal((await recognize(reader, 'reader')).status, 403);
   assert.equal((await get(avatarUrl)).status, 404);

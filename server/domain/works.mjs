@@ -1,3 +1,4 @@
+import {savedPageTheme} from './work-page-theme.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {invalid} from './task-category.mjs';
@@ -332,6 +333,7 @@ function publicWorkFull(work,store,entry){
  return {
   ...publicWorkSummary(work,store,entry),
   description:work.description||'',
+  pageTheme:savedPageTheme(work.pageTheme),
   videoUrl:work.videoUrl||'',
   installPrompt:work.installPrompt||'',
   downloadUrl:work.downloadUrl||'',
@@ -488,7 +490,7 @@ export function listOwnWorks(store,authorId){
  return (store.creatorWorks||[])
   .filter(w=>w.authorId===authorId&&!w.deletedAt)
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
-  .map(w=>({...structuredClone(w),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
+  .map(w=>({...structuredClone(w),pageTheme:savedPageTheme(w.pageTheme),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
    ...runtimeProjection(w,(byId.get(w.id)?.rank??Infinity)<=10)}));
 }
 

@@ -169,7 +169,7 @@ export function resolveCommunityMedia(store,id){
  if(!media)throw missing();
  const posts=published(store);
  const inPost=posts.some(post=>post.images.some(image=>image.id===id));
- const inWork=collection(store,'creatorWorks').some(work=>work?.status==='published'&&!work.deletedAt&&Array.isArray(work.coverImages)&&work.coverImages.some(img=>img?.id===id));
+ const inWork=collection(store,'creatorWorks').some(work=>work?.status==='published'&&!work.deletedAt&&(store.users||[]).some(user=>user.id===work.authorId&&isActiveCreator(user))&&Array.isArray(work.coverImages)&&work.coverImages.some(img=>img?.id===id));
  const inBanner=(store.creatorProfiles||[]).some(profile=>profile.userId===media.ownerId&&profile.bannerImageUrl==='/api/public/community/media/'+id)
   &&(store.users||[]).some(user=>user.id===media.ownerId&&isActiveCreator(user));
  if(!inPost&&!inWork&&!inBanner)throw missing();
@@ -177,9 +177,9 @@ export function resolveCommunityMedia(store,id){
 }
 
 // Bounded format/container inspection, not a full image codec or arbitrary asset parser.
-export function validateCommunityImage(bytes,media){
+export function inspectCommunityImage(bytes){
  const bad=()=>{throw missing();};
- if(!Buffer.isBuffer(bytes)||!mediaRecord(media)||bytes.length!==media.byteSize||bytes.length>communityLimits.imageBytes)bad();
+ if(!Buffer.isBuffer(bytes)||bytes.length>communityLimits.imageBytes)bad();
  let width,height,type;
  if(bytes.length>=45&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))){
   let offset=8,data=false,ended=false;
@@ -210,6 +210,13 @@ export function validateCommunityImage(bytes,media){
   }
   if(offset!==bytes.length||canvas&&(canvas[0]!==width||canvas[1]!==height))bad();
  }
- if(type!==media.mimeType||width!==media.width||height!==media.height)bad();
+ if(!type||!mediaRecord({id:'inspection',ownerId:'inspection',mimeType:type,width,height,byteSize:bytes.length,status:'ready'}))bad();
  return {mimeType:type,width,height,byteSize:bytes.length};
+}
+
+export function validateCommunityImage(bytes,media){
+ if(!mediaRecord(media))throw missing();
+ const details=inspectCommunityImage(bytes);
+ if(Object.keys(details).some(key=>details[key]!==media[key]))throw missing();
+ return details;
 }

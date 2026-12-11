@@ -245,11 +245,6 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     transform: translateY(0);
     transition: transform 210ms cubic-bezier(.22, 1, .36, 1);
   }
-  body.redesign-active .global-header[data-compact] { transform: translateY(-100%); }
-  body.redesign-active .global-header[data-compact] :is(#global-nav, #global-search) {
-    visibility: hidden;
-    transition: visibility 0s 210ms;
-  }
   body.redesign-active .global-primary-navigation { display: contents; }
   body.redesign-active .global-brand-slot { display: none; }
   body.redesign-active #global-nav,
@@ -275,8 +270,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
   body:not(:has([data-info-top])) > .mobile-back-to-top:not([hidden]) { display: grid; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.redesign-active .global-header,
-  body.redesign-active .global-header[data-compact] :is(#global-nav, #global-search) { transition: none; }
+  body.redesign-active .global-header { transition: none; }
   .mobile-account-drawer[open] { animation: none; }
 }
 
