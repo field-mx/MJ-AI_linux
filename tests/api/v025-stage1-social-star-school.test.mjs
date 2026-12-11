@@ -233,7 +233,7 @@ test('creator profile accepts only public fields and publishes a selected owner-
   await update({bannerImageUrl},400);
  }
  for(const body of [{email:'private@example.test'},{rawSnippet:'private'},{schoolId:'unknown'},
-  {schoolId:'x'.repeat(65)},{schoolName:'x'.repeat(61)},{major:'x'.repeat(61)},{signature:'x'.repeat(121)}]){
+  {schoolId:'x'.repeat(65)},{schoolId:'custom'},{schoolId:'mit'},{schoolName:'x'.repeat(61)},{major:'x'.repeat(61)},{signature:'x'.repeat(121)}]){
   await update(body,400);
  }
  const profile=(await update({
@@ -258,15 +258,21 @@ test('creator profile accepts only public fields and publishes a selected owner-
  assert.equal((await request(server,bannerUrl)).status,404);
  const alice=await login(server,'alice');
  await json(server,profilePath,{cookie:alice,method:'PUT',body:{bannerImageUrl:bannerUrl}},400);
- await update({bannerImageUrl:bannerUrl,schoolId:'custom',schoolName:' 自定\u0001义大学 '});
+ await update({bannerImageUrl:bannerUrl,schoolId:'tju',schoolName:' 自定\u0001义大学 '});
  const shown=await json(server,creatorPath);
  assertPublic(shown);
  assert.equal(shown.creator.bannerImageUrl,bannerUrl);
- assert.equal(shown.creator.schoolName,'自定义大学');
+ assert.equal(shown.creator.schoolName,'天津大学');
  const response=await request(server,bannerUrl);
  assert.equal(response.status,200);
  assert.equal(response.headers.get('content-type'),'image/png');
  assert.equal(Buffer.from(await response.arrayBuffer()).toString('base64'),dataBase64);
+ for(const schoolId of [null,'']){
+  await update({schoolId:'hku'});
+  const cleared=(await update({schoolId,schoolName:'随意校名'})).profile;
+  assert.equal(cleared.schoolId,'');
+  assert.equal(cleared.schoolName,'');
+ }
  await update({bannerImageUrl:''});
  assert.equal((await request(server,bannerUrl)).status,404);
 });
@@ -282,28 +288,27 @@ test('snapshot merges preserve independent follows and stars, and collapse retri
  assert.deepEqual(mergeSnapshotChanges(first,base,merged),second);
 });
 
-test('local badge inventory matches server config and renders escaped, accessible inline SVG',()=>{
+test('local badge inventory matches server config and renders verified accessible images',async t=>{
  const schools=JSON.parse(readFileSync(new URL('../../config/schools.json',import.meta.url),'utf8'));
  assert.deepEqual(listSchools(),schools);
- assert.ok(schools.length>=45&&schools.length<=60);
- assert.equal(new Set(schools.map(school=>school.id)).size,schools.length);
- for(const school of schools){
-  assert.ok(school.id&&school.name&&school.shortName&&school.abbr&&school.tier);
-  assert.match(school.color,/^#[0-9a-f]{6}$/i);
-  assert.match(school.accent,/^#[0-9a-f]{6}$/i);
-  const html=renderSchoolBadge({schoolId:school.id,schoolName:'<script>ignored</script>'});
-  assert.ok(html.includes('aria-label="'+school.name+'"'));
-  assert.ok(html.includes(school.color));
-  assert.ok(html.includes('>'+school.abbr+'</text>'));
-  assert.ok(!html.includes('<script>'));
+ const server=await serverWithFixture(t);
+ for(const id of ['tsinghua','tju','hku']){
+  const school=findSchool(id);
+  assert.ok(school.verified);
+  const html=renderSchoolBadge({schoolId:id,schoolName:'<script>ignored</script>'});
+  assert.ok(html.includes('alt="'+school.name+'校徽"'));
+  assert.ok(html.includes('src="'+school.emblemUrl+'"'));
+  assert.doesNotMatch(html,/<(?:svg|script)/);
+  const response=await request(server,school.emblemUrl);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('content-type'),/^image\//);
+  assert.match(response.headers.get('cache-control'),/public, max-age=2592000/);
+  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+  assert.ok((await response.arrayBuffer()).byteLength>200);
  }
- assert.equal(findSchool('tsinghua').name,'清华大学');
+ assert.equal((await request(server,'/assets/schools/missing.png')).status,404);
  assert.equal(findSchool('unknown'),undefined);
  assert.equal(renderSchoolBadge({}), '');
- const custom=renderSchoolBadge({schoolId:'custom',schoolName:'<img onerror="bad">校'},{size:'md',overlay:false});
- assert.match(custom,/<svg [^>]*width="32"/);
- assert.ok(custom.includes('&lt;img onerror=&quot;bad&quot;&gt;校'));
- assert.ok(custom.includes('>&lt;</text>'));
- assert.doesNotMatch(custom,/<img|<script|school-badge-overlay/);
- assert.match(renderSchoolBadge({schoolName:'自定义大学'}),/school-badge-overlay/);
+ assert.equal(renderSchoolBadge({schoolId:'custom',schoolName:'<img onerror="bad">校'}),'');
+ assert.equal(renderSchoolBadge({schoolName:'自定义大学'}),'');
 });

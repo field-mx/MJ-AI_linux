@@ -49,7 +49,7 @@ export function creatorProfile(store,user,{privateRead=false}={}){
  const saved=(store.creatorProfiles||[]).find(row=>row.userId===user.id);
  const legacy=(store.providerPublicProfiles||[]).find(row=>row.ownerId===user.id&&(privateRead||row.published===true));
  const school=schoolsById.get(saved?.schoolId);
- const schoolId=school?.id||(saved?.schoolId==='custom'?'custom':'');
+ const schoolId=school?.id||profileText(saved?.schoolId,64);
  return {headline:text(saved?.headline??legacy?.headline,80),bio:text(saved?.bio??legacy?.bio,1000),
   skills:publicTags(saved?.skills??legacy?.skills,12),domains:publicTags(saved?.domains??legacy?.industries,8),links:publicLinks(saved?.links),
   schoolId,schoolName:school?.name||profileText(saved?.schoolName,60),major:profileText(saved?.major,60),signature:profileText(saved?.signature,120),
@@ -154,13 +154,13 @@ export function saveCreatorProfile(store,userId,input,now=new Date().toISOString
   });
  }
  if(input.schoolId!==undefined){
-  next.schoolId=field(input.schoolId,64,'高校编号');
-  if(next.schoolId&&next.schoolId!=='custom'&&!schoolsById.has(next.schoolId))throw invalid('高校编号无效');
-  if(next.schoolId!==previous.schoolId&&input.schoolName===undefined)next.schoolName='';
+  const school=schoolsById.get(input.schoolId);
+  if(!school&&input.schoolId!==null&&input.schoolId!=='')throw invalid('高校编号无效');
+  next.schoolId=school?.id||'';
+  next.schoolName=school?.name||'';
  }
- if(input.schoolName!==undefined)next.schoolName=editableProfileText(input.schoolName,60,'学校名称');
- const school=schoolsById.get(next.schoolId);
- if(school)next.schoolName=school.name;
+ // Older clients may still send this field; the school directory determines the stored name.
+ if(input.schoolName!==undefined)editableProfileText(input.schoolName,60,'学校名称');
  if(input.major!==undefined)next.major=editableProfileText(input.major,60,'专业名称');
  if(input.signature!==undefined)next.signature=editableProfileText(input.signature,120,'个人签名');
  if(input.bannerImageUrl!==undefined){

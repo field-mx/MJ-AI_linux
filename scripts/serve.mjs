@@ -32,12 +32,18 @@ const server = createServer((req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
   if (handleEasyWrite(req, res, url, root)) return;
   const file = resolveFile(req.url || "/");
-  if (!file) {
+  const schoolAsset = decodeURIComponent(url.pathname).startsWith('/assets/schools/');
+  if (!file || (schoolAsset && file === join(root, "index.html"))) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("Not found");
     return;
   }
-  res.writeHead(200, { "content-type": mime[extname(file)] || "application/octet-stream" });
+  const headers = { "content-type": mime[extname(file)] || "application/octet-stream" };
+  if (schoolAsset) {
+    headers["cache-control"] = "public, max-age=2592000";
+    headers["x-content-type-options"] = "nosniff";
+  }
+  res.writeHead(200, headers);
   res.end(readFileSync(file));
 });
 

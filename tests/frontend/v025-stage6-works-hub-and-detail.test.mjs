@@ -6,7 +6,7 @@ import {startTestServer} from '../helpers/test-server.mjs';
 
 const id='work_11111111-1111-4111-8111-111111111111';
 const media='/api/public/works/media/22222222-2222-4222-8222-222222222222';
-const author={id:'stage6-author',name:'示例作者',avatarUrl:'/api/public/community/avatars/stage6-author?v=1',schoolName:'清华大学',major:'计算机科学',headline:'作者介绍'};
+const author={id:'stage6-author',name:'示例作者',avatarUrl:'/api/public/community/avatars/stage6-author?v=1',schoolId:'tsinghua',schoolName:'清华大学',major:'计算机科学',headline:'作者介绍'};
 const work={id,workCode:'MJ:2612.00001',type:'app',category:'coding',subCategory:'agent',title:'示例作品',summary:'简要效果',description:'完整使用场景',author,starsCount:12,usesCount:4,currentVersion:2};
 const top5=Array.from({length:5},(_,index)=>({...work,id:'row-'+index,workCode:index===0?work.workCode:'',title:'排行榜作品 '+(index+1),starsCount:15-index}));
 top5[0].demoVideo={url:media,mimeType:'video/webm'};
@@ -63,7 +63,7 @@ test('the author profile enriches the left sidebar and keeps the Stage 5 isolate
  const [left,main]=html.split('class="work-detail-main"');
  assert.match(left,/class="work-detail-sidebar"/);
  assert.match(left,/class="community-avatar"/);
- assert.match(left,/school-badge-overlay[\s\S]*aria-label="清华大学"/);
+ assert.match(left,/school-badge-overlay[\s\S]*alt="清华大学校徽"/);
  assert.match(left,/计算机科学/);
  assert.match(left,/个人 IP 签名/);
  assert.match(left,/data-action="work-toggle-follow"[^>]+aria-pressed="true"[^>]*>已关注/);
@@ -113,7 +113,7 @@ test('display text is escaped in cards and detail, and unsafe URLs are omitted',
   assert.match(body,/说明 &lt;script&gt; “onerror=” &amp; 结束/);
   assert.doesNotMatch(body,/<script\b|<iframe\b|<[^>]+\sonerror\s*=|invalid\.example\.test|unrelated-endpoint/);
  }
- assert.equal((html.match(/说明 &lt;script&gt; “onerror=” &amp; 结束/g)||[]).length,7);
+ assert.match(html,/<p>说明 &lt;script&gt; “onerror=” &amp; 结束 · 说明 &lt;script&gt; “onerror=” &amp; 结束<\/p>/);
 });
 
 test('the same-origin embed routes only render registered public HTTPS targets under per-origin CSP',async t=>{

@@ -12,7 +12,7 @@ const render=(patch={},options={})=>renderCreatorProfileBody({creator,works:[],p
 test('profile uses approved banner backgrounds and renders school, signature and social counts',()=>{
  const image=render({creator:{...creator,bannerImageUrl:'/api/public/community/media/banner_1'}});
  assert.match(image,/class="creator-banner" data-theme="emerald"[^>]*><img src="\/api\/public\/community\/media\/banner_1"/);
- assert.match(image,/class="creator-profile-avatar">[\s\S]*?class="school-badge school-badge-overlay"[\s\S]*?aria-label="清华大学"/);
+ assert.match(image,/class="creator-profile-avatar">[\s\S]*?class="school-badge school-badge-overlay"[\s\S]*?alt="清华大学校徽"/);
  assert.match(image,/<h1>林晴<\/h1>/);
  assert.match(image,/把研究做成工具/);
  assert.match(image,/清华大学 · 计算机科学与技术/);
@@ -76,7 +76,7 @@ test('profile user input is escaped and user-managed links require HTTPS without
  assert.match(html,/<p class="creator-school">&lt;img src=x onerror=alert\(1\)&gt; · &lt;script&gt;unsafe&lt;\/script&gt;<\/p>/);
  assert.match(html,/<h3>&lt;script&gt;unsafe&lt;\/script&gt;<\/h3>/);
  assert.match(html,/href="https:\/\/example\.test\/"[^>]*>&lt;img/);
- assert.match(html,/aria-label="&lt;img src=x onerror/);
+ assert.doesNotMatch(html,/school-badge-overlay/);
 });
 
 test('editor renders five presets, catalog and existing profile fields with a private upload preview',async()=>{
@@ -87,11 +87,11 @@ test('editor renders five presets, catalog and existing profile fields with a pr
  assert.match(html,/data-creator-banner-preview>[\s\S]*?src="\/api\/me\/community\/media\/owned_image"/);
  assert.match(html,/name="bannerImageUrl" value="\/api\/public\/community\/media\/owned_image"/);
  assert.match(html,/data-creator-banner-file accept="image\/jpeg,image\/png,image\/webp"/);
- assert.match(html,/<option value="">不展示学校/);
+ assert.match(html,/data-creator-school-clear[^>]*>暂不选择学校/);
  assert.match(html,/<option value="tsinghua" selected>清华大学/);
- assert.match(html,/<option value="custom">自定义其他学校/);
+ assert.doesNotMatch(html,/<option value="custom"|name="schoolName"/);
  assert.ok([...html.matchAll(/<option value=/g)].length>=47);
- assert.match(html,/name="schoolName" maxlength="60" value="清华大学" readonly/);
+ assert.match(html,/data-creator-school-preview[\s\S]*?alt="清华大学校徽"/);
  assert.match(html,/name="major" maxlength="60" value="计算机科学与技术"/);
  assert.match(html,/name="signature" maxlength="120" value="把研究做成工具"/);
  assert.match(html,/管理我的解决案例/);

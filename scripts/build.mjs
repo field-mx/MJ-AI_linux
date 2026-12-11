@@ -3,6 +3,7 @@ import {createFrontendManifest,stampFrontendHtml,stampFrontendModule} from './fr
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import schoolCatalog from '../src/modules/school-catalog.js';
+import {verifySchoolEmblems} from './verify-school-emblems.mjs';
 
 const root = resolve(import.meta.dirname, "..");
 const src = join(root, "src");
@@ -17,6 +18,8 @@ const schools = JSON.parse(readFileSync(join(root, 'config/schools.json'), 'utf8
 if (JSON.stringify(schools) !== JSON.stringify(schoolCatalog)) {
   throw new Error('Update src/modules/school-catalog.js to match config/schools.json');
 }
+
+verifySchoolEmblems(schools);
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });

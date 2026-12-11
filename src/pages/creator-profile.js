@@ -152,25 +152,42 @@ function renderBannerEditor(value){
  </fieldset>`;
 }
 
+const schoolGroups=[['985','985 高校'],['211','211 高校'],['香港高校','香港高校']];
+
+function schoolOption(school,selected,{hidden=false}={}){
+ return `<option value="${h(school.id)}"${selected?' selected':''}${hidden?' hidden':''}>${h(school.name)}</option>`;
+}
+
 function schoolOptions(selected,query=''){
- const needle=query.trim().toLowerCase();
- const options=[['','不展示学校'],...listSchools()
-  .filter(school=>school.id===selected||[school.name,school.shortName,school.abbr,school.id].some(term=>term.toLowerCase().includes(needle)))
-  .map(school=>[school.id,school.name]),['custom','自定义其他学校']];
- return options.map(([id,name])=>`<option value="${h(id)}"${id===selected?' selected':''}>${h(name)}</option>`).join('');
+ const needle=query.normalize('NFKC').trim().toLowerCase();
+ const matches=listSchools().filter(school=>[school.name,school.shortName,school.abbr,school.pinyin,school.id]
+  .some(term=>term.toLowerCase().includes(needle)));
+ const chosen=findSchool(selected);
+ const retained=chosen&&!matches.includes(chosen)?schoolOption(chosen,true,{hidden:true}):'';
+ const groups=schoolGroups.map(([tier,label])=>{
+  const options=matches.filter(school=>school.tier===tier).map(school=>schoolOption(school,school.id===selected)).join('');
+  return options?`<optgroup label="${h(label)}">${options}</optgroup>`:'';
+ }).join('');
+ return {html:`<option value="" disabled${selected?'':' selected'}>请选择学校</option>${retained}${groups}`,count:matches.length};
 }
 
 function renderSchoolEditor(p){
- const id=p.schoolId||'',school=findSchool(id),name=school?.name||p.schoolName||'';
- return `<fieldset class="creator-school-editor">
+ const school=findSchool(p.schoolId),id=school?.id||'';
+ const legacy=!school&&(p.schoolId||p.schoolName);
+ return `<fieldset class="creator-school-editor"${legacy?' data-creator-school-legacy':''}>
   <legend>教育背景</legend>
   <div class="creator-school-fields">
-   <label>搜索高校<input type="search" data-creator-school-filter placeholder="输入学校名称或简称" aria-controls="creator-school-id"></label>
-   <label>学校<select id="creator-school-id" name="schoolId">${schoolOptions(id)}</select></label>
+   <label>搜索高校<input type="search" data-creator-school-filter placeholder="校名、简称、英文缩写或拼音首字母" aria-controls="creator-school-id" aria-describedby="creator-school-results"></label>
+   <label>学校<select id="creator-school-id" name="schoolId">${schoolOptions(id).html}</select></label>
   </div>
-  <div class="creator-school-name" data-creator-school-name${id?'':' hidden'}>
-   <label>学校全称<input name="schoolName" maxlength="60" value="${h(id?name:'')}"${id==='custom'?' required':' readonly'}></label>
-   <span data-creator-school-badge>${id?renderSchoolBadge(p,{size:'lg',overlay:false}):''}</span>
+  <p id="creator-school-results" class="creator-school-note" role="status"></p>
+  ${legacy?`<p class="creator-school-note" data-creator-school-legacy-note>${p.schoolName?`原学校为${h(p.schoolName)}，`:''}请重新选择学校。</p>`:''}
+  <div class="creator-school-choice">
+   <output class="creator-school-preview" for="creator-school-id" data-creator-school-preview${id?'':' hidden'}>
+    <span data-creator-school-badge>${renderSchoolBadge({schoolId:id},{size:'lg',overlay:false})}</span>
+    <span data-creator-school-selected>${h(school?.name||'')}</span>
+   </output>
+   <button type="button" class="text-button" data-creator-school-clear${id||legacy?'':' disabled'}>暂不选择学校</button>
   </div>
   <label>专业<input name="major" maxlength="60" value="${h(p.major||'')}" placeholder="例如：计算机科学 / 金融科技 / 工业设计"></label>
  </fieldset>`;
@@ -262,24 +279,38 @@ function mountBannerEditor(form,c){
 }
 
 function mountSchoolEditor(form){
- const id=form.elements.schoolId,name=form.elements.schoolName;
- const nameField=form.querySelector('[data-creator-school-name]');
- const badge=form.querySelector('[data-creator-school-badge]');
- const filter=form.querySelector('[data-creator-school-filter]');
- let customName=id.value==='custom'?name.value:'';
- function showBadge(){
-  badge.innerHTML=id.value?renderSchoolBadge({schoolId:id.value,schoolName:name.value},{size:'lg',overlay:false}):'';
+ const select=form.elements.schoolId;
+ const editor=select.closest('.creator-school-editor');
+ const preview=editor.querySelector('[data-creator-school-preview]');
+ const badge=editor.querySelector('[data-creator-school-badge]');
+ const selected=editor.querySelector('[data-creator-school-selected]');
+ const filter=editor.querySelector('[data-creator-school-filter]');
+ const matches=editor.querySelector('#creator-school-results');
+ const clear=editor.querySelector('[data-creator-school-clear]');
+ const legacyNote=editor.querySelector('[data-creator-school-legacy-note]');
+ function filterSchools(){
+  const options=schoolOptions(select.value,filter.value);
+  select.innerHTML=options.html;
+  matches.textContent=options.count?'':'没有找到符合条件的学校。';
  }
- id.addEventListener('change',()=>{
-  const custom=id.value==='custom';
-  name.value=custom?customName:findSchool(id.value)?.name||'';
-  name.readOnly=!custom;
-  name.required=custom;
-  nameField.hidden=!id.value;
-  showBadge();
+ function showSelection(){
+  editor.removeAttribute('data-creator-school-legacy');
+  if(legacyNote)legacyNote.hidden=true;
+  const school=findSchool(select.value);
+  badge.innerHTML=renderSchoolBadge({schoolId:select.value},{size:'lg',overlay:false});
+  selected.textContent=school?.name||'';
+  preview.hidden=!school;
+  clear.disabled=!school;
+ }
+ select.addEventListener('change',showSelection);
+ filter.addEventListener('input',filterSchools);
+ clear.addEventListener('click',()=>{
+  select.value='';
+  filter.value='';
+  filterSchools();
+  filter.focus();
+  showSelection();
  });
- name.addEventListener('input',()=>{if(id.value==='custom'){customName=name.value;showBadge();}});
- filter.addEventListener('input',()=>{id.innerHTML=schoolOptions(id.value,filter.value);});
 }
 
 function paintFollow(button,followers,following,total){
@@ -404,10 +435,9 @@ export async function handleCreatorSubmit(form,c){
  if(form.id!=='creator-profile-form')return false;
  if(form.dataset.bannerUploading||form.querySelector('[type=submit]').disabled)return true;
  const fields=new FormData(form),split=name=>String(fields.get(name)||'').split(/[,，、]/).map(value=>value.trim()).filter(Boolean);
- const schoolId=fields.get('schoolId');
  const body={headline:fields.get('headline'),bio:fields.get('bio'),skills:split('skills'),domains:split('domains'),links:[],
-  schoolId,schoolName:schoolId?fields.get('schoolName'):'',major:fields.get('major'),signature:fields.get('signature'),
-  bannerImageUrl:fields.get('bannerImageUrl')};
+  major:fields.get('major'),signature:fields.get('signature'),bannerImageUrl:fields.get('bannerImageUrl')};
+ if(!form.querySelector('[data-creator-school-legacy]'))body.schoolId=fields.get('schoolId')||'';
  for(let index=0;index<4;index++){const label=String(fields.get('linkLabel'+index)||'').trim(),url=String(fields.get('linkUrl'+index)||'').trim();if(label||url)body.links.push({label:label||'个人网站',url});}
  const submit=form.querySelector('[type=submit]'),status=form.querySelector('[data-creator-save-status]');submit.disabled=true;
  try{await request('/api/me/creator-profile',{method:'PUT',body:JSON.stringify(body)});status.textContent='个人 IP 资料已保存';c.toast('个人 IP 资料已保存');}

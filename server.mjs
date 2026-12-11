@@ -2080,8 +2080,11 @@ function serveStatic(res, url) {
   const candidate = resolve(publicRoot, clean || "index.html");
   const relativePath = relative(publicRoot,candidate);
   const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
+  const schoolAsset = clean.startsWith('assets/schools/');
+  if (schoolAsset && !safe) throw new HttpError(404, '校徽不存在');
   const file = safe ? candidate : join(publicRoot, "index.html");
   const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
+  if (schoolAsset) headers['cache-control'] = 'public, max-age=2592000';
   if ([".html",".js",".css"].includes(extname(file))) {
     headers['cache-control']='private, no-store, max-age=0, must-revalidate, no-transform';
     headers['cloudflare-cdn-cache-control']='no-store';

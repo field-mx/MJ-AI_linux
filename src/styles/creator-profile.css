@@ -21,9 +21,10 @@
 .creator-profile-avatar{grid-area:avatar}
 .creator-profile-avatar .community-avatar{width:96px;height:96px;border:4px solid var(--creator-canvas);font-size:38px;background:#e2ede6;color:#305d4b}
 .school-badge{display:inline-flex;flex:none}
-.school-badge-overlay{position:absolute;right:-2px;bottom:-2px;border:2px solid var(--creator-canvas,#fff);border-radius:50%;background:#fff;z-index:1}
+.school-badge img{display:block;object-fit:contain}
+.school-badge-overlay{position:absolute;right:-2px;bottom:-2px;padding:2px;border:1px solid #b9cbbf;border-radius:50%;background:#fff;z-index:1}
 .creator-avatar-with-badge .school-badge-overlay{right:-4px;bottom:-4px}
-.creator-avatar-with-badge .school-badge svg{width:19px;height:19px}
+.creator-avatar-with-badge .school-badge img{width:19px;height:19px}
 .creator-profile-intro{grid-area:intro;min-width:0;max-width:750px;overflow-wrap:anywhere}
 .creator-profile h1,.creator-editor h1{margin:0;font-size:clamp(28px,4vw,42px);font-weight:750;line-height:1.2}
 .creator-eyebrow{margin:0 0 6px;color:#4c6658;font-size:13px}
@@ -57,7 +58,7 @@
 .creator-tab-secondary{font-size:14px;font-weight:500}
 .creator-tab[aria-selected="true"]{border-bottom-color:#367756;color:#20533c}
 .creator-section{padding-top:20px}
-.creator-section[hidden],.creator-school-name[hidden],.global-account>[data-creator-account][hidden]{display:none}
+.creator-section[hidden],.creator-school-preview[hidden],.global-account>[data-creator-account][hidden]{display:none}
 .creator-section h2{margin:0 0 10px;font-size:18px}
 .creator-content-grid+h2{margin-top:22px}
 .creator-work-grid,.creator-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -101,10 +102,16 @@
 .creator-editor label{min-width:0}
 .creator-cases-manager{margin-top:28px}
 .creator-cases-list{display:grid;gap:12px;margin-top:16px}
-.creator-school-name{display:flex;align-items:end;gap:12px;margin-bottom:10px}
-.creator-school-name label{flex:1}
-.creator-school-name input[readonly]{background:#f4f7f5}
-.creator-school-name [data-creator-school-badge]{display:flex;align-self:end}
+.creator-school-fields select{width:100%;min-height:44px}
+.creator-school-fields :is(input,select):focus-visible,.creator-school-choice button:focus-visible{outline:3px solid #367756;outline-offset:2px}
+.creator-school-choice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+.creator-school-preview{display:flex;align-items:center;gap:8px;min-width:0;color:#365e4f;font-weight:650;overflow-wrap:anywhere}
+.creator-school-preview [data-creator-school-badge]{display:flex;flex:none}
+.creator-school-preview [data-creator-school-badge]:empty{display:none}
+.creator-school-choice button{min-height:44px}
+.creator-school-choice button:disabled{opacity:.55}
+.creator-school-note{margin:0 0 8px;font-size:13px;color:#4b6055}
+.creator-school-note:empty{display:none}
 .creator-banner-editor .creator-banner{height:172px;border-radius:14px 14px 0 0}
 .creator-banner-presets{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .creator-banner-presets .creator-preset{

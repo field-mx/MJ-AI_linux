@@ -121,7 +121,8 @@ test('帖子路由复用双栏阅读，含轮播、关注、校徽和底部计�
   assert.match(html, /aria-pressed="true"><\/button>/);
   assert.match(html, /data-gallery-count[^>]*>1 \/ 3/);
   assert.match(html, /data-community-lightbox/);
-  assert.match(html, /school-badge-overlay/);
+  assert.doesNotMatch(html, /school-badge-overlay/);
+  assert.match(renderCommunityPost({...item,author:{...item.author,schoolId:'tsinghua',schoolName:'清华大学'}},replies),/school-badge-overlay[\s\S]*alt="清华大学校徽"/);
   assert.match(html, /data-community-follow="author" aria-pressed="true">已关注/);
   assert.match(html, /view=creator&amp;id=author/);
   assert.match(html, /返回社区/);
