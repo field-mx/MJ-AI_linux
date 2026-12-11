@@ -30,11 +30,9 @@ h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
   background: #f9faf8;
   border-bottom: 1px solid var(--edge);
 }
-.site-header-inner, main {
+.site-header-inner {
   width: min(calc(100% - 3rem), 1232px);
   margin-inline: auto;
-}
-.site-header-inner {
   min-height: 64px;
   display: flex;
   align-items: center;
@@ -79,6 +77,8 @@ h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
 .skip-link:focus { transform: none; }
 
 main {
+  width: calc(100% - clamp(3rem, 4vw, 8rem));
+  margin-inline: auto;
   padding-block: clamp(24px, 4vw, 44px) 32px;
 }
 .intro { margin-bottom: 22px; }
@@ -98,10 +98,14 @@ main {
 
 .workspace {
   display: grid;
-  grid-template-columns: 312px minmax(0, 1.8fr) minmax(0, 1fr);
-  grid-template-areas: "author drawing output";
+  grid-template-columns: clamp(14rem, 25%, 40rem) repeat(2, minmax(0, 1fr));
+  /* A longer profile can extend below the two tool cards. */
+  grid-template-rows: max-content 1fr;
+  grid-template-areas:
+    "author drawing output"
+    "author . .";
   align-items: start;
-  gap: 16px;
+  column-gap: 12px;
 }
 .panel {
   min-width: 0;
@@ -118,7 +122,7 @@ main {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.input-panel, .output-panel { padding: 16px; }
+.input-panel, .output-panel { align-self: stretch; padding: 16px; }
 .input-panel { grid-area: drawing; }
 .output-panel { grid-area: output; display: flex; flex-direction: column; }
 .author-panel {
@@ -265,11 +269,11 @@ details.trial-access { padding-block: 2px; }
 #drawing, #latex {
   display: block;
   width: 100%;
+  aspect-ratio: 25 / 16;
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-control);
 }
 #drawing {
-  aspect-ratio: 25 / 16;
   height: auto;
   background: #fbfdfb radial-gradient(#b7c6b7 .8px, transparent .9px) center / 16px 16px;
   cursor: crosshair;
@@ -359,12 +363,20 @@ button span { font-size: 1.1em; line-height: 1; }
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
-@media (max-width: 1060px) {
+@media (width < 1200px) {
+  .workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-template-areas: "drawing output" "author author";
+    row-gap: 16px;
+  }
+}
+@media (width < 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "drawing" "output" "author";
   }
-  #latex { min-height: 9rem; }
+  #latex { aspect-ratio: auto; min-height: 9rem; }
 }
 @media (max-width: 480px) {
   .site-header-inner, main { width: calc(100% - 24px); }
