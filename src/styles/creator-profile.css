@@ -140,3 +140,7 @@
  .creator-editor form{padding:14px}
  .creator-banner-editor .creator-banner{height:142px}
 }
+
+.creator-tool-cover{background:#eaf2e9}
+.creator-tool-cover .works-hub-tool-example{height:100%;margin:0;border:0;border-radius:0}
+.creator-tool-cta{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;margin-top:auto}

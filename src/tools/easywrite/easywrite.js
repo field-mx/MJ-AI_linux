@@ -12,6 +12,7 @@ const context = canvas.getContext('2d');
 const committedInk = createInkCanvas();
 const committedContext = committedInk.getContext('2d');
 const canCopyImage = Boolean(navigator.clipboard?.write && window.ClipboardItem);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const idleMessage = '写完后点击「识别公式」。';
 const unsupportedMessage = '当前浏览器无法运行识别模型。可继续书写，导出 PNG 或手动编辑 LaTeX。';
 const past = [];
@@ -51,8 +52,13 @@ function trialBlockReason(state, automatic = false, inkRevision = revision) {
   return '';
 }
 
+let recognitionFeedback;
 function status(message) {
-  elements['recognition-status'].textContent = message;
+  const output = elements['recognition-status'];
+  if (output.textContent === message) return;
+  recognitionFeedback?.cancel();
+  output.textContent = message;
+  if (!reducedMotion.matches) recognitionFeedback = output.animate?.([{opacity: .65}, {opacity: 1}], 160);
 }
 
 function refreshControls() {
@@ -78,7 +84,7 @@ function requestPaint() {
     if (cursor) {
       context.beginPath();
       context.lineWidth = 2.6;
-      context.strokeStyle = '#284fb9';
+      context.strokeStyle = '#367756';
       context.arc(cursor.x, cursor.y, 10, 0, 2 * Math.PI);
       context.stroke();
     }
@@ -472,6 +478,22 @@ for (const [path, title] of [
   link.rel = 'noopener';
   notices.append(link);
 }
+
+const backLink = document.querySelector('.back-link');
+if (document.referrer) {
+  const previousPage = new URL(document.referrer);
+  if (previousPage.origin === location.origin && previousPage.pathname === '/' && previousPage.searchParams.get('view') === 'works') {
+    backLink.href = previousPage.href;
+  }
+}
+backLink.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reducedMotion.matches) return;
+  event.preventDefault();
+  if (document.body.classList.contains('is-leaving')) return;
+  document.body.classList.add('is-leaving');
+  setTimeout(() => location.assign(backLink.href), 160);
+});
+window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving'));
 
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
 const trial = mountTrial(refreshControls);

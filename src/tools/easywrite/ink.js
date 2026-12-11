@@ -10,8 +10,8 @@ const midpoint = (left, right) => ({
 
 export function paintStroke(context, stroke) {
   if (!stroke.length) return;
-  context.fillStyle = '#16243b';
-  context.strokeStyle = '#16243b';
+  context.fillStyle = '#1f2e24';
+  context.strokeStyle = '#1f2e24';
   context.lineCap = 'round';
   context.lineJoin = 'round';
 

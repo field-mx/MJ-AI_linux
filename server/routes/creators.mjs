@@ -29,7 +29,8 @@ export async function handleCreators(req,res,url,c){
  if(pub){
   if(req.method!=='GET')throw invalid('仅支持读取公开作者主页',405);
   const viewerId=c.sessionUser(req,store)?.id;
-  return send(publicCreatorProfile(c.publicWorksStore(store),decodePathParam(pub[1],'作者编号无效'),viewerId));
+  return send(publicCreatorProfile(c.publicWorksStore(store),decodePathParam(pub[1],'作者编号无效'),viewerId,
+   {easyWriteAuthorId:c.easyWriteStore.read().authorId}));
  }
  const user=c.requireAuth(req,store);
  if(!isActiveCreator(user))throw invalid('当前账号不能使用个人主页功能',403);

@@ -29,7 +29,7 @@ const fixture = () => ({
   messages: [],
   orders: [],
   portfolios: [],
-  creatorProfiles: [{userId: 'author', signature: '我的公开签名', bio: '不在侧栏展示的简介'}],
+  creatorProfiles: [{userId: 'author', signature: '我的公开签名', bio: '同步到侧栏的简介'}],
   providerPublicProfiles: [{id: 'private-alias', ownerId: 'author', published: false}]
 });
 
@@ -91,9 +91,17 @@ test('EasyWrite binds only public creators, protects author settings, and persis
   assert.deepEqual(await (await get(adminApi, admin)).json(), {author: publicInfo});
   const closed = await get(api);
   assert.match(closed.headers.get('cache-control'), /no-store/);
-  assert.deepEqual(await closed.json(), {
-    author: publicInfo, limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
+  const closedStatus = await closed.json();
+  assert.deepEqual(closedStatus, {
+    author: {
+      ...publicInfo, headline: '', bio: '同步到侧栏的简介', skills: [], domains: [], links: [],
+      schoolId: '', schoolName: '', schoolEmblemUrl: null, major: '', bannerImageUrl: '', bannerTheme: null,
+      stats: {followingCount: 0, followersCount: 0, likesAndFavoritesCount: 0, worksCount: 1},
+      viewerState: {following: false}
+    },
+    limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
   });
+  assert.doesNotMatch(JSON.stringify(closedStatus.author), /email|phone|passwordHash|passwordSalt|isAdmin/);
   assert.equal((await get(avatarUrl)).status, 200);
   assert.equal((await get('/api/public/community/avatars/other')).status, 404);
   assert.equal((await recognize(reader, 'reader')).status, 403);

@@ -20,7 +20,7 @@ test('the five ranked works drive one-to-one Banner slides and Top 5 rows',async
   if(path.includes('/leaderboard'))return {top5};
   return {items:path.includes('/works')?top5:[]};
  }});
- assert.deepEqual(calls,['/api/public/works?pageSize=50','/api/public/applications','/api/public/works/leaderboard?limit=10']);
+ assert.deepEqual(calls,['/api/public/works?pageSize=50','/api/public/applications','/api/public/works/leaderboard?limit=10','/api/easywrite']);
  const indexes=attr=>[...html.matchAll(new RegExp(attr+'="(\\d)"','g'))].map(match=>Number(match[1]));
  assert.deepEqual(indexes('data-banner-slide'),[0,1,2,3,4]);
  assert.deepEqual(indexes('data-top5-item'),[0,1,2,3,4]);

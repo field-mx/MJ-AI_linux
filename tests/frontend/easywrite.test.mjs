@@ -12,7 +12,7 @@ import {renderWorksHub} from '../../src/pages/works-hub.js';
 
 const publicRoot = fileURLToPath(new URL('../../src/', import.meta.url));
 
-test('EasyWrite appears in the case list, keyword and science/app filters without author or ranking metrics', async () => {
+test('EasyWrite appears in the case list, keyword and science/app filters without ranking metrics and degrades cleanly before author binding', async () => {
   const get = async () => ({items: [], top5: []});
   for (const query of [{}, {q:'手写公式'}, {q:'latex', category:'research', sub:'science', type:'app'}]) {
     const html = await renderWorksHub({view:'works', ...query}, {get});
@@ -28,6 +28,14 @@ test('EasyWrite appears in the case list, keyword and science/app filters withou
     const html = await renderWorksHub({view:'works', ...query}, {get});
     assert.doesNotMatch(html, /data-builtin-tool="easywrite"/);
   }
+  const author = {id:'author', name:'公式作者 <示例>', avatarUrl:'/api/public/community/avatars/author?v=now', schoolId:'tsinghua', schoolName:'清华大学'};
+  const signed = await renderWorksHub({view:'works'}, {get:async path => path === '/api/easywrite' ? {author} : get()});
+  const card = signed.match(/<article[^>]+data-builtin-tool="easywrite"[^>]*>[\s\S]+?<\/article>/)?.[0];
+  assert.match(card, /href="\?view=creator&amp;id=author"/);
+  assert.match(card, /公式作者 &lt;示例&gt;/);
+  assert.match(card, /\/api\/public\/community\/avatars\/author\?v=now/);
+  assert.match(card, /\/assets\/schools\/tsinghua\.png/);
+  assert.match(card, /清华大学/);
   const unavailable = await renderWorksHub({view:'works'}, {get:async () => {throw new Error('Unavailable');}});
   assert.match(unavailable, /重新读取/);
   assert.match(unavailable, /体验 EasyWrite/);
@@ -88,7 +96,10 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
   const markup = await html.text();
   assert.match(markup, /<script type="module" src="\.\/easywrite\.js"><\/script>/);
-  assert.match(markup, /<aside class="trial-panel" aria-labelledby="trial-title">/);
+  assert.match(markup, /<aside class="trial-panel" aria-label="创作者与试用规则">/);
+  for (const id of ['trial-author','trial-banner-image','trial-emblem','trial-bio','trial-followers-count','trial-follow','trial-message','trial-help','trial-author-edit','trial-settings']) {
+    assert.match(markup, new RegExp('id="' + id + '"'));
+  }
   assert.match(markup, /<button type="button" id="download-image"/);
   assert.doesNotMatch(markup, /<script[^>]*>[^<]+|\son\w+=|id="automatic"[^>]*\bchecked\b/);
 
@@ -97,6 +108,11 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.equal(worker.headers.get('cache-control'), 'no-store');
   assert.match(worker.headers.get('content-type'), /^text\/javascript/);
   assert.equal(await worker.text(), '');
+  for (const response of [html,index,worker]) {
+    assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp');
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
+  }
 
   const wasmPath = '/tools/easywrite/assets/' + assets.revision + '/' + wasm.path;
   const asset = await fetchRoute(wasmPath, {method:'HEAD'});
@@ -105,6 +121,14 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.equal(asset.headers.get('content-length'), String(wasm.bytes));
   assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.equal(asset.headers.get('content-security-policy'), null);
+  const pthread = assets.files.find(item => item.path.endsWith('ort-wasm-simd-threaded.mjs'));
+  const pthreadFile = join(assetRoot, pthread.path);
+  await writeFile(pthreadFile, '');
+  await truncate(pthreadFile, pthread.bytes);
+  const pthreadResponse = await fetchRoute('/tools/easywrite/assets/' + assets.revision + '/' + pthread.path, {method:'HEAD'});
+  assert.equal(pthreadResponse.status, 200);
+  assert.equal(pthreadResponse.headers.get('cross-origin-embedder-policy'), 'require-corp');
+  assert.equal(pthreadResponse.headers.get('content-security-policy'), worker.headers.get('content-security-policy'));
 
   for (const path of [
     '/tools/easywrite/anything.html',

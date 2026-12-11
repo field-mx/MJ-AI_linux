@@ -4,6 +4,7 @@ import {communityAvatarUrl,publicCommunityPosts} from './community.mjs';
 import {publicWorksList,publishedWorkMetrics} from './works.mjs';
 import {followCounts,isFollowing} from './follows.mjs';
 import schools from '../../config/schools.json' with {type:'json'};
+import {easyWriteTool} from '../../src/modules/builtin-tools.js';
 import {toPublicCase} from './provider-public.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 
@@ -73,12 +74,44 @@ export function toPublicLegacyCase(row,store){
  return {id:row.id,title:title.slice(0,100),problem:problem.slice(0,1500),approach:approach.slice(0,1500),outcome:outcome.slice(0,1500),
   providerProfileId:profile?profile.id:owner.id,evidenceUrls,updatedAt:row.updatedAt||row.createdAt||null,dataMode:'live'};
 }
-export function publicCreatorProfile(store,id,viewerId=null){
- const user=findCreator(store,id);
- if(!user)throw invalid('作者不存在或已停用',404);
- const profile=creatorProfile(store,user);
+function publicCreatorActivity(store,user,viewerId,easyWriteAuthorId){
  const authorPosts=(store.communityPosts||[]).filter(row=>row.authorId===user.id);
  const published=publicCommunityPosts({...store,communityPosts:authorPosts},{limit:12},null,{includeEngagementTotal:true});
+ const metrics=publishedWorkMetrics(store,viewerId);
+ const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12},{metrics});
+ const hasEasyWrite=easyWriteAuthorId===user.id;
+ let totalWorkStars=0,totalWorkUses=0;
+ for(const entry of metrics.ranked){
+  if(entry.work.authorId!==user.id)continue;
+  totalWorkStars+=entry.starsCount;
+  totalWorkUses+=entry.usesCount;
+ }
+ const stats={worksCount:authorWorks.total+Number(hasEasyWrite),postsCount:published.total,
+  ...followCounts(store,{followerId:user.id,targetUserId:user.id}),
+  likesAndFavoritesCount:published.engagementTotal+totalWorkStars,totalWorkStars,totalWorkUses};
+ return {published,authorWorks,hasEasyWrite,stats};
+}
+
+function publicCreatorIdentity(store,user){
+ const profile=creatorProfile(store,user);
+ const school=schoolsById.get(profile.schoolId);
+ return {id:user.id,name:text(user.name,80),avatarUrl:communityAvatarUrl(user),...profile,
+  bannerTheme:bannerPresets.has(profile.bannerImageUrl)?profile.bannerImageUrl.slice('preset:'.length):null,
+  schoolEmblemUrl:school?.verified?school.emblemUrl:null};
+}
+
+export function publicEasyWriteAuthor(store,id,viewerId=null){
+ const user=id&&findCreator(store,id);
+ if(!user)return null;
+ const {stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount}}=publicCreatorActivity(store,user,viewerId,user.id);
+ return {...publicCreatorIdentity(store,user),stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount},
+  viewerState:{following:isFollowing(store,viewerId,user.id)}};
+}
+
+export function publicCreatorProfile(store,id,viewerId=null,{easyWriteAuthorId=null}={}){
+ const user=findCreator(store,id);
+ if(!user)throw invalid('作者不存在或已停用',404);
+ const {published,authorWorks,hasEasyWrite,stats}=publicCreatorActivity(store,user,viewerId,easyWriteAuthorId);
  const posts=published.items.map(({id,title,excerpt,publishedAt,topicName,images})=>({id,title,excerpt,publishedAt,topicName,
   images:images.map(({id,url,alt,width,height})=>({id,url,alt,width,height}))}));
  const taskRows=(store.demands||[]).filter(row=>row.buyerId===user.id&&!row.deletedAt&&row.published!==false&&
@@ -110,19 +143,11 @@ export function publicCreatorProfile(store,id,viewerId=null){
    ...(taskRefId?{taskRefId}:{}),
    updatedAt,detailAvailable:detailAvailable!==false
   }));
- const metrics=publishedWorkMetrics(store,viewerId);
- const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12},{metrics});
  const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible})=>
   ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible}));
- let totalWorkStars=0,totalWorkUses=0;
- for(const entry of metrics.ranked){
-  if(entry.work.authorId!==user.id)continue;
-  totalWorkStars+=entry.starsCount;
-  totalWorkUses+=entry.usesCount;
- }
- const stats={worksCount:authorWorks.total,postsCount:published.total,tasksCount:taskRows.length,casesCount:cases.length,
-  ...followCounts(store,{followerId:user.id,targetUserId:user.id}),likesAndFavoritesCount:published.engagementTotal+totalWorkStars,totalWorkStars,totalWorkUses};
- return {creator:{id:user.id,name:text(user.name,80),avatarUrl:communityAvatarUrl(user),company:text(user.company,100),...profile,joinedAt:user.createdAt||null,stats},
+ if(hasEasyWrite)works.unshift({...easyWriteTool,builtinTool:true});
+ return {creator:{...publicCreatorIdentity(store,user),company:text(user.company,100),joinedAt:user.createdAt||null,
+  stats:{...stats,tasksCount:taskRows.length,casesCount:cases.length}},
   viewerState:{following:isFollowing(store,viewerId,user.id)},works,posts,tasks,cases};
 }
 function field(value,max,name){

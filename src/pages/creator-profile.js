@@ -6,6 +6,7 @@ import {communityAvatar} from '../modules/community-avatar.js';
 import {prepareCommunityImage} from '../modules/community-images.js';
 import {findSchool,listSchools,renderSchoolBadge} from '../modules/school-badge.js';
 import {workTypeName} from '../modules/work-categories.js';
+import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 
 const bannerPresets=[['emerald','翡翠'],['midnight','午夜'],['sunset','落日'],['ink','墨色'],['ocean','深海']];
 const mediaPath=/^\/api\/public\/community\/media\/([A-Za-z0-9_-]{1,80})$/;
@@ -31,6 +32,18 @@ function banner(value,{preview=false}={}){
 }
 
 function renderWorkCard(item){
+ if(item.builtinTool===true&&item.id===easyWriteTool.id){
+  return `<article class="creator-work-card" data-creator-work-id="${easyWriteTool.id}">
+   <a href="${easyWriteTool.url}" aria-label="直接试用 ${h(easyWriteTool.title)}">
+    <div class="creator-work-cover creator-tool-cover">${renderBuiltinToolExample(easyWriteTool)}</div>
+    <div class="creator-work-copy">
+     <h3>${h(easyWriteTool.title)}</h3>
+     <p>${h(easyWriteTool.summary)}</p>
+     <span class="primary-button creator-tool-cta">直接试用</span>
+    </div>
+   </a>
+  </article>`;
+ }
  const title=item.title||item.name||'公开作品';
  const image=item.coverImages?.[0];
  const src=mediaPath.test(image?.url||'')?image.url:validHttps(image?.url);
@@ -57,8 +70,9 @@ function contentCard(item,kind){
 function renderTabs(payload,own){
  const {works,posts,cases,tasks}=payload;
  const showMore=rows(works).length>0&&count(payload.creator.stats?.worksCount)>works.length;
+ const uploadCount=rows(works).filter(item=>item.builtinTool!==true).length;
  const more=showMore?`<div class="creator-work-pagination">
-  ${button('加载更多作品','creator-load-works',`data-page="2" data-page-size="${h(works.length)}"`,'secondary-button')}
+  ${button('加载更多作品','creator-load-works',`data-page="2" data-page-size="${h(uploadCount)}"`,'secondary-button')}
   <p data-creator-work-status role="status"></p>
  </div>`:'';
  const groups=[

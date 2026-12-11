@@ -1514,7 +1514,8 @@ async function handleApi(req, res, url) {
   if(path==='/api/public/examples'&&req.method==='GET')return sendJson(res,200,validateExamples(JSON.parse(readFileSync(join(root,'config/portal-examples.json'),'utf8'))));
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
-  if(await handleEasyWriteApi(req,res,url,{readStore,sessionUser,readBody,sendJson,siteOrigin,easyWriteStore}))return;
+  if(await handleEasyWriteApi(req,res,url,{readStore,sessionUser,readBody,sendJson,siteOrigin,easyWriteStore,
+   publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
   if(await handlePrivateSource(req,res,url,{readStore,requireAuth,siteOrigin,
    directory:join(dataDir,'work-private-source'),easyWriteAuthorId:()=>easyWriteStore.read().authorId}))return;
   if(await handleArticleInteractions(req,res,url,{readStore,readContent,sessionUser,requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
@@ -1522,7 +1523,7 @@ async function handleApi(req, res, url) {
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
   if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
-  if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,
+  if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,easyWriteStore,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
   if(handleWorkEmbed(req,res,url,readStore))return;
   if(await handleWorks(req,res,url,worksContext(url)))return;

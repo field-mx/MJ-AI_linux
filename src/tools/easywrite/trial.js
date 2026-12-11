@@ -5,12 +5,106 @@ const settings = el('trial-settings');
 const mode = el('trial-mode');
 const limitField = el('trial-limit');
 const feedback = el('trial-save-status');
-const avatar = el('trial-avatar');
+const follow = el('trial-follow');
+const message = el('trial-message');
+const interactionStatus = el('trial-interaction-status');
+const avatarImage = /^\/api\/public\/community\/avatars\/[A-Za-z0-9-]{1,64}\?v=[^/]+$/;
+const bannerImage = /^\/api\/public\/community\/media\/[A-Za-z0-9_-]{1,80}$/;
+const schoolImage = /^\/assets\/schools\/[A-Za-z0-9_-]+\.png$/;
+const bannerThemes = new Set(['emerald', 'midnight', 'sunset', 'ink', 'ocean']);
+
+function authorText(id, value) {
+  const target = el(id);
+  target.textContent = value || '';
+  target.hidden = !target.textContent;
+}
+
+function loadImage(id, path, pattern) {
+  const image = el(id);
+  if (!pattern.test(path ?? '')) {
+    image.hidden = true;
+    image.removeAttribute('src');
+  } else if (image.getAttribute('src') !== path) {
+    image.hidden = true;
+    image.src = path;
+  }
+}
+
+function renderList(id, children) {
+  const list = el(id);
+  list.replaceChildren(...children);
+  list.hidden = children.length === 0;
+}
+
+function renderAuthor(author) {
+  const panel = el('trial-author');
+  panel.hidden = !author;
+  if (!author) return;
+
+  const name = author.name || '创作者';
+  authorText('trial-author-name', name);
+  authorText('trial-avatar-initial', Array.from(name)[0]);
+  authorText('trial-school', [author.schoolName, author.major].filter(Boolean).join(' · '));
+  authorText('trial-headline', author.headline);
+  authorText('trial-signature', author.signature === author.headline ? '' : author.signature);
+  authorText('trial-bio', author.bio);
+  el('trial-banner').dataset.theme = bannerThemes.has(author.bannerTheme) ? author.bannerTheme : 'emerald';
+  el('trial-emblem').alt = author.schoolName ? author.schoolName + '校徽' : '';
+  loadImage('trial-banner-image', author.bannerImageUrl, bannerImage);
+  loadImage('trial-avatar', author.avatarUrl, avatarImage);
+  loadImage('trial-emblem', author.schoolEmblemUrl, schoolImage);
+
+  renderList('trial-tags', Array.from(new Set([...author.skills, ...author.domains]), label => {
+    const item = document.createElement('li');
+    item.textContent = label;
+    return item;
+  }));
+  renderList('trial-links', author.links.flatMap(({label, url}) => {
+    const link = document.createElement('a');
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return [];
+      link.href = parsed.href;
+    } catch {
+      return [];
+    }
+    link.textContent = label;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const item = document.createElement('li');
+    item.append(link);
+    return [item];
+  }));
+
+  const target = encodeURIComponent(author.id);
+  el('trial-author-link').href = '/?view=creator&id=' + target;
+  el('trial-help').href = '/?view=direct-help&target=' + target;
+}
+
+function syncFollowing(author) {
+  const stats = author?.stats;
+  const following = Boolean(author?.viewerState?.following);
+  const followers = el('trial-followers-count');
+  const nextCount = String(stats?.followersCount ?? 0);
+  if (followers.textContent !== nextCount) followers.textContent = nextCount;
+  el('trial-following-count').textContent = stats?.followingCount ?? 0;
+  el('trial-likes-count').textContent = stats?.likesAndFavoritesCount ?? 0;
+  follow.textContent = following ? '已关注' : '关注';
+  follow.setAttribute('aria-pressed', String(following));
+}
+
+for (const id of ['trial-banner-image', 'trial-avatar', 'trial-emblem']) {
+  const image = el(id);
+  image.addEventListener('load', () => { image.hidden = false; });
+  image.addEventListener('error', () => { image.hidden = true; });
+}
 
 export function mountTrial(onChange) {
   let state;
   let lastRequest = 0;
   let verificationFailed = false;
+  let profileKey;
+  let followPending = false;
 
   function syncLimitField() {
     const limited = mode.value === 'limited';
@@ -23,22 +117,23 @@ export function mountTrial(onChange) {
     const previous = state;
     state = next;
     const {author, canConfigure, limit, remaining, viewerId} = state ?? {};
-    const name = author ? author.name || '创作者' : state ? '尚未绑定上传者' : '暂无法读取上传者';
-    el('trial-author-name').textContent = name;
-    el('trial-avatar-initial').textContent = author ? Array.from(name)[0] : '—';
-    const avatarUrl = author?.avatarUrl ?? null;
-    if (avatar.getAttribute('src') !== avatarUrl) {
-      avatar.hidden = true;
-      if (avatarUrl) avatar.src = avatarUrl;
-      else avatar.removeAttribute('src');
+    const profile = author && {...author};
+    if (profile) {
+      delete profile.stats;
+      delete profile.viewerState;
     }
-    const authorLink = el('trial-author-link');
-    authorLink.hidden = !author;
-    if (author) authorLink.href = '/?view=creator&id=' + encodeURIComponent(author.id);
-    else authorLink.removeAttribute('href');
-    const signature = el('trial-signature');
-    signature.textContent = author?.signature ?? '';
-    signature.hidden = !signature.textContent;
+    const nextProfileKey = JSON.stringify(profile);
+    if (profileKey !== nextProfileKey) {
+      renderAuthor(author);
+      profileKey = nextProfileKey;
+    }
+    if (!followPending) syncFollowing(author);
+    const own = Boolean(author && author.id === viewerId);
+    el('trial-visitor-actions').hidden = own;
+    el('trial-author-edit').hidden = !own;
+    if (previous?.author?.id !== author?.id || previous?.viewerId !== viewerId) {
+      interactionStatus.textContent = '';
+    }
 
     const offline = navigator.onLine === false;
     const limited = limit > 0;
@@ -113,8 +208,70 @@ export function mountTrial(onChange) {
     return response.ok ? '' : data.error || '暂无法使用在线公式识别。';
   }
 
-  avatar.addEventListener('load', () => { avatar.hidden = false; });
-  avatar.addEventListener('error', () => { avatar.hidden = true; });
+  function signIn() {
+    window.open(el('trial-login').href, '_blank', 'noopener');
+    interactionStatus.textContent = '请先登录，再回到 EasyWrite。';
+  }
+
+  async function interact(button, url, options, onSuccess) {
+    interactionStatus.textContent = '';
+    button.disabled = true;
+    try {
+      const response = await fetch(url, {...options, credentials: 'same-origin', signal: AbortSignal.timeout(10000)});
+      if (response.status === 401) {
+        interactionStatus.textContent = '登录已过期，请重新登录。';
+        el('trial-login').hidden = false;
+        return;
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '操作失败，请重试。');
+      onSuccess(data);
+    } catch (error) {
+      interactionStatus.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  follow.addEventListener('click', async () => {
+    const {author, viewerId} = state ?? {};
+    if (!author) return;
+    if (!viewerId) {
+      signIn();
+      return;
+    }
+    const following = follow.getAttribute('aria-pressed') === 'true';
+    followPending = true;
+    await interact(follow, '/api/me/follows/' + encodeURIComponent(author.id), {
+      method: following ? 'DELETE' : 'POST'
+    }, data => {
+      if (state?.author?.id !== author.id || state?.viewerId !== viewerId) return;
+      state.author.viewerState.following = data.following;
+      state.author.stats.followersCount = data.followersCount;
+      interactionStatus.textContent = data.following ? '已关注作者。' : '已取消关注。';
+    });
+    followPending = false;
+    syncFollowing(state?.author);
+    // A trial-status request already in flight may have read the old follow state.
+    void refresh();
+  });
+
+  message.addEventListener('click', () => {
+    const {author, viewerId} = state ?? {};
+    if (!author) return;
+    if (!viewerId) {
+      signIn();
+      return;
+    }
+    void interact(message, '/api/me/direct-messages', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({targetUserId: author.id})
+    }, data => {
+      window.location.assign('/?view=rooms&room=' + encodeURIComponent(data.room.id));
+    });
+  });
+
   mode.addEventListener('change', syncLimitField);
   el('trial-refresh').addEventListener('click', refresh);
   window.addEventListener('focus', refresh);

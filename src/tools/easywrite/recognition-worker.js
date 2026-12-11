@@ -16,7 +16,8 @@ let prepared;
 
 async function loadModel() {
   const {env, InferenceSession, Tensor} = await import(runtimeUrl('ort.wasm.min.mjs'));
-  env.wasm.numThreads = 1;
+  const logicalCores = self.navigator.hardwareConcurrency || 1;
+  env.wasm.numThreads = self.crossOriginIsolated ? Math.ceil(Math.min(logicalCores, 8) / 2) : 1;
   env.wasm.proxy = false;
   env.wasm.wasmPaths = {
     mjs: runtimeUrl('ort-wasm-simd-threaded.mjs'),

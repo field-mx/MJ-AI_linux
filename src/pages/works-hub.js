@@ -1,7 +1,7 @@
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
-import {builtinTools} from '../modules/builtin-tools.js';
+import {builtinTools,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {workCount,workCoverImages,workExternalEmbed,workHttps,workLocalSandbox,workUploadedDemo} from '../modules/work-public-media.js';
 import {workCategories,workTypes,workSubcategories,isWorkCategory,isWorkSub,isWorkType,workCategoryName,workSubName,workTypeName,mapLegacyIndustryToCategory} from '../modules/work-categories.js';
 
@@ -48,11 +48,12 @@ function capability(item,type){
 
 function worksHubBuiltinCard({item,category,sub,type}){
  return `<article class="works-hub-card is-builtin-tool" data-works-card data-builtin-tool="${h(item.id)}" data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
-  <div class="works-hub-tool-example" aria-hidden="true"><span class="works-hub-tool-ink">${h(item.example.ink)}</span><span>→</span><code>${h(item.example.output)}</code></div>
+  ${renderBuiltinToolExample(item)}
   <div class="works-hub-card-body">
    <p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
    <h3>${h(item.title)}</h3>
    <p class="works-hub-card-summary">${h(item.summary)}</p>
+   ${item.author?.id?`<div class="works-hub-card-author works-hub-tool-author">${creatorIdentity(item.author,{schoolBadge:true})}${item.author.schoolName?`<span>${h(item.author.schoolName)}</span>`:''}</div>`:''}
    <footer class="works-hub-card-footer"><a class="primary-button" href="${h(item.url)}">${h(item.cta)}</a></footer>
   </div>
  </article>`;
@@ -227,10 +228,11 @@ export function renderWorksHubCards(rows){
 export async function renderWorksHub(route={},c={}){
  const query=worksHubQuery(route);
  let appItems=[],workItems=[],readFailure=false;
- const [worksRes,appsRes,leaderboardRes]=await Promise.allSettled([
+ const [worksRes,appsRes,leaderboardRes,easyWriteRes]=await Promise.allSettled([
   c.get('/api/public/works?pageSize=50'),
   c.get('/api/public/applications'),
-  c.get('/api/public/works/leaderboard?limit=10')
+  c.get('/api/public/works/leaderboard?limit=10'),
+  c.get('/api/easywrite')
  ]);
  if(worksRes.status==='rejected'&&worksRes.reason?.name==='AbortError')throw worksRes.reason;
  if(appsRes.status==='rejected'&&appsRes.reason?.name==='AbortError')throw appsRes.reason;
@@ -243,7 +245,11 @@ export async function renderWorksHub(route={},c={}){
   return {item,isCreatorWork:true,...mapped,searchText:searchTextOf(item,mapped)};
  });
  const appRows=appItems.map(item=>{const mapped=mapLegacyIndustryToCategory(item);return {item,isCreatorWork:false,...mapped,searchText:searchTextOf(item,mapped)};});
- const builtinRows=builtinTools.map(item=>({item,isBuiltinTool:true,category:item.category,sub:item.sub,type:item.type,searchText:searchTextOf(item,item)}));
+ const easyWriteAuthor=easyWriteRes.status==='fulfilled'?easyWriteRes.value?.author:null;
+ const builtinRows=builtinTools.map(tool=>{
+  const item=tool.id==='easywrite'&&easyWriteAuthor?{...tool,author:easyWriteAuthor}:tool;
+  return {item,isBuiltinTool:true,category:item.category,sub:item.sub,type:item.type,searchText:searchTextOf(item,item)};
+ });
  const rows=[...builtinRows,...workRows,...appRows];
  const codeQuery=normalizeCode(query.q);
  const searched=codeQuery
