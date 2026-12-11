@@ -1,12 +1,18 @@
+const collections={
+ info:{grid:'.info-stream-grid',card:'[data-info-item]',column:'info-stream-column',count:'--info-columns'},
+ community:{grid:'.community-feed',card:'.community-card',column:'community-feed-column',count:'--feed-columns'}
+};
+
 // Append into the shortest existing column; loading another batch never moves old cards.
-export function mountInfoFeedMasonry(region){
- const grid=region.querySelector('.info-stream-grid');
+export function mountFeedMasonry(region,type){
+ const collection=collections[type];
+ const grid=region.querySelector(collection.grid);
  if(!grid)return {append(){},destroy(){}};
  const doc=grid.ownerDocument,view=doc.defaultView;
- let columns=[...grid.querySelectorAll(':scope > .info-stream-column')],order=0,active=true;
- for(const card of grid.querySelectorAll('[data-info-item]')){
-  if(card.dataset.infoOrder===undefined)card.dataset.infoOrder=String(order);
-  order=Math.max(order,Number(card.dataset.infoOrder)+1);
+ let columns=[...grid.querySelectorAll(':scope > .'+collection.column)],order=0,active=true;
+ for(const card of grid.querySelectorAll(collection.card)){
+  if(card.dataset.feedOrder===undefined)card.dataset.feedOrder=String(order);
+  order=Math.max(order,Number(card.dataset.feedOrder)+1);
  }
  function appendNode(card){
   const column=columns.reduce((best,next)=>next.getBoundingClientRect().height<best.getBoundingClientRect().height?next:best);
@@ -14,12 +20,12 @@ export function mountInfoFeedMasonry(region){
  }
  function layout(){
   if(!active)return;
-  const count=Number(view.getComputedStyle(grid).getPropertyValue('--info-columns'))||3;
+  const count=Number(view.getComputedStyle(grid).getPropertyValue(collection.count))||3;
   if(columns.length===count)return;
-  const cards=[...grid.querySelectorAll('[data-info-item]')].sort((a,b)=>Number(a.dataset.infoOrder)-Number(b.dataset.infoOrder));
+  const cards=[...grid.querySelectorAll(collection.card)].sort((a,b)=>Number(a.dataset.feedOrder)-Number(b.dataset.feedOrder));
   const anchor=cards.filter(card=>card.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top)-Math.abs(b.getBoundingClientRect().top))[0];
   const oldTop=anchor?.getBoundingClientRect().top,preserve=columns.length>0,focus=doc.activeElement,scroll=view.scrollY;
-  columns=Array.from({length:count},()=>{const column=doc.createElement('div');column.className='info-stream-column';return column;});
+  columns=Array.from({length:count},()=>{const column=doc.createElement('div');column.className=collection.column;return column;});
   grid.replaceChildren(...columns);
   for(const card of cards)appendNode(card);
   if(preserve&&anchor)view.scrollBy({top:anchor.getBoundingClientRect().top-oldTop,behavior:'instant'});
@@ -32,7 +38,7 @@ export function mountInfoFeedMasonry(region){
  return {
   append(html){
    const template=doc.createElement('template');template.innerHTML=html;
-   for(const card of template.content.querySelectorAll('[data-info-item]')){card.dataset.infoOrder=String(order++);appendNode(card);}
+   for(const card of template.content.querySelectorAll(collection.card)){card.dataset.feedOrder=String(order++);appendNode(card);}
   },
   destroy(){active=false;observer?.disconnect();view.removeEventListener('resize',layout);}
  };

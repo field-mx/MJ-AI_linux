@@ -1,5 +1,6 @@
 import {hideBrokenCommunityAvatar} from './community-avatar.js';
 import {request,queryPath} from './api-client.js';
+import {mountFeedMasonry} from './feed-masonry.js';
 import {h} from './shared-ui.js';
 import {communityQuery,validateCommunityPayload,communitySignature} from './community-data.js';
 import {renderCommunityResults,renderCommunityPost,communityUnavailable} from '../pages/community.js';
@@ -12,6 +13,7 @@ export function mountCommunity(c,{revalidate=false}={}){
  if(!root||!['community','post'].includes(route?.view))return()=>{};
  const region=root.querySelector('[data-community-content]'),notice=root.querySelector('[data-community-notice]');if(!region||!notice)return()=>{};
  const view=doc.defaultView,detail=route.view==='post',controller=new AbortController();
+ let masonry=mountFeedMasonry(region,'community');
  let active=true,busy=false,deferred=false,resumeTimer=null,signature=c.communitySnapshot?.payload?communitySignature(c.communitySnapshot.payload):null,noticeText=null;
  const current=()=>active&&c.route===route&&region.isConnected;
  const interacting=()=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||doc.querySelector('dialog[open]');
@@ -22,7 +24,7 @@ export function mountCommunity(c,{revalidate=false}={}){
   const focused=doc.activeElement,inside=region.contains(focused),post=focused?.closest?.('[data-post-id]')?.dataset.postId,href=focused?.getAttribute?.('href'),scroll=view.scrollY;
   const visible=[...region.querySelectorAll('[data-post-id]')].find(n=>n.getBoundingClientRect().bottom>0),anchor=visible?{id:visible.dataset.postId,top:visible.getBoundingClientRect().top}:null;
   const oldTop=inside?focused.getBoundingClientRect().top:null;
-  region.innerHTML=html;checkImages();
+  masonry.destroy();region.innerHTML=html;masonry=mountFeedMasonry(region,'community');checkImages();
   if(inside&&(doc.activeElement===doc.body||doc.activeElement===focused)){
    const card=[...region.querySelectorAll('[data-post-id]')].find(n=>n.dataset.postId===post),target=href?[...(card||region).querySelectorAll('a')].find(n=>n.getAttribute('href')===href):focused.id?doc.getElementById(focused.id):null;
    if(target){target.focus({preventScroll:true});view.scrollTo({top:Math.max(0,view.scrollY+target.getBoundingClientRect().top-oldTop),behavior:'instant'});return;}
@@ -83,10 +85,13 @@ export function mountCommunity(c,{revalidate=false}={}){
   if(!id||btn.disabled)return;
   if(!c.user||c.user.isDemo){c.communityAuthenticate?c.communityAuthenticate(route,null):c.toast?.('请先登录正式账号后再点赞');return;}
   const wasLiked=btn.getAttribute('aria-pressed')==='true';
-  const countEl=btn.querySelector('[data-like-count]');
+  const icon=btn.querySelector('[data-reaction-icon]'),countEl=btn.querySelector('[data-like-count]');
   const prevCount=Number(countEl?.textContent||0);
   const nextLiked=!wasLiked;
-  const paint=(liked,count)=>{btn.classList.toggle('is-active',liked);btn.setAttribute('aria-pressed',liked?'true':'false');btn.innerHTML=`${liked?'♥':'♡'} <span data-like-count>${count}</span>`;};
+  const paint=(liked,count)=>{
+   btn.classList.toggle('is-active',liked);btn.setAttribute('aria-pressed',String(liked));
+   icon.textContent=liked?'♥':'♡';countEl.textContent=String(count);
+  };
   paint(nextLiked,Math.max(0,prevCount+(nextLiked?1:-1)));
   btn.disabled=true;
   try{
@@ -114,5 +119,5 @@ export function mountCommunity(c,{revalidate=false}={}){
  const timer=setInterval(refresh,60000);checkImages();if(revalidate)refresh();
  const channels=root.querySelector('.community-topics'),selected=channels?.querySelector('[aria-current="page"]');
  if(selected){const box=channels.getBoundingClientRect(),activeBox=selected.getBoundingClientRect();channels.scrollLeft+=activeBox.left<box.left?activeBox.left-box.left:activeBox.right>box.right?activeBox.right-box.right:0;}
- return()=>{active=false;controller.abort();clearInterval(timer);clearTimeout(resumeTimer);root.removeEventListener('click',click);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',refresh);view.removeEventListener('focus',refresh);};
+ return()=>{active=false;controller.abort();masonry.destroy();clearInterval(timer);clearTimeout(resumeTimer);root.removeEventListener('click',click);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',refresh);view.removeEventListener('focus',refresh);};
 }

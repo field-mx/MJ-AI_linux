@@ -2,7 +2,7 @@ import {request,queryPath} from './api-client.js';
 import {loadInfoFeed,infoFeedSignature,infoItemKey,infoSection} from './info-feed-data.js';
 import {renderInfoFeedResults,renderInfoFeedCards,infoFeedOptions} from '../pages/info-feed.js';
 import {createInfoFeedStream} from './info-feed-stream.js';
-import {mountInfoFeedMasonry} from './info-feed-masonry.js';
+import {mountFeedMasonry} from './feed-masonry.js';
 import {captureInfoFeed,restoreInfoFeed} from './info-feed-state.js';
 import {newsRefreshMessage} from './news-feed-controls.js';
 import {hasOriginalNewsImage} from './news-card.js';
@@ -18,7 +18,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
  let active=true,busy=false,sourceBusy=false,deferred=false,resumeTimer,signature=c.infoFeedSnapshot?.payload&&!c.infoFeedSnapshot.payload.readFailure?infoFeedSignature(c.infoFeedSnapshot.payload):null;
  let loadingMore=false,loadFailed=false,loadTimer,observer;
  const feed=createInfoFeedStream(c.infoFeedSnapshot.payload,page=>loadInfoFeed({...route,page},(path,query)=>request(queryPath(path,query),{signal:abort.signal})));
- let masonry=mountInfoFeedMasonry(region);
+ let masonry=mountFeedMasonry(region,'info');
  const current=()=>active&&region.isConnected&&c.route===route,interacting=()=>Boolean(doc.activeElement?.matches('input,textarea,select')||doc.querySelector('dialog[open]')||stream.querySelector('.info-stream-filter[open]'));
  function message(text,quiet=false){notice.textContent=text;notice.classList.toggle('is-quiet',quiet);}
  function loadingState(text){
@@ -46,7 +46,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
  }
  function paint(payload){
   const focused=doc.activeElement,card=focused?.closest?.('[data-info-item]'),key=card?.dataset.infoItem,oldTop=card?.getBoundingClientRect().top,inside=region.contains(focused),href=focused?.getAttribute?.('href'),summary=focused?.matches?.('summary'),opened=[...region.querySelectorAll('[data-info-evidence]')].map(node=>[node.dataset.infoEvidence,node.open]),scroll=view.scrollY,anchor=[...region.querySelectorAll('[data-info-item]')].find(node=>node.getBoundingClientRect().bottom>0),anchorKey=anchor?.dataset.infoItem,anchorTop=anchor?.getBoundingClientRect().top;
-  masonry.destroy();region.innerHTML=renderInfoFeedResults(payload,route);masonry=mountInfoFeedMasonry(region);stream.dataset.infoLoadedPages=String(payload.loadedPages||1);watchEnd();
+  masonry.destroy();region.innerHTML=renderInfoFeedResults(payload,route);masonry=mountFeedMasonry(region,'info');stream.dataset.infoLoadedPages=String(payload.loadedPages||1);watchEnd();
   for(const [id,open]of opened){const node=[...region.querySelectorAll('[data-info-evidence]')].find(node=>node.dataset.infoEvidence===id);if(node)node.open=open;}
   if(inside){const target=[...region.querySelectorAll('[data-info-item]')].find(node=>node.dataset.infoItem===key);if(target){const focusTarget=summary?target.querySelector('summary'):href?[...target.querySelectorAll('a')].find(node=>node.getAttribute('href')===href):null;(focusTarget||target.querySelector('.info-stream-title'))?.focus({preventScroll:true});view.scrollTo({top:Math.max(0,view.scrollY+target.getBoundingClientRect().top-oldTop),behavior:'instant'});}else{message('原先阅读的资料已更新，请从当前内容继续。');notice.focus({preventScroll:true});notice.scrollIntoView({block:'nearest'});}return;}
   if(focused!==doc.body&&focused!==doc.documentElement)return;

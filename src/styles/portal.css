@@ -61,3 +61,68 @@ input,select,textarea,progress{accent-color:var(--portal-accent)}
 
 /* Text decoration is disabled globally; color, hover surfaces and focus outlines identify actions. */
 *,*::before,*::after { text-decoration-line:none !important; }
+
+/* Shared dimensions for the three browse feeds. Other routes use the default shell. */
+body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main {
+  --feed-columns: 2;
+  --feed-column-gap: 8px;
+  --feed-row-gap: 8px;
+  --feed-card-radius: 8px;
+  --feed-max-card-width: 265px;
+  width: 100%;
+  max-width: 1840px;
+  padding-inline: 8px;
+}
+@media (width < 340px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 1; }
+}
+@media (min-width: 900px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main {
+    --feed-columns: 3;
+    --feed-column-gap: 20px;
+    --feed-row-gap: 20px;
+    --feed-card-radius: 14px;
+    --feed-grid-width: calc(var(--feed-columns) * (var(--feed-max-card-width) + var(--feed-column-gap)) - var(--feed-column-gap));
+    --feed-usable-width: calc(100vw - 152px);
+    padding-inline: clamp(16px, 2.2vw, 36px);
+  }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions {
+    width: 64px;
+    right: max(8px, calc((100vw - 1840px) / 2 - 72px));
+  }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions .floating-action {
+    padding-inline: 3px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1240px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 4; }
+}
+@media (min-width: 1600px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 5; }
+}
+@media (min-width: 2100px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 6; }
+}
+@media (768px <= width < 900px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions {
+    display: none;
+    top: auto;
+    bottom: 70px;
+    right: 8px;
+    width: 160px;
+  }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions.is-open { display: grid; }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) > .quick-toggle {
+    display: block;
+    position: fixed;
+    bottom: 12px;
+    right: 8px;
+    z-index: 29;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--portal-text);
+  }
+}

@@ -1,8 +1,6 @@
 .mobile-article-reader,
 .mobile-reader-header-content,
-.mobile-reader-quick,
-.mobile-card-feed-line,
-.mobile-card-text-cover { display: none; }
+.mobile-reader-quick { display: none; }
 
 .desktop-post-header { display: contents; }
 
@@ -14,135 +12,6 @@
 }
 
 @media (max-width: 899px) {
-  body.redesign-active:has(#redesign-content > :is(.community-stream, .info-stream)) {
-    background: #f5f6f7;
-  }
-
-  .community-stream .community-feed {
-    display: block;
-    columns: 2;
-    column-gap: 8px;
-  }
-
-  .info-stream .info-stream-grid {
-    --info-columns: 2;
-    gap: 8px;
-  }
-
-  .info-stream .info-stream-column { gap: 8px; }
-
-  .community-stream .community-card,
-  .info-stream .info-stream-card {
-    display: inline-block;
-    width: 100%;
-    min-width: 0;
-    margin: 0 0 8px;
-    vertical-align: top;
-    break-inside: avoid;
-    border: 0;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: none;
-  }
-
-  #redesign-content .community-stream .community-card { border-radius: 8px; }
-
-  .info-stream .info-stream-column .info-stream-card {
-    display: block;
-    margin: 0;
-  }
-
-  .community-stream .community-card .community-image,
-  .info-stream .info-stream-cover .news-cover {
-    display: block;
-    height: auto;
-    aspect-ratio: auto;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    background: #eef3f0;
-  }
-
-  .community-stream .community-card .community-image img,
-  #redesign-content .info-stream .info-stream-cover img {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: clamp(162px, 57vw, 320px);
-    aspect-ratio: auto;
-    object-fit: cover;
-  }
-
-  #redesign-content :is(.info-stream-cover, .community-card-cover) img[hidden] { display: none; }
-
-  .community-stream :is(.community-card-copy, .community-card-text .community-card-copy),
-  .info-stream .info-stream-copy {
-    min-height: 0;
-    padding: 9px 8px 4px;
-    background: #fff;
-  }
-
-  .community-stream .community-card-copy h2,
-  .info-stream .info-stream-card :is(h2, h3) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    margin: 0;
-    color: #18241f;
-    font-size: 14px;
-    font-weight: 660;
-    line-height: 1.42;
-    text-wrap: wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .info-stream .info-stream-title { color: inherit; }
-
-  .community-stream :is(.community-card-footer, .community-card-image-count, .community-test-label, .community-topic, .community-excerpt, .community-card-tags),
-  .info-stream :is(.info-stream-nature, .info-stream-excerpt, .info-stream-caution, .info-stream-source, .info-stream-evidence) {
-    display: none;
-  }
-
-  .mobile-card-text-cover {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 88px;
-    padding: 9px 11px 12px;
-    background: #eaf2ee;
-    color: #294d3d;
-  }
-
-  .mobile-card-text-cover > span {
-    font: 700 29px/0.85 Georgia, serif;
-    color: #46775f;
-  }
-
-  .mobile-card-text-cover p {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  .mobile-card-feed-line {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
-    padding: 4px 8px 8px;
-    color: #53635b;
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
-
   .mobile-reader-identity {
     display: flex;
     align-items: center;
@@ -156,24 +25,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .mobile-card-feed-line .community-avatar {
-    width: 17px;
-    height: 17px;
-    font-size: 9px;
-  }
-
-  .mobile-card-likes {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-    white-space: nowrap;
-  }
-
-  .mobile-card-likes svg { width: 15px; height: 15px; }
-  .mobile-card-likes.is-active { color: #aa3455; }
-  .mobile-card-likes.is-active svg { fill: currentColor; }
 
   html:has(body[data-view=post] #redesign-content > .mobile-reader),
   body[data-view=post]:has(#redesign-content > .mobile-reader) { overflow: visible; }

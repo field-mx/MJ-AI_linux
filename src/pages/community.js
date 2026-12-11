@@ -1,4 +1,4 @@
-import {mobileReaderFeedLine,mobileReaderHeader,mobileReaderQuick,mobileReaderTextCover,sourceIdentity} from '../modules/mobile-reader-shell.js';
+import {mobileReaderHeader,mobileReaderQuick,sourceIdentity} from '../modules/mobile-reader-shell.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
@@ -19,9 +19,7 @@ export function renderCommunityResults(data,route){
   const tags=Array.isArray(item.tags)&&item.tags.length?`<div class="community-card-tags">${item.tags.slice(0,3).map(t=>`<span class="community-tag">#${h(t)}</span>`).join('')}</div>`:'';
   const likeCount=item.likeCount??0;
   const commentCount=item.commentCount??0;
-  const mobile=mobileReaderFeedLine(sourceIdentity(item.author.name,{...item.author,creatorAvailable:false}),item.liked,likeCount);
-  const textCover=item.images.length?'':mobileReaderTextCover(item.subtitle||item.excerpt||item.title);
-  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${textCover}${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${item.images.length} 张配图">${item.images.length} 图</span>`:''}</div>`:''}<div class="community-card-copy">${testLabel(item)}<p class="community-topic">${h(item.topicName)}</p><h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2><p class="community-excerpt">${h(item.subtitle||item.excerpt)}</p>${tags}</div><div class="community-card-footer">${author(item)}<div class="community-card-stats"><button type="button" class="community-stat-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}" aria-label="点赞">${item.liked?'♥':'♡'} <span data-like-count>${h(likeCount)}</span></button> ${link('💬 '+commentCount,communityPostRoute(item.id,route),'community-stat-link').replace('<a ','<a aria-label="查看 '+h(commentCount)+' 条评论" ')}</div></div>${mobile}</article>`;
+  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${h(item.images.length)} 张配图">${h(item.images.length)} 图</span>`:''}</div>`:''}<div class="community-card-copy">${testLabel(item)}<p class="community-topic">${h(item.topicName)}</p><h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2><p class="community-excerpt">${h(item.subtitle||item.excerpt)}</p>${tags}</div><div class="community-card-footer">${author(item)}<div class="community-card-stats"><button type="button" class="community-stat-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}" aria-label="点赞"><span data-reaction-icon aria-hidden="true">${item.liked?'♥':'♡'}</span><span data-like-count>${h(likeCount)}</span></button> ${link('💬 '+commentCount,communityPostRoute(item.id,route),'community-stat-link').replace('<a ','<a aria-label="查看 '+h(commentCount)+' 条评论" ')}</div></div></article>`;
  }).join('')}</div>${pagination(data,route)}`;
 }
 function pagination(data,route){return data.total>data.pageSize||data.page>1?`<nav class="rd-pagination" aria-label="社区分页">${data.page>1?link('上一页',{...route,view:'community',page:data.page-1},'secondary-button'):''}<span>第 ${h(data.page)} 页 · 共 ${h(data.total)} 篇公开帖子</span>${data.page*data.pageSize<data.total?link('下一页',{...route,view:'community',page:data.page+1},'secondary-button'):''}</nav>`:'';}
@@ -147,9 +145,9 @@ export async function renderCommunity(route,c){
   <div class="community-feed-area">
    <div class="community-toolbar">
     <nav class="community-feed-options" aria-label="排序与帖子类型">
-     ${sorts.map(({id,name})=>`<a class="${query.sort===id?'is-active':''}" data-route href="${h(communityFilterHref({...route,q:query.q,topic:query.topic,format:query.format,sort:id,tag:query.tag}))}"${query.sort===id?' aria-current="page"':''}>${name}</a>`).join('')}
+     ${sorts.map(({id,name})=>`<a class="${query.sort===id?'is-active':''}" data-route href="${h(communityFilterHref({...route,q:query.q,topic:query.topic,format:query.format,sort:id,tag:query.tag}))}"${query.sort===id?' aria-current="page"':''}>${h(name)}</a>`).join('')}
      <span class="community-toolbar-sep" aria-hidden="true"></span>
-     ${formats.map(({id,name})=>`<a class="${query.format===id?'is-active':''}" data-route href="${h(communityFilterHref({...route,q:query.q,topic:query.topic,format:id,sort:query.sort,tag:query.tag}))}"${query.format===id?' aria-current="page"':''}>${name}</a>`).join('')}
+     ${formats.map(({id,name})=>`<a class="${query.format===id?'is-active':''}" data-route href="${h(communityFilterHref({...route,q:query.q,topic:query.topic,format:id,sort:query.sort,tag:query.tag}))}"${query.format===id?' aria-current="page"':''}>${h(name)}</a>`).join('')}
     </nav>
    </div>
    <nav class="community-tag-bar" aria-label="热门标签">

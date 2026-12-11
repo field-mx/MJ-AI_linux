@@ -42,10 +42,6 @@ export function mobileReaderReaction(kind, count, active=false) {
   return `<button class="mobile-reader-reaction" type="button" data-article-action="${h(kind)}" aria-label="${h(labels[kind])}"${kind==='comment'?'':` aria-pressed="${h(active)}"`}>${readerIcon(icon[kind])}<span data-mobile-count>${h(count)}</span></button>`;
 }
 
-export function mobileReaderTextCover(text) {
-  return `<div class="mobile-card-text-cover" aria-hidden="true"><span>“</span><p>${h(text)}</p></div>`;
-}
-
 export function mobileReaderFeedLine(identity, liked, count) {
   return `<div class="mobile-card-feed-line">${identity}<span class="mobile-card-likes${liked?' is-active':''}">${readerIcon('heart')}<span>${h(count??0)}</span></span></div>`;
 }
