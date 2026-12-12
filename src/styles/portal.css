@@ -62,67 +62,129 @@ input,select,textarea,progress{accent-color:var(--portal-accent)}
 /* Text decoration is disabled globally; color, hover surfaces and focus outlines identify actions. */
 *,*::before,*::after { text-decoration-line:none !important; }
 
-/* Shared dimensions for the three browse feeds. Other routes use the default shell. */
-body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main {
+/* Stable horizontal geometry for the four browse routes. */
+body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
   --feed-columns: 2;
-  --feed-column-gap: 8px;
-  --feed-row-gap: 8px;
-  --feed-card-radius: 8px;
-  --feed-max-card-width: 265px;
+  --feed-column-gap: 10px;
+  --feed-row-gap: 16px;
+  --feed-media-radius: 10px;
+  --feed-grid-width: 100%;
   width: 100%;
-  max-width: 1840px;
-  padding-inline: 8px;
+  max-width: none;
+  padding-inline: 10px;
+  box-sizing: border-box;
 }
 @media (width < 340px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 1; }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main { --feed-columns: 1; }
+}
+@media (min-width: 768px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+    --feed-columns: 3;
+    --feed-column-gap: 14px;
+    --feed-row-gap: 18px;
+    --feed-media-radius: 14px;
+    padding-inline: 32px;
+  }
 }
 @media (min-width: 900px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main {
-    --feed-columns: 3;
-    --feed-column-gap: 20px;
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+    --feed-columns: 4;
+    --feed-column-gap: 16px;
     --feed-row-gap: 20px;
-    --feed-card-radius: 14px;
-    --feed-grid-width: calc(var(--feed-columns) * (var(--feed-max-card-width) + var(--feed-column-gap)) - var(--feed-column-gap));
-    --feed-usable-width: calc(100vw - 152px);
-    padding-inline: clamp(16px, 2.2vw, 36px);
-  }
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions {
-    width: 64px;
-    right: max(8px, calc((100vw - 1840px) / 2 - 72px));
-  }
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions .floating-action {
-    padding-inline: 3px;
-    font-size: 12px;
-    white-space: nowrap;
   }
 }
-@media (min-width: 1240px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 4; }
+@media (min-width: 1200px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+    --feed-columns: 5;
+    --feed-column-gap: 18px;
+    --feed-row-gap: 24px;
+    --feed-grid-width: min(1440px, calc(100vw - 64px));
+  }
 }
-@media (min-width: 1600px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 5; }
+@media (min-width: 1560px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+    --feed-columns: 5;
+    --feed-column-gap: 20px;
+    --feed-row-gap: 26px;
+    --feed-grid-width: min(1480px, calc(100vw - 384px));
+    padding-inline: 0;
+  }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #floating-actions {
+    width: 104px;
+    right: max(44px, calc((100vw - 1480px) / 2 - 148px));
+  }
 }
-@media (min-width: 2100px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main { --feed-columns: 6; }
-}
-@media (768px <= width < 900px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions {
+@media (768px <= width < 1560px) {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #floating-actions {
     display: none;
-    top: auto;
-    bottom: 70px;
-    right: 8px;
-    width: 160px;
+    top: calc(var(--portal-header-size, 110px) + 20px);
+    right: 32px;
+    width: 116px;
   }
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #floating-actions.is-open { display: grid; }
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) > .quick-toggle {
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #floating-actions.is-open { display: grid; }
+  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) > .quick-toggle {
     display: block;
     position: fixed;
-    bottom: 12px;
-    right: 8px;
+    top: calc(var(--portal-header-size, 110px) + 20px);
+    right: 0;
     z-index: 29;
-    padding: 9px 14px;
+    width: 28px;
+    padding: 12px 4px;
+    writing-mode: vertical-rl;
+    letter-spacing: .15em;
+    font-size: 12px;
     border: 1px solid var(--line);
+    border-radius: 12px 0 0 12px;
     background: var(--surface);
     color: var(--portal-text);
   }
+}
+
+/* A single media frame and baseline across image, text and poster cards. */
+#redesign-content :is(.community-feed,.works-hub-grid,.info-stream-grid,.tasks-grid) :is(.community-card,.works-hub-card,.info-stream-card,.task-card,.demo-task-card) {
+  border: 0; background: transparent; box-shadow: none; padding: 0; border-radius: 0;
+  overflow: visible; min-width: 0; gap: 0; position: relative; transform: none; container-type:inline-size;
+}
+#redesign-content :is(.community-card-cover,.works-hub-card-media,.info-stream-cover,.task-poster-frame) {
+  display: block; position: relative; width: 100%; box-sizing: border-box;
+  border: 1px solid rgb(28 45 35 / 8%); background: #f2f5f2;
+  border-radius: var(--feed-media-radius,14px); overflow: hidden;
+}
+#redesign-content :is(.community-card-copy,.works-hub-card-body,.info-stream-copy) {
+  padding: 8px 2px 2px; background: transparent; border: 0;
+}
+#redesign-content :is(.community-card-copy,.works-hub-card-body,.info-stream-copy,.tasks-grid .rd-card) :is(h2,h3) {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #1e2f26; overflow-wrap:anywhere;
+}
+#redesign-content :is(.community-card-title,.works-hub-card-title,.info-stream-title,.task-card-title) {
+  color: inherit; font: inherit;
+}
+#redesign-content :is(.community-card-footer,.works-hub-card-footer,.mobile-card-feed-line,.task-card-footer) {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+  min-width: 0; gap: 6px; margin: 6px 0 0; padding: 0 2px; border: 0;
+  color: #5b685e; font-size: 12px; line-height: 1.4; white-space: nowrap; min-height: 26px;
+}
+#redesign-content :is(.task-card-footer,.works-hub-card-footer,.community-card-footer) :is(.creator-identity,.creator-link) {
+  position: relative; z-index: 2; display: inline-flex; align-items:center; min-width:0; gap:5px;
+  font-size:12px; color:inherit; min-height:26px;
+}
+#redesign-content :is(.task-card-footer,.works-hub-card-footer,.community-card-footer) :is(.creator-link,.creator-identity)>span:last-child {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#redesign-content :is(.task-card-footer,.works-hub-card-footer,.community-card-footer,.mobile-card-feed-line) .community-avatar {
+  flex:none; width:19px; height:19px; font-size:10px; border-radius:50%;
+}
+@media (max-width:767px) {
+  #redesign-content :is(.community-card-copy,.works-hub-card-body,.info-stream-copy,.tasks-grid .rd-card) :is(h2,h3) {font-size:14px}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #redesign-content :is(.community-card-cover,.works-hub-card-media,.info-stream-cover,.task-poster-frame),
+  #redesign-content :is(.community-card-cover,.works-hub-card-media,.info-stream-cover) img {
+    transition:transform 180ms ease,box-shadow 180ms ease;
+  }
+  #redesign-content article:hover > :is(.community-card-cover,.works-hub-card-media,.info-stream-cover,.task-poster-frame) {
+    box-shadow:0 10px 24px rgb(20 38 28 / 10%); transform:translateY(-2px);
+  }
+  #redesign-content article:hover > :is(.community-card-cover,.works-hub-card-media,.info-stream-cover) img { transform:scale(1.03); }
 }

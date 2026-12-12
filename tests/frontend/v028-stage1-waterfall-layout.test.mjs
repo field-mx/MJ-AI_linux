@@ -7,26 +7,25 @@ import {createFrontendManifest,stampFrontendHtml} from '../../scripts/frontend-m
 const src=new URL('../../src/',import.meta.url);
 const read=path=>readFileSync(new URL(path,src),'utf8');
 const portal=read('styles/portal.css').replace(/\/\*[\s\S]*?\*\//g,'');
-const feedSelector='body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"]) #main-content.main';
+const feedSelector='body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main';
 const layoutRules=[...portal.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
  .filter(([,selector])=>selector.trim()===feedSelector);
 const firstRule=layoutRules[0]?.[2];
 
-test('only the three feed routes opt into the wider responsive shell',()=>{
+test('only the four feed routes opt into the wider responsive shell',()=>{
  assert.ok(firstRule);
  assert.match(firstRule,/width:\s*100%/);
- assert.match(firstRule,/max-width:\s*1840px/);
- assert.match(firstRule,/padding-inline:\s*8px/);
+ assert.match(firstRule,/max-width:\s*none/);
+ assert.match(firstRule,/padding-inline:\s*10px/);
  assert.match(portal,/\.redesign-active \.main,\.redesign-active \.main\.has-floating-actions\{max-width:1280px/);
- const wideSelectors=[...portal.matchAll(/([^{}]+)\{[^{}]*max-width:\s*1840px[^{}]*\}/g)].map(match=>match[1].trim());
- assert.deepEqual(wideSelectors,[feedSelector]);
+ assert.doesNotMatch(portal,/--feed-columns:\s*6/);
 });
 
-test('shared counts define six breakpoint ranges and all three layouts consume them',()=>{
+test('shared counts define six breakpoint ranges and all four layouts consume them',()=>{
  assert.match(firstRule,/--feed-columns:\s*2/);
  const breakpoints=[
-  ['width < 340px',1],['min-width: 900px',3],
-  ['min-width: 1240px',4],['min-width: 1600px',5],['min-width: 2100px',6]
+  ['width < 340px',1],['min-width: 768px',3],
+  ['min-width: 900px',4],['min-width: 1200px',5],['min-width: 1560px',5]
  ];
  for(const [query,count] of breakpoints){
   const marker='@media ('+query+') {';
@@ -35,12 +34,13 @@ test('shared counts define six breakpoint ranges and all three layouts consume t
   const rule=portal.slice(index+marker.length,portal.indexOf('}',index+marker.length));
   assert.ok(rule.includes(feedSelector),query);
   assert.match(rule,new RegExp('--feed-columns:\\s*'+count+'\\b'),query);
-  if(count===3)assert.match(rule,/padding-inline:\s*clamp\(16px, 2\.2vw, 36px\)/);
+  if(count===5)assert.match(rule,/--feed-grid-width:\s*min\(/);
  }
+ assert.match(read('styles/task-plaza.css'),/grid-template-columns:repeat\(var\(--feed-columns,5\),minmax\(0,1fr\)\)/);
  const community=read('styles/community.css');
  assert.match(community,/column-count:\s*var\(--feed-columns\)/);
  assert.match(community,/break-inside:\s*avoid/);
- assert.match(community,/@media \(width < 1024px\)[\s\S]*?\.community-topics\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
+ assert.match(community,/@media \(width < 1560px\)[\s\S]*?\.community-topics\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
  assert.match(read('styles/discover.css'),/--info-columns:var\(--feed-columns,3\)/);
  assert.match(read('modules/feed-masonry.js'),/count:'--info-columns'/);
  assert.match(read('styles/works-hub.css'),/grid-template-columns:repeat\(var\(--feed-columns,3\),minmax\(0,1fr\)\)/);
@@ -48,7 +48,7 @@ test('shared counts define six breakpoint ranges and all three layouts consume t
 
 test('each changed stylesheet has a release version and receives the generated build fingerprint',()=>{
  const html=read('index.html');
- const sheets=['portal','community','discover','works-hub','mobile-reader'];
+ const sheets=['portal','task-plaza','portal-surfaces','community','discover','works-hub','mobile-reader'];
  const manifest=createFrontendManifest(fileURLToPath(src),'0.17.36');
  const built=stampFrontendHtml(html,manifest);
  for(const sheet of sheets){

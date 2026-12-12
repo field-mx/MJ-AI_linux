@@ -256,7 +256,7 @@ export function createRedesign(bridge){
  function openCardLink(nav,target){
   const card=nav.closest('[data-card-reader]');
   if(!card||c.route.view!==cardSourceView[target.view])return false;
-  if(target.view==='article'&&readerViewport.matches){nav.focus({preventScroll:true});return navigate(target);}
+  if(readerViewport.matches){nav.focus({preventScroll:true});return navigate(target);}
   const index=cardReaderLinks(card,target).indexOf(nav);
   return index<0?false:navigate(target,{cardTriggerIndex:index});
  }
@@ -312,7 +312,7 @@ export function createRedesign(bridge){
   const isMobileViewport=readerViewport.matches;
   const isMobileReader=isMobileViewport&&readerView(route);
   const sameReader=readerView(c.route)&&c.route.view===route.view&&c.route.id===route.id;
-  const allowCardReader=!(isMobileViewport&&route.view==='article');
+  const allowCardReader=!isMobileViewport;
   const restoreCardList=outgoingCard&&targetUrl===outgoingCard.listUrl;
   const keepCard=allowCardReader&&outgoingCard&&!outgoingCard.leaving&&targetUrl===outgoingCard.detailUrl;
   const cardHistory=fromHistory&&allowCardReader?history.state?.cardReader:null;
@@ -817,7 +817,7 @@ export function createRedesign(bridge){
    if(target.matches('#model-filters [name=pricingMode]')){const fields=new FormData(target.form),query=Object.fromEntries(fields);query.capability=fields.getAll('capability').join(',');delete query.maxInput;delete query.maxOutput;delete query.maxMonthly;delete query.maxPerImage;query.sort='best_match';navigate({view:'models',...query},{replace:true});}
   });
   readerViewport.addEventListener('change',()=>{
-   if(readerView(c.route))navigate(c.route,{replace:true,force:true,preserveScroll:true});
+   if(readerView(c.route)||c.route.view==='task'&&cardReader)navigate(c.route,{replace:true,force:true,preserveScroll:true});
   });
   window.addEventListener('popstate',()=>{
    navigate(parseRoute(location.search),{fromHistory:true,force:true});

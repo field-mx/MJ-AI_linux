@@ -9,9 +9,10 @@ test('build fingerprints every module dependency and changes after a code edit e
   mkdirSync(join(dir,'modules'));writeFileSync(join(dir,'app.js'),"import './modules/feature.js';");writeFileSync(join(dir,'modules/feature.js'),'export const feature=true;');writeFileSync(join(dir,'styles.css'),'body{}');
   const first=createFrontendManifest(dir,'0.17.15'),same=createFrontendManifest(dir,'0.17.15');assert.equal(first.buildId,same.buildId);
   const html=stampFrontendHtml('<head><link href="styles.css?v=old"></head><script type="module" src="./app.js?v=old"></script>',first);
-  assert.match(html,/type="importmap"/);assert.ok(html.includes('"/modules/feature.js":"/modules/feature.js?v='+first.buildId+'"'));
+  assert.doesNotMatch(html,/<script\b(?![^>]*\bsrc=)/i);
+  assert.equal(first.imports['/modules/feature.js'],'/modules/feature.js?v='+first.buildId);
   assert.ok(html.includes('app.js?v='+first.buildId));assert.ok(html.includes('styles.css?v='+first.buildId));
-  assert.ok(html.indexOf('type="importmap"')<html.indexOf('type="module"'));
+  assert.match(html,/<script type="module" src="\.\/app\.js\?v=/);
   writeFileSync(join(dir,'modules/feature.js'),'export const feature=false;');assert.notEqual(createFrontendManifest(dir,'0.17.15').buildId,first.buildId);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

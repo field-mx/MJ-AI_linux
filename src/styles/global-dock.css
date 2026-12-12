@@ -265,41 +265,102 @@
   .global-dock-frame .global-brand-slot .brand-copy b { font-size: 15px; }
 }
 @media (width < 900px) {
-  .global-dock-frame { --dock-gutter: 10px; }
-  .global-dock-frame .global-header.global-dock {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-rows: auto auto;
-    gap: 4px 6px;
-    padding-block: max(6px, env(safe-area-inset-top, 0px)) 6px;
-    reading-flow: grid-rows;
+  body { --section-tabs-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .global-dock-frame {
+    --dock-gutter: max(6px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --dock-hit: clamp(38px, 10.5vw, 44px);
   }
-  .global-dock-frame .global-primary-navigation { display: contents; }
-  .global-dock-frame .global-brand-slot { grid-area: 1 / 1; justify-self: start; z-index: 1; }
-  .global-dock-frame .global-dock > .global-account { grid-area: 1 / 1 / auto / -1; }
-  .global-dock-frame .global-dock #global-nav { grid-area: 2 / 2; box-shadow: none; }
-  .global-dock-frame .global-dock #global-search { grid-area: 2 / 1; }
-  .global-dock-frame #global-search :is(input, select, button) { min-height: 44px; }
-  .global-dock-frame[data-collapsible] .global-header.global-dock { grid-template-columns: minmax(0, 1fr) max-content 44px; }
-  .global-dock-frame[data-collapsible] .global-dock > .global-account { margin-inline-end: 0; }
-  .global-dock-frame .global-dock-hide { grid-area: 2 / 3; position: static; }
+  .global-dock-frame .global-header.global-dock {
+    grid-template-columns: repeat(2, var(--dock-hit)) minmax(0, 1fr) repeat(2, var(--dock-hit));
+    gap: 0;
+    reading-flow: grid-rows;
+    padding-block: max(6px, env(safe-area-inset-top, 0px)) 6px;
+  }
+  .global-dock-frame .global-primary-navigation { display: none; }
+  .global-dock-frame .global-dock > .global-account { display: contents; }
+  .global-dock-frame .global-dock .global-account > :is(#identity-button, .dock-icon-link, .dock-login) { min-width: 0; padding: 0; width: 100%; }
+  .global-dock-frame .global-dock :is(#identity-button, .dock-login) { grid-area: 1 / 1; }
+  .global-dock-frame #identity-name { display: none; }
+  .global-dock-frame:not([data-collapsible]) .global-dock .global-account > .dock-login {
+    grid-column: 1 / 3;
+    width: 60px;
+    justify-self: start;
+  }
+  .global-dock-frame .global-dock-hide { grid-area: 1 / 2; position: static; width: 100%; background: transparent; border: none; }
+  .global-dock-frame .global-dock #global-search { grid-area: 1 / 3; width: calc(100% - 4px); }
+  .global-dock-frame #global-search #site-search { font-size: 16px; }
+  .global-dock-frame .global-dock .dock-icon-link[data-dock-messages] { grid-area: 1 / 4; }
+  .global-dock-frame .global-dock .dock-icon-link:not([data-dock-messages]) { grid-area: 1 / 5; }
+
+  /* Leave the transformed header so fixed positioning stays viewport-relative. */
+  .global-dock-frame > #global-nav {
+    position: fixed;
+    inset: auto max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    width: auto;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--dock-control);
+    box-shadow: inset 0 0 0 1px var(--dock-edge), 0 4px 22px #172c211a;
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .global-dock-frame > #global-nav:has([data-view="works"].is-active) { --dock-position: 1; }
+  .global-dock-frame > #global-nav:has([data-view="community"].is-active) { --dock-position: 2; }
+  .global-dock-frame > #global-nav::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    height: 44px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 999px;
+    background: var(--dock-active);
+    transform: translateX(calc(var(--dock-drag, var(--dock-position, 0)) * 100%));
+    pointer-events: none;
+    transition: transform 230ms cubic-bezier(.22,1,.36,1), opacity 150ms;
+  }
+  .global-dock-frame > #global-nav:not(:has(.is-active)):not([data-dragging])::before { opacity: 0; }
+  .global-dock-frame > #global-nav[data-dragging]::before { transition: none; opacity: .18; }
+  .global-dock-frame > #global-nav a.nav-item {
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: clamp(13px, 3.8vw, 15px);
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 150ms;
+  }
+  .global-dock-frame > #global-nav a.nav-item:is(.is-active, :hover) { background: transparent; }
+  .global-dock-frame > #global-nav[data-dragging] a.nav-item { color: var(--dock-text); transition: none; }
+  body:is([data-view="rooms"], :has(#redesign-content > .mobile-reader), :has(.work-studio)) .global-dock-frame > #global-nav { display: none; }
+  body.redesign-active:not([data-view="rooms"], :has(#redesign-content > .mobile-reader), :has(.work-studio)) #main-content.main,
+  body.easywrite-theme:not(:has(.work-studio)) > .work-studio-host { padding-bottom: calc(var(--section-tabs-bottom) + 12px); }
+  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) { bottom: calc(var(--section-tabs-bottom) + 6px); }
 }
 @media (width < 540px) {
   .global-dock-frame #global-search #search-scope {
-    flex-basis: 59px;
-    width: 59px;
-    padding-inline: 4px 0;
-    font-size: 11px;
+    flex-basis: 66px;
+    width: 66px;
+    padding-inline: 6px 0;
+    font-size: 12px;
   }
-  .global-dock-frame #global-search #site-search { padding-inline: 4px; font-size: 13px; }
+  .global-dock-frame #global-search #site-search { padding-inline: 4px; }
   .global-dock-frame #global-search button { width: 44px; padding: 0; }
   .global-dock-frame #global-search button > span { display: none; }
-  .global-dock-frame .global-dock #global-nav .nav-item { padding-inline: 5px; font-size: 11px; }
 }
 @media (width < 421px) {
   .global-dock-frame #global-search .dock-scope-mark {
+    display: block;
     position: absolute;
     z-index: 1;
-    inset: 13px auto auto 12px;
+    inset: 12px auto auto 11px;
     width: 18px;
     height: 18px;
     fill: none;
@@ -308,33 +369,19 @@
     stroke-linecap: round;
     pointer-events: none;
   }
-  .global-dock-frame[data-collapsible] #global-search #search-scope {
-    appearance: none;
-    flex-basis: 44px;
-    width: 44px;
-    padding: 0;
-    color: transparent;
-  }
-  .global-dock-frame[data-collapsible] #global-search .dock-scope-mark { display: block; }
-  .global-dock-frame[data-collapsible] #global-nav .nav-item { padding-inline: 4px; }
-}
-@media (width < 375px) {
-  .global-dock-frame { --dock-gutter: 8px; }
-  .global-dock-frame #identity-name { display: none; }
   .global-dock-frame #global-search #search-scope {
     appearance: none;
-    flex-basis: 44px;
-    width: 44px;
+    flex-basis: 40px;
+    width: 40px;
     padding: 0;
     color: transparent;
   }
-  .global-dock-frame #global-search .dock-scope-mark { display: block; }
-  .global-dock-frame[data-collapsible] .global-header.global-dock { grid-template-columns: minmax(0, 1fr) max-content; }
-  .global-dock-frame[data-collapsible] .global-dock > .global-account { margin-inline-end: 46px; }
-  .global-dock-frame .global-dock-hide { grid-area: auto; position: absolute; inset: 6px 6px auto auto; }
+  .global-dock-frame #global-search button { width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .global-dock-frame .global-dock-height,
   .global-dock-frame .global-header.global-dock,
+  .global-dock-frame > #global-nav::before,
+  .global-dock-frame > #global-nav a.nav-item,
   .global-dock-frame :is(a, button, input, select) { transition: none; }
 }

@@ -40,6 +40,72 @@ function avatar(node, user, fallback, doc) {
   node.replaceChildren(image);
 }
 
+// Keep one set of route links and their selected state across both layouts.
+function mountSectionTabs(frame,nav,view) {
+  const desktopSlot = nav.parentElement;
+  const mobile = view.matchMedia('(width < 900px)');
+  const links = [...nav.querySelectorAll('a[data-view]')];
+  const original = links.map(link => link.textContent);
+  const labels = ['AI 是什么', 'AI 能够做什么', 'AI 社区'];
+  let gesture;
+  let ignoreClick = false;
+  function release() {
+    gesture = null;
+    nav.removeAttribute('data-dragging');
+    nav.style.removeProperty('--dock-drag');
+  }
+  function arrange() {
+    release();
+    (mobile.matches ? frame : desktopSlot).append(nav);
+    links.forEach((link, i) => { link.textContent = mobile.matches ? labels[i] : original[i]; });
+  }
+  arrange();
+  mobile.addEventListener('change', arrange);
+  nav.addEventListener('dragstart', event => { if (mobile.matches) event.preventDefault(); });
+  nav.addEventListener('pointerdown', event => {
+    if (!mobile.matches || !event.isPrimary || event.button !== 0) return;
+    ignoreClick = false;
+    const rect = nav.getBoundingClientRect();
+    const index = links.findIndex(link => link.classList.contains('is-active'));
+    gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, left:rect.left+4,
+      width:(rect.width-8)/3, index, dragging:false};
+  });
+  nav.addEventListener('pointermove', event => {
+    if (event.pointerId !== gesture?.id) return;
+    const dx = event.clientX-gesture.x, dy = event.clientY-gesture.y;
+    if (!gesture.dragging) {
+      if (Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)) { release(); return; }
+      if (Math.abs(dx)<8) return;
+      gesture.dragging = true;
+      nav.setPointerCapture(event.pointerId);
+      nav.setAttribute('data-dragging','');
+    }
+    const pos = Math.max(0, Math.min(2, (event.clientX-gesture.left)/gesture.width-.5));
+    nav.style.setProperty('--dock-drag', String(pos));
+  });
+  nav.addEventListener('pointerup', event => {
+    if (event.pointerId !== gesture?.id) return;
+    const {dragging, left, width, x, index} = gesture;
+    release();
+    if (!dragging) return;
+    let target = Math.floor((event.clientX-left)/width);
+    const dx = event.clientX-x;
+    if (target===index && Math.abs(dx)>width*.3) target+=Math.sign(dx);
+    target = Math.max(0, Math.min(2,target));
+    if (target!==index) links[target].click();
+    ignoreClick = true;
+  });
+  nav.addEventListener('pointercancel', release);
+  nav.addEventListener('lostpointercapture', event => {
+    if (event.target === nav) release();
+  });
+  nav.addEventListener('click',event=>{
+    if (ignoreClick && event.detail>0) {
+      event.preventDefault(); event.stopPropagation(); ignoreClick = false;
+    }
+  },true);
+}
+
 export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   const doc = host.ownerDocument;
   const view = doc.defaultView;
@@ -91,6 +157,8 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
       aria-expanded="false" aria-controls="global-dock" hidden></button>`;
   const pick = selector => frame.querySelector(selector);
   const header = pick('#global-dock');
+  const nav = pick('#global-nav');
+  mountSectionTabs(frame,nav,view);
   const identity = pick('#identity-button');
   const login = pick('.dock-login');
   const hide = pick('.global-dock-hide');
@@ -202,6 +270,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
 
   return {
     header,
+    nav,
     update: updateUser,
     setCollapsible(value, reset = false) {
       isCollapsible = value;

@@ -127,7 +127,11 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
  assert.equal((html.match(/data-works-card/g)||[]).length,applicationItems.length+1);
  assert.match(html,/data-works-category="data"/);
  assert.match(html,/data-works-sub="analysis"/);
- assert.match(html,/去任务广场招募同类开发/);
+ assert.doesNotMatch(html,/去任务广场招募同类开发|works-hub-card-(tags|summary|nature)/);
+ assert.match(html,/works-hub-card-media/);
+ const {renderWorkDetailBody}=await import('../../src/pages/work-detail.js');
+ const detail=renderWorkDetailBody({work:{id:'fixture',title:'应用案例'},author:{name:'作者'}});
+ assert.match(detail,/data-action="work-to-publish"[^>]*>去任务广场公开招募/);
  assert.match(html,/view=industry/);
 });
 
@@ -151,7 +155,7 @@ test('renderWorksHub expands the sub category bar only for a selected scenario a
 });
 
 test('renderWorksHub escapes dynamic text and never emits inline scripts or onclick handlers',async()=>{
- const hostile={id:'x',kind:'source_case',title:'<script>alert(1)</script>',industryId:'commerce',industryIds:['commerce'],taskIds:['forecast'],task:'"><img src=x onerror=alert(1)>',sourceNature:'</script><script>alert(2)</script>'};
+ const hostile={id:'x',kind:'source_case',title:'<script>alert(1)</script>',industryId:'commerce',industryIds:['commerce'],taskIds:['forecast'],task:'"><img src=x onerror=alert(1)>',source:{name:'</script><script>alert(2)</script>'}};
  const html=await renderWorksHub({view:'works'},{get:async path=>path.startsWith('/api/public/works')?{items:[]}:{items:[hostile]}});
  assert.doesNotMatch(html,/<script/i);
  assert.doesNotMatch(html,/onclick=/i);

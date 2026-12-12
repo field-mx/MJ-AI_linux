@@ -14,7 +14,9 @@ test('the plaza reads public tasks once and renders one task list without provid
  const html=await renderMarket(parseRoute('?view=market&tab=hire'),{user:null,isFavorite:()=>false,get:async(path,q)=>{
   calls.push({path,q});if(path==='/api/public/industries')return {items:[{id:'software',name:'软件开发'}]};assert.equal(path,'/api/public/tasks');return {items:[{id:'task-1',publisher:{id:'owner',name:'发布者'},title:'整理销售表格',description:'自动汇总销售数据',category:'quick',budget:300,status:'matching',tags:['表格'],deadline:'一周内',createdAt:'2026-10-25T00:00:00Z'}],total:1,page:1,pageSize:12};
  }});
- assert.equal(calls.filter(c=>c.path==='/api/public/tasks').length,1);assert.equal(calls.filter(c=>c.path==='/api/public/industries').length,1);assert.match(html,/任务广场/);assert.match(html,/整理销售表格/);assert.match(html,/data-action="publish"/);assert.match(html,/id="task-filters"/);assert.equal((html.match(/data-task-id="task-1"/g)||[]).length,2);
+ assert.equal(calls.filter(c=>c.path==='/api/public/tasks').length,1);assert.equal(calls.filter(c=>c.path==='/api/public/industries').length,1);assert.match(html,/任务广场/);assert.match(html,/整理销售表格/);assert.match(html,/data-action="publish"/);assert.match(html,/id="task-filters"/);assert.equal((html.match(/data-task-id="task-1"/g)||[]).length,1);
+ assert.match(html,/data-action="favorite" data-kind="task" data-id="task-1"/);
+ assert.doesNotMatch(html,/data-action="contact"/);
  assert.doesNotMatch(html,/rd-mode-tabs|rd-recommend|公开服务者|hire-start|推荐任务/);
 });
 test('market industry chips filter in place, and the filter form keeps both hierarchy levels',async()=>{

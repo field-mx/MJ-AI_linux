@@ -46,37 +46,27 @@ function capability(item,type){
  return '';
 }
 
-function worksHubBuiltinCard({item,category,sub,type}){
- return `<article class="works-hub-card is-builtin-tool" data-works-card data-builtin-tool="${h(item.id)}" data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
-  ${renderBuiltinToolExample(item)}
-  <div class="works-hub-card-body">
-   <p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
-   <h3>${h(item.title)}</h3>
-   <p class="works-hub-card-summary">${h(item.summary)}</p>
-   ${item.author?.id?`<div class="works-hub-card-author works-hub-tool-author">${creatorIdentity(item.author,{schoolBadge:true})}${item.author.schoolName?`<span>${h(item.author.schoolName)}</span>`:''}</div>`:''}
-   <footer class="works-hub-card-footer"><a class="primary-button" href="${h(item.url)}">${h(item.cta)}</a></footer>
-  </div>
- </article>`;
-}
-
-function worksHubCard(row){
- if(row.isBuiltinTool)return worksHubBuiltinCard(row);
- const {item,category,sub,type,isCreatorWork}=row,industry=detailIndustry(item),summary=summaryOf(item),nature=natureOf(item);
+function worksHubCard({item,category,sub,type,isCreatorWork,isBuiltinTool}){
+ const industry=detailIndustry(item);
  const detail=isCreatorWork?workRoute(item):(industry?{view:'industry',id:industry,applicationId:item.id}:null);
- const author=item.author||item.authorUser;
  const title=item.title||'未命名应用资料';
+ const author=item.author||item.authorUser||{name:item.source?.name||item.practice?.sourceName||(isBuiltinTool?'觅解 AI':'觅解收录')};
+ const metric=Number.isFinite(item.starsCount)?'★ '+workCount(item.starsCount)
+  :Number.isFinite(item.usesCount)?'使用 '+workCount(item.usesCount):'';
  const media=isCreatorWork?showcaseMedia(item,'card'):'';
  const access=isCreatorWork?capability(item,type):'';
- return `<article class="works-hub-card${isCreatorWork?' is-creator-work':''}" data-works-card data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
-  ${isCreatorWork?`<a data-route class="works-hub-card-media" href="${h(routeUrl(detail))}" aria-label="${h(title)}" data-works-preview>${media||`<span aria-hidden="true">${h(workCategoryName(category))}</span>`}</a>`:''}
+ const preview=isBuiltinTool?renderBuiltinToolExample(item):
+  `<div class="works-case-preview" aria-hidden="true"><span>${h(workSubName(category,sub)||workCategoryName(category))}</span><strong>${h(title)}</strong></div>`;
+ const content=`${preview}${media}${access?`<span class="works-cover-badge">${h(access)}</span>`:''}`;
+ const attrs=isBuiltinTool?`href="${h(item.url)}"`:detail?`data-route href="${h(routeUrl(detail))}"`:'';
+ return `<article class="works-hub-card${isCreatorWork?' is-creator-work':isBuiltinTool?' is-builtin-tool':''}" data-works-card ${isBuiltinTool?`data-builtin-tool="${h(item.id)}" `:''}data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
+  ${attrs?`<a class="works-hub-card-media" ${attrs} aria-label="查看详情：${h(title)}" data-works-preview>${content}</a>`:`<div class="works-hub-card-media">${content}</div>`}
   <div class="works-hub-card-body">
-   <p class="works-hub-card-tags">${item.workCode?`<span class="works-hub-tag work-code-mini">${h(item.workCode)}</span>`:''}<span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(category))}</span><span class="works-hub-tag">${h(workSubName(category,sub))}</span><span class="works-hub-tag works-hub-tag-type">${h(workTypeName(type))}</span></p>
-   <h3>${detail?link(title,detail,'works-hub-card-title'):h(title)}</h3>
-   ${summary?`<p class="works-hub-card-summary">${h(summary)}</p>`:''}
-   ${author?.id?`<p class="works-hub-card-author">${creatorIdentity(author)}</p>`:''}
-   ${nature?`<p class="works-hub-card-nature">${h(nature)}</p>`:''}
-   ${isCreatorWork?`<div class="works-hub-card-meta">${workMetrics(item)}${access?`<span class="works-hub-tag works-hub-capability">${h(access)}</span>`:''}</div>`:''}
-   <footer class="works-hub-card-footer">${detail?link('查看详情',detail,'text-button'):''}${link('去任务广场招募同类开发',{view:'market',...(industry?{industry}:{})},'secondary-button')}</footer>
+   <h3>${isBuiltinTool?`<a class="works-hub-card-title" href="${h(item.url)}">${h(title)}</a>`:detail?link(title,detail,'works-hub-card-title'):h(title)}</h3>
+   <footer class="works-hub-card-footer">
+    ${creatorIdentity(author,{schoolBadge:isBuiltinTool})}
+    ${isBuiltinTool?`<a class="works-tool-link" href="${h(item.url)}">${h(item.cta)}</a>`:metric?`<span class="works-card-stars">${h(metric)}</span>`:''}
+   </footer>
   </div>
  </article>`;
 }

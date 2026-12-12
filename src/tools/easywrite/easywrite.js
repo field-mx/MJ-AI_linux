@@ -7,7 +7,7 @@ import {mountWorkStudio} from './dock/work-studio-editor.js';
 
 const dock = mountGlobalDock(document.body);
 dock.setCollapsible(true);
-const worksTab = dock.header.querySelector('[data-view="works"]');
+const worksTab = dock.nav.querySelector('[data-view="works"]');
 worksTab.classList.add('is-active');
 worksTab.setAttribute('aria-current', 'page');
 const studioHost = document.querySelector('.work-studio-host');

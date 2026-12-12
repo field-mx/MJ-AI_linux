@@ -13,10 +13,10 @@ export function createFrontendManifest(root,version){
 }
 export function stampFrontendHtml(html,manifest){
  const stamped=html.replace(/\?v=[^\s"'<>]+/g,'?v='+manifest.buildId);
- const map='<script type="importmap">'+JSON.stringify({imports:manifest.imports}).replaceAll('<','\\u003c')+'</script>\n';
+ // All relative module specifiers are stamped during build. No inline import map is needed.
  const moduleScript=/<script\b[^>]*type=["']module["'][^>]*>/;
  if(!moduleScript.test(stamped))throw Error('Frontend entry module is missing');
- return stamped.replace(moduleScript,match=>map+match);
+ return stamped;
 }
 export function stampFrontendModule(code,buildId){
  const stamp=specifier=>{

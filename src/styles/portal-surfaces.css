@@ -57,7 +57,7 @@ html, body.redesign-active { overflow-x: clip; }
 }
 #learn-era-nav[hidden] { display: none; }
 .learn-journey { display: block; }
-body[data-portal-section]:not([data-portal-section=""]) .main {
+body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
   max-width: 1280px;
   padding-top: 28px;
 }
@@ -76,12 +76,12 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
   border-radius: 50%;
 }
 @media (min-width: 1200px) {
-  body[data-portal-section]:not([data-portal-section=""]) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
     padding-inline: 140px;
   }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
-  body[data-portal-section]:not([data-portal-section=""]) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
     padding-inline: 120px 76px;
   }
   body.redesign-active #floating-actions {
@@ -98,7 +98,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
 @media (max-width: 767px) and (orientation: landscape) {
   #learn-era-nav { left: 8px; width: 50px; top: calc(66px + env(safe-area-inset-top, 0px)); }
   #learn-era-nav a { font-size: 12px; }
-  body[data-portal-section]:not([data-portal-section=""]) .main { padding-inline-start: 68px; }
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main { padding-inline-start: 68px; }
 }
 
 @media (max-width: 767px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
@@ -113,10 +113,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     right: var(--mobile-header-right);
   }
-  body.redesign-active[data-portal-section="learn"] > .mobile-back-to-top {
-    bottom: calc(var(--era-dock-height) + 14px + env(safe-area-inset-bottom, 0px));
-  }
-  body[data-portal-section]:not([data-portal-section=""]) .main { padding-inline-end: var(--mobile-header-right); }
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main { padding-inline-end: var(--mobile-header-right); }
 
   /* Keep the mobile overview focused on titles, content and controls. */
   #redesign-content :is(
@@ -143,11 +140,14 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
 }
 
 @media (max-width: 767px) and (orientation: portrait) {
-  body[data-portal-section]:not([data-portal-section=""]) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
     padding: 20px 12px 90px;
   }
-  body[data-view="learn"] .main {
-    padding-bottom: calc(var(--era-dock-height) + 20px + env(safe-area-inset-bottom, 0px));
+  body.redesign-active[data-portal-section="learn"]:has(#learn-era-nav:not([hidden])) #main-content.main {
+    padding-bottom: calc(var(--section-tabs-bottom) + var(--era-dock-height) + 12px);
+  }
+  body.redesign-active[data-portal-section="learn"] > button.info-back-to-top.mobile-back-to-top {
+    bottom: calc(var(--section-tabs-bottom) + var(--era-dock-height) + 6px);
   }
   .learn-journey {
     display: block;
@@ -158,7 +158,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     width: auto;
     position: fixed;
     z-index: 36;
-    inset: auto max(8px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left));
+    inset: auto max(8px, env(safe-area-inset-right)) var(--section-tabs-bottom) max(8px, env(safe-area-inset-left));
     grid-template: 48px / repeat(3, minmax(0, 1fr));
     gap: 0;
     border: 1px solid var(--portal-edge);

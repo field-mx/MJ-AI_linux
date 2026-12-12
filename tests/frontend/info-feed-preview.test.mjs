@@ -23,12 +23,13 @@ test('the news feed retains its linked ranking and shows a two-group model perfo
  assert.match(html,/view=rankings/);assert.match(html,/feedQ=/);
  assert.match(html,/data-info-top/);
 });
-test('all feed cards need an original image and feed images have no captions while source details remain',()=>{
+test('all feed cards need an original image and feed images have no captions while attribution remains',()=>{
  const rows=[{kind:'news',id:'original',title:'Report',infoMedia:{id:'original',...media},source:{name:'Author'}},{kind:'source_case',id:'pictured-case',title:'Case with original image',infoMedia:{id:'pictured-case',...media}},{kind:'editorial_guide',id:'imageless-guide',title:'No original image'},{kind:'news',id:'placeholder',title:'Theme image',infoMedia:{cover:{src:'theme.svg',kind:'editorial_cover',owned:true}}}];
  const html=renderInfoFeedResults({...payload,items:rows,total:1},{view:'info'});
  assert.match(html,/news:original/);
  assert.doesNotMatch(html,/source_case:pictured-case|editorial_guide:imageless|news:placeholder|<figcaption|原文配图|项目原图|栏目封面/);
- assert.match(html,/来源与说明/);
+ assert.doesNotMatch(html,/来源与说明|AI资讯|info-stream-(nature|evidence|excerpt)/);
+ assert.match(html,/Author/);
 });
 test('failure to load ranking data does not suppress original-image news',async()=>{
  const c={get:async path=>{if(path==='/api/public/rankings')throw Error('Unavailable');return {...payload,items:[{kind:'news',id:'original',title:'Original reporting',infoMedia:{id:'original',...media}}],total:1};}};
