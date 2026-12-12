@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {loadAgentMatrix,validateAgentMatrix,buildAgentMatrixPayload,saveAgentMatrix} from '../../server/content/agent-matrix.mjs';
-import {filterAgentModelGraph,toggleAgentModelSelection,agentModelSelectedLinks,renderAgentModelGraph,orderedAgentModelNodes,moveAgentModelNode} from '../../src/modules/agent-model-graph.js';
+import {filterAgentModelGraph,toggleAgentModelSelection,agentModelSelectedLinks,renderAgentModelGraph,groupAgentModelsByMaker} from '../../src/modules/agent-model-graph.js';
+import {canonicalMaker,makerColor} from '../../src/modules/ranking-identity.js';
 import {startTestServer} from '../helpers/test-server.mjs';
 
 const fixture=()=>({
@@ -24,10 +25,21 @@ const fixture=()=>({
 test('matrix config has HTTPS official links, unique references and global contains every domestic node',()=>{
  const matrix=loadAgentMatrix();
  assert.equal(validateAgentMatrix(matrix),matrix);
- assert.ok(matrix.agents.length>=12);
- assert.ok(matrix.models.length>=14);
+ assert.deepEqual(matrix.agents.map(row=>row.id),['codex','antigravity','claude-code','workbuddy','zcode','deepseek-harness','trae','qoder']);
+ assert.deepEqual(matrix.models.map(row=>row.id),['gpt','openai-o','gemini-4','gemini-pro','gemini-flash','claude-opus','claude-sonnet','claude-haiku','deepseek-v4','qwen-max','glm-5-4','kimi-k3','minimax-m3','doubao']);
+ assert.equal(matrix.links.length,34);
+ for(const row of [...matrix.links,...matrix.models])assert.equal(new URL(row.sourceUrl).protocol,'https:');
+ for(const agent of matrix.agents.filter(row=>['workbuddy','trae','qoder'].includes(row.id)))assert.equal(agent.evidenceUrls.length,2);
  const global=buildAgentMatrixPayload({matrix}),domestic=buildAgentMatrixPayload({matrix,scope:'domestic'});
- assert.ok(domestic.models.length>0);
+ assert.deepEqual(domestic.models.map(row=>row.id),['deepseek-v4','qwen-max','glm-5-4','kimi-k3','minimax-m3','doubao']);
+ assert.deepEqual(domestic.agents.map(row=>row.id),['workbuddy','zcode','deepseek-harness','trae','qoder']);
+ assert.equal(domestic.links.length,19);
+ for(const scope of [global,domestic]){
+  assert.ok([...scope.agents,...scope.models].every(row=>row.connectedCount>0));
+  assert.ok(scope.links.every(link=>scope.agents.some(a=>a.id===link.agentId)&&scope.models.some(m=>m.id===link.modelId)));
+ }
+ assert.deepEqual(filterAgentModelGraph(global,{scope:'domestic'}).links,domestic.links);
+ assert.deepEqual(filterAgentModelGraph(global,{scope:'domestic'}).agents.map(row=>row.id),domestic.agents.map(row=>row.id));
  assert.ok(domestic.models.every(row=>row.region==='cn'&&global.models.some(candidate=>candidate.id===row.id)));
  assert.ok(domestic.agents.every(row=>domestic.links.some(link=>link.agentId===row.id)));
  for(const row of global.agents)assert.equal(new URL(row.url).protocol,'https:');
@@ -154,9 +166,18 @@ test('version-specific representative scores reject older versions and date suff
  assert.equal(result.models.find(row=>row.id==='kimi-k3').score,89);
 });
 
-test('user-requested platform editions are present with native evidence for every connected edge',()=>{
- const matrix=loadAgentMatrix();
- for(const id of ['workbuddy-cn','workbuddy-global','trae-cn','trae-global','qoder','antigravity','claude-code','codex'])assert.ok(matrix.agents.some(row=>row.id===id),id);
+test('canonical groups preserve company order, colors and compact labels',()=>{
+ const payload=buildAgentMatrixPayload();
+ const groups=groupAgentModelsByMaker(payload.models);
+ assert.deepEqual(groups.map(group=>group.maker),['OpenAI','Google','Anthropic','DeepSeek','Alibaba','Z AI','Kimi','MiniMax','ByteDance']);
+ assert.deepEqual(groups.map(group=>group.models.length),[2,3,3,1,1,1,1,1,1]);
+ assert.equal(new Set(groups.map(group=>group.color)).size,9);
+ assert.equal(makerColor('bytedance'),'#d94862');
+ assert.equal(makerColor('tencent'),'#2474b5');
+ for(const group of groups)assert.ok(group.models.every(row=>canonicalMaker(row.maker)===group.maker&&row.makerColor===group.color));
+ const html=renderAgentModelGraph(payload);
+ assert.equal(html.match(/class="amg-group"/g).length,9);
+ assert.deepEqual([...html.matchAll(/class="amg-group-label">([^<]+)/g)].map(match=>match[1]),['OpenAI','Google','Anthropic','DeepSeek','阿里','智谱','月之暗面','MiniMax','字节']);
 });
 test('matching owner platforms share model tint while unrelated platforms remain neutral',()=>{
  const matrix=fixture();
@@ -170,46 +191,40 @@ test('matching owner platforms share model tint while unrelated platforms remain
  matrix.agents[0].maker=123;
  assert.throws(()=>validateAgentMatrix(matrix));
 });
-test('compact graph colors complete cards without manufacturer text and keeps zero links by default',()=>{
- const payload=buildAgentMatrixPayload({matrix:fixture()});
- payload.agents[0].makerColor=payload.models[0].makerColor;
+test('fixed graph uses client-side paths and supports searching endpoints in both directions',()=>{
+ const payload=buildAgentMatrixPayload();
  const html=renderAgentModelGraph(payload);
  assert.match(html,/amg-node-tinted/);
  assert.match(html,/--amg-maker:/);
- assert.doesNotMatch(html,/<small>Anthropic<\/small>|amg-maker-dot|<path\b[^>]*class="amg-link"/);
- assert.match(html,/aria-keyshortcuts="Alt\+ArrowUp Alt\+ArrowDown"/);
+ assert.doesNotMatch(html,/amg-guide|aria-keyshortcuts|长按拖动排序|<path\b/);
+ assert.match(html,/aria-label="搜索平台或模型"/);
+ const codex=filterAgentModelGraph(payload,{query:'Codex'});
+ assert.deepEqual(codex.models.map(row=>row.id),['gpt','openai-o']);
+ const gemini=filterAgentModelGraph(payload,{query:'gemini'});
+ assert.deepEqual(gemini.agents.map(row=>row.id),['antigravity','trae']);
+ assert.equal(gemini.links.length,4);
+ assert.equal(filterAgentModelGraph(payload,{scope:'domestic',query:'Codex'}).agents.length,0);
 });
-test('custom order handles partial scope lists, appends new IDs and reorders each column independently',()=>{
- const rows=[{id:'a'},{id:'b'},{id:'c'}];
- assert.deepEqual(orderedAgentModelNodes(rows,['b','a']).map(row=>row.id),['b','a','c']);
- assert.deepEqual(orderedAgentModelNodes(rows.filter(row=>row.id!=='b'),['b','c','a']).map(row=>row.id),['c','a']);
- const reordered=moveAgentModelNode(['a','b','c'],'a','c',true);
- assert.deepEqual(reordered,['b','c','a']);
- assert.deepEqual(moveAgentModelNode(reordered,'a','b'),['a','b','c']);
- assert.deepEqual(moveAgentModelNode(reordered,'absent','b'),reordered);
+test('selection offers only safe HTTPS websites and escapes group names and colors',()=>{
+ const payload=buildAgentMatrixPayload();
+ for(const [kind,row] of [['agent',payload.agents[0]],['model',payload.models[0]]]){
+  const render=()=>renderAgentModelGraph(payload,{selection:{kind,id:row.id}});
+  assert.match(render(),/href="https:\/\//);
+  row[kind==='agent'?'url':'sourceUrl']='javascript:alert(1)';
+  row.maker='<i>Injected</i>';
+  row.makerColor='red;background:url(https://evil.example)';
+  assert.doesNotMatch(render(),/<a href=|<i>|style="[^"]*background/);
+ }
 });
-
-test('new domestic agent platforms retain sourced edges and exact model scores',()=>{
- const matrix=loadAgentMatrix();
- const result=buildAgentMatrixPayload({scope:'domestic',matrix,contentSnapshot:{rankings:[{
+test('domestic scores exclude other MiniMax variants',()=>{
+ const result=buildAgentMatrixPayload({scope:'domestic',contentSnapshot:{rankings:[{
   metricName:'Fixture',fetchedAt:'2026-12-06T01:00:00Z',
   entries:[
-   {sourceModelName:'Step 5 Preview',creatorName:'StepFun',score:29},
-   {sourceModelName:'Step 5',creatorName:'StepFun',score:40},
    {sourceModelName:'GLM-5.4',creatorName:'Zhipu AI',score:55},
-   {sourceModelName:'MiniMax-M3.1-Flash',creatorName:'MiniMax',score:48},
+   {sourceModelName:'MiniMax-M3.1-Flash',creatorName:'MiniMax',score:48}
   ]
  }]}});
- for(const [agentId,modelId] of [['zcode','glm-5-4'],['minimax-code','minimax-m3-1-flash'],['step-code','step-5']]){
-  const agent=result.agents.find(row=>row.id===agentId),model=result.models.find(row=>row.id===modelId);
-  assert.equal(agent.makerColor,model.makerColor);
-  const link=result.links.find(row=>row.agentId===agentId&&row.modelId===modelId);
-  assert.equal(new URL(link.sourceUrl).protocol,'https:');
- }
  const scores=Object.fromEntries(result.models.map(row=>[row.id,row.score]));
- assert.equal(scores['step-5'],40);
- assert.equal(scores['step-5-preview'],29);
  assert.equal(scores['glm-5-4'],55);
- assert.equal(scores['minimax-m3-1-flash'],48);
  assert.equal(scores['minimax-m3'],null);
 });
