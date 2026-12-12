@@ -42,7 +42,7 @@
     margin: 0;
     padding: 0;
     overflow: visible;
-    background: #fff;
+    background: var(--site-surface);
   }
 
   #redesign-content > [data-desktop-article],
@@ -50,11 +50,11 @@
   .desktop-post-share { display: none; }
 
   #redesign-content > .mobile-reader {
-    --reader-ink: #18241f;
-    --reader-muted: #53635b;
-    --reader-line: #e3eae6;
-    --reader-paper: #eef3f0;
-    --reader-accent: #2e644b;
+    --reader-ink: var(--site-text);
+    --reader-muted: var(--site-muted);
+    --reader-line: var(--site-border);
+    --reader-paper: var(--site-soft);
+    --reader-accent: var(--site-accent);
     --reader-top: 52px;
     position: relative;
     display: flex;
@@ -68,7 +68,7 @@
     border: 0;
     border-radius: 0;
     overflow: visible;
-    background: #fff;
+    background: var(--site-bg);
     color: var(--reader-ink);
     box-shadow: none;
   }
@@ -83,7 +83,7 @@
     min-height: var(--reader-top);
     padding: 0 10px;
     border-bottom: 1px solid var(--reader-line);
-    background: #fff;
+    background: var(--site-surface);
   }
 
   .mobile-reader-header-content {
@@ -124,14 +124,14 @@
   .mobile-reader-header-content .community-follow-button {
     min-height: 32px;
     padding: 4px 11px;
-    border: 1px solid #9ab5a7;
-    background: #fff;
-    color: var(--reader-accent);
+    border: 1px solid var(--site-strong);
+    background: var(--site-surface);
+    color: var(--site-highlight);
     font-size: 12px;
   }
 
   .mobile-reader-header-content .community-follow-button[aria-pressed=true] {
-    border-color: #d9e6df;
+    border-color: var(--site-border);
     background: var(--reader-paper);
   }
 
@@ -140,7 +140,7 @@
   .mobile-reader .community-xhs-media {
     display: block;
     height: auto;
-    background: #eef3f0;
+    background: var(--site-soft);
   }
 
   .mobile-reader .community-xhs-media:empty,
@@ -172,7 +172,7 @@
     margin: 0;
     border: 0;
     border-radius: 0;
-    background: #eef3f0;
+    background: var(--site-soft);
   }
 
   .mobile-reader .community-xhs-scroll,
@@ -224,7 +224,7 @@
   .mobile-reader-meta span:not(:first-child)::before { content: '·'; margin-inline-end: 8px; }
   .mobile-reader .community-post-tag { padding: 0; background: none; }
   .mobile-reader-original { margin: 14px 0 0; font-size: 13px; font-weight: 650; }
-  .mobile-reader-original a { color: var(--reader-accent); text-underline-offset: 3px; }
+  .mobile-reader-original a { color: var(--site-highlight); text-underline-offset: 3px; }
   .mobile-reader-media .news-image-credit { margin: 5px 16px 0; font-size: 11px; line-height: 1.4; color: var(--reader-muted); }
   .mobile-reader-media .news-image-credit a { color: inherit; }
 
@@ -326,7 +326,7 @@
 
   .mobile-comment-like svg { width: 19px; height: 19px; }
   .mobile-comment-like span { font-size: 11px; }
-  .mobile-comment-row .mobile-comment-like[aria-pressed=true] { color: #aa3455; }
+  .mobile-comment-row .mobile-comment-like[aria-pressed=true] { color: var(--site-alert); }
   .mobile-comment-like[aria-pressed=true] svg { fill: currentColor; }
 
   .mobile-reader .mobile-comment-deleted {
@@ -339,7 +339,7 @@
   }
 
   .mobile-comment-thread { margin-inline-start: 34px; padding-bottom: 8px; }
-  .mobile-comment-thread > summary { padding: 6px 0; color: var(--reader-accent); font-size: 13px; cursor: pointer; }
+  .mobile-comment-thread > summary { padding: 6px 0; color: var(--site-highlight); font-size: 13px; cursor: pointer; }
 
   .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) {
     position: fixed;
@@ -352,7 +352,7 @@
     padding: 7px max(8px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
     border: 0;
     border-top: 1px solid var(--reader-line);
-    background: #fff;
+    background: var(--site-surface);
   }
 
   .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer):has([data-community-reactions]:empty) { display: none; }
@@ -382,7 +382,7 @@
 
   .mobile-article-reader .mobile-reader-input-row textarea { --portal-radius-control: 999px; }
 
-  .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) textarea:focus { border-color: #83a593; }
+  .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) textarea:focus { border-color: var(--site-highlight); }
   .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) textarea::placeholder, .mobile-reader .community-xhs-footer .community-reply-login { color: var(--reader-muted); }
 
   .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) button[type="submit"] {
@@ -424,11 +424,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .mobile-reader :is(.mobile-reader-reaction, .community-action-btn)[aria-pressed=true] { color: #aa3455; }
+  .mobile-reader :is(.mobile-reader-reaction, .community-action-btn)[aria-pressed=true] { color: var(--site-alert); }
   .mobile-reader-reaction[aria-pressed=true] svg { fill: currentColor; }
 
   .mobile-reader :is(button, a, summary, textarea):focus-visible {
-    outline: 2px solid #3d795d;
+    outline: 2px solid var(--site-highlight);
     outline-offset: 2px;
   }
 }

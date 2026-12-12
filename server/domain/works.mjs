@@ -2,7 +2,7 @@ import {savedPageTheme} from './work-page-theme.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {invalid} from './task-category.mjs';
-import {isActiveCreator,creatorProfile} from './creator-profile.mjs';
+import {isActiveCreator,creatorProfile,publicWorkAuthor} from './creator-profile.mjs';
 import {communityAvatarUrl} from './community.mjs';
 import {workMediaUrl} from './work-media.mjs';
 import {isWorkLinkInput,isPublicWorkHttps} from '../../src/modules/work-link-policy.js';
@@ -40,12 +40,17 @@ export function shouldCountWorkTrack(ipHash,workId,event,nowMs=Date.now()){
  return true;
 }
 
+export function isPublicWork(work){
+ return work.status==='published'&&!work.deletedAt&&!work.moderationHidden&&
+  (work.visibility===undefined||work.visibility==='public');
+}
+
 export function resolvePublishedWork(store,idOrCode){
  const raw=String(idOrCode||'').trim();
  if(!raw)return null;
  const codeQuery=normalizeWorkCodeQuery(raw);
  return (store.creatorWorks||[]).find(w=>{
-  if(w.status!=='published'||w.deletedAt)return false;
+  if(!isPublicWork(w))return false;
   return w.id===raw||Boolean(codeQuery&&w.workCode===codeQuery);
  })||null;
 }
@@ -282,7 +287,7 @@ export function publishedWorkMetrics(store,viewerId=null){
   users.add(row.userId);
  }
  const ranked=(store.creatorWorks||[])
-  .filter(work=>work.status==='published'&&!work.deletedAt&&activeIds.has(work.authorId))
+  .filter(work=>isPublicWork(work)&&activeIds.has(work.authorId))
   .map(work=>{
    const stars=usersByWork.get(work.id);
    const stats=workStatistics(work);
@@ -616,20 +621,21 @@ export function publicWorkLeaderboard(store,rawLimit,viewerId=null){
  return {items,top5:items.slice(0,5),top10Ids:ranked.slice(0,10).map(entry=>entry.work.id),total:ranked.length};
 }
 
-export function publicWorkDetail(store,idOrCode,viewerId=null){
+export function publicWorkDetail(store,idOrCode,viewerId=null,easyWriteAuthorId=null){
  const work=resolvePublishedWork(store,idOrCode);
- const {byId}=publishedWorkMetrics(store,viewerId);
+ const metrics=publishedWorkMetrics(store,viewerId);
+ const {byId}=metrics;
  const entry=work&&byId.get(work.id);
  if(!entry)throw invalid('作品不存在或未公开',404);
  const author=(store.users||[]).find(u=>u.id===work.authorId);
  const otherWorks=(store.creatorWorks||[])
-  .filter(w=>w.authorId===work.authorId&&w.id!==work.id&&w.status==='published'&&!w.deletedAt)
+  .filter(w=>w.authorId===work.authorId&&w.id!==work.id&&byId.has(w.id))
   .sort((a,b)=>String(b.approvedAt||b.updatedAt||'').localeCompare(a.approvedAt||a.updatedAt||''))
   .slice(0,4)
   .map(other=>publicWorkSummary(other,store,byId.get(other.id)));
  return {
   work:publicWorkFull(work,store,entry),
-  author:publicAuthor(author,store),
+  author:publicWorkAuthor(store,author,viewerId,{easyWriteAuthorId,currentId:work.id,metrics}),
   versions:Array.isArray(work.versions)?work.versions:[],
   otherWorks
  };

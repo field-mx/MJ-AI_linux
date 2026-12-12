@@ -1,3 +1,4 @@
+import {syncThemeButtons, toggleSiteTheme} from './site-theme.js';
 import {deriveDockTheme} from './theme-contrast.js';
 
 const baseRoutes = {
@@ -144,6 +145,12 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
             <span id="discussion-unread-count" class="dock-unread" aria-hidden="true"></span>
           </a>
+          <button class="dock-theme" type="button" data-action="toggle-site-theme" aria-label="切换天黑模式" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path class="dock-moon" d="M20.6 14.5A9.2 9.2 0 0 1 9.5 3.4 9.2 9.2 0 1 0 20.6 14.5Z"></path>
+              <g class="dock-sun"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"></path></g>
+            </svg>
+          </button>
           <a id="identity-button" data-route href="${prefix}?view=profile" aria-label="个人中心" title="个人中心" hidden>
             <span id="identity-avatar" class="dock-avatar" aria-hidden="true"></span><span id="identity-name"></span>
           </a>
@@ -157,6 +164,8 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
       aria-expanded="false" aria-controls="global-dock" hidden></button>`;
   const pick = selector => frame.querySelector(selector);
   const header = pick('#global-dock');
+  syncThemeButtons(header);
+  pick('.dock-theme').addEventListener('click', toggleSiteTheme);
   const nav = pick('#global-nav');
   mountSectionTabs(frame,nav,view);
   const identity = pick('#identity-button');

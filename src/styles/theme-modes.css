@@ -1,0 +1,111 @@
+/* Palette shared by the portal and isolated EasyWrite document. */
+:root {
+  color-scheme: light;
+  --site-bg: #ffffff;
+  --site-surface: #ffffff;
+  --site-soft: #f5f5f5;
+  --site-hover: #efefef;
+  --site-border: #e6e6e6;
+  --site-strong: #cccccc;
+  --site-text: #111412;
+  --site-muted: #5c6360;
+  --site-alert: #a62c38;
+  --site-warning: #81501c;
+  --site-accent: #1f513b;
+  --site-accent-hover: #173e2d;
+  --site-highlight: #1f513b;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --site-bg: #000000;
+  --site-surface: #121212;
+  --site-soft: #1a1a1a;
+  --site-hover: #202020;
+  --site-border: #262626;
+  --site-strong: #383838;
+  --site-text: #f2f4f3;
+  --site-muted: #9aa39e;
+  --site-alert: #ff8792;
+  --site-warning: #efbd80;
+  --site-accent: #2c7a57;
+  --site-accent-hover: #276c4d;
+  --site-highlight: #4ade9b;
+  --danger: #ff958f;
+  --danger-soft: #39191b;
+  --chart-1: #70c49b;
+  --chart-2: #d6b996;
+  --chart-3: #afbfd0;
+  --chart-4: #d9b9d4;
+}
+html[data-theme], html[data-theme] body {
+  background: var(--site-bg);
+  color: var(--site-text);
+}
+html[data-theme] ::selection { background: var(--site-accent); color: #fff; }
+html[data-theme] :is(a, button, input, textarea, select, summary):focus-visible {
+  outline-color: var(--site-highlight);
+}
+html[data-theme] input::placeholder, html[data-theme] textarea::placeholder {
+  color: var(--site-muted);
+}
+
+html[data-theme] :where(input, textarea, select):not(:where(#global-search *, .work-theme-surface *)) {
+  background-color: var(--site-surface);
+  color: var(--site-text);
+  border-color: var(--site-strong);
+}
+:where(body:not(.easywrite-theme)) .primary-button:where(:not(.work-theme-surface *)) {
+  background: var(--site-accent);
+  border-color: var(--site-accent);
+  color: #fff;
+}
+:where(body:not(.easywrite-theme)) .primary-button:hover:where(:not(.work-theme-surface *)) {
+  background: var(--site-accent-hover);
+  border-color: var(--site-accent-hover);
+}
+html[data-theme] :where(.secondary-button, .tag, .skill):not(:where(.work-theme-surface *)) {
+  background-color: var(--site-soft);
+  color: var(--site-text);
+  border-color: var(--site-border);
+}
+
+/* A saved Studio design owns its canvas colours. Uncustomised surfaces
+   inherit these values even before the module has mounted. */
+.work-theme-surface {
+  --wt-page-bg: var(--site-bg);
+  --wt-surface: var(--site-surface);
+  --wt-surface-opacity: 100%;
+  --wt-primary: var(--site-accent);
+  --wt-primary-ink: #fff;
+  --wt-text: var(--site-text);
+  --wt-muted: var(--site-muted);
+}
+.work-theme-surface:not([data-wt-custom]) :is(.work-detail-head, .work-demo-panel, .work-tryout-panel, .work-conversion-bar, .work-author-card, .work-other-works, .work-description, .panel) {
+  background: var(--site-surface);
+  border-color: var(--site-border);
+}
+body.easywrite-theme {
+  --ink: var(--site-text);
+  --accent-hover: var(--site-text);
+  --muted: var(--site-muted);
+  --edge: var(--site-border);
+  --edge-strong: var(--site-strong);
+  --accent: var(--site-highlight);
+  --surface: var(--site-surface);
+  --subtle: var(--site-soft);
+  --soft: var(--site-hover);
+}
+.easywrite-theme .work-theme-surface:not([data-wt-custom]) .panel {
+  --accent: var(--site-highlight);
+  --subtle: var(--site-soft);
+  --soft: var(--site-hover);
+}
+.easywrite-theme .work-theme-surface:not([data-wt-custom]) button.primary:enabled:hover {
+  background: var(--site-accent-hover);
+  border-color: var(--site-accent-hover);
+}
+.easywrite-theme #drawing {
+  color-scheme: light;
+  background-color: #ffffff;
+  background-image: radial-gradient(#c7c7c7 .8px, transparent .9px);
+}

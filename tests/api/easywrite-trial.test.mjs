@@ -97,7 +97,7 @@ test('EasyWrite binds only public creators, protects author settings, and persis
       ...publicInfo, headline: '', bio: '同步到侧栏的简介', skills: [], domains: [], links: [],
       schoolId: '', schoolName: '', schoolEmblemUrl: null, major: '', bannerImageUrl: '', bannerTheme: null,
       stats: {followingCount: 0, followersCount: 0, likesAndFavoritesCount: 0, worksCount: 1},
-      viewerState: {following: false}
+      otherWorks: [], viewerState: {following: false}
     },
     pageTheme: null, limit: 0, remaining: null, viewerId: null, canConfigure: false, offlineAllowed: false
   });

@@ -1,40 +1,40 @@
 /* The main ranking is part of the results, independent of the methods archive. */
-.ranking-display-tabs,.ranking-primary-sort { display:flex;gap:4px;padding:3px;width:max-content;max-width:100%;background:#edf1eb;border-radius:var(--portal-radius-control,12px) }
+.ranking-display-tabs,.ranking-primary-sort { display:flex;gap:4px;padding:3px;width:max-content;max-width:100%;background:var(--site-soft);border-radius:var(--portal-radius-control,12px) }
 .ranking-display-tabs { margin:0 0 10px }
-.ranking-display-tabs a,.ranking-primary-sort a { display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:5px 12px;border-radius:var(--portal-radius-control,12px);text-decoration:none;color:#405044;white-space:nowrap;font-size:14px }
-.ranking-display-tabs a[aria-current],.ranking-primary-sort a[aria-current] { background:#354e3e;color:#fff }
+.ranking-display-tabs a,.ranking-primary-sort a { display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:5px 12px;border-radius:var(--portal-radius-control,12px);text-decoration:none;color:var(--site-highlight);white-space:nowrap;font-size:14px }
+.ranking-display-tabs a[aria-current],.ranking-primary-sort a[aria-current] { background:var(--site-accent);color:#fff }
 .ranking-primary-sort a { font-size:12px;padding-inline:8px;gap:2px }
 .ranking-primary-sort a span:empty { display:none }
 .ranking-primary-controls { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px }
-.ranking-primary-controls label { display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:#455448 }
+.ranking-primary-controls label { display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--site-text) }
 .ranking-primary-controls select { min-height:42px;max-width:100%;min-width:0;font-size:13px }
-.ranking-primary-table { min-width:0;border:1px solid #dce5db;border-radius:var(--portal-radius-card,20px);overflow:hidden;background:white;margin-bottom:16px }
+.ranking-primary-table { min-width:0;border:1px solid var(--site-border);border-radius:var(--portal-radius-card,20px);overflow:hidden;background:var(--site-surface);margin-bottom:16px }
 .ranking-primary-table .ranking-table-scroll { max-height:none }
 .ranking-primary-table .ranking-table { min-width:850px;margin:0 }
 .ranking-primary-table .ranking-table th a { color:inherit;text-decoration:underline;text-underline-offset:2px;display:inline-block;min-height:32px;align-content:center }
 .ranking-primary-table .ranking-table td:nth-child(3) { overflow-wrap:anywhere;min-width:140px;max-width:280px }
-.ranking-results-empty,.ranking-results-notice { margin:0;padding:16px;color:#455448;font-size:14px }
-.ranking-results-notice { background:#f0f3ee;border-bottom:1px solid #dce5db }
-.ranking-results-foot { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 12px;border-top:1px solid #dce5db;font-size:12px;color:#566459 }
+.ranking-results-empty,.ranking-results-notice { margin:0;padding:16px;color:var(--site-text);font-size:14px }
+.ranking-results-notice { background:var(--site-soft);border-bottom:1px solid var(--site-border) }
+.ranking-results-foot { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 12px;border-top:1px solid var(--site-border);font-size:12px;color:var(--site-muted) }
 .ranking-results-foot p { margin:0 }
 .ranking-results-foot .text-button { padding-inline:8px;min-height:40px;align-content:center }
 .ranking-compact-heading,.ranking-primary-table .ranking-mobile-row summary { display:grid;grid-template-columns:1.75rem minmax(0,1fr) minmax(4rem,5rem);align-items:center;gap:8px;padding:8px 12px }
-.ranking-compact-heading { background:#f0f3ee;color:#455448;font-size:12px;font-weight:600 }
+.ranking-compact-heading { background:var(--site-soft);color:var(--site-text);font-size:12px;font-weight:600 }
 .ranking-compact-heading > :last-child,.ranking-compact-value { text-align:right;font-variant-numeric:tabular-nums }
 .ranking-compact-heading small { display:block;font-weight:400;font-size:11px;overflow-wrap:anywhere }
 .ranking-primary-table .mobile-ranking-table >li { padding:0 }
 .ranking-primary-table .mobile-ranking-table >li:last-child { border-bottom:0 }
-.ranking-primary-table .ranking-mobile-row summary { min-height:47px;font-size:14px;font-weight:500;color:#27372c;list-style:none }
+.ranking-primary-table .ranking-mobile-row summary { min-height:47px;font-size:14px;font-weight:500;color:var(--site-text);list-style:none }
 .ranking-mobile-row summary::-webkit-details-marker { display:none }
-.ranking-compact-rank { font-variant-numeric:tabular-nums;color:#536355 }
+.ranking-compact-rank { font-variant-numeric:tabular-nums;color:var(--site-muted) }
 .ranking-compact-name { overflow-wrap:anywhere;line-height:1.36 }
 .ranking-compact-value { font-size:13px;white-space:nowrap }
-.ranking-compact-value::after { content:'⌄'; margin-left:4px;color:#526356 }
+.ranking-compact-value::after { content:'⌄'; margin-left:4px;color:var(--site-muted) }
 .ranking-mobile-row[open] .ranking-compact-value::after { content:'⌃' }
-.ranking-row-detail { border-top:1px solid #dfe7df;background:#f6f8f5;padding:0 12px 8px;font-size:13px }
+.ranking-row-detail { border-top:1px solid var(--site-border);background:var(--site-soft);padding:0 12px 8px;font-size:13px }
 .ranking-row-detail dd { overflow-wrap:anywhere }
 .ranking-row-actions { display:flex;gap:8px;flex-wrap:wrap }
-.ranking-primary-table :is(a,summary,button,input):focus-visible,.ranking-primary-controls :is(a,select):focus-visible,.ranking-display-tabs a:focus-visible { outline:2px solid #51735d;outline-offset:-2px }
+.ranking-primary-table :is(a,summary,button,input):focus-visible,.ranking-primary-controls :is(a,select):focus-visible,.ranking-display-tabs a:focus-visible { outline:2px solid var(--site-highlight);outline-offset:-2px }
 body[data-view="rankings"] #section-navigation { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin-bottom:12px }
 body[data-view="rankings"] #section-navigation .section-location { grid-row:1;grid-column:1;margin-bottom:0 }
 body[data-view="rankings"] #section-navigation .info-ranking-return { grid-row:1;grid-column:2 }

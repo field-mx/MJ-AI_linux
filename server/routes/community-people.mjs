@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hasWorkAvatar } from '../domain/work-comments.mjs';
 import { publicCommunityAuthors } from '../domain/community.mjs';
 import { followedCommunityAuthorIds, isFollowing, removeFollow } from '../domain/follows.mjs';
 import { notifyCommunityInteraction } from '../domain/community-discussion.mjs';
@@ -62,7 +63,8 @@ export async function handleCommunityPeople(req, res, url, ctx) {
       const store = ctx.readStore();
       const articleAuthor = () => store.articleComments?.some(row => row.authorId === id && !row.deleted)
         && hasPublicArticleAuthorAvatar(store, ctx.readContent(), id);
-      const image = (ctx.easyWriteAuthorAvatar?.(store, id) || visibleAvatar(store, id) || articleAuthor())
+      const image = (ctx.easyWriteAuthorAvatar?.(store, id) || visibleAvatar(store, id) || articleAuthor()
+        || hasWorkAvatar(store, id, ctx.sessionUser?.(req, store)))
         && avatarBytes(ctx.avatarsDir, id);
       if (!image) return send(404, { error: '头像暂不可用。' });
       res.writeHead(200, { ...headers, 'content-type': image.type, 'content-length': image.bytes.length });

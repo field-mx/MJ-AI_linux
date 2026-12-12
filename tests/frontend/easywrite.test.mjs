@@ -95,7 +95,7 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.match(csp, /; img-src 'self'$/);
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
   const markup = await html.text();
-  assert.match(markup, /<script type="module" src="\.\/easywrite\.js"><\/script>/);
+  assert.match(markup, /<script type="module" src="\.\/easywrite\.js\?v=0\.33\.0"><\/script>/);
   assert.match(markup, /<aside class="trial-panel" data-theme-block="author_ip" aria-label="创作者与试用规则">/);
   for (const id of ['trial-author','trial-banner-image','trial-emblem','trial-bio','trial-followers-count','trial-follow','trial-message','trial-help','trial-author-edit','trial-settings']) {
     assert.match(markup, new RegExp('id="' + id + '"'));

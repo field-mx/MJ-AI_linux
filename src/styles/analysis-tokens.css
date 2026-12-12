@@ -1,10 +1,10 @@
 /* Design study: https://artificialanalysis.ai/leaderboards/models
    Low-saturation adaptation for Mijie AI. Brand assets and source images remain independently attributed. */
 :root{
- --portal-bg:#ffffff;--portal-surface:#ffffff;--portal-text:#252925;
- --portal-muted:#626a63;--portal-border:#d9ded9;--portal-control-border:#7d877e;
- --portal-accent:#40534b;--portal-primary:#292e2a;--portal-hover:#354239;
- --portal-soft:#e9eeea;--portal-muted-surface:#f2f3f1;--portal-focus:#60796b;
+ --portal-bg:var(--site-bg);--portal-surface:var(--site-surface);--portal-text:var(--site-text);
+ --portal-muted:var(--site-muted);--portal-border:var(--site-border);--portal-control-border:var(--site-strong);
+ --portal-accent:var(--site-highlight);--portal-primary:var(--site-accent);--portal-hover:var(--site-accent-hover);
+ --portal-soft:var(--site-hover);--portal-muted-surface:var(--site-soft);--portal-focus:var(--site-highlight);
  --portal-radius-card:8px;--portal-radius-control:8px;
  --chart-1:#536c61;--chart-2:#8c8070;--chart-3:#737e89;--chart-4:#91818e;
  --portal-heading-font:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;

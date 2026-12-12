@@ -1,6 +1,7 @@
 import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
-import {mountTrial} from './trial.js';
+import {mountTrial} from './trial.js?v=0.33.0';
+import {mountWorkComments} from './dock/work-comments.js?v=0.33.0';
 import {mountGlobalDock} from './dock/global-dock.js';
 import {mountWorkThemeRuntime} from './dock/work-theme-runtime.js';
 import {mountWorkStudio} from './dock/work-studio-editor.js';
@@ -517,8 +518,15 @@ window.addEventListener('pageshow', () => document.body.classList.remove('is-lea
 
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
 let themeKey;
+let releaseComments;
+let commentViewer;
 const trial = mountTrial(state => {
   if (state) {
+    if (!releaseComments || commentViewer !== state.viewerId) {
+      releaseComments?.();
+      commentViewer = state.viewerId;
+      releaseComments = mountWorkComments(document.querySelector('[data-work-comments]'), 'easywrite');
+    }
     const allowed = Boolean(state.canConfigure && state.viewerId && state.author?.id === state.viewerId);
     const key = JSON.stringify([state.pageTheme ?? null, allowed, state.viewerId]);
     if (key !== themeKey) {

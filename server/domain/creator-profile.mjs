@@ -74,10 +74,9 @@ export function toPublicLegacyCase(row,store){
  return {id:row.id,title:title.slice(0,100),problem:problem.slice(0,1500),approach:approach.slice(0,1500),outcome:outcome.slice(0,1500),
   providerProfileId:profile?profile.id:owner.id,evidenceUrls,updatedAt:row.updatedAt||row.createdAt||null,dataMode:'live'};
 }
-function publicCreatorActivity(store,user,viewerId,easyWriteAuthorId){
+function publicCreatorActivity(store,user,viewerId,easyWriteAuthorId,metrics=publishedWorkMetrics(store,viewerId)){
  const authorPosts=(store.communityPosts||[]).filter(row=>row.authorId===user.id);
  const published=publicCommunityPosts({...store,communityPosts:authorPosts},{limit:12},null,{includeEngagementTotal:true});
- const metrics=publishedWorkMetrics(store,viewerId);
  const authorWorks=publicWorksList(store,{authorId:user.id,pageSize:12},{metrics});
  const hasEasyWrite=easyWriteAuthorId===user.id;
  let totalWorkStars=0,totalWorkUses=0;
@@ -102,9 +101,15 @@ function publicCreatorIdentity(store,user){
 
 export function publicEasyWriteAuthor(store,id,viewerId=null){
  const user=id&&findCreator(store,id);
- if(!user)return null;
- const {stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount}}=publicCreatorActivity(store,user,viewerId,user.id);
- return {...publicCreatorIdentity(store,user),stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount},
+ return user?publicWorkAuthor(store,user,viewerId,{easyWriteAuthorId:user.id}):null;
+}
+
+export function publicWorkAuthor(store,user,viewerId,{easyWriteAuthorId=null,currentId=null,metrics}={}){
+ const {authorWorks,stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount}}=
+  publicCreatorActivity(store,user,viewerId,easyWriteAuthorId,metrics);
+ const otherWorks=authorWorks.items.filter(work=>work.id!==currentId).slice(0,4)
+  .map(({id,workCode,title,category,type,starsCount})=>({id,workCode:workCode||'',title,category,type,starsCount}));
+ return {...publicCreatorIdentity(store,user),otherWorks,stats:{followingCount,followersCount,likesAndFavoritesCount,worksCount},
   viewerState:{following:isFollowing(store,viewerId,user.id)}};
 }
 

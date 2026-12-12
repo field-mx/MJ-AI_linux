@@ -1,3 +1,5 @@
+import {creatorCardData, mountCreatorBio} from './dock/work-creator.js?v=0.33.0';
+
 const api = '/api/easywrite';
 const el = id => document.getElementById(id);
 const access = el('trial-access');
@@ -11,7 +13,7 @@ const interactionStatus = el('trial-interaction-status');
 const avatarImage = /^\/api\/public\/community\/avatars\/[A-Za-z0-9-]{1,64}\?v=[^/]+$/;
 const bannerImage = /^\/api\/public\/community\/media\/[A-Za-z0-9_-]{1,80}$/;
 const schoolImage = /^\/assets\/schools\/[A-Za-z0-9_-]+\.png$/;
-const bannerThemes = new Set(['emerald', 'midnight', 'sunset', 'ink', 'ocean']);
+let releaseBio;
 
 function authorText(id, value) {
   const target = el(id);
@@ -36,7 +38,8 @@ function renderList(id, children) {
   list.hidden = children.length === 0;
 }
 
-function renderAuthor(author) {
+function renderAuthor(author, own) {
+  releaseBio?.();
   const panel = el('trial-author');
   panel.hidden = !author;
   if (!author) return;
@@ -47,33 +50,42 @@ function renderAuthor(author) {
   authorText('trial-school', [author.schoolName, author.major].filter(Boolean).join(' · '));
   authorText('trial-headline', author.headline);
   authorText('trial-signature', author.signature === author.headline ? '' : author.signature);
-  authorText('trial-bio', author.bio);
-  el('trial-banner').dataset.theme = bannerThemes.has(author.bannerTheme) ? author.bannerTheme : 'emerald';
+  const {theme, tags, links, bio, works} = creatorCardData(author);
+  authorText('trial-bio', bio);
+  el('trial-about').hidden = !own && !bio;
+  el('trial-add-bio').hidden = !own || Boolean(bio);
+  el('trial-banner').dataset.theme = theme;
+  releaseBio = mountCreatorBio(panel);
   el('trial-emblem').alt = author.schoolName ? author.schoolName + '校徽' : '';
   loadImage('trial-banner-image', author.bannerImageUrl, bannerImage);
   loadImage('trial-avatar', author.avatarUrl, avatarImage);
   loadImage('trial-emblem', author.schoolEmblemUrl, schoolImage);
 
-  renderList('trial-tags', Array.from(new Set([...author.skills, ...author.domains]), label => {
+  renderList('trial-tags', tags.map(label => {
     const item = document.createElement('li');
     item.textContent = label;
     return item;
   }));
-  renderList('trial-links', author.links.flatMap(({label, url}) => {
+  renderList('trial-links', links.map(({label, url}) => {
     const link = document.createElement('a');
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return [];
-      link.href = parsed.href;
-    } catch {
-      return [];
-    }
+    link.href = url;
     link.textContent = label;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     const item = document.createElement('li');
     item.append(link);
-    return [item];
+    return item;
+  }));
+  el('trial-other').hidden = works.length === 0;
+  renderList('trial-other-list', works.map(work => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = '/?view=work&id=' + encodeURIComponent(work.workCode || work.id);
+    link.textContent = work.title;
+    const stars = document.createElement('span');
+    stars.textContent = '★ ' + (work.starsCount ?? 0);
+    item.append(link, stars);
+    return item;
   }));
 
   const target = encodeURIComponent(author.id);
@@ -88,6 +100,7 @@ function syncFollowing(author) {
   const nextCount = String(stats?.followersCount ?? 0);
   if (followers.textContent !== nextCount) followers.textContent = nextCount;
   el('trial-following-count').textContent = stats?.followingCount ?? 0;
+  el('trial-works-count').textContent = stats?.worksCount ?? 0;
   el('trial-likes-count').textContent = stats?.likesAndFavoritesCount ?? 0;
   follow.textContent = following ? '已关注' : '关注';
   follow.setAttribute('aria-pressed', String(following));
@@ -122,13 +135,13 @@ export function mountTrial(onChange) {
       delete profile.stats;
       delete profile.viewerState;
     }
-    const nextProfileKey = JSON.stringify(profile);
+    const own = Boolean(author && author.id === viewerId);
+    const nextProfileKey = JSON.stringify([profile, own]);
     if (profileKey !== nextProfileKey) {
-      renderAuthor(author);
+      renderAuthor(author, own);
       profileKey = nextProfileKey;
     }
     if (!followPending) syncFollowing(author);
-    const own = Boolean(author && author.id === viewerId);
     el('trial-visitor-actions').hidden = own;
     el('trial-author-edit').hidden = !own;
     if (previous?.author?.id !== author?.id || previous?.viewerId !== viewerId) {

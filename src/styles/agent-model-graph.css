@@ -1,33 +1,33 @@
 .agent-model-graph {
   min-width:0; margin:14px 0; padding:14px 16px;
   border:1px solid var(--portal-edge,#dce5db); border-radius:16px;
-  background:#fff; color:var(--portal-text,#26372c);
+  background:var(--site-surface); color:var(--portal-text,#26372c);
 }
 .amg-header { display:flex; min-height:32px; align-items:center; gap:12px; margin-bottom:8px }
 .amg-header h2 { margin:0 auto 0 0; font-size:17px; line-height:1.35; letter-spacing:0 }
-.amg-scopes { flex:none; display:flex; padding:2px; background:#eff3ef; border-radius:999px }
+.amg-scopes { flex:none; display:flex; padding:2px; background:var(--site-soft); border-radius:999px }
 .amg-scopes button,.amg-summary button,.amg-summary a {
   display:inline-flex; align-items:center; justify-content:center;
   min-height:0; height:28px; padding:0 11px; border:0; border-radius:999px;
-  background:transparent; color:#344d3c; font:inherit; font-size:13px;
+  background:transparent; color:var(--site-highlight); font:inherit; font-size:13px;
   text-decoration:none; white-space:nowrap; cursor:pointer;
 }
-.amg-scopes button[aria-pressed=true] { background:#24523f; color:white }
-.amg-scopes button[aria-pressed=false]:hover,.amg-summary :is(a,button):hover { background:#e1ece4 }
+.amg-scopes button[aria-pressed=true] { background:var(--site-accent); color:white }
+.amg-scopes button[aria-pressed=false]:hover,.amg-summary :is(a,button):hover { background:var(--site-hover) }
 .amg-header .amg-search {
   width:clamp(140px,16vw,214px); min-width:0; height:32px; min-height:0; box-sizing:border-box;
-  border:1px solid #d6e1d8; border-radius:999px; padding:0 12px; background:white;
+  border:1px solid var(--site-border); border-radius:999px; padding:0 12px; background:var(--site-surface);
   font:inherit; font-size:13px; color:inherit;
 }
 .amg-summary {
   display:flex; align-items:center; justify-content:center; gap:5px; min-height:30px;
-  color:#354c3b; font-size:13px; line-height:1.3;
+  color:var(--site-text); font-size:13px; line-height:1.3;
 }
 .amg-summary:empty { visibility:hidden }
-.amg-summary a { color:#175237; font-weight:600 }
-.amg-summary button { background:#eff3ef }
+.amg-summary a { color:var(--site-highlight); font-weight:600 }
+.amg-summary button { background:var(--site-soft) }
 .amg-status[hidden],.amg-empty[hidden] { display:none }
-.amg-status,.amg-empty { text-align:center; font-size:14px; color:#526459 }
+.amg-status,.amg-empty { text-align:center; font-size:14px; color:var(--site-muted) }
 .amg-canvas {
   display:grid; position:relative; grid-template-columns:minmax(190px,230px) minmax(96px,140px) minmax(240px,310px);
   align-items:center; justify-content:center; min-width:0; max-width:780px; margin-inline:auto;
@@ -37,28 +37,28 @@
 .amg-models { grid-column:3; gap:4px }
 .amg-group {
   display:grid; grid-template-columns:minmax(0,1fr) 64px; padding:3px 6px 3px 3px;
-  border-radius:12px; background:color-mix(in srgb,var(--amg-maker) 6%,white);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amg-maker) 14%,white);
+  border-radius:12px; background:color-mix(in srgb,var(--amg-maker) 6%,var(--site-surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amg-maker) 14%,var(--site-border));
 }
 .amg-group-label {
-  align-self:center; padding-left:5px; margin-left:4px; border-left:1px solid color-mix(in srgb,var(--amg-maker) 25%,white);
-  color:color-mix(in srgb,var(--amg-maker) 52%,#172522); font-size:10px; font-weight:600; line-height:1.6;
+  align-self:center; padding-left:5px; margin-left:4px; border-left:1px solid color-mix(in srgb,var(--amg-maker) 25%,var(--site-surface));
+  color:color-mix(in srgb,var(--amg-maker) 30%,var(--site-text)); font-size:10px; font-weight:600; line-height:1.6;
 }
 .amg-node {
   --amg-maker:#727d76;
   display:flex; align-items:center; justify-content:space-between; gap:6px;
   position:relative; width:100%; min-width:0; min-height:0; height:26px; box-sizing:border-box;
-  padding:3px 9px; border:1px solid #d6e1d8; border-radius:999px; background:#f8faf7; color:#243429;
+  padding:3px 9px; border:1px solid var(--site-border); border-radius:999px; background:var(--site-soft); color:var(--site-text);
   font:inherit; font-size:13px; line-height:1.2; cursor:pointer; user-select:none;
   transition:opacity .14s,background-color .14s,border-color .14s;
 }
 .amg-node strong { font-weight:600; min-width:0; overflow-wrap:anywhere }
 .amg-agents .amg-node { height:32px; padding:4px 10px }
 .amg-count,.amg-score { flex:none; font-size:11px; font-variant-numeric:tabular-nums }
-.amg-count { display:grid; place-items:center; min-width:19px; height:19px; border-radius:50%; background:#ffffffba }
-.amg-node-tinted { background:color-mix(in srgb,var(--amg-maker) 11%,white); border-color:color-mix(in srgb,var(--amg-maker) 32%,white) }
+.amg-count { display:grid; place-items:center; min-width:19px; height:19px; border-radius:50%; background:var(--site-surface) }
+.amg-node-tinted { background:color-mix(in srgb,var(--amg-maker) 11%,var(--site-surface)); border-color:color-mix(in srgb,var(--amg-maker) 32%,var(--site-surface)) }
 .amg-models .amg-node { border-left:3px solid var(--amg-maker) }
-.amg-node:is(.is-connected,.is-preview,.is-selected) { background:color-mix(in srgb,var(--amg-maker) 20%,white); border-color:var(--amg-maker) }
+.amg-node:is(.is-connected,.is-preview,.is-selected) { background:color-mix(in srgb,var(--amg-maker) 20%,var(--site-surface)); border-color:var(--amg-maker) }
 .amg-node.is-selected { box-shadow:0 0 0 1px var(--amg-maker) }
 .amg-node.is-dimmed { opacity:.38 }
 .amg-links-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
@@ -66,7 +66,7 @@
 .amg-link.is-ambient { stroke-opacity:.16 }
 .amg-link.is-active { stroke-opacity:.88; stroke-width:2.2 }
 .amg-link.is-muted { stroke-opacity:.05 }
-.agent-model-graph :is(button,input,a):focus-visible { outline:2px solid #25593e; outline-offset:1px; opacity:1 }
+.agent-model-graph :is(button,input,a):focus-visible { outline:2px solid var(--site-highlight); outline-offset:1px; opacity:1 }
 @media(prefers-reduced-motion:reduce) { .amg-node,.amg-link { transition:none } }
 @media(max-width:767px) {
   .agent-model-graph { padding:12px 8px }

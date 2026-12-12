@@ -1,48 +1,48 @@
-.applications-region{--application-ink:#28332e;--application-muted:#637068;--application-line:#dce4de;--application-accent:#526c5c;color:var(--application-ink);margin-block:1.5rem 2rem;min-width:0;overflow-wrap:anywhere}
+.applications-region{--application-ink:var(--site-text);--application-muted:var(--site-muted);--application-line:var(--site-border);--application-accent:var(--site-accent);color:var(--application-ink);margin-block:1.5rem 2rem;min-width:0;overflow-wrap:anywhere}
 .applications-region *{box-sizing:border-box;min-width:0}
-.applications-region a{text-decoration:none;color:var(--application-accent)}
-.applications-region a:hover{color:#263f30}
-.applications-region :is(a,button,select,summary):focus-visible{outline:2px solid #526c5c;outline-offset:4px}
+.applications-region a{text-decoration:none;color:var(--site-highlight)}
+.applications-region a:hover{color:var(--site-highlight)}
+.applications-region :is(a,button,select,summary):focus-visible{outline:2px solid var(--site-highlight);outline-offset:4px}
 .applications-heading{max-width:52rem;margin-bottom:1.25rem}
 .applications-heading h2{font-size:clamp(1.4rem,3vw,1.85rem);line-height:1.35;margin:.4rem 0}
 .applications-heading p{line-height:1.75;color:var(--application-muted)}
-.application-filters{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;padding:1rem;border:1px solid var(--application-line);border-radius:14px;background:#f7f9f7}
+.application-filters{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;padding:1rem;border:1px solid var(--application-line);border-radius:14px;background:var(--site-soft)}
 .application-filters label{display:grid;gap:.45rem;flex:1 1 12rem;font-weight:600;font-size:.9rem}
-.application-filters select{width:100%;max-width:100%;border:1px solid #cbd6ce;border-radius:8px;min-height:44px;padding:.6rem;background:#fff;color:var(--application-ink);font:inherit}
+.application-filters select{width:100%;max-width:100%;border:1px solid var(--site-border);border-radius:8px;min-height:44px;padding:.6rem;background:var(--site-surface);color:var(--application-ink);font:inherit}
 .application-filter-actions,.application-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
 .application-filter-actions{flex:0 1 auto}
-.application-filter-draft{flex-basis:100%;margin:0;color:#766344;font-size:.85rem}
+.application-filter-draft{flex-basis:100%;margin:0;color:var(--site-muted);font-size:.85rem}
 .application-filter-draft[hidden]{display:none}
 .application-filter-note,.application-note,.application-sync,.application-classification{color:var(--application-muted);font-size:.88rem;line-height:1.75}
-.application-notice{line-height:1.7;color:#695d43}
+.application-notice{line-height:1.7;color:var(--site-muted)}
 .application-notice:empty{display:none}
 .application-source-group>h3{margin:1.6rem 0 .35rem;font-size:1.12rem}
 .application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.application-card{border:1px solid var(--application-line);border-radius:16px;padding:1.2rem;background:#fff}
+.application-card{border:1px solid var(--application-line);border-radius:16px;padding:1.2rem;background:var(--site-surface)}
 .application-card header h3,.application-card header h4{font-size:1.16rem;line-height:1.55;margin:.65rem 0}
-.application-kind{display:inline-block;background:#eef3ee;color:#4a6252;border-radius:7px;padding:.3rem .5rem;font-size:.76rem;line-height:1.5}
+.application-kind{display:inline-block;background:var(--site-soft);color:var(--site-muted);border-radius:7px;padding:.3rem .5rem;font-size:.76rem;line-height:1.5}
 .application-nature{font-size:.85rem;color:var(--application-muted);line-height:1.65}
-.application-check{font-size:.84rem;color:#526548;line-height:1.7}
-.application-alert{padding:.75rem;border-radius:9px;background:#f6f2e8;color:#6a5a37;line-height:1.7;font-size:.88rem}
+.application-check{font-size:.84rem;color:var(--site-muted);line-height:1.7}
+.application-alert{padding:.75rem;border-radius:9px;background:var(--site-soft);color:var(--site-muted);line-height:1.7;font-size:.88rem}
 .application-fields{display:grid;gap:.9rem;margin:1.1rem 0}
 .application-fields>div{display:grid;gap:.3rem}
-.application-fields dt{font-weight:650;font-size:.88rem;color:#46564b}
+.application-fields dt{font-weight:650;font-size:.88rem;color:var(--site-text)}
 .application-fields dd{margin:0;line-height:1.8;white-space:pre-line;font-size:.94rem}
 .application-fields ol{padding-left:1.3rem;margin:0;white-space:normal}
 .application-fields li+li{margin-top:.35rem}
 .application-source{margin-top:1rem;border-top:1px solid var(--application-line);padding-top:.9rem}
 .application-source summary,.application-guides>summary{cursor:pointer;line-height:1.7;font-weight:600;font-size:.9rem}
 .application-source p{font-size:.86rem;line-height:1.75}
-.application-original{padding:.8rem;border-radius:9px;background:#f6f8f6;white-space:pre-line;overflow-wrap:anywhere}
+.application-original{padding:.8rem;border-radius:9px;background:var(--site-soft);white-space:pre-line;overflow-wrap:anywhere}
 .application-original p{margin:.45rem 0 0}
 .application-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-block:1rem;font-size:.8rem}
 .application-dates dt{color:var(--application-muted)}
 .application-dates dd{margin:.25rem 0 0;line-height:1.6}
-.application-guides{margin-top:1.5rem;border:1px solid var(--application-line);border-radius:14px;padding:1rem;background:#fafbfa}
+.application-guides{margin-top:1.5rem;border:1px solid var(--application-line);border-radius:14px;padding:1rem;background:var(--site-surface)}
 .application-guides[open]>.application-grid{margin-top:1rem}
 .application-detail-stack{display:grid;gap:1rem}
 .application-card-detailed .application-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.6rem}
-.application-empty{margin:1rem 0;padding:1.3rem;border:1px dashed #c7d3ca;border-radius:14px;background:#fafbfa;line-height:1.8}
+.application-empty{margin:1rem 0;padding:1.3rem;border:1px dashed var(--site-border);border-radius:14px;background:var(--site-surface);line-height:1.8}
 .application-empty h3{margin:0;font-size:1.05rem}
 .application-empty p{margin:.6rem 0 0;color:var(--application-muted)}
 .application-sync{margin-top:1rem;padding-top:.5rem}

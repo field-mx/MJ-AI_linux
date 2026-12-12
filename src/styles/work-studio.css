@@ -11,10 +11,10 @@ button.studio-launch, .work-studio button.studio-button {
   justify-content: center;
   min-block-size: 44px;
   padding: 5px 10px;
-  border: 1px solid #aec2b1;
+  border: 1px solid var(--site-strong);
   border-radius: 8px;
-  background: #fff;
-  color: #28543d;
+  background: var(--site-surface);
+  color: var(--site-text);
   font: 650 13px/1.35 system-ui, "Microsoft YaHei", sans-serif;
   text-decoration: none;
   cursor: pointer;
@@ -23,23 +23,23 @@ button.studio-launch, .work-studio button.studio-button {
 }
 button.studio-launch { padding-inline: 15px; }
 button.studio-launch:hover, .work-studio button.studio-button:hover:not(:disabled) {
-  background: #eaf3ea;
-  border-color: #7ea288;
+  background: var(--site-hover);
+  border-color: var(--site-strong);
   transform: translateY(-1px);
 }
 .work-studio button.studio-button:active:not(:disabled) { transform: translateY(1px); }
 .work-studio button.studio-button:disabled { opacity: .52; cursor: default; }
-.work-studio button.studio-button[aria-pressed="true"] { background: #deeee1; border-color: #80a48b; color: #244b35; }
+.work-studio button.studio-button[aria-pressed="true"] { background: var(--site-soft); border-color: var(--site-strong); color: var(--site-highlight); }
 .work-studio button.studio-publish, .work-studio button.studio-publish:hover:not(:disabled) {
-  background: #28543d;
-  border-color: #28543d;
+  background: var(--site-accent-hover);
+  border-color: var(--site-accent);
   color: #fff;
 }
 .work-studio {
-  --studio-edge: #dce6dc;
-  --studio-ink: #23372a;
-  --studio-muted: #516456;
-  --studio-focus: #377353;
+  --studio-edge: var(--site-border);
+  --studio-ink: var(--site-text);
+  --studio-muted: var(--site-muted);
+  --studio-focus: var(--site-highlight);
   --studio-panel-top: calc(var(--global-dock-offset, 0px) + var(--studio-toolbar-height, 66px) + 8px);
   --studio-layout-bottom: 16px;
   min-width: 0;
@@ -56,7 +56,7 @@ button.studio-launch:hover, .work-studio button.studio-button:hover:not(:disable
   z-index: 12;
   padding: 10px clamp(12px, 2vw, 26px);
   border-block: 1px solid var(--studio-edge);
-  background: #f9fbf8;
+  background: var(--site-surface);
 }
 body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-end: max(56px, env(safe-area-inset-right, 0px)); }
 .studio-toolbar > .studio-group:last-of-type { justify-self: end; }
@@ -70,16 +70,16 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
 .studio-title strong { font-size: 16px; overflow-wrap: anywhere; }
 .studio-mode {
   padding: 1px 7px;
-  border: 1px solid #c6dac9;
+  border: 1px solid var(--site-border);
   border-radius: 6px;
-  background: #e8f1e8;
-  color: #36523d;
+  background: var(--site-soft);
+  color: var(--site-text);
   font-size: 12px;
 }
 .studio-status {
   grid-column: 1 / -1;
   margin: 0;
-  color: #28543d;
+  color: var(--site-text);
   font-weight: 650;
 }
 .studio-status:empty { display: none; }
@@ -90,13 +90,13 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
   align-items: start;
   gap: clamp(9px, 1.2vw, 20px);
   padding: 12px clamp(10px, 1.4vw, 20px) var(--studio-layout-bottom);
-  background: #f0f5ef;
+  background: var(--site-soft);
 }
 .studio-side {
   min-width: 0;
   border: 1px solid var(--studio-edge);
   border-radius: 12px;
-  background: #fff;
+  background: var(--site-surface);
 }
 .studio-side > summary {
   min-height: 44px;
@@ -156,7 +156,7 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
 .studio-row-tools button.studio-button { min-width: 38px; padding-inline: 4px; }
 .studio-row-tools [data-layer-visible="true"] .studio-icon-hide,
 .studio-row-tools [data-layer-visible="false"] .studio-icon-show { display: none; }
-.studio-lock { display: grid; place-items: center; width: 38px; min-height: 44px; color: #4d6855; }
+.studio-lock { display: grid; place-items: center; width: 38px; min-height: 44px; color: var(--site-muted); }
 .studio-fields { display: grid; gap: 13px; }
 .studio-fieldset {
   display: grid;
@@ -178,28 +178,28 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
   min-width: 0;
   min-height: 44px;
   padding: 3px 8px;
-  border: 1px solid #afc1b1;
+  border: 1px solid var(--site-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--site-surface);
   color: var(--studio-ink);
   font: inherit;
 }
-.studio-field > .studio-input:is([type="color"], [type="range"]) { accent-color: #28543d; cursor: pointer; }
+.studio-field > .studio-input:is([type="color"], [type="range"]) { accent-color: var(--site-highlight); cursor: pointer; }
 .studio-field > .studio-input[type="color"] { width: 44px; padding: 4px; }
 .studio-field > .studio-input[type="range"] { padding: 0; border: 0; }
 .studio-drop {
   padding: 8px;
-  border: 1px dashed #82a68a;
+  border: 1px dashed var(--site-strong);
   border-radius: 8px;
   cursor: pointer;
 }
-.studio-drop[data-dragging] { background: #deeee1; }
+.studio-drop[data-dragging] { background: var(--site-soft); }
 .studio-file { width: 100%; min-width: 0; font: inherit; }
 .studio-file::file-selector-button {
   min-height: 44px;
   border: 0;
   background: transparent;
-  color: #28543d;
+  color: var(--site-text);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -229,18 +229,18 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
   color: #fff;
   font: 600 12px/1.4 system-ui, "Microsoft YaHei", sans-serif;
 }
-.studio-dimensions { display: inline-block; padding: 4px 7px; border-radius: 5px; background: #28543d; }
+.studio-dimensions { display: inline-block; padding: 4px 7px; border-radius: 5px; background: var(--site-accent); }
 .studio-selection .studio-spans > button.studio-button { flex: 0 0 28px; min-height: 32px; }
 .studio-rule, .studio-contrast { margin: 0; color: var(--studio-muted); font-size: 12px; }
-.studio-contrast[data-pass="false"] { color: #9a3c24; }
+.studio-contrast[data-pass="false"] { color: var(--site-warning); }
 .work-theme-surface[data-wt-editing] .work-theme-grid > [data-theme-block] { border-radius: var(--wt-radius); }
-.work-theme-surface[data-wt-editing] .work-theme-grid > [data-theme-block]:hover { outline: 1px solid #518c68; }
+.work-theme-surface[data-wt-editing] .work-theme-grid > [data-theme-block]:hover { outline: 1px solid var(--site-highlight); }
 .work-theme-surface[data-wt-editing] .work-theme-grid > [data-wt-selected] { outline: 2px solid var(--studio-focus); outline-offset: 2px; }
 :is(.work-studio, .studio-launch-bar) :is(a,button,input,select,summary):focus-visible {
-  outline: 2px solid #377353;
+  outline: 2px solid var(--site-highlight);
   outline-offset: 2px;
 }
-body[data-view="work"] { background: #fff; }
+body[data-view="work"] { background: var(--site-surface); }
 body[data-view="work"].redesign-active .main:has(.work-studio-host) {
   max-width: 1568px;
   padding-inline: clamp(8px, 1.5vw, 24px);
@@ -256,7 +256,7 @@ body[data-view="work"].redesign-active .main:has(.work-studio) {
 .profile-theme-works { margin: 14px 0; min-width: 0; }
 .profile-theme-works h2 { margin: 0 0 8px; }
 .profile-theme-work-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 10px; }
-.profile-theme-work-list > article { display: grid; align-content: space-between; justify-items: start; gap: 6px; padding: 11px; border: 1px solid #dce6dc; border-radius: 8px; overflow-wrap: anywhere; }
+.profile-theme-work-list > article { display: grid; align-content: space-between; justify-items: start; gap: 6px; padding: 11px; border: 1px solid var(--site-border); border-radius: 8px; overflow-wrap: anywhere; }
 .profile-theme-work-list h3 { margin: 0; font-size: 15px; }
 
 @media (width >= 900px) {
@@ -267,7 +267,7 @@ body[data-view="work"].redesign-active .main:has(.work-studio) {
     max-height: calc(100dvh - var(--studio-panel-top) - var(--studio-layout-bottom));
     overflow: auto;
   }
-  .studio-side > summary { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .studio-side > summary { position: sticky; top: 0; z-index: 3; background: var(--site-surface); }
   .studio-layers:not([open]) { width: min(100%, 130px); }
   .studio-inspector:not([open]) { width: min(100%, 120px); justify-self: end; }
   .studio-layout:has(.studio-layers:not([open])) { grid-template-columns: 130px minmax(0, 1fr) minmax(0, 272px); }

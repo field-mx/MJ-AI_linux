@@ -6,13 +6,17 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#ffffff">
+  <script src="./dock/theme-boot.js?v=0.33.0"></script>
   <meta name="description" content="用鼠标、触屏或数位笔手写数学公式，在浏览器中转换成 LaTeX，或导出裁边 PNG。">
   <title>EasyWrite 手写公式 · 觅解 AI</title>
-  <link rel="stylesheet" href="./easywrite.css">
-  <link rel="stylesheet" href="./dock/global-dock.css?v=0.31.0">
-  <link rel="stylesheet" href="./dock/work-theme-frames.css">
-  <link rel="stylesheet" href="./dock/work-studio.css">
-  <script type="module" src="./easywrite.js"></script>
+  <link rel="stylesheet" href="./easywrite.css?v=0.33.0">
+  <link rel="stylesheet" href="./dock/global-dock.css?v=0.33.0">
+  <link rel="stylesheet" href="./dock/work-theme-frames.css?v=0.33.0">
+  <link rel="stylesheet" href="./dock/work-studio.css?v=0.33.0">
+  <link rel="stylesheet" href="./dock/work-creator.css?v=0.33.0" />
+  <link rel="stylesheet" href="./dock/work-comments.css?v=0.33.0" />
+  <link rel="stylesheet" href="./dock/theme-modes.css?v=0.33.0" />
+  <script type="module" src="./easywrite.js?v=0.33.0"></script>
 </head>
 <body class="easywrite-theme">
   <a href="#drawing" class="skip-link">跳到手写区</a>
@@ -20,8 +24,7 @@
     <main class="work-theme-surface">
       <div class="work-theme-grid">
         <div class="intro wt-theme-card" data-theme-block="hero_header">
-          <a href="/?view=works&amp;category=research&amp;sub=science&amp;type=app" class="back-link">← AI 应用案例</a>
-          <h1>EasyWrite <span>手写公式</span></h1>
+          <div class="work-title-row"><a class="back-link work-back-link" href="/?view=works" aria-label="返回 AI 应用案例" title="返回 AI 应用案例"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>EasyWrite <span>手写公式</span></h1></div>
           <p>写下单行数学公式，生成可编辑的 LaTeX，也可导出裁边 PNG。</p>
         </div>
         <div class="workspace" data-theme-block="app_stage">
@@ -59,9 +62,10 @@
               <p class="privacy">笔迹和识别结果仅在当前浏览器处理。首次识别需下载约 129 MB 模型和运行组件。</p>
             </section>
           </div>
+          <section class="work-comments" data-work-comments aria-label="作品评论"></section>
         </div>
         <aside class="trial-panel" data-theme-block="author_ip" aria-label="创作者与试用规则">
-          <section id="trial-author" class="author-panel panel" aria-labelledby="trial-author-name" hidden>
+          <section id="trial-author" class="author-panel panel work-creator-card" aria-labelledby="trial-author-name" hidden>
             <div id="trial-banner" class="author-banner" aria-hidden="true">
               <img id="trial-banner-image" alt="" hidden>
             </div>
@@ -80,13 +84,19 @@
               <p id="trial-school" class="author-school" hidden></p>
               <p id="trial-headline" class="author-text" hidden></p>
               <p id="trial-signature" class="author-signature" hidden></p>
-              <p id="trial-bio" class="author-bio" hidden></p>
+              <section class="author-about" id="trial-about" hidden>
+                <h3>个人介绍</h3>
+                <p id="trial-bio" class="author-bio" hidden></p>
+                <button type="button" data-bio-toggle aria-controls="trial-bio" aria-expanded="false" hidden>展开全部</button>
+                <a class="author-edit-bio" id="trial-add-bio" href="/?view=provider-edit" hidden>添加一段个人介绍</a>
+              </section>
               <ul id="trial-tags" class="author-tags" aria-label="技能与方向" hidden></ul>
               <ul id="trial-links" class="author-links" aria-label="公开外链" hidden></ul>
               <dl class="author-stats">
                 <div><dt>关注</dt><dd id="trial-following-count"></dd></div>
                 <div><dt>粉丝</dt><dd id="trial-followers-count" aria-live="polite"></dd></div>
                 <div><dt>获赞与收藏</dt><dd id="trial-likes-count"></dd></div>
+                <div><dt>作品</dt><dd id="trial-works-count"></dd></div>
               </dl>
               <div id="trial-visitor-actions" class="author-actions" hidden>
                 <button type="button" class="primary" id="trial-follow" aria-pressed="false">关注</button>
@@ -99,6 +109,10 @@
               </div>
               <p id="trial-interaction-status" class="action-status" role="status"></p>
             </div>
+            <section class="author-other-works" id="trial-other" hidden>
+              <h3>TA 的其他作品</h3>
+              <ul id="trial-other-list"></ul>
+            </section>
           </section>
           <section class="trial-access panel" aria-labelledby="trial-access-title">
             <h2 id="trial-access-title">在线试用</h2>

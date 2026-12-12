@@ -14,6 +14,7 @@ import {
 } from '../domain/work-media.mjs';
 import {
  isWorkAdmin,
+ isPublicWork,
  createWork,
  updateWork,
  submitWork,
@@ -142,7 +143,7 @@ async function uploadWorkFile(req,c,user,isPackage){
 }
 
 function publishedAuthor(store,work){
- return work.status==='published'&&!work.deletedAt&&isActiveCreator((store.users||[]).find(user=>user.id===work.authorId));
+ return isPublicWork(work)&&isActiveCreator((store.users||[]).find(user=>user.id===work.authorId));
 }
 
 function canViewWorkFile(viewer,ownerId){
@@ -338,7 +339,7 @@ export async function handleWorks(req,res,url,c){
  if(pubDetail){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品详情',405);
   const viewerId=c.sessionUser(req,store)?.id;
-  return send(publicWorkDetail(withPendingWorkStats(store,c.mutateBusinessStore),decodePathParam(pubDetail[1],'作品编号无效'),viewerId));
+  return send(publicWorkDetail(withPendingWorkStats(store,c.mutateBusinessStore),decodePathParam(pubDetail[1],'作品编号无效'),viewerId,c.easyWriteAuthorId?.()));
  }
 
  const user=c.requireAuth(req,store);

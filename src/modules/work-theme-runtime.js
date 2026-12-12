@@ -58,18 +58,20 @@ export function mountWorkThemeRuntime(surface, {setDockTheme, published = null, 
     const theme = savedPageTheme(config);
     const {canvasWidth, colors, backgroundImage, typography, frame, layout} = theme || defaultWorkLayout();
     const image = themeImageSource(backgroundImage.url, previewUrl);
+    // Empty properties restore the shared palette on reset or discard.
+    surface.toggleAttribute('data-wt-custom', Boolean(theme));
     const tokens = {
       '--wt-canvas-width': widths[canvasWidth] + 'px',
-      '--wt-page-bg': colors.pageBg,
+      '--wt-page-bg': theme ? colors.pageBg : '',
       '--wt-gradient-to': colors.pageGradientTo,
       '--wt-gradient-angle': colors.pageGradientAngle + 'deg',
-      '--wt-surface': colors.surfaceBg,
+      '--wt-surface': theme ? colors.surfaceBg : '',
       '--wt-surface-opacity': colors.surfaceOpacity * 100 + '%',
       '--wt-surface-blur': colors.surfaceBlur + 'px',
-      '--wt-primary': colors.primary,
-      '--wt-primary-ink': deriveDockTheme(colors.pageBg, colors.primary)['--dock-accent-ink'],
-      '--wt-text': colors.text,
-      '--wt-muted': colors.muted,
+      '--wt-primary': theme ? colors.primary : '',
+      '--wt-primary-ink': theme ? deriveDockTheme(colors.pageBg, colors.primary)['--dock-accent-ink'] : '',
+      '--wt-text': theme ? colors.text : '',
+      '--wt-muted': theme ? colors.muted : '',
       '--wt-image-blur': backgroundImage.blur + 'px',
       '--wt-image-overlay': backgroundImage.overlayOpacity * 100 + '%',
       '--wt-image': image ? 'url("' + image + '")' : 'none',

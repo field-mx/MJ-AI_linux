@@ -1,0 +1,63 @@
+/* Shared page roles. Media, school marks and branded covers keep their original palette. */
+:root {
+  --text: var(--site-text);
+  --border: var(--site-border);
+}
+
+html[data-theme] body[data-view="rooms"] #workspace { --chat-green: var(--site-accent) }
+html[data-theme] :is(.portal-dialog, #rd-dialog, .rd-card, .rd-detail, .rd-advanced, .portal-journey > a,
+  .rd-filter-panel, .ranking-filters, .comparison-matrix td, .comparison-matrix th, .ranking-table tr > td:nth-child(3),
+  .news-search input, .usecase-links a, .rd-chip) {
+  background-color: var(--site-surface);
+  color: var(--site-text);
+  border-color: var(--site-border);
+}
+html[data-theme] :is(.portal-dialog, #rd-dialog, .rd-card, .rd-detail) { background-image: none }
+html[data-theme] :is(.portal-badge, .rd-publish-strip, .guide-steps span, .ranking-stats > div, .rd-table th,
+  .ranking-table thead th, .comparison-matrix .matrix-group th, .ranking-source-card > summary, .portal-usecases,
+  .portal-alert, .portal-intro, .chat-bubble, .news-cover figcaption, .cover-credit, .entity-initial,
+  .news-cover.is-source, .rd-subnav .is-active) {
+  background-color: var(--site-soft);
+  color: var(--site-text);
+  border-color: var(--site-border);
+}
+html[data-theme] :is(.portal-journey a:hover, .rd-table tr.is-highlight td, .ranking-table .is-highlighted td,
+  .chat-bubble.is-own) { background-color: var(--site-hover) }
+html[data-theme] :is(.portal-kicker, .portal-journey b, .article-capability,
+  .rd-advanced > summary::before, .rd-subnav a.is-active) { color: var(--site-highlight) }
+html[data-theme] :is(.portal-alert h2, .portal-alert h3, .rd-publish-strip h2, .news-capability,
+  .rd-advanced > summary, .portal-usecases h2, .ranking-stats strong, .ranking-table th) { color: var(--site-text) }
+html[data-theme] :is(.rd-heading > p:last-child, .rd-heading .eyebrow, .rd-subnav a, .rd-section-title p, .source-footer,
+  .source-footer summary, .rd-note, .rd-empty, .rd-loading, .rd-table td small, .portal-muted, .portal-intro > div > p:last-child,
+  .portal-intro p, .news-topics a:not(.is-active), .portal-journey span, .news-entity, .news-summary, .news-tile h3,
+  .news-tile footer, .news-ai-brands, .portal-usecases p, .guide-options small, .article-main figcaption, .rd-model-version) {
+  color: var(--site-muted);
+}
+html[data-theme] :is(.guide-steps .is-active, .news-topics .is-active) {
+  background-color: var(--site-accent);
+  color: #fff;
+}
+html[data-theme] :is(.news-tile, .news-tile:hover, .ranking-table td, .comparison-matrix td,
+  .portal-form input, .portal-form textarea, .portal-form select, .guide-options label) { border-color: var(--site-border) }
+html[data-theme] .portal-error { color: var(--site-alert) }
+
+/* Only the frame, heading and byline are shared. Poster artwork is rendered by the originating page. */
+#redesign-content :is(.community-card-cover, .works-hub-card-media, .info-stream-cover, .task-poster-frame) {
+  border-color: var(--site-border);
+}
+#redesign-content :is(.community-card-cover, .info-stream-cover) { background-color: var(--site-soft) }
+#redesign-content :is(.community-card-copy, .works-hub-card-body, .info-stream-copy, .tasks-grid .rd-card) :is(h2,h3) {
+  color: var(--site-text);
+}
+#redesign-content :is(.community-card-footer, .works-hub-card-footer, .mobile-card-feed-line, .task-card-footer) {
+  color: var(--site-muted);
+}
+html[data-theme="dark"] #redesign-content .task-poster-frame { filter: brightness(.87) }
+html[data-theme="dark"] .learn-land { fill: var(--site-hover) }
+html[data-theme="dark"] .learn-map-mark circle { fill: var(--site-highlight) }
+html[data-theme="dark"] .learn-market-cursor { stroke: var(--site-muted) }
+html[data-theme] :is(.lb-no-data > span, .atlas-zoom button:disabled) { color: var(--site-muted) }
+
+/* Off-screen history rows and secondary links must update their foreground and surface together. */
+html[data-theme] :is(.learn-history-event, .text-button) { transition-property: box-shadow, transform }
+html[data-theme] .text-button:hover { color: var(--site-highlight) }

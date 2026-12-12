@@ -53,7 +53,7 @@ test('shared gallery shell caps at five equal columns and only the visual has a 
  assert.doesNotMatch(css,/--feed-columns:\s*[6-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.match(read('index.html'),new RegExp('styles/'+name+'\\.css\\?v=0\\.3[12]\\.0'));
+ for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.match(read('index.html'),new RegExp('styles/'+name+'\\.css\\?v=0\\.33\\.0'));
 });
 
 test('feeds reduce cards to a cover, heading and one attribution row while preserving original media',()=>{
@@ -98,7 +98,7 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
  assert.match(css,/grid-template-columns: repeat\(2, var\(--dock-hit\)\) minmax\(0, 1fr\) repeat\(2, var\(--dock-hit\)\)/);
  assert.match(css,/identity-button, \.dock-login\) \{ grid-area: 1 \/ 1;/);
- assert.match(css,/global-dock-hide \{ grid-area: 1 \/ 2;/);
+ assert.match(css,/button\.dock-theme \{\s*grid-area: 1 \/ 2;/);
  assert.match(css,/#global-search \{ grid-area: 1 \/ 3;/);
  assert.match(css,/dock-icon-link\[data-dock-messages\] \{ grid-area: 1 \/ 4;/);
  assert.match(css,/dock-icon-link:not\(\[data-dock-messages\]\) \{ grid-area: 1 \/ 5;/);
@@ -107,5 +107,5 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/rooms[^]*mobile-reader[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
  assert.match(read('styles/portal-surfaces.css'),/#learn-era-nav \{\s*width: auto;[^}]*var\(--section-tabs-bottom\)/);
- for(const file of ['index.html','tools/easywrite/index.html'])assert.ok(read(file).includes('global-dock.css?v=0.31.0'));
+ for(const file of ['index.html','tools/easywrite/index.html'])assert.ok(read(file).includes('global-dock.css?v=0.33.0'));
 });

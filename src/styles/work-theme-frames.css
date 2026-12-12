@@ -63,8 +63,9 @@
 .work-theme-grid .work-detail-sidebar { position: static; max-height: none; overflow: visible; }
 .work-theme-grid .work-description { padding: clamp(14px, 2vw, 21px); }
 .work-theme-grid .work-tryout-stage { background: transparent; }
-.work-theme-grid .work-tryout-panel[data-theme-height="compact"] { min-block-size: 140px; }
-.work-theme-grid .work-tryout-panel[data-theme-height="tall"] { min-block-size: 380px; }
+.work-theme-surface:not([data-wt-custom]) .work-detail-layout:not(:has(> .work-detail-sidebar)) > .work-detail-main { grid-column: 1 / -1; }
+.work-theme-grid [data-theme-height="compact"] > .work-tryout-panel { min-block-size: 140px; }
+.work-theme-grid [data-theme-height="tall"] > .work-tryout-panel { min-block-size: 380px; }
 .work-theme-grid [data-theme-height="compact"] .work-sandbox-iframe { height: 300px; min-height: 0; }
 .work-theme-grid [data-theme-height="tall"] .work-sandbox-iframe { height: 620px; }
 .work-theme-surface :is(.work-detail-head h1, .work-theme-grid h2, .work-theme-grid h3, .work-other-title, .work-tryout-empty, .work-tryout-queue) {

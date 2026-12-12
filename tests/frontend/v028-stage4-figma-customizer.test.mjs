@@ -15,7 +15,7 @@ import {startTestServer} from '../helpers/test-server.mjs';
 
 const readSource = file => readFileSync(new URL('../../src/' + file, import.meta.url), 'utf8');
 
-test('the same runtime applies the white default and all supported frames, then orders and sizes real blocks', () => {
+test('the same runtime applies the shared site default and all supported frames, then orders and sizes real blocks', () => {
   const style = () => ({setProperty(key, value) { this[key] = value; }});
   const surface = {style: style(), dataset: {}, toggleAttribute() {}, querySelector() { return grid; }};
   const ids = ['author_ip', 'app_stage', 'hero_header', 'intro_body'];
@@ -29,8 +29,8 @@ test('the same runtime applies the white default and all supported frames, then 
   const dock = [];
   const runtime = mountWorkThemeRuntime(surface, {setDockTheme: theme => dock.push(theme)});
   const order = () => grid.children.map(element => element.dataset.themeBlock);
-  assert.equal(surface.style['--wt-page-bg'], '#ffffff');
-  assert.equal(surface.style['--wt-text'], '#1f2e24');
+  assert.equal(surface.style['--wt-page-bg'], '');
+  assert.equal(surface.style['--wt-text'], '');
   assert.equal(surface.style['--wt-shadow'], 'none');
   assert.equal(surface.dataset.frameStyle, 'minimal');
   assert.equal(dock.at(-1), null);
@@ -46,6 +46,8 @@ test('the same runtime applies the white default and all supported frames, then 
     stage.height = 'tall';
     theme.layout.blocks.unshift(...theme.layout.blocks.splice(2, 1));
     runtime.apply(theme);
+    assert.equal(surface.style['--wt-page-bg'], theme.colors.pageBg);
+    assert.equal(surface.style['--wt-text'], theme.colors.text);
     assert.equal(surface.dataset.frameStyle, frame);
     assert.ok(css.includes('[data-frame-style="' + frame + '"]'));
     assert.equal(grid.children[0], runtime.blocks.get('app_stage'));

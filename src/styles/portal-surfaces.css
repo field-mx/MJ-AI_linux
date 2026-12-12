@@ -3,7 +3,7 @@
   --portal-radius-control: 12px;
   --portal-radius-card: 20px;
   --portal-radius-feature: 24px;
-  --portal-edge: #dce5db;
+  --portal-edge: var(--site-border);
   --era-dock-height: 68px;
 }
 
@@ -148,7 +148,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     border: 1px solid var(--portal-edge);
     margin: 0;
     padding: 5px;
-    background: #f0f4ee;
+    background: var(--site-soft);
     box-shadow: 0 3px 18px #24392d1a;
   }
   #learn-era-nav a { font-size: 15px; }
@@ -171,13 +171,13 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
  .desktop-data {display:none}
  .mobile-data {display:block;min-width:0;overflow-wrap:anywhere}
  :is(.mobile-metric-list,.mobile-ranking-table,.mobile-compare-models,.info-preview-summary) {padding:0;margin:0;list-style:none}
- :is(.mobile-metric-list,.mobile-ranking-table,.mobile-compare-models)>li {padding:10px 4px;border-bottom:1px solid #e4eae2}
+ :is(.mobile-metric-list,.mobile-ranking-table,.mobile-compare-models)>li {padding:10px 4px;border-bottom:1px solid var(--site-border)}
  .mobile-metric-line,.mobile-compare-models>li,.info-preview-summary>li {display:flex;align-items:baseline;justify-content:space-between;gap:10px}
- .mobile-metric-line strong,.info-preview-summary strong {text-align:right;flex:0 1 auto;color:#345842}
- .mobile-metric-bar {display:block;height:6px;margin-top:7px;border-radius:99px;background:#ecf2eb}
- .mobile-metric-bar i {display:block;height:100%;border-radius:inherit;background:#709575}
- .mobile-data details>summary {min-height:44px;align-content:center;cursor:pointer;color:#385543;font-weight:600}
- .mobile-comparison section {padding:8px 0;border-top:1px solid #e4eae2}
+ .mobile-metric-line strong,.info-preview-summary strong {text-align:right;flex:0 1 auto;color:var(--site-text)}
+ .mobile-metric-bar {display:block;height:6px;margin-top:7px;border-radius:99px;background:var(--site-soft)}
+ .mobile-metric-bar i {display:block;height:100%;border-radius:inherit;background:var(--site-accent)}
+ .mobile-data details>summary {min-height:44px;align-content:center;cursor:pointer;color:var(--site-text);font-weight:600}
+ .mobile-comparison section {padding:8px 0;border-top:1px solid var(--site-border)}
  .mobile-comparison section h4 {margin:0;font-size:14px}
  :is(.mobile-comparison,.mobile-ranking-table) dl {margin:8px 0}
  :is(.mobile-comparison,.mobile-ranking-table) dl>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:3px 0}
@@ -185,7 +185,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
  :is(.mobile-comparison,.mobile-ranking-table) dd small {display:block}
  .mobile-ranking-select {min-height:44px;display:flex;align-items:center;gap:8px;font-size:13px}
  .mobile-chart-overview svg {display:block;width:100%;min-width:0;height:auto;touch-action:pan-y}
- .mobile-chart-overview p {margin:4px 0;color:#506957}
+ .mobile-chart-overview p {margin:4px 0;color:var(--site-muted)}
  .mobile-data .text-button {min-height:44px}
  .info-preview-summary>li {padding-block:3px;font-size:12px;overflow-wrap:anywhere}
  #redesign-content .discover-chart-scroll {overflow:visible}

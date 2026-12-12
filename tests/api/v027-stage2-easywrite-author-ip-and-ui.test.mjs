@@ -128,7 +128,7 @@ test('EasyWrite uses forest green, reduced motion and native safe rendering', as
   assert.match(css, /@keyframes exit/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /:focus-visible/);
-  assert.match(css, /\.author-bio [^\n]*white-space: pre-wrap/);
+  assert.match(await read('../../styles/work-creator.css'), /\.author-bio [^\n]*white-space: pre-line/);
   assert.doesNotMatch(css, /#284fb9|#f3f5fa|Georgia/);
   assert.match(trial, /textContent/);
   assert.doesNotMatch(trial, /innerHTML|outerHTML|insertAdjacentHTML/);

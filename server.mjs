@@ -30,6 +30,7 @@ import {createApplicationsRefresh} from './server/content/applications-refresh.m
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
+import {handleWorkComments} from './server/routes/work-comments.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
 import {handleEasyWrite, handleEasyWriteApi, isEasyWriteAuthorAvatar} from './server/routes/easywrite.mjs';
@@ -1480,7 +1481,7 @@ function themePreviewSignature(req, path) {
 }
 
 function worksContext(url) {
-  return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,themePreviewSignature,siteOrigin:siteOriginFor(url),
+  return {readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,easyWriteAuthorId:()=>easyWriteStore.read().authorId,themePreviewSignature,siteOrigin:siteOriginFor(url),
     communityMediaDir:join(dataDir,'community-media'),workMediaDir:join(dataDir,'work-media'),themeMediaDir:join(dataDir,'work-theme-media'),workSandboxDir:join(dataDir,'work-sandbox')};
 }
 
@@ -1524,7 +1525,7 @@ async function handleApi(req, res, url) {
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取资本动态'},{allow:'GET'});
     return sendJson(res,200,readCapital(readContent()),{'cache-control':'public, max-age=60'});
   }
-  if(await handleCommunityPeople(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:siteOriginFor(url),
+  if(await handleCommunityPeople(req,res,url,{readStore,readContent,sessionUser,mutateBusinessStore,requireAuth,sendJson,avatarsDir,siteOrigin:siteOriginFor(url),
    easyWriteAuthorAvatar:(store,id)=>isEasyWriteAuthorAvatar(store,easyWriteStore.read(),id)}))return;
   if(await handleCommunityInteractions(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
@@ -1557,6 +1558,7 @@ async function handleApi(req, res, url) {
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,easyWriteStore,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
   if(handleWorkEmbed(req,res,url,readStore))return;
+  if(await handleWorkComments(req,res,url,worksContext(url)))return;
   if(await handleWorks(req,res,url,worksContext(url)))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;
   if(await handleProviders(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,requireOperator:r=>requireRealOperator(requireAuth(r,readStore())),readBody,sendJson,siteOrigin}))return;

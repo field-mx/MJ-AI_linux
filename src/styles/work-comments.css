@@ -1,0 +1,195 @@
+/* The comment column belongs to the site, independent of the work's palette. */
+.work-comments[data-work-comments] {
+  --wc-thread: #d6dcd8;
+  --wc-indent: 52px;
+  --wc-subindent: 42px;
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--site-surface);
+  color: var(--site-text);
+  border: 1px solid var(--site-border);
+  border-radius: 16px;
+  padding: clamp(16px, 2vw, 26px);
+  font: 14px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+html[data-theme="dark"] .work-comments[data-work-comments] { --wc-thread: #323835; }
+.work-comments *, .work-comments *::before, .work-comments *::after { box-sizing: border-box; }
+.work-comments [hidden] { display: none; }
+.work-comments .wc-head, .work-comments .wc-order, .work-comments .wc-byline,
+.work-comments .wc-actions, .work-comments .wc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.work-comments .wc-head { gap: 10px 26px; }
+.work-comments[data-work-comments] .wc-total { margin: 0; color: var(--site-text); font-size: 20px; font-weight: 700; }
+.work-comments .wc-order { margin: 0; color: var(--site-muted); font-size: 13px; }
+.work-comments[data-work-comments] select.wc-sort,
+.work-comments[data-work-comments] button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--site-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.work-comments[data-work-comments] select.wc-sort { padding: 4px 8px; background: var(--site-soft); }
+.work-comments[data-work-comments] button:hover { background: var(--site-hover); transform: none; }
+.work-comments[data-work-comments] button:active { transform: translateY(1px); }
+.work-comments .wc-start { margin-block: 20px 24px; }
+.work-comments .wc-composer, .work-comments .wc-inline, .work-comments .wc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--wc-avatar, 36px) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+.work-comments .wc-avatar {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: var(--wc-avatar, 36px);
+  height: var(--wc-avatar, 36px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--site-soft);
+  color: var(--site-highlight);
+  font-weight: 650;
+}
+.work-comments .wc-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.work-comments .wc-editor { display: block; min-width: 0; }
+body.redesign-active #redesign-content .work-comments textarea.wc-input,
+.work-comments[data-work-comments] textarea.wc-input {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  max-height: 200px;
+  field-sizing: content;
+  resize: none;
+  padding: 5px 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--site-strong);
+  border-radius: 0;
+  color: var(--site-text);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.6;
+  transition: border-color 160ms;
+}
+.work-comments[data-work-comments] textarea.wc-input:focus {
+  border-color: var(--site-highlight);
+  outline: none;
+  box-shadow: 0 1px 0 var(--site-highlight);
+}
+.work-comments .wc-controls { justify-content: end; margin-top: 10px; }
+.work-comments .wc-composer:not(.wc-open) .wc-controls { display: none; }
+.work-comments[data-work-comments] button.wc-submit { background: var(--site-accent); color: #fff; padding-inline: 18px; }
+.work-comments[data-work-comments] button.wc-submit:enabled:hover { background: var(--site-accent-hover); }
+.work-comments[data-work-comments] button:disabled { background: var(--site-soft); color: var(--site-muted); cursor: default; }
+.work-comments[data-work-comments] button:is(.wc-login, .wc-reload, .wc-fold, .wc-like[aria-pressed="true"]),
+.work-comments .wc-mention { color: var(--site-highlight); }
+.work-comments[data-work-comments] button.wc-login { background: var(--site-soft); padding-inline: 16px; }
+.work-comments .wc-status, .work-comments[data-work-comments] button.wc-confirm { color: var(--site-alert); }
+.work-comments .wc-status:not(:empty) { margin-block: 12px; }
+.work-comments .wc-list, .work-comments .wc-children, .work-comments .wc-item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-comments .wc-item { position: relative; --wc-avatar: 36px; }
+.work-comments .wc-row { padding-bottom: 16px; }
+.work-comments .wc-children > .wc-item { --wc-avatar: 28px; --wc-inset: var(--wc-subindent); --wc-parent: 14px; margin-left: var(--wc-inset); }
+.work-comments .wc-item[data-depth="1"] { --wc-parent: 18px; --wc-inset: var(--wc-indent); }
+
+/* The row owns the stem. A child draws the elbow and continues the stem
+   only if a sibling follows it. Nested lists stay in the same coordinate system. */
+.work-comments .wc-branch::before,
+.work-comments .wc-children > .wc-item::before,
+.work-comments .wc-children > .wc-item:not(:last-child)::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  top: 0;
+  left: calc(var(--wc-parent) - var(--wc-inset) - .75px);
+  height: 100%;
+  border-left: 1.5px solid var(--wc-thread);
+}
+.work-comments .wc-row.wc-branch::before {
+  left: calc(var(--wc-avatar) / 2 - .75px);
+  height: auto;
+  top: var(--wc-avatar);
+  bottom: 0;
+}
+.work-comments .wc-children > .wc-item::before {
+  width: calc(var(--wc-inset) - var(--wc-parent) + .75px);
+  height: 15px;
+  border-bottom: 1.5px solid var(--wc-thread);
+  border-bottom-left-radius: 12px;
+}
+/* Flatten the visual depth only. Mentions and nesting remain intact. */
+.work-comments .wc-item[data-depth="3"] .wc-item { margin-left: 0; }
+.work-comments .wc-item[data-depth="3"] .wc-children > .wc-item::before,
+.work-comments .wc-item[data-depth="3"] .wc-children > .wc-item:not(:last-child)::after,
+.work-comments .wc-item[data-depth="3"] .wc-branch::before { content: none; }
+.work-comments .wc-content { min-width: 0; }
+.work-comments .wc-byline { font-size: 13px; line-height: 1.55; }
+.work-comments .wc-author { font-weight: 650; }
+.work-comments .wc-time, .work-comments .wc-deleted { font-size: 12px; color: var(--site-muted); }
+.work-comments .wc-deleted { margin: 4px 0; }
+.work-comments .wc-badge {
+  padding: 1px 7px;
+  border-radius: 20px;
+  font-size: 11px;
+  line-height: 1.55;
+  font-weight: 600;
+  background: var(--site-accent);
+  color: #fff;
+}
+.work-comments .wc-body { margin: 3px 0 0; white-space: pre-wrap; color: var(--site-text); font: inherit; }
+.work-comments .wc-actions { margin: 4px 0 0 -8px; gap: 2px; }
+.work-comments .wc-inline { --wc-avatar: 28px; margin-top: 10px; }
+.work-comments :is(button, textarea, select) { scroll-margin-block: 92px; }
+.work-comments[data-work-comments] .wc-actions button { padding-inline: 8px; }
+.work-comments .wc-like svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.work-comments .wc-like[aria-pressed="true"] svg { fill: currentColor; }
+.work-comments .wc-fold::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.work-comments .wc-fold[aria-expanded="true"]::before { transform: rotate(225deg); }
+@container (width < 500px) {
+  .work-comments .wc-list { --wc-indent: 38px; --wc-subindent: 28px; }
+  .work-comments .wc-row, .work-comments .wc-inline { gap: 8px; }
+  body.redesign-active #redesign-content .work-comments textarea.wc-input,
+  .work-comments[data-work-comments] textarea.wc-input { font-size: 16px; }
+  .work-comments .wc-inline { grid-template-columns: minmax(0, 1fr); }
+  .work-comments .wc-inline .wc-avatar { display: none; }
+  .work-comments[data-work-comments] .wc-actions button { padding-inline: 6px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-comments .wc-open .wc-controls { animation: wc-reveal 150ms ease-out; }
+  @keyframes wc-reveal { from { opacity: 0; transform: translateY(-4px); } }
+}
