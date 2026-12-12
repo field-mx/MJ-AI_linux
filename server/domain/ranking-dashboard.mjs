@@ -14,5 +14,5 @@ export function resolveRankingDashboard(content,query={}){
   return {source,availableMetrics:metrics.map(m=>({id:m.id,name:m.metricName,dimension:m.dimension})),...result};
  });
  const activeSourceId=(query.source&&boards.find(b=>b.source.id===query.source&&b.snapshot)?.source.id)||boards.filter(b=>b.snapshot&&b.source.accessMode!=='manual'&&b.source.status==='ready').sort((a,b)=>(a.source.priority??999)-(b.source.priority??999))[0]?.source.id||boards.find(b=>b.snapshot)?.source.id||null;
- return {activeSourceId,boards,selectedSourceIds:selected,availableSources:available,syncPolicy:{intervalSeconds:43200,browserPollSeconds:60,mode:'polling'}};
+ return {activeSourceId,boards,selectedSourceIds:selected,availableSources:available,syncPolicy:{intervalSeconds:300,browserPollSeconds:60,mode:'polling'}};
 }

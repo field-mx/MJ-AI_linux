@@ -102,7 +102,7 @@ npm run ingest:content -- --source aa-public-snapshot --output "$PWD/data/conten
 | 中文资讯 | 量子位、少数派、InfoQ、宝玉公开 RSS；生产应用每 60 秒检查，支持页面手动刷新 |
 | 模型动态 | Hugging Face 官方博客与研发机构公开模型元数据，保留各自来源和时间 |
 | 模型目录与报价 | OpenRouter 官方目录；按币种、计量单位和具体配置记录 |
-| 模型榜单 | Epoch ECI、LiveBench、LiveCodeBench、Artificial Analysis 官网公开页面；配置的 systemd 榜单任务北京时间每小时整点检查，部署时需单独安装启用 |
+| 模型榜单 | Epoch ECI、LiveBench、LiveCodeBench、Artificial Analysis 官网公开页面；配置的 systemd 榜单任务北京时间每 5 分钟检查，部署时需单独安装启用 |
 | AA 人工归档 | 19 条人工公开节选，作为独立备选；不随定时任务自动更新，不等同于完整榜单 |
 
 榜单来源分别使用原始尺度，不混合总分。AA 页面采集仅覆盖默认展示记录和可提取的专项指标，缺失性能、速度、成本或日期不推算。检查频率不代表原站产生新数据的频率。

@@ -1,8 +1,8 @@
 [Unit]
-Description=Check AI ranking websites hourly (Asia/Shanghai)
+Description=Check AI ranking websites every five minutes (Asia/Shanghai)
 
 [Timer]
-OnCalendar=*-*-* *:00:00 Asia/Shanghai
+OnCalendar=*-*-* *:00/5:00 Asia/Shanghai
 Persistent=true
 AccuracySec=5s
 Unit=ai-broker-rankings.service

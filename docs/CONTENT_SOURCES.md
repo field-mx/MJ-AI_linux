@@ -38,7 +38,7 @@ npm run ingest:content -- --source aa-public-snapshot --output "$PWD/data/conten
 
 脚本对失败来源保留旧数据，返回报告并以非零状态提示失败；不要把部分更新误认为所有来源均更新成功。缓存发布使用写锁、revision 检查和临时文件替换，避免两个内容任务覆盖彼此。
 
-当前榜单北京时间每小时整点检查；四个中文 RSS 在生产应用内每 60 秒检查。检查频率不代表原站发布频率，也不保证每次网络请求成功。页面分别呈现原始日期、采集或成功检查日期、人工快照和过期状态。
+当前榜单北京时间每 5 分钟检查；四个中文 RSS 在生产应用内每 60 秒检查。检查频率不代表原站发布频率，也不保证每次网络请求成功。页面分别呈现原始日期、采集或成功检查日期、人工快照和过期状态。
 
 ## 资讯呈现
 
@@ -75,7 +75,7 @@ npm run ingest:content -- --source aa-public-snapshot --output "$PWD/data/conten
 
 ### AI榜单
 
-榜单按北京时间每小时整点采集，不跟随资讯分钟刷新混抓。Artificial Analysis公开榜、Epoch、LiveBench、LiveCodeBench按各自原始指标独立显示。人工快照仍明确标注原始日期。所有采集器通过content-store.json.collector.lock串行采集，快照通过独立发布锁与版本检查写入，避免新闻和榜单互相覆盖。
+榜单由独立任务按北京时间每 5 分钟采集。Artificial Analysis公开榜、Epoch、LiveBench、LiveCodeBench按各自原始指标独立显示。人工快照仍明确标注原始日期。所有采集器通过content-store.json.collector.lock串行采集，快照通过独立发布锁与版本检查写入，避免新闻和榜单互相覆盖。
 
 ### 运维
 
