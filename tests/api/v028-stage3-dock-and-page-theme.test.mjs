@@ -233,6 +233,11 @@ test('pageTheme APIs protect both authors, share safe image validation, and publ
     const isolated = await get('/tools/easywrite/dock/'+asset);
     assert.equal(isolated.status,200);
     assert.equal(isolated.headers.get('cross-origin-resource-policy'),'same-origin');
+    if (asset === 'global-dock.js' || asset === 'global-dock.css') {
+      const shared = await get((asset.endsWith('.js') ? '/modules/' : '/styles/') + asset);
+      assert.equal(shared.status, 200);
+      assert.equal(await isolated.text(), await shared.text());
+    }
   }
   assert.equal((await get('/tools/easywrite/dock/redesign.js')).status,404);
 });

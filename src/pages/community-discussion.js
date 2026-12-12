@@ -1,6 +1,8 @@
 import {creatorIdentity} from '../modules/creator-link.js';
+import {communityAvatar} from '../modules/community-avatar.js';
+import {routeUrl} from '../modules/router.js';
 import {h,link,date} from '../modules/shared-ui.js';
-import {validateReply,validateReplyPage,validateNotifications} from '../modules/community-discussion-data.js';
+import {validateReply,validateReplyPage,validateNotifications,notificationCategories,notificationCategory} from '../modules/community-discussion-data.js';
 import {newReplyDraft,replyDraftFromOwned} from '../modules/community-reply-drafts.js';
 
 function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-label="讨论分页">${data.page>1?link('上一页',{...route,[key]:data.page-1},'secondary-button'):''}<span>共 ${h(data.total)} 条 · 第 ${h(data.page)} 页</span>${data.page*data.pageSize<data.total?link('下一页',{...route,[key]:data.page+1},'secondary-button'):''}</nav>`;}
@@ -70,5 +72,64 @@ export function renderReplyComposer(route,c){
 }
 export function renderOwnedReplies(data,route){return `${data.items.map(item=>`<article class="community-owned-card" data-owned-reply="${h(item.id)}"><h2>本人回复</h2><div class="community-body">${h(item.body)}</div><p>${item.status==='published'?'已发布':'已撤回'}${item.moderationHidden?' · 管理隐藏':''}${!item.isPublic?' · 当前不公开':''}</p>${item.moderationHidden?`<p>处理说明：${h(item.moderationNote||'暂不可公开')}</p>`:''}<div class="portal-actions">${link('查看讨论与编辑',{view:'post',id:item.postId,editReply:item.id},'secondary-button')}${item.status==='published'?`<button type="button" class="text-button" data-reply-withdraw="${h(item.id)}">撤回回复</button>`:''}</div></article>`).join('')||'<div class="rd-empty"><strong>你还没有已提交的回复</strong></div>'}${pages(data,route)}`;}
 export async function renderMyReplies(route,c){let data=null;try{data=validateReplyPage(await c.get('/api/me/community/replies',{page:route.page||1,limit:20}),{ownerId:c.user.id,owned:true});}catch(e){if(e.name==='AbortError')throw e;}c.ownedRepliesSnapshot=data;const drafts=c.replyDrafts.list(c.user.id);return `<header class="learn-intro"><h1>我的回复与草稿</h1><p>仅当前账号可见，本设备草稿与服务端回复状态分开。</p>${link('返回社区',{view:'community'},'secondary-button')}${link('讨论通知',{view:'community-notifications'},'text-button')}</header><section><h2>本设备未提交的回复稿</h2>${c.replyDrafts.hadCorrupt(c.user.id)?'<p role="alert">部分草稿无法恢复，请检查已有备份。</p>':''}${drafts.length?drafts.map(d=>`<article class="community-owned-card"><div class="community-body">${h(d.body||'尚未输入正文')}</div>${link('继续这份回复稿',{view:'post',id:d.postId},'secondary-button')}<button type="button" class="text-button" data-reply-discard="${h(d.postId)}">删除这份本设备稿</button></article>`).join(''):'<p>本设备没有当前账号的回复稿。</p>'}</section><p data-discussion-private-status role="status">${data?'本人回复会自动核对。':'本人回复读取未完成，不表示没有记录。'}</p><button type="button" class="text-button" data-discussion-private-retry>重新读取</button><section data-discussion-private-results>${data?renderOwnedReplies(data,route):''}</section>`;}
-export function renderNotificationResults(data,route){return `<p>真实未读 ${h(data.unreadCount)} 条</p>${data.items.map(n=>`<article class="community-owned-card" data-notification-id="${h(n.id)}"><h2>${n.available?h(n.actor.name)+' 回复了讨论':'这条讨论内容目前不可公开读取'}</h2><p>${h(date(n.createdAt))} · ${n.readAt?'已读':'未读'}</p>${n.available?`<h3>${h(n.postTitle)}</h3><div class="community-body">${h(n.excerpt)}</div>${link('打开这条回复',{view:'post',id:n.postId,reply:n.replyId},'secondary-button')}`:'<p>帖子或回复可能已撤回、隐藏或作者不可用。这里不保留之前的正文。</p>'}${!n.readAt?`<button type="button" class="text-button" data-notification-read="${h(n.id)}">标为已读</button>`:''}</article>`).join('')||'<div class="rd-empty"><strong>还没有讨论通知</strong><p>别人回复你的帖子或明确回复你时，会在这里收到站内提醒。</p></div>'}${pages(data,route)}`;}
-export async function renderCommunityNotifications(route,c){let data=null;try{data=validateNotifications(await c.get('/api/me/community/notifications',{page:route.page||1,limit:20}));}catch(e){if(e.name==='AbortError')throw e;}c.discussionNotificationsSnapshot=data;return `<header class="learn-intro"><h1>讨论通知</h1><p>只显示发给当前账号的讨论反馈。打开通知不自动标为已读，可逐条确认。</p>${link('返回社区',{view:'community'},'secondary-button')}${link('我的回复与草稿',{view:'my-replies'},'text-button')}</header><p data-discussion-private-status role="status">${data?'收件状态自动核对。':'通知暂时读取失败，未读数未知。'}</p><button type="button" class="text-button" data-discussion-private-retry>重新读取</button><section data-discussion-private-results>${data?renderNotificationResults(data,route):''}</section>`;}
+const notificationActions={
+ community_reply:'回复了讨论',
+ community_post_like:'赞了你的帖子',
+ community_reply_like:'赞了你的评论',
+ community_follow:'关注了你'
+};
+const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注'};
+function renderNotificationTabs(route,data){
+ return `<nav class="notification-tabs" aria-label="讨论通知分类">${notificationCategories.map(([id,label])=>{
+  const active=notificationCategory(route)===id,count=data?.unreadByCategory?.[id]||0;
+  return `<a data-route href="${h(routeUrl({view:'community-notifications',category:id}))}"${active?' aria-current="page"':''}>
+   ${h(label)}${count?`<span class="notification-tab-count" aria-label="${h(count)} 条未读">${h(count)}</span>`:''}
+  </a>`;
+ }).join('')}</nav>`;
+}
+function renderNotificationRow(n){
+ const reply=n.type==='community_reply';
+ const target=n.postId?{view:'post',id:n.postId,reply:n.replyId}:{view:'creator',id:n.actor?.id};
+ const avatar=n.available?communityAvatar(n.actor):'<span class="community-avatar" aria-hidden="true">·</span>';
+ const cover=n.available&&n.coverUrl?`<a class="notification-cover" data-route href="${h(routeUrl(target))}" aria-label="查看帖子">
+  <img src="${h(n.coverUrl)}" alt="" width="64" height="64" loading="lazy" decoding="async" data-notification-cover></a>`:'';
+ return `<li class="notification-row" data-notification-id="${h(n.id)}">
+  ${avatar}<div class="notification-content">
+   ${n.available?
+    `<p class="notification-event">${creatorIdentity(n.actor,{avatar:false})} <span>${h(notificationActions[n.type])}</span></p>`:
+    '<p class="notification-event">通知内容已不可见</p>'}
+   <div class="notification-meta"><time datetime="${h(n.createdAt)}">${h(date(n.createdAt))}</time>${n.readAt?'':'<span class="notification-marker">未读</span>'}</div>
+   ${n.available&&n.excerpt?`<p class="notification-excerpt">${h(n.excerpt)}</p>`:''}
+   ${n.available&&n.postTitle?`<p class="notification-target">${link(n.postTitle,target)}</p>`:''}
+   <div class="notification-actions">
+    ${n.available&&reply?link('回复',{...target,replyTo:n.replyId},'notification-pill'):''}
+    ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
+   </div>
+  </div>${cover}
+ </li>`;
+}
+export function renderNotificationResults(data,route){
+ const category=notificationCategory(route);
+ return renderNotificationTabs(route,data)+
+  (data.items.length?`<ul class="notification-list">${data.items.map(renderNotificationRow).join('')}</ul>`:
+   `<p class="notification-empty">${h(data.total?'这一页没有通知':notificationEmpty[category])}</p>`)+
+  (data.total>data.pageSize||data.page>1?pages(data,{...route,category}):'');
+}
+export async function renderCommunityNotifications(route,c){
+ let data=null;
+ try{
+  data=validateNotifications(await c.get('/api/me/community/notifications',{
+   page:route.page||1,limit:20,category:notificationCategory(route)
+  }));
+ }catch(error){if(error.name==='AbortError')throw error;}
+ c.discussionNotificationsSnapshot=data;
+ return `<section class="notification-inbox" aria-labelledby="notification-heading">
+  <header class="notification-heading">
+   <h1 id="notification-heading">讨论通知</h1>
+   <div class="notification-actions">${link('返回社区',{view:'community'},'notification-pill')}${link('我的回复与草稿',{view:'my-replies'},'notification-pill')}</div>
+  </header>
+  <section aria-label="通知列表" data-discussion-private-results>${data?renderNotificationResults(data,route):renderNotificationTabs(route,null)}</section>
+  <p class="notification-status" data-discussion-private-status role="status">${data?'':'通知暂时读取失败。'}</p>
+  <button type="button" class="notification-pill" data-discussion-private-retry ${data?'hidden':''}>重新读取</button>
+ </section>`;
+}

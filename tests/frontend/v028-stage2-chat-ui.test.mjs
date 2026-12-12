@@ -85,7 +85,7 @@ test('the mobile list and reply controls keep native navigation and composition 
   const index = source('index.html');
   const app = source('app.js');
   const style = source('styles/collaboration.css');
-  assert.match(index, /collaboration\.css\?v=0\.28\.2/);
+  assert.match(index, /collaboration\.css\?v=\d+\.\d+\.\d+/);
   assert.match(index, /id="chat-mobile-back" href="\?view=rooms" aria-label="返回会话列表"><span aria-hidden="true">←/);
   assert.match(style, /@media \(width < 900px\)/);
   assert.match(style, /env\(safe-area-inset-bottom, 0px\)/);

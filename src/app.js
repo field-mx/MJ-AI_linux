@@ -399,9 +399,7 @@ function renderUnreadIndicator() {
   const view = redesign?.route.view || state.view;
   const hasUnread = state.notificationsEnabled && state.unreadRoomIds.size > 0 && view !== "rooms";
   const unreadDot = $("#message-unread-dot");
-  unreadDot.classList.toggle("is-hidden", !hasUnread);
-  if (hasUnread) unreadDot.dataset.unreadCount = String(state.unreadRoomIds.size);
-  else delete unreadDot.dataset.unreadCount;
+  unreadDot.textContent = hasUnread ? String(state.unreadRoomIds.size) : "";
 }
 
 function markRoomRead(room, timestamp) {
@@ -585,11 +583,7 @@ async function loadMatches() {
 }
 
 function renderHeader() {
-  const user = currentUser();
-  $("#identity-name").textContent = user.name;
-  $("#identity-role").textContent = `可发布 · 可接单 · ${user.company}`;
-  setAvatarElement("#identity-avatar", user);
-  redesign?.syncMobileAccount();
+  redesign?.syncDockAccount();
   $("#new-demand-button").classList.remove("is-hidden");
   $("#stat-demands").textContent = state.data.stats.openDemands;
   $("#stat-rooms").textContent = state.data.stats.activeRooms;
@@ -981,7 +975,6 @@ function renderPortfolioCard() {
   const portfolio = state.portfolio || blankPortfolio();
   const user = currentUser();
   const hasContent = portfolioHasContent(portfolio);
-  $("#portfolio-setting-value").textContent = hasContent ? "展示卡片已生成" : "上传简历与项目经历";
   $("#portfolio-edit-button").querySelector("span").textContent = hasContent ? "编辑内容" : "创建卡片";
 
   if (!hasContent) {
@@ -1269,17 +1262,15 @@ function renderProfile() {
   setAvatarElement("#profile-avatar", user);
   $("#profile-heading").textContent = user.name;
   $("#profile-company").textContent = user.company;
-  $("#profile-role").textContent = "可发布 · 可接单";
+  $("#profile-role").textContent = user.isDemo ? "体验账号" : user.emailVerified ? "电子邮箱已验证" : "电子邮箱待验证";
   $("#profile-published-count").textContent = published.length;
-  $("#profile-accepted-count").textContent = accepted.length;
-  $("#profile-favorites-count").textContent = favorites.length;
-  $("#profile-transactions-count").textContent = transactions.length;
+  $("#profile-favorites-count").textContent = state.favorites.size;
   $("#notification-setting-value").textContent = state.notificationsEnabled ? "已开启" : "已关闭";
   renderPortfolioCard();
 
   const configs = {
     published: {
-      title: "我发布的",
+      title: "已发布任务",
       subtitle: "管理自己发布的需求",
       rows: published.map((demand) => profileDemandRow(demand, {
         icon: "plus",
@@ -1301,11 +1292,15 @@ function renderProfile() {
     favorites: {
       title: "我的收藏",
       subtitle: "保存感兴趣的需求，稍后继续查看",
-      rows: favorites.map((demand) => profileDemandRow(demand, {
-        icon: "heart",
-        description: `${demand.category === "qa" || demand.lane === "qa" ? "AI知识答疑" : demand.lane === "quick" ? "快修" : "大任务"} · ${demand.deadline}`,
-        status: "已收藏"
-      })),
+      rows: [...state.favorites].map((id) => {
+        const demand = favorites.find((item) => item.id === id);
+        const body = demand ? profileDemandRow(demand, {
+          icon: "heart",
+          description: demand.deadline,
+          status: "已收藏"
+        }) : '<span class="profile-hub-unavailable">任务暂时不可用</span>';
+        return `<div class="profile-hub-favorite">${body}<button type="button" class="profile-hub-pill" data-action="favorite" data-kind="task" data-id="${escapeHtml(id)}">移除收藏</button></div>`;
+      }),
       empty: "在发现页点击心形图标即可收藏需求"
     },
     transactions: {
@@ -2157,7 +2152,6 @@ function openAccountModal() {
   elements.accountModal.showModal();
 }
 
-$("#identity-button").addEventListener("click", openAccountModal);
 $("#profile-edit-button").addEventListener("click", openAccountModal);
 $("#portfolio-edit-button").addEventListener("click", openPortfolioModal);
 document.querySelectorAll(".close-account").forEach((button) => button.addEventListener("click", () => elements.accountModal.close()));
@@ -2237,18 +2231,13 @@ $("#portfolio-form").addEventListener("submit", async (event) => {
 
 document.querySelectorAll("[data-service-action]").forEach((button) => button.addEventListener("click", () => {
   const action = button.dataset.serviceAction;
-  if (action === "account") openAccountModal();
-  else if (action === "capability") {
-    openPortfolioModal();
-  } else if (action === "notifications") {
+  if (action === "notifications") {
     state.notificationsEnabled = !state.notificationsEnabled;
     localStorage.setItem(localStateKey("notifications"), state.notificationsEnabled ? "on" : "off");
     renderUnreadIndicator();
     document.dispatchEvent(new CustomEvent("mijie-notification-preference",{detail:{enabled:state.notificationsEnabled}}));
     $("#notification-setting-value").textContent = state.notificationsEnabled ? "已开启" : "已关闭";
     toast(`站内提醒已${state.notificationsEnabled ? "开启" : "关闭"}`);
-  } else if (action === "help") {
-    toast("反馈入口已记录；正式版可接入客服工单");
   } else if (action === "rules") {
     elements.rulesModal.showModal();
   }
@@ -2556,7 +2545,7 @@ $("#avatar-input").addEventListener("change", async (event) => {
   }
 });
 
-$("#logout-button").addEventListener("click", async () => {
+async function logout() {
   invalidateMessageSends();
   await api("/api/auth/logout", { method: "POST", body: "{}" });
   elements.accountModal.close();
@@ -2585,6 +2574,10 @@ $("#logout-button").addEventListener("click", async () => {
   state.removeResumeRequested = false;
   if (redesign) await redesign.loggedOut(); else showAuth();
   toast("已退出登录");
+}
+
+document.querySelectorAll("[data-account-logout]").forEach((button) => {
+  button.addEventListener("click", () => logout().catch((error) => toast(error.message, "error")));
 });
 
 document.querySelectorAll("#new-demand-lane [data-value]").forEach((button) => button.addEventListener("click", () => {
@@ -2959,8 +2952,7 @@ async function init() {
   });
   connectDeviceMonitor();
   try {
-    if (redesign.route.view !== "work" || (await api("/api/me/session")).user) {
-      await api("/api/auth/me");
+    if ((await api("/api/me/session")).user) {
       await loadData();
       await prepareChatIdentity();
     }

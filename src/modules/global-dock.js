@@ -17,18 +17,6 @@ export function dockSearchRoute(scope, q) {
   return {view, ...(scope === 'applications' ? {mode: 'search'} : {}), ...(q ? {q} : {})};
 }
 
-function standaloneIdentity(doc) {
-  const button = doc.createElement('button');
-  button.type = 'button';
-  button.className = 'identity-card dock-identity-trigger';
-  button.id = 'identity-button';
-  button.setAttribute('aria-haspopup', 'dialog');
-  button.setAttribute('aria-controls', 'mobile-account-drawer');
-  button.setAttribute('aria-expanded', 'false');
-  button.innerHTML = '<span class="avatar" id="identity-avatar"></span><span><b id="identity-name"></b></span>';
-  return button;
-}
-
 function initial(user) {
   return [...(user?.name?.trim() || '觅')][0];
 }
@@ -52,12 +40,10 @@ function avatar(node, user, fallback, doc) {
   node.replaceChildren(image);
 }
 
-export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = {}) {
+export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   const doc = host.ownerDocument;
   const view = doc.defaultView;
-  const spa = Boolean(identity);
-  const prefix = spa ? '' : '/';
-  const mobile = view.matchMedia('(width < 900px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
+  const prefix = onSearch ? '' : '/';
   const frame = doc.createElement('div');
   frame.className = 'global-dock-frame';
   frame.innerHTML = `
@@ -77,63 +63,47 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
         </div>
         <form id="global-search" role="search">
           <label class="dock-visually-hidden" for="search-scope">搜索范围</label>
-          <select id="search-scope"></select>
+          <select id="search-scope" title="搜索范围"></select>
+          <svg class="dock-scope-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M8 12h8M10 17h4"></path></svg>
           <label class="dock-visually-hidden" for="site-search">搜索关键词</label>
-          <input id="site-search" type="search" placeholder="搜索关键词">
-          <button type="submit">搜索</button>
+          <input id="site-search" type="search" placeholder="搜索">
+          <button type="submit" aria-label="搜索" title="搜索"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"></circle><path d="m15 15 4 4"></path></svg><span>搜索</span></button>
         </form>
         <nav class="global-account" aria-label="账户导航">
-          <a class="dock-publish" href="${prefix}?view=publish"${spa ? ' data-action="publish"' : ''}>发布任务</a>
-          <a data-creator-account data-route href="${prefix}?view=creator">我的主页</a>
-          <a data-route data-view="profile" href="${prefix}?view=profile">个人中心</a>
-          <a data-route href="${prefix}?view=my-works">我的作品</a>
-          <a data-route href="${prefix}?view=my-helps">我的求助</a>
-          <a data-route data-dock-messages href="${prefix}?view=rooms">消息<span data-dock-message-count></span></a>
-          <a data-route href="${prefix}?view=community-notifications">讨论通知<span id="discussion-unread-count"></span></a>
-          <a id="global-orders" data-route href="${prefix}?view=orders">我的订单</a>
-          <div id="global-account-slot"></div>
+          <a class="dock-icon-link" data-route data-dock-messages href="${prefix}?view=rooms" aria-label="消息" title="消息">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-3.2A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M9 10h7M9 13h5"></path></svg>
+            <span id="message-unread-dot" class="dock-unread" aria-hidden="true"></span>
+          </a>
+          <a class="dock-icon-link" data-route href="${prefix}?view=community-notifications" aria-label="讨论通知" title="讨论通知">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
+            <span id="discussion-unread-count" class="dock-unread" aria-hidden="true"></span>
+          </a>
+          <a id="identity-button" data-route href="${prefix}?view=profile" aria-label="个人中心" title="个人中心" hidden>
+            <span id="identity-avatar" class="dock-avatar" aria-hidden="true"></span><span id="identity-name"></span>
+          </a>
+          <button class="dock-login" type="button" aria-haspopup="dialog">登录</button>
         </nav>
-        <button class="global-dock-account" aria-label="个人中心" type="button" aria-haspopup="dialog"
-          aria-expanded="false" aria-controls="mobile-account-drawer"></button>
         <button class="global-dock-toggle global-dock-hide" aria-label="收起顶部导航栏" type="button"
           aria-expanded="true" aria-controls="global-dock" hidden></button>
       </header>
     </div></div>
     <button class="global-dock-toggle global-dock-show" aria-label="展开顶部导航栏" type="button"
-      aria-expanded="false" aria-controls="global-dock" hidden></button>
-    <dialog id="mobile-account-drawer" class="global-dock-drawer" aria-labelledby="mobile-account-title">
-      <header><h2 id="mobile-account-title">个人中心</h2><button type="button" aria-label="关闭个人中心" autofocus>×</button></header>
-      ${spa ? '' : '<a class="dock-account-editor" href="/?view=profile&account=edit">登录 / 注册</a>'}
-    </dialog>`;
+      aria-expanded="false" aria-controls="global-dock" hidden></button>`;
   const pick = selector => frame.querySelector(selector);
   const header = pick('#global-dock');
-  const account = pick('.global-account');
-  const accountSlot = pick('#global-account-slot');
-  const trigger = pick('.global-dock-account');
-  const drawer = pick('dialog');
-  const editor = pick('.dock-account-editor');
-  const identityControl = identity || standaloneIdentity(doc);
+  const identity = pick('#identity-button');
+  const login = pick('.dock-login');
   const hide = pick('.global-dock-hide');
   const show = pick('.global-dock-show');
   const scope = pick('#search-scope');
   const search = pick('#site-search');
   const discussionCount = pick('#discussion-unread-count');
-  const messageCount = pick('[data-dock-message-count]');
+  const messageCount = pick('#message-unread-dot');
   let isCollapsible = false;
-  let currentUser;
-  let drawerOpener;
   let latestSession;
   let sessionRequest = 0;
   let themeKey;
 
-  if (brand) {
-    brand.href = '?view=learn';
-    brand.dataset.route = '';
-    pick('.global-brand-slot').replaceChildren(brand);
-  }
-  accountSlot.append(identityControl);
-  if (!spa) drawer.dataset.standaloneAccount = '';
-  if (messageDot) pick('[data-dock-messages]').append(messageDot);
   for (const [value, label] of Object.entries(scopeLabels)) {
     const option = doc.createElement('option');
     option.value = value;
@@ -148,31 +118,8 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
   syncDockOffset();
   new view.ResizeObserver(syncDockOffset).observe(frame);
 
-  function close() {
-    if (drawer.open) drawer.close();
-  }
-
-  function placeAccount() {
-    if (mobile.matches || drawer.open) drawer.append(account);
-    else header.insertBefore(account, trigger);
-  }
-
-  function syncLayout() {
-    close();
-    placeAccount();
-  }
-
-  function openAccountDrawer(opener) {
-    if (drawer.open) return;
-    drawerOpener = opener;
-    opener.setAttribute('aria-expanded', 'true');
-    drawer.showModal();
-    placeAccount();
-  }
-
   function setCollapsed(collapsed, moveFocus = false) {
     const restoreFocus = !collapsed && show === doc.activeElement;
-    if (collapsed) close();
     frame.toggleAttribute('data-collapsed', collapsed);
     header.inert = collapsed;
     hide.hidden = !isCollapsible || collapsed;
@@ -181,27 +128,21 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
   }
 
   function updateUser(user) {
-    currentUser = user;
-    pick('[data-creator-account]').hidden = Boolean(user?.isDemo);
-    avatar(trigger, user, initial(user), doc);
-    if (messageDot) {
-      const unreadRooms = messageDot.dataset.unreadCount;
-      messageCount.textContent = unreadRooms ? ' (' + unreadRooms + ')' : '';
+    identity.hidden = !user;
+    login.hidden = Boolean(user);
+    if (!user) {
+      messageCount.textContent = '';
+      discussionCount.textContent = '';
+      return;
     }
-    const unread = Boolean(discussionCount.textContent || messageCount.textContent || messageDot && !messageDot.classList.contains('is-hidden'));
-    trigger.setAttribute('aria-label', unread ? '个人中心，有未读通知' : '个人中心');
-    trigger.toggleAttribute('data-unread', unread);
-    if (spa) return;
-    pick('#identity-name').textContent = user?.name || '登录 / 注册';
-    pick('#mobile-account-title').textContent = user ? '账户菜单 · ' + user.name : '个人中心';
-    identityControl.setAttribute('aria-label', user ? '账户菜单：' + user.name : '登录或注册');
-    editor.textContent = user ? '编辑账户信息' : '登录 / 注册';
-    editor.setAttribute('aria-label', user ? '编辑账户信息' : '登录或注册');
     avatar(pick('#identity-avatar'), user, initial(user), doc);
+    pick('#identity-name').textContent = user.name;
+    identity.setAttribute('title', '个人中心 · ' + user.name);
+    identity.setAttribute('aria-label', '个人中心 · ' + user.name);
   }
 
   function applyUnread(session) {
-    const {user, messageActivity, discussionUnread} = session;
+    const {user, messageActivity = [], discussionUnread} = session;
     let reads = {};
     let enabled = true;
     if (user) {
@@ -210,12 +151,12 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
         enabled = view.localStorage.getItem('mijie.notifications.' + user.id) !== 'off';
       } catch { /* The account remains usable with unavailable local storage. */ }
     }
-    const unread = enabled && messageActivity.filter(({roomId, latestAt}) => {
+    const unread = user && enabled && messageActivity.filter(({roomId, latestAt}) => {
       const readAt = Object.hasOwn(reads, roomId) ? Date.parse(reads[roomId]) : 0;
       return Date.parse(latestAt) > (readAt || 0);
     }).length;
-    messageCount.textContent = unread ? ' (' + unread + ')' : '';
-    discussionCount.textContent = enabled && discussionUnread ? ' (' + discussionUnread + ')' : '';
+    messageCount.textContent = unread ? String(unread) : '';
+    discussionCount.textContent = user && enabled && discussionUnread ? String(discussionUnread) : '';
     updateUser(user);
   }
 
@@ -232,25 +173,17 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
     } catch { /* Keep navigation available if the session check fails. */ }
   }
 
-  trigger.addEventListener('click', () => openAccountDrawer(trigger));
-  if (!spa) identityControl.addEventListener('click', () => openAccountDrawer(identityControl));
-  drawer.addEventListener('close', () => {
-    const opener = drawerOpener;
-    drawerOpener = null;
-    opener?.setAttribute('aria-expanded', 'false');
-    placeAccount();
-    if (!header.inert && !doc.querySelector('dialog[open]')) {
-      const target = opener?.getClientRects().length ? opener : mobile.matches ? trigger : identityControl;
-      target.focus({preventScroll: true});
-    }
+  login.addEventListener('click', () => {
+    if (onLogin) onLogin();
+    else view.location.assign('/?view=profile');
   });
-  drawer.addEventListener('click', event => {
-    if (event.target.closest('a, #identity-button, [autofocus]')) close();
-    else if (event.target === drawer && !event.composedPath().includes(account)) {
-      if (event.clientX > drawer.getBoundingClientRect().right) close();
-    }
-  });
-  mobile.addEventListener('change', syncLayout);
+  for (const badge of [messageCount, discussionCount]) {
+    new view.MutationObserver(() => {
+      const link = badge.parentElement;
+      if (badge.textContent) link.setAttribute('aria-description', badge.textContent + ' 条未读');
+      else link.removeAttribute('aria-description');
+    }).observe(badge, {childList: true});
+  }
   hide.addEventListener('click', () => setCollapsed(true, true));
   show.addEventListener('click', () => setCollapsed(false, true));
   pick('#global-search').addEventListener('submit', event => {
@@ -259,11 +192,7 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
     if (onSearch) onSearch(scope.value, q);
     else view.location.assign('/?' + new URLSearchParams(dockSearchRoute(scope.value, q)));
   });
-  new MutationObserver(() => updateUser(currentUser)).observe(discussionCount, {childList: true});
-  if (messageDot) new MutationObserver(() => updateUser(currentUser)).observe(messageDot, {attributes: true, attributeFilter: ['class', 'data-unread-count']});
-  syncLayout();
-  updateUser(null);
-  if (!spa) {
+  if (!onSearch) {
     void refreshSession();
     view.addEventListener('focus', refreshSession);
     doc.addEventListener('visibilitychange', refreshSession);
@@ -273,7 +202,6 @@ export function mountGlobalDock(host, {brand, identity, messageDot, onSearch} = 
 
   return {
     header,
-    close,
     update: updateUser,
     setCollapsible(value, reset = false) {
       isCollapsible = value;

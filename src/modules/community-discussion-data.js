@@ -17,9 +17,33 @@ export function validateDiscussion(data,postId){validateCommunityPayload(data,{d
   }
  }
  return data;}
+export const notificationCategories = Object.freeze([
+ ['comments','评论和@'], ['likes','赞和收藏'], ['follows','新增关注']
+]);
+export function notificationCategory(route) {
+ return notificationCategories.some(([id])=>id===route.category)?route.category:'comments';
+}
 export function validateNotifications(data){
- if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||!Number.isSafeInteger(data.unreadCount)||data.unreadCount<0||data.unreadCount>data.total||!Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total)throw Error('通知列表暂时无法确认。');
- for(const n of data.items)if(!n||!id(n.id)||!id(n.postId)||!id(n.replyId)||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||typeof n.available!=='boolean'||n.available&&(!text(n.postTitle)||!text(n.excerpt)||!n.actor||!id(n.actor.id)||!text(n.actor.name)))throw Error('通知内容暂时无法确认。');return data;
+ const unread=data?.unreadByCategory;
+ if(!data||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||
+  !Number.isSafeInteger(data.unreadCount)||data.unreadCount<0||
+  (unread?notificationCategories.some(([key])=>!Number.isSafeInteger(unread[key])||unread[key]<0)||
+   notificationCategories.reduce((total,[key])=>total+unread[key],0)!==data.unreadCount:data.unreadCount>data.total)||
+  !Number.isSafeInteger(data.page)||data.page<1||!Number.isSafeInteger(data.pageSize)||data.pageSize<1||
+  data.pageSize>40||data.items.length>data.pageSize||data.items.length>data.total){
+  throw Error('通知列表暂时无法确认。');
+ }
+ for(const n of data.items){
+  const follow=n?.type==='community_follow',reply=['community_reply','community_reply_like'].includes(n?.type);
+  if(!n||!id(n.id)||!['community_reply','community_post_like','community_reply_like','community_follow'].includes(n.type)||
+   (!follow&&!id(n.postId))||(reply&&!id(n.replyId))||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||
+   typeof n.available!=='boolean'||(n.available&&(!n.actor||!id(n.actor.id)||!text(n.actor.name)||
+   (!follow&&!text(n.postTitle))||(n.type==='community_reply'&&!text(n.excerpt))))||
+   (n.coverUrl!=null&&(!text(n.coverUrl)||!/^\/api\/public\/community\/media\/[A-Za-z0-9_-]{1,80}$/.test(n.coverUrl)))){
+   throw Error('通知内容暂时无法确认。');
+  }
+ }
+ return data;
 }
 
 export const discussionReplies = data => [...data.items,...(data.threads||[]).flatMap(thread=>thread.preview?[thread.preview,...thread.items]:thread.items)];

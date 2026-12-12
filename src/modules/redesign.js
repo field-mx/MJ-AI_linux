@@ -8,6 +8,7 @@ import {infoFeedRoute} from './info-feed-data.js';
 import {mountLearnJourney} from './learn-journey-controls.js';
 import {mobilePortalQuery,mountMobileHeader} from './mobile-header.js';
 import {dockSearchRoute, mountGlobalDock} from './global-dock.js';
+import {renderSchoolBadge} from './school-badge.js';
 import {ownedEasyWrite, renderProfileThemeWorks} from './work-theme-entry.js';
 import{renderTradeCentre,renderTradeWorkspace,renderTradeAdmin,handleTradeAction,handleTradeSubmit}from'../pages/trades.js';
 import {renderLearn} from '../pages/learn.js';
@@ -136,27 +137,21 @@ export function createRedesign(bridge){
   }
   sectionNav.hidden=!markup;
   document.title=routeTitle(c.route)+' · 觅解 AI';
-  $('#identity-name').textContent=c.user?.name||'登录 / 注册';$('#identity-role').textContent=c.user?.company||'登录后发布、接单与沟通';
-  $('#identity-button').setAttribute('aria-label',c.user?'账户菜单：'+(c.user.name||'当前用户'):'登录或注册');
-  if(!c.user){$('#identity-avatar').textContent='登录';$('#identity-avatar').classList.remove('has-img');}
-  else if(!$('#identity-avatar').classList.contains('has-img'))$('#identity-avatar').textContent=c.user.name?.slice(0,1)||'我';
-  const adminLinks=[];
-  if(c.user?.isAdmin&&!c.user.isDemo){
-   adminLinks.push('<a id="work-admin-entry" data-route href="?view=work-admin">作品审核</a>');
-   adminLinks.push('<a id="trade-operator-entry" data-route href="?view=trade-admin">交易协调</a>');
-  }
-  if(c.user?.isAdmin&&c.user.emailVerified&&!c.user.isDemo){
-   adminLinks.push('<a id="community-operator-entry" data-route href="?view=community-admin">社区举报管理</a>');
-   adminLinks.push('<a id="operator-entry" data-route href="?view=editorial&tab=company-directions">内容管理</a>');
-   adminLinks.push('<a id="editorial-workbench-entry" data-route href="?view=editorial">中文内容工作台</a>');
-  }
-  const existingMenu=$('#operator-menu');
-  if(adminLinks.length){
-   const menuHtml=`<details id="operator-menu" class="operator-menu"><summary>管理 ▾</summary><div class="operator-menu-list">${adminLinks.join('')}</div></details>`;
-   if(!existingMenu)$('.global-account').insertAdjacentHTML('afterbegin',menuHtml);
-   else if(existingMenu.querySelector('.operator-menu-list')?.innerHTML!==adminLinks.join(''))existingMenu.outerHTML=menuHtml;
-   else existingMenu.removeAttribute('open');
-  }else existingMenu?.remove();
+  const admin=$('#profile-admin');
+  const canReviewWorks=c.route.view==='profile'&&c.user?.isAdmin===true&&!c.user.isDemo;
+  const verified=String(Boolean(c.user?.emailVerified));
+  if(canReviewWorks&&admin?.dataset.emailVerified!==verified){
+   admin?.remove();
+   $('#profile-view .profile-hub-groups').insertAdjacentHTML('beforeend',`<section id="profile-admin" class="profile-panel profile-hub-group" aria-labelledby="profile-admin-heading" data-email-verified="${h(verified)}">
+    <h2 id="profile-admin-heading">管理后台</h2>
+    <div class="profile-hub-actions">
+     <a class="profile-hub-pill" data-route href="?view=work-admin">作品审核</a>
+     ${c.user.emailVerified?`<a class="profile-hub-pill" data-route href="?view=editorial">内容管理</a>
+     <a class="profile-hub-pill" data-route href="?view=trade-admin">交易协调</a>
+     <a class="profile-hub-pill" data-route href="?view=community-admin">社区举报管理</a>`:''}
+    </div>
+   </section>`);
+  }else if(!canReviewWorks)admin?.remove();
   const float=Boolean(section);
   $('#floating-actions').classList.toggle('is-hidden',!float);$('.main').classList.toggle('has-floating-actions',float);
   $('.quick-toggle').classList.toggle('is-hidden',!float);
@@ -561,22 +556,25 @@ export function createRedesign(bridge){
   const route=s.view==='rooms'?{view:'rooms',...(s.selectedRoomId?{room:s.selectedRoomId}:{})}:s.view==='profile'?{view:'profile',section:s.profileSection}:c.route.view==='order'&&s.selectedOrderId?{view:'order',id:s.selectedOrderId}:{view:'orders',status:s.orderStatus||'all',role:s.orderRole||'all',page:s.orderPage||1};
   c.route=route;history[method]({...history.state},'',routeUrl(route));shell();
  }
- function afterLegacyRender(){if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.remove('is-hidden');$('#redesign-content').classList.add('is-hidden');} }
- async function enhanceProfile(){if(!$('#provider-profile-entry')){const el=document.createElement('a');el.id='provider-profile-entry';el.dataset.route='';el.href='?view=creator';el.className='secondary-button';el.textContent='我的个人主页';$('#profile-section-subtitle')?.after(el);}
-  $('#provider-profile-entry')?.toggleAttribute('hidden',Boolean(bridge.getUser()?.isDemo));
-  if(!$('#my-works-entry')){const w=document.createElement('a');w.id='my-works-entry';w.dataset.route='';w.href='?view=my-works';w.className='secondary-button';w.textContent='我的 AI 作品';$('#provider-profile-entry')?.after(w);}
-  if(!$('#my-helps-entry')){const dh=document.createElement('a');dh.id='my-helps-entry';dh.dataset.route='';dh.href='?view=my-helps';dh.className='secondary-button';dh.textContent='我的求助';$('#my-works-entry')?.after(dh);}
+ function afterLegacyRender(){if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.toggle('is-hidden',bridge.getState().view==='profile');$('#redesign-content').classList.add('is-hidden');} }
+ async function enhanceProfile(){
   profileBookmarksAbort?.abort();
   const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();
-  const owned=$('#profile-theme-works');
+  const owned=$('#profile-theme-works'),school=$('#profile-school-badge');
   profileThemeAbort?.abort();
-  owned.hidden=true;owned.replaceChildren();
+  owned.hidden=true;owned.replaceChildren();school.replaceChildren();
+  $('#provider-profile-entry').hidden=Boolean(c.user?.isDemo);
+  $('#profile-school-edit').hidden=Boolean(c.user?.isDemo);
   if(!c.user)return;
-  if(!c.user.isDemo&&state.profileSection==='published'){
+  if(!c.user.isDemo){
    profileThemeAbort=new AbortController();
    const signal=profileThemeAbort.signal,viewerId=c.user.id;
+   const sameProfile=()=>!signal.aborted&&bridge.getUser()?.id===viewerId&&bridge.getState().view==='profile';
+   void request('/api/me/creator-profile',{signal}).then(({profile})=>{
+    if(sameProfile())school.innerHTML=renderSchoolBadge(profile,{size:'sm',overlay:true});
+   }).catch(()=>{});
    void Promise.allSettled([request('/api/me/works',{signal}),request('/api/easywrite',{signal})]).then(([works,trial])=>{
-    if(signal.aborted||bridge.getUser()?.id!==viewerId||bridge.getState().view!=='profile')return;
+    if(!sameProfile())return;
     const items=works.status==='fulfilled'?works.value.items.slice():[];
     const easy=ownedEasyWrite(trial.status==='fulfilled'?trial.value:null,viewerId);
     if(easy)items.unshift(easy);
@@ -654,7 +652,7 @@ export function createRedesign(bridge){
    if(modified||event.button!==0)return;
    event.preventDefault();
   }
-  const a=event.target.closest('[data-action]'),nav=event.target.closest('a[data-route],#global-nav [data-view],#global-orders');
+  const a=event.target.closest('[data-action]'),nav=event.target.closest('a[data-route],#global-nav [data-view]');
   if(nav){if(event.button!==0||modified||nav.target&&nav.target!=='_self'||nav.hasAttribute('download'))return;event.preventDefault();const target=parseRoute(new URL(nav.getAttribute('href')||nav.href,location.href).search);
   if(cardReader?.dialog.contains(nav)&&(c.route.view==='article'&&target.view==='info'||routeUrl(target)===cardReader.listUrl)){
    closeCardReader(cardReader);return;
@@ -740,7 +738,7 @@ export function createRedesign(bridge){
  }
  function mount(){
   globalDock=mountGlobalDock($('.app-shell'),{
-   brand:$('.brand'),identity:$('#identity-button'),messageDot:$('#message-unread-dot'),
+   onLogin:()=>bridge.showAuth(),
    onSearch(scope,q){
     const target=dockSearchRoute(scope,q);
     if(target.view==='work')return navigate(target);
@@ -779,7 +777,7 @@ export function createRedesign(bridge){
   const dialog=document.createElement('dialog');dialog.id='rd-dialog';dialog.className='modal rules-modal';document.body.append(dialog);
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);
   document.addEventListener('error',event=>{const image=event.target;if(image.matches?.('[data-news-image],[data-news-cover]')&&!image.dataset.fallback){image.dataset.fallback='1';image.hidden=true;const container=image.closest('.news-cover');if(container){container.classList.add('image-unavailable');const note=document.createElement('span');note.className='image-unavailable-note';note.textContent=container.dataset.newsCoverKind==='editorial'?'封面暂时无法加载，文字仍可阅读':'原文图片暂时无法加载，点击阅读报道';container.append(note);}const label=container?.querySelector('.cover-credit,figcaption');if(label)label.textContent=container?.dataset.newsCoverKind==='editorial'?'栏目封面暂不可用':'原文配图暂不可用';}else if(image.matches?.('[data-ai-logo]'))image.hidden=true;},true);
-  document.addEventListener('click',event=>{if(!event.target.closest('#operator-menu')||event.target.closest('#operator-menu a'))$('#operator-menu')?.removeAttribute('open');Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
+  document.addEventListener('click',event=>{Promise.resolve(actions(event)).catch(error=>bridge.toast(error.message,'error'));});
   document.addEventListener('submit',async event=>{const form=event.target;
    if(form.id==='works-hub-filters'){
     event.preventDefault();
@@ -822,7 +820,6 @@ export function createRedesign(bridge){
    if(readerView(c.route))navigate(c.route,{replace:true,force:true,preserveScroll:true});
   });
   window.addEventListener('popstate',()=>{
-   globalDock.close();
    navigate(parseRoute(location.search),{fromHistory:true,force:true});
   });
  }
@@ -830,5 +827,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();mountDiscussionBadge(c,bridge);
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncMobileAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{if(workStudio){c.abort?.abort();workStudio=null;}captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncDockAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{if(workStudio){c.abort?.abort();workStudio=null;}captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }

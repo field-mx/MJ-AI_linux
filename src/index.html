@@ -9,29 +9,30 @@
 
   <link rel="stylesheet" href="./styles.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.17.16" />
-  <link rel="stylesheet" href="./styles/portal.css?v=0.28.1" />
-  <link rel="stylesheet" href="./styles/collaboration.css?v=0.28.2" />
+  <link rel="stylesheet" href="./styles/portal.css?v=0.29.0" />
+  <link rel="stylesheet" href="./styles/collaboration.css?v=0.29.0" />
   <link rel="stylesheet" href="./styles/presentation.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/task-plaza.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/discover.css?v=0.28.1" />
   <link rel="stylesheet" href="./styles/leaderboard.css?v=0.25.0" />
-  <link rel="stylesheet" href="./styles/news-feed.css?v=0.17.16" />
+  <link rel="stylesheet" href="./styles/news-feed.css?v=0.29.0" />
 <link rel="stylesheet" href="styles/trades.css?v=0.17.16">
   <link rel="stylesheet" href="./styles/sections.css?v=0.24.2" />
   <link rel="stylesheet" href="./styles/applications.css?v=0.17.16" />
   <link rel="stylesheet" href="./styles/application-search.css?v=0.17.16" />
-  <link rel="stylesheet" href="./styles/community.css?v=0.28.1" />
+  <link rel="stylesheet" href="./styles/community.css?v=0.29.0" />
 <link rel="stylesheet" href="styles/company-atlas.css?v=0.17.16">
   <link rel="stylesheet" href="./styles/learn-market.css?v=0.24.1" />
-  <link rel="stylesheet" href="./styles/portal-surfaces.css?v=0.17.16" />
+  <link rel="stylesheet" href="./styles/portal-surfaces.css?v=0.29.0" />
   <link rel="stylesheet" href="./styles/ranking-results.css?v=0.25.0" />
   <link rel="stylesheet" href="./styles/agent-model-graph.css?v=0.23.2" />
   <link rel="stylesheet" href="./styles/works-hub.css?v=0.28.1" />
   <link rel="stylesheet" href="./styles/creator-profile.css?v=0.25.0" />
   <link rel="stylesheet" href="./styles/mobile-reader.css?v=0.28.1" />
-  <link rel="stylesheet" href="./styles/global-dock.css?v=0.28.3" />
+  <link rel="stylesheet" href="./styles/global-dock.css?v=0.29.0" />
   <link rel="stylesheet" href="./styles/work-theme-frames.css?v=0.28.4" />
   <link rel="stylesheet" href="./styles/work-studio.css?v=0.28.4" />
+  <link rel="stylesheet" href="./styles/profile-hub.css?v=0.29.0" />
 </head>
 <body class="auth-pending">
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -148,7 +149,7 @@
         </a>
         <a class="nav-item" href="?view=rooms" data-view="rooms">
           <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg>
-          <span>消息</span><i class="nav-notification-dot is-hidden" id="message-unread-dot"><span class="sr-only">有未读消息</span></i>
+          <span>消息</span>
         </a>
         <a class="nav-item" href="?view=orders" data-view="orders">
           <svg class="icon" aria-hidden="true"><use href="#icon-order"></use></svg>
@@ -160,13 +161,6 @@
         </a>
       </nav>
 
-      <div class="sidebar-foot">
-        <button class="identity-card" id="identity-button" type="button">
-          <span class="avatar" id="identity-avatar">林</span>
-          <span><b id="identity-name">林予安</b><small id="identity-role">测试管理员 · 澄明制造</small></span>
-          <svg class="icon chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
-        </button>
-      </div>
     </aside>
 
     <main class="main" id="main-content">
@@ -325,45 +319,54 @@
       </section>
 
       <section class="profile-view is-hidden" id="profile-view" aria-labelledby="profile-heading">
-        <section class="profile-hero">
+        <header class="profile-hero">
           <div class="profile-person">
-            <button class="profile-avatar-button" id="avatar-edit-button" type="button" title="点击更换头像">
-              <span class="profile-avatar" id="profile-avatar">林</span>
-              <span class="avatar-edit-badge"><svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg></span>
-            </button>
+            <span class="profile-avatar-group">
+              <button class="profile-avatar-button" id="avatar-edit-button" type="button" aria-label="更换头像" title="更换头像">
+                <span class="profile-avatar" id="profile-avatar"></span>
+                <span class="avatar-edit-badge"><svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg></span>
+              </button>
+              <span id="profile-school-badge"></span>
+            </span>
             <input id="avatar-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
             <div>
-              <h2 id="profile-heading">林予安</h2>
-              <p id="profile-company">澄明制造</p>
-              <span><b id="profile-role">需求成员</b><i aria-hidden="true">·</i><em><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg>已登录</em></span>
+              <h1 id="profile-heading"></h1>
+              <p id="profile-company"></p>
+              <p id="profile-role"></p>
             </div>
           </div>
-          <button class="profile-edit-button" id="profile-edit-button" type="button" aria-label="编辑资料">
-            <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
-            <span>编辑资料</span>
-          </button>
-        </section>
+          <div class="profile-hub-overview">
+            <div class="profile-hub-actions">
+              <a id="provider-profile-entry" href="?view=creator" data-route class="profile-hub-pill profile-hub-primary">查看我的公开主页 <span aria-hidden="true">↗</span></a>
+              <a id="profile-school-edit" href="?view=provider-edit" data-route class="profile-hub-pill">编辑个人资料与学校</a>
+            </div>
+            <div class="profile-hub-actions profile-hub-account">
+              <button id="profile-edit-button" type="button" class="profile-hub-pill">账号设置</button>
+              <button data-account-logout type="button" class="profile-hub-pill">退出登录</button>
+            </div>
+          </div>
+        </header>
 
-        <nav class="profile-activity" aria-label="个人内容">
-          <button class="is-active" type="button" data-profile-section="published">
-            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></span>
-            <span><b>我发布的</b><strong id="profile-published-count">0</strong></span>
-          </button>
-          <button type="button" data-profile-section="accepted">
-            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
-            <span><b>我沟通的</b><strong id="profile-accepted-count">0</strong></span>
-          </button>
-          <button type="button" data-profile-section="favorites">
-            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-heart"></use></svg></span>
-            <span><b>我的收藏</b><strong id="profile-favorites-count">0</strong></span>
-          </button>
-          <button type="button" data-profile-section="transactions">
-            <span class="activity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-order"></use></svg></span>
-            <span><b>交易记录</b><strong id="profile-transactions-count">0</strong></span>
-          </button>
-        </nav>
-
-        <section id="profile-theme-works" class="profile-theme-works" aria-label="我的作品装修" hidden></section>
+        <div class="profile-hub-groups">
+          <section class="profile-panel profile-hub-group" aria-labelledby="profile-create-heading">
+            <h2 id="profile-create-heading">创作与发布</h2>
+            <div class="profile-hub-actions">
+              <a href="?view=my-works" data-route class="profile-hub-pill">我的作品</a>
+              <a href="?view=publish" data-action="publish" class="profile-hub-pill">发布任务</a>
+              <a href="?view=post-edit" data-route class="profile-hub-pill">写帖子</a>
+            </div>
+            <section id="profile-theme-works" class="profile-theme-works" aria-label="我的作品装修" hidden></section>
+          </section>
+          <section class="profile-panel profile-hub-group" aria-labelledby="profile-collaborate-heading">
+            <h2 id="profile-collaborate-heading">协作与资产</h2>
+            <div class="profile-hub-actions">
+              <a href="?view=my-helps" data-route class="profile-hub-pill">我的求助</a>
+              <a href="?view=orders" data-route class="profile-hub-pill">我的订单</a>
+              <button type="button" class="profile-hub-pill" data-profile-section="favorites" aria-controls="profile-content-list" aria-pressed="false">我的收藏 <span id="profile-favorites-count"></span></button>
+              <button type="button" class="profile-hub-pill is-active" data-profile-section="published" aria-controls="profile-content-list" aria-pressed="true">已发布任务 <span id="profile-published-count"></span></button>
+            </div>
+          </section>
+        </div>
         <div class="profile-grid">
           <section class="profile-panel portfolio-showcase" id="portfolio-showcase" aria-labelledby="portfolio-heading">
             <header>
@@ -378,31 +381,18 @@
 
           <section class="profile-panel profile-content-panel">
             <header>
-              <div><h2 id="profile-section-title">我发布的</h2><p id="profile-section-subtitle">管理自己发布的需求</p></div>
+              <div><h2 id="profile-section-title">已发布任务</h2><p id="profile-section-subtitle">管理自己发布的需求</p></div>
               <button id="profile-view-all" type="button" aria-controls="profile-content-list" aria-expanded="false">查看全部<svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></button>
             </header>
             <div class="profile-content-list" id="profile-content-list"></div>
           </section>
 
           <aside class="profile-panel account-services">
-            <header><div><h2>账户与服务</h2><p>只保留常用设置与支持入口</p></div></header>
+            <header><div><h2>账户与服务</h2></div></header>
             <div class="service-list">
-              <button type="button" data-service-action="account">
-                <span><svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg><b>账户资料</b></span>
-                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
-              </button>
-              <button type="button" data-service-action="capability">
-                <span><svg class="icon" aria-hidden="true"><use href="#icon-briefcase"></use></svg><b>能力档案</b></span>
-                <small id="portfolio-setting-value">上传简历与项目经历</small>
-                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
-              </button>
               <button type="button" data-service-action="notifications">
                 <span><svg class="icon" aria-hidden="true"><use href="#icon-bell"></use></svg><b>通知设置</b></span>
                 <small id="notification-setting-value">已开启</small>
-                <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
-              </button>
-              <button type="button" data-service-action="help">
-                <span><svg class="icon" aria-hidden="true"><use href="#icon-help"></use></svg><b>帮助与反馈</b></span>
                 <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
               </button>
               <button type="button" data-service-action="rules">
@@ -483,7 +473,7 @@
         <label><span>登录邮箱</span><input id="account-email-input" name="email" type="email" readonly /></label>
       </div>
       <footer>
-        <button class="danger-text-button" id="logout-button" type="button">退出登录</button>
+        <button class="danger-text-button" id="logout-button" data-account-logout type="button">退出登录</button>
         <button class="primary-button" type="submit">保存修改</button>
       </footer>
     </form>
@@ -631,6 +621,6 @@
   </dialog>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./app.js?v=0.25.6"></script>
+  <script type="module" src="./app.js?v=0.29.0"></script>
 </body>
 </html>

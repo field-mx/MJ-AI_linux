@@ -2,6 +2,7 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicCommunityAuthors } from '../domain/community.mjs';
 import { followedCommunityAuthorIds, isFollowing, removeFollow } from '../domain/follows.mjs';
+import { notifyCommunityInteraction } from '../domain/community-discussion.mjs';
 import { publicCommunityReply } from '../domain/community-discussion-public.mjs';
 import { hasPublicArticleAuthorAvatar } from '../domain/article-interactions.mjs';
 import { communityError, enabledCommunityActor } from '../domain/community-authoring.mjs';
@@ -95,6 +96,8 @@ export async function handleCommunityPeople(req, res, url, ctx) {
         if (!publicCommunityAuthors(store).has(target)) throw communityError('作者目前不可关注。', 404);
         if (rows.filter(row => row.actorId === actor.id).length >= limit) throw communityError('关注列表已满，请先取消部分关注。', 409);
         store.communityFollows = [...rows, { id: actor.id + ":" + target, actorId: actor.id, targetId: target }];
+        notifyCommunityInteraction(store, {type: 'community_follow', actorId: actor.id,
+          recipientId: target, createdAt: new Date().toISOString()});
       } else if (!body.following && (existing || currentFollow)) {
         removeFollow(store, actor.id, target);
       }

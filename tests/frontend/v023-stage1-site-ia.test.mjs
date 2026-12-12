@@ -236,6 +236,8 @@ test('community layout exactly matches d4877ed and only the news feed owns ranki
  const dock=readFileSync(new URL('../../src/modules/global-dock.js',import.meta.url),'utf8');
  assert.match(source,/mountGlobalDock/);
  assert.match(dock,/view=info" data-view="community" data-route class="nav-item">AI社区/);
+ assert.match(dock,/id="identity-button" data-route href="[^"]+view=profile"/);
+ assert.doesNotMatch(source,/global-account.*insertAdjacentHTML/);
 });
 
 test('news landing keeps the two community section tabs visible',()=>{

@@ -3,6 +3,7 @@ import {
   communityLikeStats,
   communityBookmarkStats
 } from '../domain/community.mjs';
+import { notifyCommunityInteraction } from '../domain/community-discussion.mjs';
 import { publicCommunityReply } from '../domain/community-discussion-public.mjs';
 import { communityError, enabledCommunityActor } from '../domain/community-authoring.mjs';
 import { readCommunityJson, requireCommunitySameOrigin } from './community-authoring.mjs';
@@ -48,7 +49,7 @@ export async function handleCommunityInteractions(req, res, url, c) {
       const result = c.mutateBusinessStore((store) => {
         const actor = c.requireAuth(req, store);
         enabledCommunityActor(store, actor.id);
-        publicCommunityPost(store, postId, actor.id);
+        const { item: post } = publicCommunityPost(store, postId, actor.id);
         const rows = Array.isArray(store.communityLikes) ? store.communityLikes : [];
         const likeId = `${actor.id}:post:${postId}`;
         const filtered = rows.filter((x) => x && x.id !== likeId);
@@ -63,6 +64,10 @@ export async function handleCommunityInteractions(req, res, url, c) {
           });
         }
         store.communityLikes = filtered;
+        if (body.liked && !rows.some(row => row?.id === likeId)) {
+          notifyCommunityInteraction(store, {type: 'community_post_like', actorId: actor.id,
+            recipientId: post.author.id, postId, createdAt: now});
+        }
         const stats = communityLikeStats(store, actor.id);
         return { liked: body.liked, likeCount: stats.postCounts.get(postId) || 0 };
       });
@@ -103,7 +108,7 @@ export async function handleCommunityInteractions(req, res, url, c) {
       if (!replyRow || replyRow.deletedAt || replyRow.moderationHidden || replyRow.status !== 'published') {
         throw communityError('评论不存在或已删除。', 404);
       }
-      publicCommunityReply(store, replyRow.postId, replyId, actor.id);
+      const { item: reply } = publicCommunityReply(store, replyRow.postId, replyId, actor.id);
       const rows = Array.isArray(store.communityLikes) ? store.communityLikes : [];
       const likeId = `${actor.id}:reply:${replyId}`;
       const filtered = rows.filter((x) => x && x.id !== likeId);
@@ -118,6 +123,10 @@ export async function handleCommunityInteractions(req, res, url, c) {
         });
       }
       store.communityLikes = filtered;
+      if (body.liked && !rows.some(row => row?.id === likeId)) {
+        notifyCommunityInteraction(store, {type: 'community_reply_like', actorId: actor.id,
+          recipientId: reply.author.id, postId: replyRow.postId, replyId, createdAt: now});
+      }
       const stats = communityLikeStats(store, actor.id);
       return { liked: body.liked, likeCount: stats.replyCounts.get(replyId) || 0 };
     });

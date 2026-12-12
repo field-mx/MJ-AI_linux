@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {publicCommunityPost,communityCommentCounts} from './community.mjs';
+import {publicCommunityPost,publicCommunityAuthors,communityCommentCounts} from './community.mjs';
+import {isActiveCreator} from './creator-profile.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 import {communityReplyRows,communityReplyNameValid,publicCommunityReply,publicCommunityReplyReference,discussionPage,communityReplyDateValid} from './community-discussion-public.mjs';
 import {communityError,enabledCommunityActor,communityCanModerate,requireCommunityRequestActor,previousCommunityOperation,checkCommunityQuota,recordCommunityOperation} from './community-authoring.mjs';
@@ -79,19 +80,89 @@ export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
  recordCommunityOperation(store,actorId,input.requestId,'reply',replyId,fingerprint,costs,at);return {item:ownCommunityReplyDTO(store,next),changed:true,replayed:false};
 }
 
-function validateNotification(row){if(typeof row.id!=='string'||!ids.test(row.id)||row.type!=='community_reply'||['recipientId','actorId','postId','replyId'].some(k=>typeof row[k]!=='string'||!ids.test(row[k]))||!communityReplyDateValid(row.createdAt)||row.readAt!==null&&!communityReplyDateValid(row.readAt))fail('社区通知记录暂时不可读取。',503);}
-function ownNotification(store,actorId,notificationId){identity(notificationId);const row=notificationRows(store).find(x=>x.id===notificationId);if(!row||row.recipientId!==actorId)fail('通知不存在或不属于当前账号。',404);validateNotification(row);return row;}
-export function communityNotificationDTO(store,row){
- validateNotification(row);let current=null;try{current=publicCommunityReply(store,row.postId,row.replyId);}catch(error){if(error.status!==404)throw error;}
- return {id:row.id,type:'community_reply',postId:row.postId,replyId:row.replyId,createdAt:row.createdAt,readAt:row.readAt,available:!!current,actor:current?{...current.item.author}:null,postTitle:current?current.parent.title:null,excerpt:current?Array.from(current.item.body.replace(/\s+/g,' ').trim()).slice(0,160).join(''):null};
+const notificationCategories = Object.freeze({
+ community_reply:'comments', community_post_like:'likes', community_reply_like:'likes', community_follow:'follows'
+});
+const notificationId = value => typeof value === 'string' && ids.test(value);
+function validateNotification(row){
+ const category=Object.hasOwn(notificationCategories,row.type)&&notificationCategories[row.type];
+ const hasPost=category!=='follows',hasReply=row.type==='community_reply'||row.type==='community_reply_like';
+ if(!category||![row.id,row.recipientId,row.actorId].every(notificationId)||
+  (hasPost&&!notificationId(row.postId))||(hasReply&&!notificationId(row.replyId))||
+  !communityReplyDateValid(row.createdAt)||(row.readAt!==null&&!communityReplyDateValid(row.readAt))){
+  fail('社区通知记录暂时不可读取。',503);
+ }
 }
-export function communityUnreadCount(store, actorId) {
- return notificationRows(store).filter(row => row.recipientId === actorId && row.readAt === null).length;
+export function notifyCommunityInteraction(store,{type,actorId,recipientId,postId=null,replyId=null,createdAt}){
+ const users=store.users||[],actor=users.find(user=>user.id===actorId),recipient=users.find(user=>user.id===recipientId);
+ if(actorId===recipientId||!isActiveCreator(actor)||!recipient||recipient.isDemo||recipient.disabledAt||
+  recipient.deletedAt||recipient.active===false||communityPlatformRole(recipient))return;
+ const rows=notificationRows(store);
+ if(rows.some(row=>row.type===type&&row.actorId===actorId&&row.recipientId===recipientId&&row.postId===postId&&row.replyId===replyId))return;
+ const item={id:randomUUID(),type,actorId,recipientId,postId,replyId,createdAt,readAt:null};
+ validateNotification(item);
+ store.communityNotifications=[...rows,item];
+}
+function ownNotification(store,actorId,notificationId){
+ identity(notificationId);
+ const row=notificationRows(store).find(x=>x.id===notificationId);
+ if(!row||row.recipientId!==actorId)fail('通知不存在或不属于当前账号。',404);
+ validateNotification(row);
+ return row;
+}
+function visibleInteractionActor(store,id){
+ const actor=(store.users||[]).find(user=>user.id===id);
+ if(!isActiveCreator(actor)||!communityReplyNameValid(actor.name))return null;
+ return {id:actor.id,name:actor.name,avatarUrl:publicCommunityAuthors(store).get(id)?.avatarUrl||null};
+}
+export function communityNotificationDTO(store,row){
+ validateNotification(row);
+ const {id,type,createdAt,readAt}=row,postId=row.postId??null,replyId=row.replyId??null;
+ let actor=null,parent=null,excerpt=null;
+ try{
+  if(type==='community_reply'){
+   const current=publicCommunityReply(store,postId,replyId);
+   if(current.item.author.id===row.actorId){
+    actor=current.item.author;
+    parent=current.parent;
+    excerpt=Array.from(current.item.body.replace(/\s+/g,' ').trim()).slice(0,160).join('');
+   }
+  }else{
+   actor=visibleInteractionActor(store,row.actorId);
+   if(actor&&postId){
+    parent=publicCommunityPost(store,postId).item;
+    const owner=replyId?publicCommunityReply(store,postId,replyId).item.author.id:parent.author.id;
+    if(owner!==row.recipientId)actor=null;
+   }
+  }
+ }catch(error){
+  if(error.status!==404)throw error;
+  actor=null;
+ }
+ const cover=actor&&parent?.images?.[0];
+ return {id,type,postId,replyId,createdAt,readAt,available:Boolean(actor),
+  actor:actor?{id:actor.id,name:actor.name,avatarUrl:actor.avatarUrl||null,creatorAvailable:actor.creatorAvailable!==false}:null,
+  postTitle:actor?parent?.title??null:null,excerpt:actor?excerpt:null,coverUrl:cover?cover.url:null};
+}
+export function communityUnreadCount(store,actorId){
+ return notificationRows(store).filter(row=>row.recipientId===actorId&&row.readAt===null).length;
 }
 
 export function communityNotifications(store,actorId,query={}){
- enabledCommunityActor(store,actorId);const {page,pageSize}=discussionPage(query,20),rows=notificationRows(store).filter(x=>x.recipientId===actorId);rows.forEach(validateNotification);rows.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id.localeCompare(a.id));
- const data={items:rows.slice((page-1)*pageSize,page*pageSize).map(x=>communityNotificationDTO(store,x)),total:rows.length,page,pageSize,unreadCount:rows.filter(x=>x.readAt===null).length};return {...data,revision:hash(data)};
+ enabledCommunityActor(store,actorId);
+ const {page,pageSize}=discussionPage(query,20),category=query.category||'all';
+ if(!['all','comments','likes','follows'].includes(category))fail('通知分类无效。');
+ const owned=notificationRows(store).filter(row=>row.recipientId===actorId);
+ const unreadByCategory={comments:0,likes:0,follows:0};
+ for(const row of owned){
+  validateNotification(row);
+  if(row.readAt===null)unreadByCategory[notificationCategories[row.type]]++;
+ }
+ const rows=owned.filter(row=>category==='all'||category===notificationCategories[row.type]);
+ rows.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id.localeCompare(a.id));
+ const data={items:rows.slice((page-1)*pageSize,page*pageSize).map(row=>communityNotificationDTO(store,row)),
+  total:rows.length,page,pageSize,unreadByCategory,unreadCount:Object.values(unreadByCategory).reduce((total,count)=>total+count,0)};
+ return {...data,revision:hash(data)};
 }
 export function communityNotification(store,actorId,notificationId){enabledCommunityActor(store,actorId);return {item:communityNotificationDTO(store,ownNotification(store,actorId,notificationId))};}
 export function readCommunityNotification(store,actorId,notificationId,input,now=Date.now()){

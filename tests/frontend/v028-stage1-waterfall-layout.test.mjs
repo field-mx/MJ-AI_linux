@@ -52,7 +52,8 @@ test('each changed stylesheet has a release version and receives the generated b
  const manifest=createFrontendManifest(fileURLToPath(src),'0.17.36');
  const built=stampFrontendHtml(html,manifest);
  for(const sheet of sheets){
-  assert.ok(html.includes('styles/'+sheet+'.css?v=0.28.1'),sheet);
+  const version=html.match(new RegExp('styles/'+sheet+'\\.css\\?v=(\\d+\\.\\d+\\.\\d+)"'));
+  assert.ok(version,sheet);
   assert.ok(built.includes('styles/'+sheet+'.css?v='+manifest.buildId),sheet);
  }
 });

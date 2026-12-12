@@ -244,12 +244,6 @@ body[data-view=rooms] #room-mode-chip {
   color: var(--chat-green);
   font-size: 11px;
 }
-.global-account a[href="?view=rooms"] > #message-unread-dot {
-  display: inline-block;
-  margin-inline-start: 5px;
-  vertical-align: 1px;
-  background: #c44343;
-}
 body[data-view=rooms] .room-header {
   min-height: 58px;
   height: 58px;

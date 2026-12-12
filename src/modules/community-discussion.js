@@ -4,9 +4,10 @@ import {openCommunityShareDialog} from './community-share.js';
 import {request,queryPath} from './api-client.js';
 import {clientId} from './client-id.js';
 import {h} from './shared-ui.js';
+import {hideBrokenCommunityAvatar} from './community-avatar.js';
 import {readPublicReferences,referenceKey} from './public-references.js';
 import {communitySignature} from './community-data.js';
-import {validateDiscussion,validateReply,validateReplyPage,validateNotifications,discussionReplies} from './community-discussion-data.js';
+import {validateDiscussion,validateReply,validateReplyPage,validateNotifications,discussionReplies,notificationCategory} from './community-discussion-data.js';
 import {renderCommunityPost} from '../pages/community.js';
 import {renderReplyTarget,renderOwnedReplies,renderNotificationResults} from '../pages/community-discussion.js';
 import {newReplyDraft,prepareReplyPublication,canFinalizeReply} from './community-reply-drafts.js';
@@ -171,10 +172,11 @@ export function mountDiscussionPrivate(c){
  const doc=globalThis.document,view=doc.defaultView,root=doc.querySelector('#redesign-content'),route=c.route,owner=c.user.id,notifications=route.view==='community-notifications',controller=new AbortController(),region=root.querySelector('[data-discussion-private-results]'),status=root.querySelector('[data-discussion-private-status]');let active=true,busy=false,deferred=false,writing=false,data=notifications?c.discussionNotificationsSnapshot:c.ownedRepliesSnapshot,signature=communitySignature(data),writeKeys=new Map();
  const current=()=>active&&c.route===route&&c.user?.id===owner&&root.isConnected;
  const path=notifications?'/api/me/community/notifications':'/api/me/community/replies';
+ const retry=root.querySelector('[data-discussion-private-retry]');
  async function read(){
   if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{
-   const result=await request(queryPath(path,{page:route.page||1,limit:20}),{signal:controller.signal});if(!current())return;
+   const result=await request(queryPath(path,{page:route.page||1,limit:20,...(notifications?{category:notificationCategory(route)}:{})}),{signal:controller.signal});if(!current())return;
    const next=notifications?validateNotifications(result):validateReplyPage(result,{ownerId:owner,owned:true});
    if(held(doc)){
     let uncertain=false;
@@ -182,12 +184,12 @@ export function mountDiscussionPrivate(c){
      let fresh=next.items.find(n=>n.id===node.dataset.notificationId),missing=false;
      if(!fresh)try{const one=await request(path+'/'+encodeURIComponent(node.dataset.notificationId),{signal:controller.signal});fresh=validateNotifications({items:[one.item],total:1,page:1,pageSize:1,unreadCount:one.item?.readAt===null?1:0}).items[0];}catch(e){if(e.status===404)missing=true;else if([401,403].includes(e.status)||e.name==='AbortError')throw e;else uncertain=true;}
      if(!current())return;
-     if(missing||fresh&&!fresh.available){node.innerHTML='<p>这条讨论已不可公开读取，原通知预览已移除。结束输入后可核对收件状态。</p>';signature=null;}
+     if(missing||fresh&&!fresh.available){node.innerHTML='<p>通知内容已不可见</p>';signature=null;}
     }
     deferred=true;status.textContent=uncertain?'部分旧通知尚未重新核验，当前输入保持，结束后继续读取。':'状态有待更新，输入结束后重新核对。';return;
    }
-   if(communitySignature(next)!==signature){paintRegion(region,notifications?renderNotificationResults(next,route):renderOwnedReplies(next,route));signature=communitySignature(next);}data=next;status.textContent='已核对当前账号的最新状态。';
-  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401||e.status===403){const focusLost=region.contains(doc.activeElement);region.innerHTML='';if(focusLost){status.setAttribute('tabindex','-1');status.focus({preventScroll:true});}data=null;signature=null;status.textContent='当前账号无法读取这些资料，原内容已移除。';}else status.textContent='本次读取未完成，当前显示尚未重新核验。';}
+   if(communitySignature(next)!==signature){paintRegion(region,notifications?renderNotificationResults(next,route):renderOwnedReplies(next,route));signature=communitySignature(next);}data=next;status.textContent=notifications?'':'已核对当前账号的最新状态。';if(notifications)retry.hidden=true;
+  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401||e.status===403){const focusLost=region.contains(doc.activeElement);region.innerHTML='';if(focusLost){status.setAttribute('tabindex','-1');status.focus({preventScroll:true});}data=null;signature=null;status.textContent='当前账号无法读取这些资料，原内容已移除。';}else status.textContent=notifications?'通知暂时读取失败。':'本次读取未完成，当前显示尚未重新核验。';if(notifications)retry.hidden=false;}
   finally{busy=false;if(current()&&deferred&&!held(doc))setTimeout(read,0);}
  }
  async function click(event){const t=event.target;if(t.closest('[data-discussion-private-retry]'))read();const discard=t.closest('[data-reply-discard]');if(discard){if(!view.confirm('删除这份本设备回复稿？服务端回复不受影响。'))return;if(!c.replyDrafts.remove(owner,discard.dataset.replyDiscard)){status.textContent='本设备未能删除稿件，请稍后再试。';return;}await c.navigate(route,{replace:true,force:true});return;}
@@ -195,13 +197,14 @@ export function mountDiscussionPrivate(c){
   const payload=mark?{actorId:owner}: {actorId:owner,postId:item.postId,expectedVersion:item.version,status:'withdrawn'},fingerprint=JSON.stringify({id,...payload}),key=writeKeys.get(fingerprint)||clientId();writeKeys.set(fingerprint,key);writing=true;(mark||withdraw).setAttribute('aria-disabled','true');
   try{await request(mark?path+'/'+encodeURIComponent(id)+'/read':path+'/'+encodeURIComponent(id),{method:mark?'POST':'PUT',body:JSON.stringify({...payload,requestId:key}),signal:controller.signal});if(current()){c.refreshDiscussionBadge?.();await read();}}catch(e){if(current()&&e.name!=='AbortError'){status.textContent=e.message+' 请重新读取后核对，未重复提交。';if(e.status===401)c.communityAuthenticate(route,owner);}}finally{writing=false;if(current()&&(mark||withdraw).isConnected)(mark||withdraw).removeAttribute('aria-disabled');}
  }
- const resume=()=>{if(deferred&&!held(doc))read();};root.addEventListener('click',click);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',read);view.addEventListener('focus',read);const timer=setInterval(read,30000);
- return()=>{active=false;controller.abort();clearInterval(timer);root.removeEventListener('click',click);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',read);view.removeEventListener('focus',read);};
+ const imageError=event=>{hideBrokenCommunityAvatar(event);if(event.target.matches('[data-notification-cover]'))event.target.parentElement.hidden=true;};
+ const resume=()=>{if(deferred&&!held(doc))read();};root.addEventListener('error',imageError,true);root.addEventListener('click',click);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',read);view.addEventListener('focus',read);const timer=setInterval(read,30000);
+ return()=>{active=false;controller.abort();clearInterval(timer);root.removeEventListener('error',imageError,true);root.removeEventListener('click',click);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',read);view.removeEventListener('focus',read);};
 }
 
 export function mountDiscussionBadge(c,bridge){
  const doc=globalThis.document,view=doc.defaultView;let owner=null,busy=false,sequence=0,controller=null,enabled=bridge.getState?.()?.notificationsEnabled!==false;
  const badge=()=>doc.querySelector('#discussion-unread-count');
- async function refresh(){enabled=bridge.getState?.()?.notificationsEnabled!==false;const currentOwner=bridge.getUser()?.id||null;if(currentOwner!==owner){owner=currentOwner;sequence++;controller?.abort();busy=false;if(badge())badge().textContent='';}if(!owner||doc.hidden)return;if(busy)return;busy=true;const seq=sequence,who=owner;controller=new AbortController();try{const data=validateNotifications(await request('/api/me/community/notifications?limit=1',{signal:controller.signal}));if(seq!==sequence||bridge.getUser()?.id!==who)return;if(badge()){badge().textContent=enabled&&data.unreadCount?' ('+data.unreadCount+')':'';badge().closest('a').title='讨论通知：'+data.unreadCount+'条未读';}}catch(e){if(seq===sequence&&e.name!=='AbortError'&&badge()){badge().textContent='';badge().closest('a').title='通知状态暂未核验';}}finally{if(seq===sequence)busy=false;}}
+ async function refresh(){enabled=bridge.getState?.()?.notificationsEnabled!==false;const user=bridge.getUser(),currentOwner=user&&!user.isDemo?user.id:null;if(currentOwner!==owner){owner=currentOwner;sequence++;controller?.abort();busy=false;if(badge())badge().textContent='';}if(!owner||doc.hidden)return;if(busy)return;busy=true;const seq=sequence,who=owner;controller=new AbortController();try{const data=validateNotifications(await request('/api/me/community/notifications?limit=1',{signal:controller.signal}));if(seq!==sequence||bridge.getUser()?.id!==who)return;if(badge()){badge().textContent=enabled&&data.unreadCount?String(data.unreadCount):'';}}catch(e){if(seq===sequence&&e.name!=='AbortError'&&badge()){badge().textContent='';}}finally{if(seq===sequence)busy=false;}}
  function preference(event){enabled=event.detail?.enabled!==false;if(!enabled&&badge())badge().textContent='';refresh();}c.refreshDiscussionBadge=refresh;doc.addEventListener('mijie-notification-preference',preference);doc.addEventListener('visibilitychange',refresh);view.addEventListener('focus',refresh);setInterval(refresh,30000);refresh();
 }
