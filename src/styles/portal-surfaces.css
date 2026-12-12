@@ -61,38 +61,24 @@ body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="c
   max-width: 1280px;
   padding-top: 28px;
 }
-body.redesign-active #floating-actions {
-  border-radius: var(--portal-radius-control);
-}
-#floating-actions .floating-action {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  width: 100%;
-  border-radius: 0;
-}
 .mobile-back-to-top, .mobile-account-trigger { display: none; }
 body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) {
   border-radius: 50%;
 }
 @media (min-width: 1200px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
-    padding-inline: 140px;
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-view="learn"])) .main {
+    padding-inline: 32px;
+  }
+  body[data-portal-section="learn"][data-view="learn"] .main {
+    padding-inline: 136px;
   }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
-    padding-inline: 120px 76px;
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-view="learn"])) .main {
+    padding-inline: 24px;
   }
-  body.redesign-active #floating-actions {
-    width: 64px;
-    right: 8px;
-  }
-  #floating-actions .floating-action { padding-inline: 3px; font-size: 12px; }
-}
-@media (min-width: 768px) {
-  body.redesign-active #floating-actions {
-    top: calc(var(--portal-header-size, 110px) + 28px);
+  body[data-portal-section="learn"][data-view="learn"] .main {
+    padding-inline: 116px 24px;
   }
 }
 @media (max-width: 767px) and (orientation: landscape) {
@@ -107,8 +93,6 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     --mobile-header-left: max(12px, env(safe-area-inset-left, 0px));
     --mobile-header-right: max(12px, env(safe-area-inset-right, 0px));
   }
-  body.redesign-active > :is(#floating-actions, .quick-toggle),
-  body.redesign-active .lb-mobile-quick { display: none; }
   body.redesign-active .info-back-to-top {
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     right: var(--mobile-header-right);

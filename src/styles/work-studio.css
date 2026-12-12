@@ -249,7 +249,6 @@ body[data-view="work"].redesign-active .main:has(.work-studio) {
   max-width: none;
   padding: 0;
 }
-body[data-view="work"]:has(.work-studio) :is(#floating-actions, .quick-toggle) { display: none; }
 .creator-work-card > .work-theme-entry {
   width: max-content;
   margin: 0 12px 12px;

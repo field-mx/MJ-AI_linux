@@ -29,7 +29,7 @@
   html:has(body[data-view=post] #redesign-content > .mobile-reader),
   body[data-view=post]:has(#redesign-content > .mobile-reader) { overflow: visible; }
 
-  body:has(#redesign-content > .mobile-reader) :is(#section-navigation, #floating-actions, .quick-toggle, .mobile-back-to-top) {
+  body:has(#redesign-content > .mobile-reader) :is(#section-navigation, .mobile-back-to-top) {
     display: none;
   }
 

@@ -17,7 +17,8 @@ test('only the four feed routes opt into the wider responsive shell',()=>{
  assert.match(firstRule,/width:\s*100%/);
  assert.match(firstRule,/max-width:\s*none/);
  assert.match(firstRule,/padding-inline:\s*10px/);
- assert.match(portal,/\.redesign-active \.main,\.redesign-active \.main\.has-floating-actions\{max-width:1280px/);
+ assert.match(portal,/\.redesign-active \.main\{max-width:1280px/);
+ assert.doesNotMatch(portal,/has-floating-actions|#floating-actions|\.quick-toggle/);
  assert.doesNotMatch(portal,/--feed-columns:\s*6/);
 });
 
@@ -25,7 +26,7 @@ test('shared counts define six breakpoint ranges and all four layouts consume th
  assert.match(firstRule,/--feed-columns:\s*2/);
  const breakpoints=[
   ['width < 340px',1],['min-width: 768px',3],
-  ['min-width: 900px',4],['min-width: 1200px',5],['min-width: 1560px',5]
+  ['min-width: 900px',4],['min-width: 1280px',4],['min-width: 1400px',5],['min-width: 1600px',5]
  ];
  for(const [query,count] of breakpoints){
   const marker='@media ('+query+') {';
@@ -40,7 +41,7 @@ test('shared counts define six breakpoint ranges and all four layouts consume th
  const community=read('styles/community.css');
  assert.match(community,/column-count:\s*var\(--feed-columns\)/);
  assert.match(community,/break-inside:\s*avoid/);
- assert.match(community,/@media \(width < 1560px\)[\s\S]*?\.community-topics\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
+ assert.match(community,/@media \(width < 1024px\)[\s\S]*?\.community-topics\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
  assert.match(read('styles/discover.css'),/--info-columns:var\(--feed-columns,3\)/);
  assert.match(read('modules/feed-masonry.js'),/count:'--info-columns'/);
  assert.match(read('styles/works-hub.css'),/grid-template-columns:repeat\(var\(--feed-columns,3\),minmax\(0,1fr\)\)/);

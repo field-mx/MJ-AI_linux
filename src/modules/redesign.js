@@ -106,10 +106,6 @@ export function createRedesign(bridge){
  function globalSearchScope(route){if(route.mode==='search'&&route.view==='info'||route.returnTo==='application-search')return'applications';if(['works','work','work-edit','my-works','industry'].includes(route.view))return'works';return ['community','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin'].includes(route.view)?'community':route.view==='rankings'?'rankings':['models','model','compare'].includes(route.view)?'models':sectionFor(route)==='works'?'tasks':'news';}
  const globalSearchText=route=>applicationSearchReturn(route)?.q??route.q??'';
  function showDialog(title,html){$('#rd-dialog').innerHTML=`<header><h2>${h(title)}</h2>${button('关闭','close-dialog','','text-button')}</header><div class="modal-body">${html}</div>`;if(!$('#rd-dialog').open)$('#rd-dialog').showModal();}
- function closeQuickActions(){
-  $('#floating-actions').classList.remove('is-open');
-  $('.quick-toggle').setAttribute('aria-expanded','false');
- }
  function shell(){
   c.user=bridge.getUser();c.refreshDiscussionBadge?.();document.body.classList.add('redesign-active');
   globalDock.update(c.user);
@@ -152,9 +148,6 @@ export function createRedesign(bridge){
     </div>
    </section>`);
   }else if(!canReviewWorks)admin?.remove();
-  const float=Boolean(section);
-  $('#floating-actions').classList.toggle('is-hidden',!float);$('.main').classList.toggle('has-floating-actions',float);
-  $('.quick-toggle').classList.toggle('is-hidden',!float);
   $('#search-scope').value=globalSearchScope(c.route);$('#site-search').value=globalSearchText(c.route);
   $('#comparison-bar').innerHTML=c.comparison.length?`<span>已选 ${c.comparison.length}/4 个模型</span>${button('去对比','compare-open',c.comparison.length<2?'disabled':'','primary-button')}${button('清空','compare-clear')}`:'';
   $('#comparison-bar').classList.toggle('is-hidden',!c.comparison.length||!['rankings','models','model','compare'].includes(c.route.view));
@@ -398,7 +391,6 @@ export function createRedesign(bridge){
    history[replace?'replaceState':'pushState'](state,'',targetUrl);
   }
   document.body.classList.toggle('community-reader-open',Boolean(communityOverlay));
-  if(routeUrl(c.route)!==routeUrl(route))closeQuickActions();
   const direction=sectionSlideDirection(renderedRoute||c.route,route);
   c.mobileReaderEnabled=isMobileReader;
   const sameWork=c.route.view==='work'&&route.view==='work'&&c.route.id===route.id;
@@ -707,7 +699,6 @@ export function createRedesign(bridge){
    case 'community-post-task':{const id=c.route.view==='post'?c.route.id:null;if(!id)break;const {item}=await c.get('/api/public/references',{kind:'post',id});await publish({title:'根据社区讨论整理我的需求',description:'请按照我的实际情况填写问题、输入资料、期望交付与验收方式。',journeyContext:{postIds:[id]}});break;}
    case 'publish':if(c.route.view==='market'&&c.route.industry&&c.route.industry!=='all')await publish({industryId:c.route.industry});else await publish();break;
    case 'messages':await navigate({view:'rooms'});break;
-   case 'quick-toggle':{const open=$('#floating-actions').classList.toggle('is-open');document.querySelectorAll('[data-action=quick-toggle]').forEach(e=>e.setAttribute('aria-expanded',String(open)));break;}
    case 'ranking-reload':await navigate(c.route,{replace:true,force:true,preserveScroll:true});break;
    case 'ranking-check':await c.rankingStatusRefresh?.();break;
    case 'ranking-export':{const s=c.rankingDashboard?.boards.find(b=>b.source.id===a.dataset.sourceId)?.visibleSnapshot;if(!s)break;const url=URL.createObjectURL(new Blob([rankingsCsv(s)],{type:'text/csv;charset=utf-8'})),anchor=document.createElement('a');anchor.href=url;anchor.download='ai-ranking-'+a.dataset.sourceId+'.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;}
@@ -755,24 +746,9 @@ export function createRedesign(bridge){
   era.innerHTML='<span class="learn-era-slider" aria-hidden="true"></span>'+learnChapters.map(([id,label])=>
    link(label,{view:'learn',section:id}).replace('<a ','<a data-learn-era="'+id+'" ')).join('');
   document.body.append(era);
-  const dock=document.createElement('aside');
-  dock.id='floating-actions';dock.setAttribute('aria-label','常用操作');
-  dock.innerHTML=button('发布任务','publish','','floating-action')+button('消息中心','messages','','floating-action')+
-   link('我的订单',{view:'orders'},'floating-action')+button('APP下载','app','hidden data-app-download-button','floating-action');
-  document.body.append(dock);
-  request('/api/public/config').then(cfg=>{const appBtn=dock.querySelector('[data-app-download-button]');if(appBtn)appBtn.hidden=!cfg?.appAvailable;}).catch(()=>{});
-  const quick=document.createElement('button');
-  quick.type='button';quick.className='quick-toggle';quick.dataset.action='quick-toggle';
-  quick.setAttribute('aria-expanded','false');quick.setAttribute('aria-controls','floating-actions');
-  quick.textContent='快捷操作';document.body.append(quick);
+  request('/api/public/config').then(cfg=>{const appBtn=document.querySelector('[data-app-download-button]');if(appBtn)appBtn.hidden=!cfg?.appAvailable;}).catch(()=>{});
   const mobile=matchMedia(mobilePortalQuery);
   mobileHeader=mountMobileHeader(globalDock.header,mobile);
-  document.addEventListener('keydown',event=>{
-   if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]')||
-    !dock.classList.contains('is-open'))return;
-   closeQuickActions();
-   quick.focus({preventScroll:true});
-  });
   const bar=document.createElement('div');bar.id='comparison-bar';bar.className='comparison-bar is-hidden';document.body.append(bar);
   const dialog=document.createElement('dialog');dialog.id='rd-dialog';dialog.className='modal rules-modal';document.body.append(dialog);
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);

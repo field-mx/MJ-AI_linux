@@ -150,11 +150,8 @@
 }
 .lb-hero-actions { display:flex; align-items:center; gap:10px; }
 .lb-hero-actions a { text-decoration:none; font-size:13px; }
-.lb-mobile-quick,.lb-scroll-tip { display:none; }
+.lb-scroll-tip { display:none; }
 @media(max-width:767px) {
- body[data-view=rankings] > .quick-toggle { display:none; }
- body[data-view=rankings] #floating-actions.is-open + .quick-toggle { display:block; }
- .lb-mobile-quick { display:inline-flex; align-items:center; justify-content:center; }
  .lb-hero-actions { flex-wrap:wrap; }
  .lb-scroll-tip { display:block; margin:5px 16px 10px; font-size:10px; color:#728369; }
 }

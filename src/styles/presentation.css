@@ -12,7 +12,6 @@
 .text-button:hover { text-decoration:none; color:var(--portal-hover); }
 .primary-button,.secondary-button { font-weight: 600; letter-spacing: .1px; }
 .portal-actions > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.redesign-active .main.has-floating-actions { padding-top: 30px; }
 .pitch-hero { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(300px,.85fr); gap: 36px; padding: 36px 40px; margin: 0 0 26px; background: #f0f3ef; border: 1px solid #dce3d7; border-radius: 14px; position: relative; isolation: isolate; }
 .pitch-hero-copy { min-width: 0; }
 .pitch-hero .portal-kicker { display: flex; gap: 9px; align-items: center; font-size: 12px; font-weight: 600; color: #5b6e5f; letter-spacing: .4px; margin: 0 0 14px; }
@@ -97,11 +96,6 @@ body[data-view=info] .news-topics { margin: 12px 0 18px; gap: 10px; }
 .pitch-case-empty h3 { font-size: 18px; font-weight: 500; margin: 0 0 7px; }
 .pitch-case-empty p { margin-bottom: 0; max-width: 680px; }
 .pitch-case-empty > a { white-space: nowrap; font-size: 13px; }
-@media (min-width:1200px) {
-  .redesign-active .main.has-floating-actions { max-width: 1450px; padding-right: 140px; }
-  #floating-actions { width: 104px; right: max(18px,calc((100vw - 1450px)/2 + 16px)); top: 150px; border-color: #dfe5d9; border-radius: 10px; box-shadow: 0 6px 20px #29382e05; }
-  .floating-action { font-size: 13px; min-height: 62px; }
-}
 @media (max-width:1240px) and (min-width:768px) {
   .global-header { gap: 12px; }
   .pitch-hero { padding: 28px; gap: 24px; grid-template-columns: minmax(0,1.2fr) minmax(280px,1fr); }
@@ -112,7 +106,6 @@ body[data-view=info] .news-topics { margin: 12px 0 18px; gap: 10px; }
 @media (max-width:767px) {
   .global-header { gap: 10px; }
   #global-nav .nav-item { width: 100%; min-width: 0; padding: 9px; }
-  .redesign-active .main.has-floating-actions { padding-top: 20px; }
   .pitch-hero { display: block; padding: 24px 20px; border-radius: 11px; margin-bottom: 18px; }
   .pitch-hero .portal-kicker { font-size: 10px; gap: 6px; line-height: 1.7; }
   .pitch-hero h1 { font-size: 30px; line-height: 1.5; margin-bottom: 12px; }

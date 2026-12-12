@@ -95,7 +95,7 @@ body[data-view=rooms] .app-shell > .main {
   padding: 0;
   overflow: hidden;
 }
-body[data-view=rooms] :is(.topbar, #floating-actions, .quick-toggle, .mobile-back-to-top) { display: none !important; }
+body[data-view=rooms] :is(.topbar, .mobile-back-to-top) { display: none !important; }
 body[data-view=rooms] #workspace {
   --chat-green: #28543d;
   --chat-divider: #ecefef;
@@ -527,7 +527,6 @@ body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled
   body[data-view=rooms] .send-button:enabled:hover { background: #1e4530; }
   body[data-view=rooms] :is(.chat-share-card, .image-bubble, .file-bubble[href]):hover { border-color: #aac1af; }
   body[data-view=rooms] .chat-share-card:hover { transform: translateY(-2px); }
-  .floating-action:hover { background: #e9eeea; box-shadow: inset 3px 0 #60796b; }
 }
 .news-tile:focus-within,.rd-card:has(a[href],button):focus-within { border-color: #60796b; box-shadow: 0 0 0 2px #60796b30; }
 @media (max-width:980px) {

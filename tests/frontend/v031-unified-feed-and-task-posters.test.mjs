@@ -47,12 +47,13 @@ test('user text is escaped, the favorite control stays independent and demo task
 test('shared gallery shell caps at five equal columns and only the visual has a frame',()=>{
  const css=read('styles/portal.css');
  assert.match(css,/data-view="community".*data-view="info".*data-view="works".*data-view="market".*#main-content/);
- assert.match(css,/--feed-grid-width: min\(1480px, calc\(100vw - 384px\)\)/);
- assert.match(css,/--feed-grid-width: min\(1440px, calc\(100vw - 64px\)\)/);
+ assert.match(css,/--feed-grid-width: min\(1560px, 100%\)/);
+ assert.match(css,/--feed-grid-width: min\(1600px, 100%\)/);
+ assert.match(css,/--community-shell-width: min\(1856px, 100%\)/);
  assert.doesNotMatch(css,/--feed-columns:\s*[6-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.ok(read('index.html').includes('styles/'+name+'.css?v=0.31.0'));
+ for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.match(read('index.html'),new RegExp('styles/'+name+'\\.css\\?v=0\\.3[12]\\.0'));
 });
 
 test('feeds reduce cards to a cover, heading and one attribution row while preserving original media',()=>{
