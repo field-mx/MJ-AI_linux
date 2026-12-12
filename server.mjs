@@ -1486,6 +1486,9 @@ function worksContext(url) {
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
+  if (req.method === "GET" && path === "/api/health") {
+    return sendJson(res, 200, { ok: true, mode: production ? "production" : "development" });
+  }
   if(path==='/api/me/session'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取会话状态'},{allow:'GET'});
     const store=readStore();
@@ -1529,7 +1532,7 @@ async function handleApi(req, res, url) {
   if(await handleCommunity(req,res,url,{readStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
   if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
-  if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(),{'cache-control':'no-store'});
+  if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(readContent()),{'cache-control':'no-store'});
   if(path==='/api/public/news/refresh'){
     if(req.method!=='POST')return sendJson(res,405,{error:'请使用POST刷新资讯'},{allow:'POST'});
     let origin;try{origin=new URL(req.headers.origin).origin;}catch{throw new HttpError(403,'刷新请求需要来自本站');}
@@ -1563,9 +1566,6 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && path === "/api/device/events") {
     openDeviceConnection(req, res);
     return;
-  }
-  if (req.method === "GET" && path === "/api/health") {
-    return sendJson(res, 200, { ok: true, mode: production ? "production" : "development" });
   }
   if (req.method === "GET" && path === "/api/server/status") {
     requireLocalControl(req);

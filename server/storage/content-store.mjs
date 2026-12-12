@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,writeFileSync,renameSync,openSync,closeSync,unlinkSync,mkdirSync} from 'node:fs';
+import {statSync,existsSync,readFileSync,writeFileSync,renameSync,openSync,closeSync,unlinkSync,mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {industries,scenarios} from '../domain/industries.mjs';
 import {validateDirections} from '../domain/company-directions.mjs';
@@ -48,12 +48,61 @@ export function validateContent(data){
   for(const item of data.news)if(!item.id||!item.sourceId||!/^https:\/\//.test(item.canonicalUrl||''))throw Error('Invalid news item');
   return {...emptyContent(),...data};
 }
-export function createContentStore(path){let previous=emptyContent();const readPractices=createPracticeReader(path);return ()=>{
-  try{if(existsSync(path))previous=validateContent(JSON.parse(readFileSync(path,'utf8')));}
-  catch{ return {...previous,...readPractices(),readError:'内容缓存暂时无法读取，显示上次有效版本'}; }
-  const sources=previous.sources.map(source=>({...source,status:source.status==='disabled'?'disabled':source.lastSuccessAt&&Date.now()-new Date(source.lastSuccessAt).getTime()>(source.staleAfterSeconds||86400)*1000?'stale':source.status}));
-  return {...previous,sources,scenarios,...readPractices()};
-};}
+// Only validated public data is shared. Defaults are detached from the mutable
+// fixtures used by publishers, and request-specific overlays are rebuilt below.
+function freezeTree(value){
+  if(value && typeof value==='object' && !Object.isFrozen(value)){
+    for(const child of Object.values(value))freezeTree(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export function createContentStore(path){
+  const defaults=freezeTree(structuredClone(emptyContent()));
+  const readPractices=createPracticeReader(path);
+  let previous=defaults, version=null, invalidVersion=null;
+
+  return ()=>{
+    let failed=false;
+    try{
+      // Atomic replacement may preserve both length and modification time.
+      const file=statSync(path,{bigint:true,throwIfNoEntry:false});
+      if(!file){
+        failed=version!==null;
+      }else{
+        const key=[file.dev,file.ino,file.size,file.mtimeNs,file.ctimeNs].join(':');
+        if(key===invalidVersion)failed=true;
+        else if(key!==version){
+          const source=readFileSync(path,'utf8');
+          try{
+            const next=JSON.parse(source);
+            validateContent(next);
+            previous=freezeTree({...defaults,...next});
+            version=key;
+            invalidVersion=null;
+          }catch{
+            invalidVersion=key;
+            failed=true;
+          }
+        }
+      }
+    }catch{
+      // Retry transient I/O errors on the next request.
+      failed=true;
+    }
+    const now=Date.now();
+    const sources=previous.sources.map(source=>{
+      const stale=source.status!=='disabled' && source.lastSuccessAt &&
+        now-Date.parse(source.lastSuccessAt)>(source.staleAfterSeconds||86400)*1000;
+      return {...source,status:stale?'stale':source.status};
+    });
+    const practices=readPractices();
+    freezeTree(practices.practiceIndex);
+    return {...previous,sources,scenarios:defaults.scenarios,...practices,
+      ...(failed?{readError:'内容缓存暂时无法读取，显示上次有效版本'}:{})};
+  };
+}
 export function publishContentSnapshot(snapshot,{targetPath,expectedRevision}={}){
   if(!targetPath)throw Error('Explicit output path is required');validateContent(snapshot);mkdirSync(dirname(targetPath),{recursive:true});
   const lock=targetPath+'.lock';let fd;

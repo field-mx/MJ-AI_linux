@@ -12,7 +12,12 @@ export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=as
  let saved={};try{saved=read().newsRefresh||{};}catch{saved.lastError='资讯缓存暂时无法读取，已保留原文件。';}
  let state={status:'idle',...saved},pending=null,timer=null,stopped=false;
  const schedule=()=>{if(timer!==null)clearIntervalImpl(timer);timer=setIntervalImpl(()=>trigger({manual:false}),60000);timer?.unref?.();};
- const status=()=>{let snapshot;try{snapshot=read();}catch{}const persisted=snapshot?.newsRefresh||{},latest=Date.parse(persisted.lastCompletedAt||'')>Date.parse(state.lastCompletedAt||'1970-01-01')?{...state,...persisted}:state;return {...latest,revision:snapshot?.revision||0,status:pending?'running':'idle',scheduled:timer!==null&&!stopped,intervalSeconds:60,sourceCount:configured.length};};
+ // HTTP readers already have a validated snapshot. Writers still read fresh data.
+ const status=snapshot=>{
+  if(snapshot===undefined){try{snapshot=read();}catch{}}
+  const persisted=snapshot?.newsRefresh||{},latest=Date.parse(persisted.lastCompletedAt||'')>Date.parse(state.lastCompletedAt||'1970-01-01')?{...state,...persisted}:state;
+  return {...latest,revision:snapshot?.revision||0,status:pending?'running':'idle',scheduled:timer!==null&&!stopped,intervalSeconds:60,sourceCount:configured.length};
+ };
  async function collect(){return withContentJobLock(outputPath,async()=>{
   const before=read(),at=new Date(now()).toISOString();
   const batches=await Promise.all(configured.map(async source=>{

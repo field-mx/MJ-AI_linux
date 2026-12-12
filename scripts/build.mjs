@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import {createFrontendManifest,stampFrontendHtml,stampFrontendModule} from './frontend-manifest.mjs';
+import {prepareFrontendEntry} from './frontend-entry.mjs';
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import schoolCatalog from '../src/modules/school-catalog.js';
@@ -25,8 +26,12 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(src, dist, { recursive: true });
 const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
-const frontendManifest=createFrontendManifest(src,version);
-writeFileSync(join(dist,'index.html'),stampFrontendHtml(readFileSync(join(dist,'index.html'),'utf8'),frontendManifest));
+const entry = join(dist, 'index.html');
+const prepared = prepareFrontendEntry(readFileSync(entry, 'utf8'), dist);
+// Fingerprint the actual delivery layout, including the CSS bundle and preload list.
+writeFileSync(entry, prepared);
+const frontendManifest=createFrontendManifest(dist,version);
+writeFileSync(entry, stampFrontendHtml(prepared, frontendManifest));
 writeFileSync(join(dist,'build-manifest.json'),JSON.stringify(frontendManifest,null,2)+'\n');
 
 const required = [
