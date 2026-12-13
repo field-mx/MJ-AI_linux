@@ -355,7 +355,9 @@
 .works-hub-card-media>.works-hub-tool-example{height:100%;min-height:0;gap:4px 8px;padding:8px;border:none}
 .works-hub-card-media .works-hub-tool-example code{font-size:clamp(11px,5cqi,15px)}
 .works-hub-card-footer .works-tool-link{color:var(--site-highlight);min-height:26px;display:inline-flex;align-items:center}
-.works-hub-card-footer .school-badge-overlay,.works-hub-card-footer .school-badge-overlay img{width:11px;height:11px}
+.works-hub-card-footer .creator-avatar-with-badge{margin-right:2px}
+.works-hub-card-footer .creator-avatar-with-badge .school-badge-overlay{width:13px;height:13px;padding:1px;right:-3px;bottom:-3px}
+.works-hub-card-footer .creator-avatar-with-badge .school-badge-overlay img{width:100%;height:100%}
 .works-case-preview{
  position:absolute;inset:0;display:flex;flex-direction:column;align-items:start;justify-content:flex-end;
  color:#1e4939;padding:10cqi;gap:6px;overflow:hidden;background:var(--case-base,#e0ede5);
