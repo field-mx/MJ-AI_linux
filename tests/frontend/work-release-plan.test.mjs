@@ -11,10 +11,10 @@ test('release plan requires the trusted static ZIP checks and includes the separ
  for(const packageFile of [{hasIndexHtml:false,hasServerScripts:false},{hasIndexHtml:true,hasServerScripts:true},{hasIndexHtml:true}]){
   const html=renderWorkReleasePlan({...staticWork,packageFile});
   assert.match(html,/静态 ZIP 需包含 index\.html，且不能含服务端文件/);
-  assert.doesNotMatch(html,/过审后在站内沙箱运行/);
+  assert.doesNotMatch(html,/过审后访客可直接在站内试用/);
  }
  const html=renderWorkReleasePlan({...staticWork,packageFile:staticZip});
- assert.match(html,/过审后在站内沙箱运行/);
+ assert.match(html,/过审后访客可直接在站内试用/);
  assert.match(html,/下载源码 ZIP/);
 });
 

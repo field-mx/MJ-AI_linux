@@ -15,7 +15,7 @@ export async function startTestServer({businessFixture,contentFixture,production
   try {
     for(let n=0;n<100;n++){
       const match=logs.match(/本机访问：http:\/\/localhost:(\d+)/);
-      if(match)return {baseUrl:`http://127.0.0.1:${match[1]}`,paths:{business,content,dir},stop};
+      if(match)return {baseUrl:`http://127.0.0.1:${match[1]}`,paths:{business,content,dir},get logs(){return logs;},stop};
       if(child.exitCode!==null)throw Error(logs);
       await new Promise(r=>setTimeout(r,50));
     }throw Error('Test server timeout: '+logs);

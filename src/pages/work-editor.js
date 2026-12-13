@@ -1,7 +1,7 @@
-import {h,link,button,date} from '../modules/shared-ui.js';
+import {h,link,button} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
-import {runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
+import {detectedRuntime,staticPackageHint,runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
 import {mountPrivateSourcePanel,renderPrivateSourcePanel} from '../modules/private-source-panel.js';
 import {ownedEasyWrite,renderWorkThemeEntry} from '../modules/work-theme-entry.js';
 
@@ -15,7 +15,7 @@ const statusLabels={
 const editorStates=new WeakMap();
 const MiB=1024*1024;
 const uploadKinds={
- package:{title:'公开发布的源码 / 应用压缩包',hint:'ZIP · 50 MB 以内 · 供审核及过审后的下载或体验',types:{zip:['application/zip',50]},accept:'.zip'},
+ package:{title:'公开程序包',hint:'最多 50 MB · 自动识别程序类型 · 过审后 ZIP 可公开下载',types:{zip:['application/zip',50]},accept:'.zip'},
  demo:{title:'演示视频 / 动图',hint:'MP4 / WebM · 20 MB 以内，GIF / WebP · 8 MB 以内',
   types:{mp4:['video/mp4',20],webm:['video/webm',20],gif:['image/gif',8],webp:['image/webp',8]},accept:'video/mp4,video/webm,image/gif,image/webp'},
  cover:{title:'效果展示图',hint:'PNG / JPG / WebP · 每张 5 MB 以内 · 最多 6 张',
@@ -29,6 +29,7 @@ function imagePreviewUrl(img){
 function renderImageList(images){
  return images.map((img,index)=>`<figure class="work-editor-thumb" data-work-img="${h(img.id)}">
   <img src="${h(imagePreviewUrl(img))}" alt="${h(img.alt||'效果图')}">
+  ${index===0?'<span class="work-cover-badge">封面</span>':''}
   <figcaption class="work-thumb-actions">
    ${button('前移','work-move-image',`data-id="${h(img.id)}" data-direction="-1"${index===0?' disabled':''}`,'text-button')}
    ${button('后移','work-move-image',`data-id="${h(img.id)}" data-direction="1"${index===images.length-1?' disabled':''}`,'text-button')}
@@ -37,35 +38,53 @@ function renderImageList(images){
  </figure>`).join('');
 }
 
-function renderUploadPreview(kind,files){
+function packageHint(pkg,runtime){
+ const detected=detectedRuntime(pkg);
+ if(detected==='static_web'){
+  return runtime==='static_web'?staticPackageHint:'检测到纯前端网页应用。如需站内试用，请选择本地程序包和纯前端网页应用。';
+ }
+ return pkg.entryHint||(detected==='unknown'
+  ?'请手动选择程序类型。网页工具需将 index.html 放在 ZIP 根目录，并移除服务端脚本。'
+  :'已识别为'+runtimeLabels[detected]+'，请填写程序启动清单。');
+}
+
+function renderUploadPreview(kind,files,runtime){
  if(kind==='cover')return renderImageList(files.cover);
  const attachment=files[kind];
  if(!attachment)return '';
  const remove=button('移除','work-remove-file',`data-kind="${h(kind)}"`,'text-button');
  if(kind==='demo')return renderWorkDemo(attachment)+remove;
  return `<div class="work-package-preview">
+  <p><strong>${h(packageHint(attachment,runtime))}</strong></p>
   <p><strong>${h(attachment.fileName)}</strong> · ${h(formatWorkFileSize(attachment.byteSize))}</p>
   <p>${h(attachment.hasIndexHtml?'已检测到 index.html':'未检测到 index.html')}，${h(attachment.hasServerScripts?'含服务端文件':'未检测到服务端文件')}</p>
   <p>SHA-256 <code class="work-hash">${h(attachment.sha256)}</code></p>${remove}
  </div>`;
 }
 
-function renderDropzone(kind,files){
+const coverCount=images=>'已上传 '+images.length+' / 6 张';
+
+function renderDropzone(kind,files,runtime){
  const {title,hint,accept}=uploadKinds[kind];
  const id='work-'+kind+'-input';
  return `<fieldset class="work-upload-field" data-work-upload="${h(kind)}"><legend>${h(title)}</legend>
   <input class="work-file-input" type="file" id="${h(id)}" aria-describedby="${h(id)}-hint" accept="${h(accept)}" ${kind==='cover'?'multiple':''}>
   <label class="work-dropzone" for="${h(id)}" data-work-dropzone>
-   <strong>${kind==='cover'?'拖拽图片到这里':'拖拽文件到这里'}，或点击选择</strong><span id="${h(id)}-hint">${h(hint)}</span>
+   <strong>${kind==='package'?'拖拽上传程序 ZIP':kind==='cover'?'拖拽图片到这里':'拖拽文件到这里'}，或点击选择</strong><span id="${h(id)}-hint">${h(hint)}</span>
   </label>
   <progress class="work-upload-progress" max="100" value="0" aria-label="${h(title)}上传进度" hidden></progress>
-  <p class="work-editor-hint" data-work-upload-status role="status"></p>
-  <div class="${kind==='cover'?'work-editor-thumbs':'work-upload-preview'}" data-work-upload-preview>${renderUploadPreview(kind,files)}</div>
+  <div class="work-upload-feedback">
+   <p class="work-editor-hint" data-work-upload-status role="status"></p>
+   ${kind==='cover'?`<span data-work-cover-count aria-live="polite">${h(coverCount(files.cover))}</span>`:''}
+  </div>
+  ${button('取消上传','work-cancel-upload','hidden','text-button')}
+  ${button('重试上传','work-retry-upload','hidden','text-button')}
+  <div class="${kind==='cover'?'work-editor-thumbs':'work-upload-preview'}" data-work-upload-preview>${renderUploadPreview(kind,files,runtime)}</div>
  </fieldset>`;
 }
 
 const modeOptions=[
- ['local_package','上传公开程序 ZIP','纯前端网页、桌面程序或 Python / Node 后端。'],
+ ['local_package','本地程序包','纯前端网页、桌面程序或 Python / Node 后端。'],
  ['online_service','提供 HTTPS 在线体验','已有公开体验地址，可和程序 ZIP 一起提交。'],
  ['open_source','想开源分享','提供 Git 仓库链接、ZIP 源码包，或两者皆可。']
 ];
@@ -81,7 +100,8 @@ function renderRuntimeGuide(work,files){
  const modes=Array.isArray(work?.deployMode)?work.deployMode:work?.deployMode?[work.deployMode]:work?.demoUrl?['online_service']:[];
  const runtimeType=work?.runtimeType||'none';
  return `<fieldset class="work-runtime-guide"><legend>软件怎么跑？</legend>
-  <p class="work-editor-hint">按作品实际情况选择，可以多选。</p>
+  <div data-work-package-panel>${renderDropzone('package',files,runtimeType)}</div>
+  <p class="work-editor-hint">上传后可手动调整。也可直接提供在线体验或开源链接，支持多选。</p>
   <div class="work-runtime-options">${modeOptions.map(([mode,label,hint])=>`
    <label class="work-runtime-option"><input type="checkbox" name="deployMode" value="${h(mode)}" ${modes.includes(mode)?'checked':''}>
     <span><strong>${h(label)}</strong><small>${h(hint)}</small></span></label>`).join('')}
@@ -107,9 +127,29 @@ function renderRuntimeGuide(work,files){
   <div class="work-runtime-fields" data-work-mode-panel="open_source" ${modes.includes('open_source')?'':'hidden'}>
    <label>开源 Git 仓库链接<input name="repoUrl" type="url" maxlength="1000" value="${h(work?.repoUrl||'')}" placeholder="GitHub / Gitee / GitLab HTTPS 地址"></label>
   </div>
-  <div data-work-package-panel ${modes.some(mode=>mode==='local_package'||mode==='open_source')?'':'hidden'}>${renderDropzone('package',files)}</div>
   <div class="work-release-plan" data-work-release-plan aria-live="polite"></div>
  </fieldset>`;
+}
+
+const reviewClock=new Intl.DateTimeFormat('sv-SE',{
+ timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+
+export function workTimeline(item){
+ const stamp=(label,time)=>Number.isFinite(Date.parse(time))?label+' '+reviewClock.format(new Date(time)):'';
+ if(item.status==='draft')return stamp('更新于',item.updatedAt||item.createdAt);
+ const submitted=stamp('提交于',item.submittedAt||item.createdAt);
+ const result=item.status==='published'?stamp('过审于',item.reviewedAt||item.approvedAt)
+  :item.status==='rejected'?stamp('退回于',item.reviewedAt||item.updatedAt)
+  :'人工审核中（过审后自动公开并发送站内通知）';
+ return [submitted,result].filter(Boolean).join(' · ');
+}
+
+async function showOwnedWorks(c,message,replace=true){
+ // Keep feedback in the destination header, outside the floating site toast stack.
+ c.workSaveNotice=message;
+ try{await c.navigate({view:'my-works'},{replace,force:true});}
+ finally{delete c.workSaveNotice;}
 }
 
 export async function renderMyWorks(route,c){
@@ -127,8 +167,8 @@ export async function renderMyWorks(route,c){
  }),{views:0,promptCopies:0,demoClicks:0,downloadClicks:0});
  return `<section class="work-editor-page" data-my-works>
   <header class="work-editor-head">
-   <div><p class="portal-kicker">创作者工作台</p><h1>我的 AI 作品</h1><p>管理草稿、审核进度、已颁发的 MJ: 存证编号与作品使用数据。</p></div>
-   <div class="works-hub-actions">${link('上架新作品',{view:'work-edit'},'primary-button')}${link('浏览应用案例',{view:'works'},'secondary-button')}</div>
+   <div><p class="portal-kicker">创作者工作台</p><h1>我的 AI 作品</h1>${c.workSaveNotice?`<p class="work-save-result" role="status">${h(c.workSaveNotice)}</p>`:'<p>管理草稿、审核进度、已颁发的 MJ: 存证编号与作品使用数据。</p>'}</div>
+   <div class="works-hub-actions">${button('刷新状态','work-refresh-owned','','text-button')}${link('上架新作品',{view:'work-edit'},'primary-button')}${link('浏览应用案例',{view:'works'},'secondary-button')}</div>
   </header>
   ${easyWrite?`<div class="work-owned-list"><article class="work-owned-card" data-owned-work="easywrite">
    <h2>${h(easyWrite.title)}</h2><p>${h(easyWrite.summary)}</p>
@@ -144,7 +184,7 @@ export async function renderMyWorks(route,c){
    <div class="work-owned-meta">
     <span class="work-status-pill is-${h(item.status)}">${h(statusLabels[item.status]||item.status)}</span>
     ${item.workCode?`<span class="work-code-badge">${h(item.workCode)} · v${h(item.currentVersion||1)}</span>`:''}
-    <time>${h(date(item.updatedAt))}</time>
+    <span class="work-timeline">${h(workTimeline(item))}</span>
    </div>
    <h2>${h(item.title)}</h2>
    <p>${h(item.summary)}</p>
@@ -233,7 +273,6 @@ export async function renderWorkEditor(route,c){
    ${renderDropzone('demo',files)}
    <label>外部效果演示视频链接（可选）<input name="videoUrl" type="url" value="${h(work?.videoUrl||'')}" placeholder="https://..."></label>
    <label>外部下载链接（可选）<input name="downloadUrl" type="url" value="${h(work?.downloadUrl||'')}" placeholder="https://..."></label>
-   ${renderDropzone('cover',files)}
 
    <label>标签（逗号分隔，最多 8 个）<input name="tags" value="${h((work?.tags||[]).join('，'))}" placeholder="例如：DeepSeek，科研，自动化"></label>
 
@@ -241,6 +280,7 @@ export async function renderWorkEditor(route,c){
     <input name="changeNote" maxlength="200" placeholder="简述本次更新了什么">
    </label>`:''}
 
+   ${renderDropzone('cover',files)}
    <p class="work-editor-status" data-work-editor-status role="status"></p>
    <div class="work-owned-actions">
     <button type="submit" class="secondary-button" data-submit-mode="draft">保存草稿</button>
@@ -281,23 +321,58 @@ function refreshRuntimeGuide(form,state){
   panel.hidden=!modes.includes(panel.dataset.workModePanel);
   for(const field of panel.querySelectorAll('input,textarea,select'))field.disabled=panel.hidden;
  }
- form.querySelector('[data-work-package-panel]').hidden=!modes.some(mode=>mode==='local_package'||mode==='open_source');
  const type=form.elements.runtimeType.value;
  const isNode=type==='node_backend';
  form.elements.entryFile.placeholder=isNode?'server.js':'app.py';
  form.elements.installCommand.placeholder=isNode?'npm ci':'pip install -r requirements.txt';
  form.elements.startCommand.placeholder=isNode?'node server.js':'python app.py';
  form.querySelector('[data-work-manifest]').hidden=!['python_backend','node_backend'].includes(type);
+ refreshUploadPreview(form.querySelector('[data-work-upload="package"]'),'package',state);
  refreshReleasePlan(form,state);
 }
 
 function refreshUploadPreview(field,kind,state){
- field.querySelector('[data-work-upload-preview]').innerHTML=renderUploadPreview(kind,state.files);
- if(kind==='package')refreshReleasePlan(field.closest('form'),state);
+ const runtime=kind==='package'?field.closest('form').elements.runtimeType:null;
+ const preview=field.querySelector('[data-work-upload-preview]');
+ const html=renderUploadPreview(kind,state.files,runtime?.disabled?'none':runtime?.value);
+ if(preview.innerHTML!==html)preview.innerHTML=html;
+ if(kind==='cover')field.querySelector('[data-work-cover-count]').textContent=coverCount(state.files.cover);
 }
 
 function refreshEditorButtons(form,state){
  for(const button of form.querySelectorAll('button[type="submit"]'))button.disabled=state.saving||state.uploading.size>0;
+}
+
+// Package-derived fields belong to one upload. Reset before validation or transfer,
+// including when the replacement is invalid or is cancelled.
+function setPackage(form,state,pkg){
+ const {runtimeType,type,installPrompt}=form.elements;
+ const local=form.querySelector('[name="deployMode"][value="local_package"]');
+ const keepRuntime=!state.files.package&&local.checked&&state.manualRuntime;
+ state.files.package=pkg;
+ form.querySelector('[data-work-editor-status]').textContent='';
+ if(!pkg){
+  // A manual choice before the first ZIP belongs to this upload, never to its replacement.
+  if(!keepRuntime)runtimeType.value='none';
+  state.manualRuntime=keepRuntime;
+  if(state.autoLocal)local.checked=false;
+  if(state.autoApp)type.value='skill';
+  state.autoLocal=false;
+  state.autoApp=false;
+ }else{
+  const runtime=detectedRuntime(pkg);
+  if(!local.checked){
+   state.autoLocal=true;
+   local.checked=true;
+  }
+  if(runtime!=='unknown'&&runtimeType.value==='none')runtimeType.value=runtime;
+  if(runtime!=='unknown'&&type.value==='skill'&&!installPrompt.value.trim()&&!state.manualType){
+   type.value='app';
+   state.autoApp=true;
+  }
+ }
+ form.querySelector('[data-skill-panel]').hidden=type.value!=='skill';
+ refreshRuntimeGuide(form,state);
 }
 
 function sendUpload(kind,file,mimeType,signal,onProgress){
@@ -305,17 +380,24 @@ function sendUpload(kind,file,mimeType,signal,onProgress){
   if(signal.aborted)return reject(new DOMException('已取消','AbortError'));
   const xhr=new XMLHttpRequest();
   const abort=()=>xhr.abort();
+  const fail=message=>{
+   const code=xhr.getResponseHeader('X-Request-Id')?.slice(0,8);
+   reject(new Error(message+(code?'（请求编号 '+code+'）':'')));
+  };
   xhr.open('POST','/api/me/works/'+(kind==='package'?'upload-package':'upload-media'));
   xhr.responseType='json';
+  xhr.timeout=120_000;
   xhr.setRequestHeader('Content-Type',mimeType);
   xhr.setRequestHeader('X-File-Name',encodeURIComponent(file.name));
   if(kind!=='package')xhr.setRequestHeader('X-Media-Kind',kind);
-  xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(event.loaded/event.total);};
+  xhr.upload.onprogress=event=>{if(event.lengthComputable&&event.total>0)onProgress(event.loaded/event.total);};
+  xhr.upload.onload=()=>onProgress(1);
   xhr.onload=()=>{
-   if(xhr.status>=200&&xhr.status<300&&xhr.response)resolve(xhr.response);
-   else reject(new Error(xhr.response?.error||'上传失败，请重试'));
+   if(xhr.status>=200&&xhr.status<300&&xhr.response?.[kind==='package'?'packageFile':'media'])resolve(xhr.response);
+   else fail(xhr.response?.error||'上传失败，请重试');
   };
-  xhr.onerror=()=>reject(new Error('网络连接中断，请重试'));
+  xhr.onerror=()=>fail('网络连接中断，请检查网络后重试');
+  xhr.ontimeout=()=>fail('上传或检测超过 2 分钟，请重试');
   xhr.onabort=()=>reject(new DOMException('已取消','AbortError'));
   xhr.onloadend=()=>signal.removeEventListener('abort',abort);
   signal.addEventListener('abort',abort,{once:true});
@@ -325,12 +407,33 @@ function sendUpload(kind,file,mimeType,signal,onProgress){
 
 async function uploadFiles(field,files,state){
  const kind=field.dataset.workUpload;
- if(!files.length||state.uploading.has(kind)||state.saving)return;
+ if(!files.length||state.saving||state.signal.aborted)return;
+ if(state.uploading.has(kind)){
+  if(kind!=='package')return;
+  state.uploading.get(kind).abort();
+ }
+ const controller=new AbortController();
+ const abort=()=>controller.abort();
+ state.signal.addEventListener('abort',abort,{once:true});
+ state.uploading.set(kind,controller);
+ state.retry.delete(kind);
  const form=field.closest('form');
  const input=field.querySelector('input');
  const status=field.querySelector('[data-work-upload-status]');
  const progress=field.querySelector('progress');
+ const cancel=field.querySelector('[data-action="work-cancel-upload"]');
+ const retry=field.querySelector('[data-action="work-retry-upload"]');
+ let completed=0;
+ let retryable=false;
  try{
+  if(kind==='package')setPackage(form,state,null);
+  refreshEditorButtons(form,state);
+  input.disabled=kind!=='package';
+  cancel.hidden=false;
+  retry.hidden=true;
+  progress.value=0;
+  progress.hidden=false;
+  status.textContent='正在读取文件…';
   if(kind!=='cover'&&files.length!==1)throw new Error('每次请选择一个文件');
   if(kind==='cover'&&state.files.cover.length+files.length>6)throw new Error('最多只能上传 6 张效果图');
   const validated=files.map(file=>{
@@ -341,28 +444,46 @@ async function uploadFiles(field,files,state){
    if(!file.size||file.size>max*MiB)throw new Error(file.name+' 需为非空文件，且不超过 '+max+' MB');
    return {file,mimeType};
   });
-  state.uploading.add(kind);
-  refreshEditorButtons(form,state);
-  input.disabled=true;
-  progress.value=0;
-  progress.hidden=false;
-  for(const [index,{file,mimeType}] of validated.entries()){
-   status.textContent='正在上传 '+file.name;
-   const onProgress=fraction=>{progress.value=100*(index+fraction)/validated.length;};
-   const result=await sendUpload(kind,file,mimeType,state.signal,onProgress);
-   if(kind==='cover')state.files.cover.push({...result.media,alt:'作品效果图'});
-   else state.files[kind]=kind==='package'?result.packageFile:result.media;
-   refreshUploadPreview(field,kind,state);
+  retryable=true;
+  for(const {file,mimeType} of validated){
+   const onProgress=fraction=>{
+    if(controller.signal.aborted)return;
+    progress.value=100*(completed+fraction)/validated.length;
+    status.textContent=fraction>=1?'传输完成，正在服务端检测文件与包结构…'
+     :'正在传输 '+file.name+'（'+Math.floor(100*fraction)+'%）…';
+   };
+   // Read only the first byte locally. XHR streams the original File without a second copy.
+   await file.slice(0,1).arrayBuffer();
+   controller.signal.throwIfAborted();
+   onProgress(0);
+   const result=await sendUpload(kind,file,mimeType,controller.signal,onProgress);
+   controller.signal.throwIfAborted();
+   if(kind==='package')setPackage(form,state,result.packageFile);
+   else{
+    if(kind==='cover')state.files.cover.push({...result.media,alt:'作品效果图'});
+    else state.files[kind]=result.media;
+    refreshUploadPreview(field,kind,state);
+   }
+   completed++;
   }
   progress.value=100;
-  status.textContent='上传完成';
+  status.textContent='上传并检测完成';
  }catch(error){
-  if(error.name!=='AbortError')status.textContent=error.message||'上传失败';
+  if(state.uploading.get(kind)!==controller||state.signal.aborted)return;
+  status.textContent=controller.signal.aborted?'上传已取消':error.name==='NotReadableError'?'无法读取文件，请重新选择':error.message||'上传失败';
   progress.hidden=true;
+  if(retryable){
+   state.retry.set(kind,files.slice(completed));
+   retry.hidden=false;
+  }
  }finally{
-  input.disabled=false;
-  state.uploading.delete(kind);
-  refreshEditorButtons(form,state);
+  state.signal.removeEventListener('abort',abort);
+  if(state.uploading.get(kind)===controller){
+   cancel.hidden=true;
+   input.disabled=false;
+   state.uploading.delete(kind);
+   refreshEditorButtons(form,state);
+  }
  }
 }
 
@@ -371,7 +492,7 @@ export function mountWorkEditor(content,c){
  mountPrivateSourcePanel(content,signal);
  const form=content.querySelector('#work-editor-form');
  if(!form)return;
- const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Set(),saving:false};
+ const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Map(),retry:new Map(),saving:false};
  editorStates.set(form,state);
  form.removeAttribute('data-work-files');
  refreshRuntimeGuide(form,state);
@@ -419,12 +540,18 @@ export async function handleWorkEditorChange(target,c){
   const skillPanel=target.form?.querySelector('[data-skill-panel]');
   if(skillPanel)skillPanel.hidden=target.value!=='skill';
   const state=editorStates.get(target.form);
-  if(state)refreshReleasePlan(target.form,state);
+  if(state){
+   state.autoApp=false;
+   state.manualType=true;
+   refreshReleasePlan(target.form,state);
+  }
   return true;
  }
  const state=editorStates.get(target.form);
  if(!state)return false;
  if(target.matches('[name="deployMode"],[name="runtimeType"]')){
+  if(target.value==='local_package')state.autoLocal=false;
+  if(target.name==='runtimeType')state.manualRuntime=target.value!=='none';
   refreshRuntimeGuide(target.form,state);
   return true;
  }
@@ -440,13 +567,31 @@ export async function handleWorkEditorChange(target,c){
 
 export async function handleWorkEditorAction(a,c){
  const action=a.dataset.action;
+ if(action==='work-refresh-owned'){
+  a.disabled=true;
+  try{await c.navigate({view:'my-works'},{replace:true,force:true});}
+  finally{a.disabled=false;}
+  return true;
+ }
+ if(action==='work-cancel-upload'||action==='work-retry-upload'){
+  const field=a.closest('[data-work-upload]');
+  const state=editorStates.get(a.closest('form'));
+  if(!field||!state||state.saving)return true;
+  const kind=field.dataset.workUpload;
+  if(action==='work-cancel-upload')state.uploading.get(kind)?.abort();
+  else await uploadFiles(field,state.retry.get(kind)||[],state);
+  return true;
+ }
  if(['work-remove-image','work-move-image','work-remove-file'].includes(action)){
   const field=a.closest('[data-work-upload]');
   const state=editorStates.get(a.closest('form'));
   if(!field||!state||state.saving)return true;
   const kind=field.dataset.workUpload;
   if(state.uploading.has(kind))return true;
-  if(action==='work-remove-file')state.files[kind]=null;
+  if(action==='work-remove-file'){
+   if(kind==='package')setPackage(a.closest('form'),state,null);
+   else state.files[kind]=null;
+  }
   else if(action==='work-remove-image')state.files.cover=state.files.cover.filter(image=>image.id!==a.dataset.id);
   else{
    const images=state.files.cover;
@@ -455,7 +600,9 @@ export async function handleWorkEditorAction(a,c){
    if(index<0||destination<0||destination>=images.length)return true;
    [images[index],images[destination]]=[images[destination],images[index]];
   }
-  refreshUploadPreview(field,kind,state);
+  if(kind!=='package')refreshUploadPreview(field,kind,state);
+  state.retry.delete(kind);
+  field.querySelector('[data-action="work-retry-upload"]').hidden=true;
   field.querySelector('progress').hidden=true;
   field.querySelector('[data-work-upload-status]').textContent='';
   return true;
@@ -465,8 +612,7 @@ export async function handleWorkEditorAction(a,c){
   a.disabled=true;
   try{
    await request(`/api/me/works/${encodeURIComponent(id)}/submit`,{method:'POST',body:JSON.stringify({})});
-   c.toast?.('已提交审核');
-   await c.navigate({view:'my-works'},{replace:true,force:true});
+   await showOwnedWorks(c,'已提交审核');
   }finally{a.disabled=false;}
   return true;
  }
@@ -475,8 +621,7 @@ export async function handleWorkEditorAction(a,c){
   a.disabled=true;
   try{
    await request(`/api/me/works/${encodeURIComponent(id)}`,{method:'DELETE'});
-   c.toast?.('作品已删除');
-   await c.navigate({view:'my-works'},{replace:true,force:true});
+   await showOwnedWorks(c,'作品已删除');
   }finally{a.disabled=false;}
   return true;
  }
@@ -510,14 +655,27 @@ export async function handleWorkEditorSubmit(form,c,submitter){
   submit:submitMode
  };
  const status=form.querySelector('[data-work-editor-status]');
+ if(state.files.package&&!release.packageFile){
+  status.textContent='要提交此 ZIP，请选择本地程序包或开源分享。若无需提交，请移除 ZIP。';
+  return true;
+ }
+ if(submitMode&&release.deployMode.includes('local_package')){
+  if(release.runtimeType==='none'){
+   status.textContent='请选择程序类型。网页工具需将 index.html 放在 ZIP 根目录。';
+   return true;
+  }
+  if(release.runtimeType==='static_web'&&detectedRuntime(release.packageFile)!=='static_web'){
+   status.textContent='请上传根目录含 index.html 且不含服务端脚本的纯前端 ZIP，或更正程序类型。';
+   return true;
+  }
+ }
  state.saving=true;
  refreshEditorButtons(form,state);
  try{
   const res=workId
    ?await request(`/api/me/works/${encodeURIComponent(workId)}`,{method:'PUT',body:JSON.stringify(body)})
    :await request('/api/me/works',{method:'POST',body:JSON.stringify(body)});
-  c.toast?.(submitMode?'作品已提交审核':'草稿已保存');
-  await c.navigate({view:'my-works'},{force:true});
+  await showOwnedWorks(c,submitMode?'作品已提交审核':'草稿已保存',false);
   return Boolean(res);
  }catch(error){
   if(status)status.textContent=error.message||'保存失败';

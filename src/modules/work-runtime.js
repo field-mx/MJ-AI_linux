@@ -7,6 +7,14 @@ export const runtimeLabels={static_web:'纯前端网页应用',python_backend:'P
 export const runtimeStatusLabels={none:'未托管',external_live:'外部在线',static_sandbox:'静态沙箱在线',queued_for_sandbox:'待专用服务器托管',top10_hosted:'Top 10 专用服务器在线'};
 export const manifestLabels={entryFile:'入口文件',installCommand:'依赖安装命令',startCommand:'启动命令',envHints:'环境变量说明'};
 
+export const staticPackageHint='已识别为纯前端网页应用 · 过审后访客可直接在站内试用，也可下载 ZIP';
+
+export function detectedRuntime(pkg){
+ if(pkg?.detectedRuntime==='python_backend'||pkg?.detectedRuntime==='node_backend')return pkg.detectedRuntime;
+ if(pkg?.hasIndexHtml===true&&pkg.hasServerScripts===false&&(!pkg.detectedRuntime||pkg.detectedRuntime==='static_web'))return 'static_web';
+ return 'unknown';
+}
+
 export function formatWorkFileSize(bytes){
  if(bytes<1024)return bytes+' B';
  if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
@@ -42,11 +50,11 @@ export function renderWorkReleasePlan(work,{review=false}={}){
   `<li><strong>${h(label)}</strong><span>${h(description)}${review&&url?` ${external(url,linkLabel)}`:''}</span></li>`
  );
 
- const staticReady=runtimeType==='static_web'&&pkg?.hasIndexHtml===true&&pkg.hasServerScripts===false;
+ const staticReady=runtimeType==='static_web'&&detectedRuntime(pkg)==='static_web';
  const staticLive=published&&Boolean(workLocalSandbox(work));
  if(runtimeType==='static_web'){
   add('站内在线体验',staticLive?'访客可从作品详情打开站内静态沙箱。'
-   :staticReady?'已检测到 index.html，且未检测到服务端文件。过审后在站内沙箱运行。'
+   :staticReady?staticPackageHint
    :pkg?'静态 ZIP 需包含 index.html，且不能含服务端文件。'
    :'上传包含 index.html 的纯前端 ZIP，过审后可在站内体验。');
  }else if(local&&(!runtimeType||runtimeType==='none')){

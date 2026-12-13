@@ -166,10 +166,10 @@ function tryoutSection(work,code,{sources=''}={}){
  if(tryoutUrl){
   const html=`<div class="work-direct-stage is-sandbox" data-work-tryout-stage>
    <div class="work-stage-corner-tools" role="group" aria-label="画布操作">
-    <button type="button" class="work-stage-icon-btn" data-action="work-fullscreen" aria-pressed="false" aria-label="全屏体验" title="全屏体验"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ENTER_FULLSCREEN_PATH}"/></svg></button>
+    <button type="button" class="work-stage-icon-btn" data-action="work-fullscreen" aria-pressed="false" aria-label="全屏试用" title="全屏试用"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ENTER_FULLSCREEN_PATH}"/></svg><span>全屏试用</span></button>
     <a class="work-stage-icon-btn" href="${h(openHref)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" aria-label="新窗口打开" title="新窗口打开"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-9 9M19 14v5H5V5h5"/></svg></a>
    </div>
-   <iframe class="work-sandbox-iframe" src="${h(tryoutUrl)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${h(work.title)}"></iframe>
+   <div class="work-stage-scroll"><iframe class="work-sandbox-iframe" src="${h(tryoutUrl)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${h(work.title)}"></iframe></div>
   </div>${prompt?`<div class="work-direct-stage is-static">${prompt}</div>`:''}`;
   return {html,primaryMediaKind:null};
  }
@@ -281,6 +281,72 @@ async function trackWork(root,event){
  }catch{}
 }
 
+// Keep the iframe mounted so changing modes never resets the creator's app.
+const stageControls=new WeakMap();
+export function mountWorkFullscreen(stage,signal){
+ const button=stage.querySelector('[data-action="work-fullscreen"]');
+ const html=document.documentElement;
+ let origin=null,pending=false;
+ function update(active){
+  const label=active?'退出全屏':'全屏试用';
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  button.setAttribute('aria-pressed',String(active));
+  button.querySelector('span').textContent=label;
+  button.querySelector('path').setAttribute('d',active?EXIT_FULLSCREEN_PATH:ENTER_FULLSCREEN_PATH);
+  html.classList.toggle('work-stage-open',active);
+ }
+ function reset(restore=true){
+  if(!origin)return;
+  const previous=origin;
+  origin=null;
+  stage.classList.remove('is-pseudo-fullscreen');
+  update(false);
+  if(restore&&stage.isConnected){
+   button.focus({preventScroll:true});
+   window.scrollTo(previous);
+  }
+ }
+ async function toggle(){
+  if(pending)return;
+  if(document.fullscreenElement===stage)return document.exitFullscreen();
+  if(origin)return reset();
+  origin={left:globalThis.scrollX,top:globalThis.scrollY,behavior:'instant'};
+  if(document.fullscreenEnabled&&stage.requestFullscreen){
+   pending=true;
+   try{
+    await stage.requestFullscreen();
+    return;
+   }catch{
+    // Some WebViews advertise fullscreen support but reject the request.
+   }finally{pending=false;}
+  }
+  if(!origin||!stage.isConnected)return;
+  stage.classList.add('is-pseudo-fullscreen');
+  update(true);
+  button.focus({preventScroll:true});
+ }
+ stageControls.set(stage,toggle);
+ document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement===stage)update(true);
+  else if(!stage.classList.contains('is-pseudo-fullscreen'))reset();
+ },{signal});
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  if(document.fullscreenElement===stage){
+   void document.exitFullscreen().catch(()=>{});
+  }else if(stage.classList.contains('is-pseudo-fullscreen')){
+   event.preventDefault();
+   reset();
+  }
+ },{signal});
+ signal?.addEventListener('abort',()=>{
+  stageControls.delete(stage);
+  if(document.fullscreenElement===stage)void document.exitFullscreen().catch(()=>{});
+  reset(false);
+ },{once:true});
+}
+
 export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenChange}={}){
  const root=container.querySelector('[data-work-detail]');
  if(!root||signal?.aborted)return null;
@@ -300,19 +366,7 @@ export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenCh
   if(event.target.matches?.('[data-work-media]'))(event.target.closest('.work-gallery-item')||event.target.closest('.work-stage-media')||event.target).hidden=true;
  },{signal,capture:true});
  const stage=root.querySelector('[data-work-tryout-stage]');
- const full=stage?.querySelector('[data-action="work-fullscreen"]');
- if(full){
-  full.hidden=!document.fullscreenEnabled;
-  document.addEventListener('fullscreenchange',()=>{
-   const active=document.fullscreenElement===stage;
-   const label=active?'退出全屏':'全屏体验';
-   full.setAttribute('aria-pressed',String(active));
-   full.setAttribute('aria-label',label);
-   full.title=label;
-   const path=full.querySelector('path');
-   if(path)path.setAttribute('d',active?EXIT_FULLSCREEN_PATH:ENTER_FULLSCREEN_PATH);
-  },{signal});
- }
+ if(stage)mountWorkFullscreen(stage,signal);
  return mountWorkStudio({host,runtime,title:root.querySelector('h1').textContent,published:config,publishedImage,
   endpoint:'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/page-theme',
   canEdit:host.hasAttribute('data-studio-owner'),privateWork,autoOpen,onOpenChange,signal});
@@ -374,11 +428,8 @@ export async function handleWorkDetailAction(a,c){
   }
   case 'work-fullscreen':{
    const stage=a.closest('[data-work-tryout-stage]');
-   if(!stage)return true;
-   try{
-    if(document.fullscreenElement===stage)await document.exitFullscreen();
-    else await stage.requestFullscreen();
-   }catch{c.toast?.('无法切换全屏','error');}
+   try{await stageControls.get(stage)?.();}
+   catch{c.toast?.('无法切换全屏','error');}
    return true;
   }
   case 'work-to-publish':{

@@ -89,7 +89,7 @@ test('real replies, likes and follows use private, deduplicated notification inb
   assert.equal(comments.total,1);
   assert.equal(comments.items[0].excerpt,'实际回复');
   assert.equal(comments.items[0].coverUrl,'/api/public/community/media/cover');
-  assert.deepEqual(comments.unreadByCategory,{comments:1,likes:2,follows:2});
+  assert.deepEqual(comments.unreadByCategory,{comments:1,likes:2,follows:2,works:0});
   assert.equal(comments.unreadCount,5);
   assert.equal((await (await call('/api/me/session',{cookie:owner})).json()).discussionUnread,5);
   const likes=await (await call(inbox+'?category=likes&limit=1',{cookie:owner})).json();

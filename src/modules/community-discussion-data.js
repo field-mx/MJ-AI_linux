@@ -18,7 +18,7 @@ export function validateDiscussion(data,postId){validateCommunityPayload(data,{d
  }
  return data;}
 export const notificationCategories = Object.freeze([
- ['comments','评论和@'], ['likes','赞和收藏'], ['follows','新增关注']
+ ['comments','评论和@'], ['likes','赞和收藏'], ['follows','新增关注'], ['works','作品审核']
 ]);
 export function notificationCategory(route) {
  return notificationCategories.some(([id])=>id===route.category)?route.category:'comments';
@@ -34,6 +34,13 @@ export function validateNotifications(data){
   throw Error('通知列表暂时无法确认。');
  }
  for(const n of data.items){
+  if(n?.type==='work_approved'||n?.type==='work_rejected'){
+   if(!id(n.id)||!id(n.workId)||!text(n.workTitle)||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||
+    n.available!==true||(n.type==='work_approved'?!text(n.workCode):!text(n.reason))){
+    throw Error('作品审核通知暂时无法确认。');
+   }
+   continue;
+  }
   const follow=n?.type==='community_follow',reply=['community_reply','community_reply_like'].includes(n?.type);
   if(!n||!id(n.id)||!['community_reply','community_post_like','community_reply_like','community_follow'].includes(n.type)||
    (!follow&&!id(n.postId))||(reply&&!id(n.replyId))||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||

@@ -264,7 +264,7 @@ export async function renderWorksHub(route={},c={}){
  return `<section class="works-hub" data-works-hub>
   <header class="works-hub-head">
    <div class="works-hub-head-copy"><h1>AI 应用案例</h1></div>
-   <div class="works-hub-actions">${link('去任务广场公开招募',{view:'market'},'primary-button')}${link('上架我的 AI 作品',{view:'work-edit'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
+   <div class="works-hub-actions">${link('上传我的工具',{view:'work-edit'},'primary-button')}${link('去任务广场公开招募',{view:'market'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
   </header>
   ${renderTopWorks(top5)}
   <form id="works-hub-filters" class="works-hub-search" method="get" action="/">

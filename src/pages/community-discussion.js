@@ -78,7 +78,7 @@ const notificationActions={
  community_reply_like:'赞了你的评论',
  community_follow:'关注了你'
 };
-const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注'};
+const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注',works:'暂无作品审核通知'};
 function renderNotificationTabs(route,data){
  return `<nav class="notification-tabs" aria-label="讨论通知分类">${notificationCategories.map(([id,label])=>{
   const active=notificationCategory(route)===id,count=data?.unreadByCategory?.[id]||0;
@@ -88,6 +88,21 @@ function renderNotificationTabs(route,data){
  }).join('')}</nav>`;
 }
 function renderNotificationRow(n){
+ if(n.type==='work_approved'||n.type==='work_rejected'){
+  const approved=n.type==='work_approved';
+  return `<li class="notification-row" data-notification-id="${h(n.id)}">
+   <span class="community-avatar" aria-hidden="true">${approved?'✓':'↩'}</span>
+   <div class="notification-content">
+    <p class="notification-event"><strong>${h(n.workTitle)}</strong> ${approved?'已过审':'已退回'}</p>
+    <div class="notification-meta"><time datetime="${h(n.createdAt)}">${h(date(n.createdAt))}</time>${n.readAt?'':'<span class="notification-marker">未读</span>'}</div>
+    <p class="notification-excerpt">${approved?'存证编号：'+h(n.workCode):'退回原因：'+h(n.reason)}</p>
+    <div class="notification-actions">
+     ${approved?link('查看公开页',{view:'work',id:n.workCode},'notification-pill'):link('编辑作品',{view:'work-edit',id:n.workId},'notification-pill')}
+     ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
+    </div>
+   </div>
+  </li>`;
+ }
  const reply=n.type==='community_reply';
  const target=n.postId?{view:'post',id:n.postId,reply:n.replyId}:{view:'creator',id:n.actor?.id};
  const avatar=n.available?communityAvatar(n.actor):'<span class="community-avatar" aria-hidden="true">·</span>';

@@ -27,7 +27,9 @@ const sandboxTypes={
 const serverExtensions=new Set([
  '.py','.pyc','.sh','.bash','.bat','.cmd','.ps1','.exe','.dll','.so','.dylib','.php','.rb','.pl','.cgi','.jar','.war','.class','.wasm','.com','.msi'
 ]);
-const serverNames=new Set(['server.js','server.mjs','server.cjs','dockerfile','procfile']);
+const nodeEntries=new Set(['server.js','server.mjs','server.cjs']);
+const pythonManifests=new Set(['requirements.txt','pyproject.toml']);
+const serverNames=new Set([...nodeEntries,...pythonManifests,'dockerfile','procfile']);
 const reservedWindowsName=/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
 const uuidPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const workIdPattern=/^work_[a-f0-9-]{36}$/;
@@ -200,11 +202,13 @@ function zipDirectory(bytes){
  const rootIndex=files.some(({parts})=>parts.length===1&&parts[0]==='index.html');
  const nestedIndexes=files.filter(({parts})=>parts.length===2&&parts[1]==='index.html'&&!parts[0].startsWith('.'));
  const rootPrefix=rootIndex?'':nestedIndexes.length===1?nestedIndexes[0].parts[0]:null;
- const hasServerScripts=files.some(({parts})=>{
-  const name=parts.at(-1).toLowerCase();
-  return serverExtensions.has(extname(name))||serverNames.has(name);
- });
- return {entries,rootPrefix,hasIndexHtml:rootPrefix!==null,hasServerScripts,uncompressedBytes,fileCount:files.length};
+ const names=files.map(({parts})=>parts.at(-1).toLowerCase());
+ const hasServerScripts=names.some(name=>serverExtensions.has(extname(name))||serverNames.has(name));
+ const hasIndexHtml=rootPrefix!==null;
+ const detectedRuntime=hasIndexHtml&&!hasServerScripts?'static_web':
+  names.some(name=>name.endsWith('.py')||pythonManifests.has(name))?'python_backend':
+  names.some(name=>nodeEntries.has(name)||name==='package.json')?'node_backend':'unknown';
+ return {entries,rootPrefix,hasIndexHtml,hasServerScripts,uncompressedBytes,fileCount:files.length,detectedRuntime};
 }
 
 function inflateEntry(entry){
@@ -223,10 +227,17 @@ function inflateEntry(entry){
 export function inspectWorkPackage(bytes,fileName,ownerId){
  if(extname(fileName).toLowerCase()!=='.zip')throw invalid('请选择 ZIP 压缩包');
  if(bytes.length>MAX_WORK_PACKAGE_BYTES)throw invalid('ZIP 压缩包不能超过 50 MB',413);
- const {entries,hasIndexHtml,hasServerScripts,uncompressedBytes,fileCount}=zipDirectory(bytes);
+ const {entries,rootPrefix,hasIndexHtml,hasServerScripts,uncompressedBytes,fileCount,detectedRuntime}=zipDirectory(bytes);
  for(const entry of entries)inflateEntry(entry);
+ const entryHint={
+  static_web:'已检测到'+(rootPrefix?'子目录':'根目录')+' index.html 且无服务端脚本，过审后访客可直接在站内沙箱运行，同时可下载 ZIP。',
+  python_backend:'已识别 Python 程序，请在启动清单中填写依赖和启动命令。',
+  node_backend:'已识别 Node.js 程序，请在启动清单中填写依赖和启动命令。',
+  unknown:hasIndexHtml?'检测到服务端文件，请手动选择程序类型，或单独上传纯前端文件。':
+   '未检测到根目录 index.html 或可识别后端入口。若是网页工具，请将 index.html 放在 ZIP 根目录，或手动选择程序类型。'
+ }[detectedRuntime];
  return {id:randomUUID(),ownerId,fileName,byteSize:bytes.length,sha256:sha256(bytes),fileCount,
-  uncompressedBytes,hasIndexHtml,hasServerScripts,uploadedAt:new Date().toISOString()};
+  uncompressedBytes,hasIndexHtml,hasServerScripts,detectedRuntime,entryHint,uploadedAt:new Date().toISOString()};
 }
 
 export function sandboxMediaType(path){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {renderWorkDetailBody, mountWorkDetail, handleWorkDetailAction} from '../../src/pages/work-detail.js';
+import {renderWorkDetailBody, mountWorkDetail, mountWorkFullscreen, handleWorkDetailAction} from '../../src/pages/work-detail.js';
 
 const readSource = file => readFileSync(new URL('../../src/' + file, import.meta.url), 'utf8');
 
@@ -68,7 +68,7 @@ test('sandbox work detail renders direct-use iframe without inert or start gate,
 
   // 2. Corner floating tools for fullscreen + new window open
   assert.match(html, /class="work-direct-stage is-sandbox" data-work-tryout-stage/);
-  assert.match(html, /class="work-stage-corner-tools"[\s\S]*data-action="work-fullscreen"[\s\S]*aria-label="全屏体验"/);
+  assert.match(html, /class="work-stage-corner-tools"[\s\S]*data-action="work-fullscreen"[\s\S]*aria-label="全屏试用"/);
   assert.match(html, /class="work-stage-corner-tools"[\s\S]*href="\/sandbox\/works\/work_34343434-3434-4343-8343-343434343434\/index\.html"[^>]*target="_blank" rel="noopener noreferrer"[^>]*data-action="work-track-link" data-track-event="demo_click"/);
 
   // 3. Frameless minimal header contains only back button, h1, Star/uses, and 1-line summary
@@ -238,7 +238,8 @@ test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and sk
 
   // Fullscreen action still works directly without work-start-tryout
   let requested = false;
-  const stage = {requestFullscreen: async () => { requested = true; }};
+  const stage = {querySelector: () => ({}), requestFullscreen: async () => { requested = true; }};
+  mountWorkFullscreen(stage, new AbortController().signal);
   const handled = await handleWorkDetailAction({
     dataset: {action: 'work-fullscreen'},
     closest: sel => (sel === '[data-work-detail]' ? {dataset: {workId}} : sel === '[data-work-tryout-stage]' ? stage : null)
@@ -247,10 +248,10 @@ test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and sk
   assert.equal(requested, true);
 });
 
-test('styles and index.html wire v0.34 cache busting, direct-stage canvas sizing, and frameless header rules', () => {
+test('styles and index.html wire v0.35 cache busting, direct-stage canvas sizing, and frameless header rules', () => {
   const indexHtml = readSource('index.html');
-  assert.match(indexHtml, /works-hub\.css\?v=0\.34\.0/);
-  assert.match(indexHtml, /work-theme-frames\.css\?v=0\.34\.0/);
+  assert.match(indexHtml, /works-hub\.css\?v=0\.35\.0/);
+  assert.match(indexHtml, /work-theme-frames\.css\?v=0\.35\.0/);
 
   const worksCss = readSource('styles/works-hub.css');
   assert.match(worksCss, /\.work-sandbox-iframe\{[^}]*height:clamp\(520px,68vh,760px\)/);

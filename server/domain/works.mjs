@@ -137,8 +137,8 @@ function attachmentId(value,name){
 }
 
 function packageDetails(record){
- const {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,uploadedAt}=record;
- return {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,uploadedAt};
+ const {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,detectedRuntime,entryHint,uploadedAt}=record;
+ return {id,fileName,byteSize,sha256,fileCount,uncompressedBytes,hasIndexHtml,hasServerScripts,detectedRuntime,entryHint,uploadedAt};
 }
 
 function cleanPackage(store,authorId,input){
@@ -423,6 +423,8 @@ export function createWork(store,authorId,input,now=new Date().toISOString()){
   reviewNote:'',
   reviewedBy:null,
   pendingChangeNote:'',
+  submittedAt:submit?now:null,
+  reviewedAt:null,
   approvedAt:null,
   currentVersion:0,
   fingerprint:computeWorkFingerprint({authorId,...fields}),
@@ -436,6 +438,14 @@ export function createWork(store,authorId,input,now=new Date().toISOString()){
  store.creatorWorks??=[];
  store.creatorWorks.unshift(work);
  return structuredClone(work);
+}
+
+function startWorkReview(work,now){
+ work.status='pending_review';
+ work.submittedAt=now;
+ work.reviewedAt=null;
+ work.reviewedBy=null;
+ work.reviewNote='';
 }
 
 export function updateWork(store,authorId,workId,input,now=new Date().toISOString()){
@@ -454,13 +464,16 @@ export function updateWork(store,authorId,workId,input,now=new Date().toISOStrin
   if(changed){
    work.runtimeStatus='none';
    work.sandboxUrl='';
-   work.status=input.submit===false?'draft':'pending_review';
    work.pendingChangeNote=changeNote||'内容更新';
-   if(work.status==='pending_review')validateSubmissionFields(work);
+   if(input.submit===false)work.status='draft';
+   else{
+    validateSubmissionFields(work);
+    startWorkReview(work,now);
+   }
   }
  }else if(input.submit===true){
   validateSubmissionFields(work);
-  work.status='pending_review';
+  startWorkReview(work,now);
   if(changeNote)work.pendingChangeNote=changeNote;
  }
  work.fingerprint=nextFp;
@@ -473,8 +486,7 @@ export function submitWork(store,authorId,workId,now=new Date().toISOString()){
  if(work.authorId!==authorId)throw invalid('无权提交他人作品',403);
  if(work.status==='published')throw invalid('作品已处于过审发布状态',400);
  validateReviewAttachments(store,work);
- work.status='pending_review';
- work.reviewNote='';
+ startWorkReview(work,now);
  work.updatedAt=now;
  return structuredClone(work);
 }
@@ -496,6 +508,9 @@ export function listOwnWorks(store,authorId){
   .filter(w=>w.authorId===authorId&&!w.deletedAt)
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
   .map(w=>({...structuredClone(w),pageTheme:savedPageTheme(w.pageTheme),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
+   submittedAt:w.submittedAt||(w.status==='draft'?null:w.createdAt||null),approvedAt:w.approvedAt||null,
+   reviewedAt:w.reviewedAt||(w.status==='published'?w.approvedAt:w.status==='rejected'?w.updatedAt:null)||null,
+   updatedAt:w.updatedAt||w.createdAt||null,
    ...runtimeProjection(w,(byId.get(w.id)?.rank??Infinity)<=10)}));
 }
 
@@ -547,6 +562,7 @@ export function approveWork(store,workId,adminUser,note='',now=Date.now(),{prepa
  work.reviewedBy=adminUser.id;
  work.reviewNote=cleanNote;
  work.pendingChangeNote='';
+ work.reviewedAt=iso;
  work.updatedAt=iso;
  return structuredClone(work);
 }
@@ -561,7 +577,8 @@ export function rejectWork(store,workId,adminUser,note='',now=Date.now()){
  work.sandboxUrl='';
  work.reviewNote=cleanNote||'未通过审核，请修改后重新提交';
  work.reviewedBy=adminUser.id;
- work.updatedAt=new Date(now).toISOString();
+ work.reviewedAt=new Date(now).toISOString();
+ work.updatedAt=work.reviewedAt;
  return structuredClone(work);
 }
 

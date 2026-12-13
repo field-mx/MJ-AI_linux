@@ -79,7 +79,11 @@
 .work-status-pill.is-rejected{background:var(--site-soft);color:var(--site-alert)}
 .work-reject-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--site-soft);color:var(--site-alert);font-size:14px}
 .work-editor-thumbs{display:flex;flex-wrap:wrap;gap:12px}
-.work-editor-thumb{margin:0;width:140px;display:grid;gap:4px}
+.work-cover-badge{position:absolute;top:6px;left:6px;border-radius:999px;padding:2px 9px;background:var(--site-text);color:var(--site-surface);font-size:12px;font-weight:650;line-height:1.6}
+.work-upload-feedback{display:flex;gap:4px;align-items:baseline;flex-wrap:wrap}
+.work-upload-feedback [data-work-upload-status]:empty{display:none}
+[data-work-cover-count]{margin:9px 0 0 auto;font-size:13px;font-weight:500;color:var(--site-muted);font-variant-numeric:tabular-nums}
+.work-editor-thumb{position:relative;margin:0;width:140px;display:grid;gap:4px}
 .work-editor-thumb img{width:140px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--portal-edge,#dce5db)}
 .work-editor-hint{margin:0;font-size:13px;color:var(--site-muted)}
 .work-admin-review-box{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--portal-edge,#dce5db)}
@@ -110,7 +114,16 @@
 .work-runtime-option small{font-size:12px;color:var(--site-text)}
 .work-runtime-option input,.work-runtime-check input{width:17px!important;min-height:0!important;height:17px;margin:2px 0 0;flex:none;accent-color:var(--site-highlight)}
 .work-runtime-fields,.work-manifest{display:grid;gap:10px}
-.work-runtime-fields,.work-runtime-guide [data-work-package-panel]{margin-top:14px}
+.work-runtime-fields{margin-top:14px}
+.work-runtime-guide [data-work-package-panel]{margin-bottom:14px}
+.work-runtime-guide .work-upload-field{padding:0;border:0}
+.work-runtime-guide .work-dropzone{background:var(--site-surface);border-color:var(--site-highlight)}
+.work-runtime-guide .work-upload-field legend{font-size:14px;padding:0 0 6px}
+.work-package-preview strong{color:var(--site-highlight)}
+.work-package-preview{padding:12px}
+.work-editor-form .work-editor-status:empty{display:none}
+.work-editor-head .work-save-result{color:var(--site-highlight);font-weight:650}
+.work-timeline{font-size:14px;color:var(--site-muted);font-variant-numeric:tabular-nums}
 .work-release-plan{align-self:stretch;justify-self:stretch;min-width:0;padding:10px 12px;border-inline-start:3px solid var(--site-accent);border-radius:0 10px 10px 0;background:var(--site-surface)}
 .work-runtime-guide .work-release-plan{margin-top:14px}
 .work-release-title{display:block;color:var(--site-text)}
@@ -136,7 +149,7 @@
 .work-upload-preview>.text-button{min-height:40px}
 .work-editor-thumb .work-thumb-actions{display:flex;flex-wrap:wrap;gap:3px}
 .work-thumb-actions .text-button{min-height:36px;padding:0 3px}
-.work-thumb-actions .text-button:disabled{visibility:hidden}
+.work-thumb-actions .text-button:disabled{opacity:.45;cursor:default}
 .work-demo-media{display:block;max-width:100%;max-height:340px;border-radius:10px;background:var(--site-soft)}
 .work-runtime-preview{width:100%;min-width:0;padding:12px;border:1px solid var(--site-border);border-radius:12px;background:var(--site-surface)}
 .work-runtime-preview summary{cursor:pointer;color:var(--site-text);font-weight:650}
@@ -149,6 +162,23 @@
 .work-admin-hosting label{display:grid;gap:4px}
 .work-admin-hosting input{min-height:42px;padding:8px 12px;border:1px solid var(--portal-edge,#dce5db);border-radius:10px;font:inherit}
 @media (max-width:767px){
+ body[data-view="work-edit"] #main-content{padding-bottom:0}
+ .work-editor-page{grid-template-columns:minmax(0,1fr);margin-bottom:0;padding-bottom:calc(108px + env(safe-area-inset-bottom, 0px))}
+ .work-editor-page .work-editor-head{padding:14px}
+ .work-editor-head :is(p,h1){margin:0}
+ .work-editor-head h1{margin-block:4px}
+ .work-editor-head p:last-child{font-size:14px}
+ .work-editor-page :is(.work-editor-form,.form-grid,.work-runtime-fields,.work-upload-preview,.work-package-preview,label){min-width:0;grid-template-columns:minmax(0,1fr)}
+ .work-editor-page :is(input,select,textarea){min-width:0;max-width:100%}
+ .work-editor-page .work-private-source:not([data-private-source-endpoint]){margin-top:0;padding:10px;font-size:13px}
+ .work-editor-page .work-private-source h2{font-size:16px}
+ .work-editor-form :is(.work-editor-thumb,.work-owned-actions,.work-thumb-actions button,[data-submit-mode]){scroll-margin-bottom:calc(108px + env(safe-area-inset-bottom, 0px))}
+ .work-editor-form :is(.work-owned-actions,.work-editor-thumbs){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .work-editor-form .work-owned-actions button{padding-inline:6px}
+ .work-editor-thumb,.work-editor-thumb img{width:100%;min-width:0}
+ .work-editor-thumb img{aspect-ratio:3/2;height:auto}
+ .work-editor-thumb .work-thumb-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .work-editor-thumb .work-thumb-actions .text-button{padding:0;min-width:0;min-height:40px;font-size:13px;white-space:nowrap}
  .work-runtime-options{grid-template-columns:minmax(0,1fr)}
  .work-runtime-options .work-runtime-option{min-height:56px}
  .work-runtime-guide,.work-upload-field,.work-manifest{padding-inline:10px}

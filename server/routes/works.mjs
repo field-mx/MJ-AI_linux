@@ -1,12 +1,13 @@
 import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, serveThemePreview, themePreviewUrl, uploadThemeImage} from '../domain/work-page-theme.mjs';
 import {workThemeImage, workThemePreviewPath} from '../../src/modules/work-page-theme.js';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {createReadStream,lstatSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {extname,join} from 'node:path';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
 import {invalid} from '../domain/task-category.mjs';
 import {communityMediaExtension,validateCommunityImage} from '../domain/community.mjs';
 import {isActiveCreator} from '../domain/creator-profile.mjs';
+import {notifyWorkReview} from '../domain/community-discussion.mjs';
 import {stageUpload} from '../storage/stage-upload.mjs';
 import {
  MAX_WORK_PACKAGE_BYTES,safeUploadName,workMediaUploadSpec,buildWorkMedia,workMediaUrl,workMediaPath,
@@ -110,17 +111,49 @@ function validateUploader(user){
  if(!isActiveCreator(user))throw invalid('当前账号不能上传作品文件',403);
 }
 
-async function uploadWorkFile(req,c,user,isPackage){
+async function handleWorkUpload(req,res,url,c,isPackage,send){
+ const started=performance.now();
+ const log={event:'work_upload',kind:isPackage?'package':'media',requestId:randomUUID(),byteSize:0,
+  receiveMs:0,inspectMs:0,writeMs:0,totalMs:0,status:201};
+ res.setHeader('X-Request-Id',log.requestId);
+ let stage=null,since=started;
+ function mark(next){
+  const now=performance.now();
+  if(stage)log[stage]=now-since;
+  stage=next;
+  since=now;
+ }
+ try{
+  const user=c.requireAuth(req,c.readStore());
+  if(req.method!=='POST')throw invalid('仅支持 POST 上传作品文件',405);
+  requireSameOrigin(req,url,c.siteOrigin);
+  return send(await uploadWorkFile(req,c,user,isPackage,log,mark),201);
+ }catch(error){
+  log.status=req.aborted?499:error.status||500;
+  throw error;
+ }finally{
+  mark(null);
+  log.totalMs=since-started;
+  console.info(JSON.stringify(log));
+ }
+}
+
+async function uploadWorkFile(req,c,user,isPackage,log,mark){
  validateUploader(user);
  const spec=isPackage
   ?{fileName:safeUploadName(req.headers['x-file-name']),maxBytes:MAX_WORK_PACKAGE_BYTES}
   :workMediaUploadSpec(req.headers);
  if(isPackage&&extname(spec.fileName).toLowerCase()!=='.zip')throw invalid('请选择 ZIP 压缩包');
+ mark('receiveMs');
  const temporary=await stageUpload(req,c.workMediaDir,spec.maxBytes);
  let destination=null,committed=false;
  try{
+  mark('inspectMs');
   const bytes=readFileSync(temporary);
+  log.byteSize=bytes.length;
   const record=isPackage?inspectWorkPackage(bytes,spec.fileName,user.id):buildWorkMedia(bytes,user.id,spec);
+  if(isPackage)log.detectedRuntime=record.detectedRuntime;
+  mark('writeMs');
   c.mutateBusinessStore(fresh=>{
    const current=c.requireAuth(req,fresh);
    validateUploader(current);
@@ -132,6 +165,7 @@ async function uploadWorkFile(req,c,user,isPackage){
    (fresh[collection]??=[]).push(record);
   });
   committed=true;
+  mark(null);
   const {id,mimeType,byteSize,kind}=record;
   if(!isPackage)return {media:{id,url:workMediaUrl(id),mimeType,byteSize,kind}};
   const {ownerId,...packageFile}=record;
@@ -273,6 +307,7 @@ export async function handleWorks(req,res,url,c){
   !themeImage&&!themePreview&&!meTheme&&!isMeList&&!meItem&&!meSubmit&&!meStar&&!isAdminList&&!adminReview&&!adminRuntime&&!adminMedia)return false;
 
  const send=(data,status=200)=>{c.sendJson(res,status,data,{'cache-control':'no-store'});return true;};
+ if(uploadMedia||uploadPackage)return handleWorkUpload(req,res,url,c,uploadPackage,send);
  const store=c.readStore();
 
  if(themePreview){
@@ -369,12 +404,6 @@ export async function handleWorks(req,res,url,c){
    return current.pageTheme;
   });
   return send({pageTheme});
- }
-
- if(uploadMedia||uploadPackage){
-  if(req.method!=='POST')throw invalid('仅支持 POST 上传作品文件',405);
-  requireSameOrigin(req,url,c.siteOrigin);
-  return send(await uploadWorkFile(req,c,user,uploadPackage),201);
  }
 
  if(meStar){
@@ -507,6 +536,7 @@ export async function handleWorks(req,res,url,c){
     const reviewed=decision==='approve'
      ?approveWork(fresh,id,current,note,Date.now(),{prepareStatic:packageWork=>{prepared=prepareStaticPackage(packageWork,c);}})
      :rejectWork(fresh,id,current,note,Date.now());
+    notifyWorkReview(fresh,reviewed);
     if(reviewed.runtimeStatus!=='static_sandbox')stale=previous;
     return reviewed;
    });

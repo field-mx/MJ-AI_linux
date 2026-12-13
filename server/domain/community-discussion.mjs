@@ -81,13 +81,16 @@ export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
 }
 
 const notificationCategories = Object.freeze({
- community_reply:'comments', community_post_like:'likes', community_reply_like:'likes', community_follow:'follows'
+ community_reply:'comments', community_post_like:'likes', community_reply_like:'likes', community_follow:'follows',
+ work_approved:'works',work_rejected:'works'
 });
 const notificationId = value => typeof value === 'string' && ids.test(value);
 function validateNotification(row){
  const category=Object.hasOwn(notificationCategories,row.type)&&notificationCategories[row.type];
- const hasPost=category!=='follows',hasReply=row.type==='community_reply'||row.type==='community_reply_like';
+ const hasPost=category!=='follows'&&category!=='works',hasReply=row.type==='community_reply'||row.type==='community_reply_like';
  if(!category||![row.id,row.recipientId,row.actorId].every(notificationId)||
+  (category==='works'&&(!notificationId(row.workId)||typeof row.workTitle!=='string'||
+   (row.type==='work_approved'?typeof row.workCode!=='string':typeof row.reason!=='string')))||
   (hasPost&&!notificationId(row.postId))||(hasReply&&!notificationId(row.replyId))||
   !communityReplyDateValid(row.createdAt)||(row.readAt!==null&&!communityReplyDateValid(row.readAt))){
   fail('社区通知记录暂时不可读取。',503);
@@ -100,8 +103,19 @@ export function notifyCommunityInteraction(store,{type,actorId,recipientId,postI
  const rows=notificationRows(store);
  if(rows.some(row=>row.type===type&&row.actorId===actorId&&row.recipientId===recipientId&&row.postId===postId&&row.replyId===replyId))return;
  const item={id:randomUUID(),type,actorId,recipientId,postId,replyId,createdAt,readAt:null};
+ appendNotification(store,rows,item);
+}
+function appendNotification(store,rows,item){
  validateNotification(item);
  store.communityNotifications=[...rows,item];
+}
+export function notifyWorkReview(store,work){
+ const approved=work.status==='published';
+ appendNotification(store,notificationRows(store),{
+  id:randomUUID(),type:approved?'work_approved':'work_rejected',actorId:work.reviewedBy,recipientId:work.authorId,
+  workId:work.id,workTitle:work.title,workCode:approved?work.workCode:null,reason:approved?null:work.reviewNote,
+  createdAt:work.reviewedAt,readAt:null
+ });
 }
 function ownNotification(store,actorId,notificationId){
  identity(notificationId);
@@ -118,6 +132,11 @@ function visibleInteractionActor(store,id){
 export function communityNotificationDTO(store,row){
  validateNotification(row);
  const {id,type,createdAt,readAt}=row,postId=row.postId??null,replyId=row.replyId??null;
+ if(notificationCategories[type]==='works'){
+  const {workId,workTitle,workCode,reason}=row;
+  const href=type==='work_approved'?'/?view=work&id='+encodeURIComponent(workCode):'/?view=work-edit&id='+encodeURIComponent(workId);
+  return {id,type,createdAt,readAt,available:true,workId,workTitle,workCode,reason,href};
+ }
  let actor=null,parent=null,excerpt=null;
  try{
   if(type==='community_reply'){
@@ -151,9 +170,9 @@ export function communityUnreadCount(store,actorId){
 export function communityNotifications(store,actorId,query={}){
  enabledCommunityActor(store,actorId);
  const {page,pageSize}=discussionPage(query,20),category=query.category||'all';
- if(!['all','comments','likes','follows'].includes(category))fail('通知分类无效。');
+ if(!['all','comments','likes','follows','works'].includes(category))fail('通知分类无效。');
  const owned=notificationRows(store).filter(row=>row.recipientId===actorId);
- const unreadByCategory={comments:0,likes:0,follows:0};
+ const unreadByCategory={comments:0,likes:0,follows:0,works:0};
  for(const row of owned){
   validateNotification(row);
   if(row.readAt===null)unreadByCategory[notificationCategories[row.type]]++;
