@@ -242,7 +242,8 @@ function sandboxHeaders(origin,workId,mimeType){
    "form-action "+files,"base-uri 'none'","frame-ancestors 'self'"
   ].join('; '),
   'x-content-type-options':'nosniff','x-frame-options':'SAMEORIGIN','referrer-policy':'no-referrer','x-dns-prefetch-control':'off',
-  'cache-control':'public, max-age=300, no-cache, must-revalidate','access-control-allow-origin':'null'
+  'cache-control':'public, max-age=300, no-cache, must-revalidate'+(mimeType.startsWith('text/html')?', no-transform':''),
+  'access-control-allow-origin':'null'
  };
 }
 

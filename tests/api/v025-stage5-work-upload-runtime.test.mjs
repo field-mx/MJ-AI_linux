@@ -162,9 +162,10 @@ test('static review uses stored package metadata, isolates direct assets, and re
  const author=await login(server,'author');
  const viewer=await login(server,'viewer');
  const admin=await login(server,'admin');
+ const indexHtml='<link rel="stylesheet" href="theme.css"><main>Stage 5</main><form action="form-result.html" method="get"><input name="fixture"><button>Submit</button></form><script type="module" src="main.mjs"></script>';
  const zip=makeWorkZip([
   {name:'site/',mode:0o40755},
-  {name:'site/index.html',data:'<link rel="stylesheet" href="theme.css"><main>Stage 5</main><form action="form-result.html" method="get"><input name="fixture"><button>Submit</button></form><script type="module" src="main.mjs"></script>',deflate:true,descriptor:true},
+  {name:'site/index.html',data:indexHtml,deflate:true,descriptor:true},
   {name:'site/form-result.html',data:'<main>Stage 5 form result</main>'},
   {name:'site/theme.css',data:'main{color:green}'},
   {name:'site/main.mjs',data:"document.querySelector('main').dataset.ready='yes';"},
@@ -199,10 +200,11 @@ test('static review uses stored package metadata, isolates direct assets, and re
  assert.equal(published.runtimeStatus,'static_sandbox');
  const shell=await req(server,published.sandboxUrl);
  assert.equal(shell.status,200);
- assert.match(await shell.text(),/Stage 5/);
+ assert.deepEqual(Buffer.from(await shell.arrayBuffer()),Buffer.from(indexHtml));
  const csp=shell.headers.get('content-security-policy');
  const directives=csp.split('; ');
  assert.ok(directives.includes('sandbox allow-scripts allow-forms'));
+ assert.deepEqual(directives.filter(value=>value.startsWith('script-src ')),["script-src 'unsafe-inline' "+server.baseUrl+'/sandbox/works/'+draft.id+'/']);
  assert.doesNotMatch(csp,/allow-same-origin/);
  assert.ok(directives.includes("connect-src 'none'"));
  assert.ok(directives.includes("object-src 'none'"));
@@ -210,13 +212,21 @@ test('static review uses stored package metadata, isolates direct assets, and re
  assert.deepEqual(directives.filter(value=>value.startsWith('form-action ')),['form-action '+server.baseUrl+'/sandbox/works/'+draft.id+'/']);
  assert.equal(shell.headers.get('x-content-type-options'),'nosniff');
  assert.equal(shell.headers.get('x-frame-options'),'SAMEORIGIN');
- assert.match(shell.headers.get('cache-control'),/no-cache/);
+ assert.equal(shell.headers.get('referrer-policy'),'no-referrer');
+ const assetPolicy='public, max-age=300, no-cache, must-revalidate';
+ assert.equal(shell.headers.get('cache-control'),assetPolicy+', no-transform');
+ const head=await req(server,published.sandboxUrl,{method:'HEAD'});
+ assert.equal(head.headers.get('cache-control'),shell.headers.get('cache-control'));
+ assert.equal(head.headers.get('content-security-policy'),csp);
  assert.match(renderWorkSandbox(published),/sandbox="allow-scripts allow-forms"/);
  assert.doesNotMatch(renderWorkSandbox(published),/allow-same-origin/);
  const formResult=published.sandboxUrl.replace('index.html','form-result.html')+'?fixture=stage5';
- assert.match(await (await req(server,formResult)).text(),/Stage 5 form result/);
+ const resultPage=await req(server,formResult);
+ assert.equal(resultPage.headers.get('cache-control'),assetPolicy+', no-transform');
+ assert.equal(await resultPage.text(),'<main>Stage 5 form result</main>');
  assert.equal((await req(server,formResult,{method:'POST',body:{fixture:'stage5'}})).status,405);
  const module=await req(server,published.sandboxUrl.replace('index.html','main.mjs'),{headers:{origin:'null'}});
+ assert.equal(module.headers.get('cache-control'),assetPolicy);
  assert.equal(module.headers.get('access-control-allow-origin'),'null');
  assert.match(module.headers.get('content-type'),/^text\/javascript/);
  assert.equal((await req(server,published.sandboxUrl.replace('index.html','build.cfg'))).status,404);
