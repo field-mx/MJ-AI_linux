@@ -2,17 +2,17 @@ import {syncThemeButtons, toggleSiteTheme} from './site-theme.js';
 import {deriveDockTheme} from './theme-contrast.js';
 
 const baseRoutes = {
-  works: 'works', applications: 'info', news: 'info', community: 'community',
+  works: 'works', applications: 'info', news: 'info', community: 'community', users: 'users',
   tasks: 'market', models: 'models', rankings: 'rankings'
 };
 const scopeLabels = {
-  works: '应用案例', applications: '检索资料', news: '资讯', community: '社区帖子',
+  works: '应用案例', applications: '检索资料', news: '资讯', community: '社区帖子', users: '用户名',
   tasks: '任务', models: '模型', rankings: '榜单'
 };
 const dockVariables = Object.keys(deriveDockTheme('#ffffff', '#28543d'));
 
 export function dockSearchRoute(scope, q) {
-  const work = /^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(q);
+  const work = scope !== 'users' ? /^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(q) : null;
   if (work) return {view: 'work', id: 'MJ:' + work[1] + '.' + work[2]};
   const view = Object.hasOwn(baseRoutes, scope) ? baseRoutes[scope] : 'info';
   return {view, ...(scope === 'applications' ? {mode: 'search'} : {}), ...(q ? {q} : {})};

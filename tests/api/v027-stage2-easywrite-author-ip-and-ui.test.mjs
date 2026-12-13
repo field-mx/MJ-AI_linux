@@ -90,7 +90,8 @@ test('EasyWrite and the public creator show the same saved IP and account for th
   assert.deepEqual(status.author.stats, {followingCount: 1, followersCount: 1, likesAndFavoritesCount: 0, worksCount: 14});
   assert.equal(status.author.stats.worksCount, profile.creator.stats.worksCount);
   assert.deepEqual(status.author.viewerState, {following: true});
-  assert.deepEqual(status.author.viewerState, profile.viewerState);
+  assert.equal(status.author.viewerState.following, profile.viewerState.following);
+  assert.deepEqual(profile.viewerState, {following: true, friendStatus: 'none', friendRequestId: null});
   assert.deepEqual((await json('/api/easywrite')).author.viewerState, {following: false});
   assert.equal(status.limit, null);
   assert.doesNotMatch(JSON.stringify(status.author), /email|phone|passwordHash|passwordSalt|isAdmin/);

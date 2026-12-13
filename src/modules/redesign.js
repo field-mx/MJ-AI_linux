@@ -66,14 +66,15 @@ import {renderWorkDetail,mountWorkDetail,handleWorkDetailAction} from '../pages/
 import {renderWorkEditor,renderMyWorks,mountWorkEditor,handleWorkEditorAction,handleWorkEditorChange,handleWorkEditorSubmit} from '../pages/work-editor.js';
 import {renderWorkAdmin,handleWorkAdminAction} from '../pages/work-admin.js';
 import {renderDirectHelpForm,renderMyHelps,handleDirectRequestAction,handleDirectRequestSubmit} from '../pages/direct-request.js';
+import {renderUsersPage,renderFriendsHub,renderRoomsModeBar,handleUsersAction,handleUsersSubmit} from '../pages/users.js';
 export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const readerViewport=window.matchMedia(mobileReaderQuery);
  const readerView=route=>route.view==='post'||route.view==='article';
- const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
- const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
+ const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,users:renderUsersPage,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
+ const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null,friendsPendingCount:0};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
- let profileBookmarksAbort=null,profileThemeAbort=null,workStudio=null;
+ let profileBookmarksAbort=null,profileThemeAbort=null,friendsBadgeAbort=null,workStudio=null;
  let renderedRoute=null,mobileHeader,globalDock,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
@@ -103,8 +104,39 @@ export function createRedesign(bridge){
  const favKey=kind=>kind==='task'?`mijie.favorites.${c.user?.id}`:`mijie.${kind}Favorites.${c.user?.id}.v1`;
  function setPending(value){pending=value;value?writeLocal('mijie.pendingIntent.v1',value,true):removeLocal('mijie.pendingIntent.v1',true);}
  function requireLogin(intent,action){c.user=bridge.getUser();if(c.user)return action();setPending(intent);bridge.showAuth();return false;}
- function globalSearchScope(route){if(route.mode==='search'&&route.view==='info'||route.returnTo==='application-search')return'applications';if(['works','work','work-edit','my-works','industry'].includes(route.view))return'works';return ['community','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin'].includes(route.view)?'community':route.view==='rankings'?'rankings':['models','model','compare'].includes(route.view)?'models':sectionFor(route)==='works'?'tasks':'news';}
+ function globalSearchScope(route){if(route.view==='users')return'users';if(route.mode==='search'&&route.view==='info'||route.returnTo==='application-search')return'applications';if(['works','work','work-edit','my-works','industry'].includes(route.view))return'works';return ['community','post','post-edit','my-posts','my-replies','community-notifications','community-report','community-admin'].includes(route.view)?'community':route.view==='rankings'?'rankings':['models','model','compare'].includes(route.view)?'models':sectionFor(route)==='works'?'tasks':'news';}
  const globalSearchText=route=>applicationSearchReturn(route)?.q??route.q??'';
+ function paintFriendsBadges(count){
+  const safe=Math.max(0,Number(count)||0);
+  c.friendsPendingCount=safe;
+  for(const badge of document.querySelectorAll('[data-friends-pending-badge],#profile-friends-badge')){
+   badge.textContent=safe?String(safe):'';
+   badge.hidden=!safe;
+  }
+ }
+ function refreshFriendsBadge(){
+  friendsBadgeAbort?.abort();
+  const user=bridge.getUser();
+  if(!user||user.isDemo){paintFriendsBadges(0);return;}
+  friendsBadgeAbort=new AbortController();
+  const signal=friendsBadgeAbort.signal,uid=user.id;
+  void request('/api/me/friends',{signal}).then(data=>{
+   if(!signal.aborted&&bridge.getUser()?.id===uid)paintFriendsBadges(data?.pendingCount||0);
+  }).catch(()=>{});
+ }
+ c.refreshFriendsBadge=refreshFriendsBadge;
+ function syncRoomsFriendsBar(){
+  const host=$('#rooms-friends-bar');
+  if(!host)return;
+  const show=c.route.view==='rooms'&&c.route.tab!=='friends'&&Boolean(c.user);
+  host.hidden=!show;
+  host.dataset.roomOpen=String(Boolean(c.route.room));
+  if(show){
+   host.innerHTML=renderRoomsModeBar({activeTab:'messages',pendingCount:c.friendsPendingCount});
+  }else if(host.innerHTML){
+   host.replaceChildren();
+  }
+ }
  function showDialog(title,html){$('#rd-dialog').innerHTML=`<header><h2>${h(title)}</h2>${button('关闭','close-dialog','','text-button')}</header><div class="modal-body">${html}</div>`;if(!$('#rd-dialog').open)$('#rd-dialog').showModal();}
  function shell(){
   c.user=bridge.getUser();c.refreshDiscussionBadge?.();document.body.classList.add('redesign-active');
@@ -149,6 +181,8 @@ export function createRedesign(bridge){
    </section>`);
   }else if(!canReviewWorks)admin?.remove();
   $('#search-scope').value=globalSearchScope(c.route);$('#site-search').value=globalSearchText(c.route);
+  syncRoomsFriendsBar();
+  if(c.route.view==='rooms'||c.route.view==='profile')refreshFriendsBadge();
   $('#comparison-bar').innerHTML=c.comparison.length?`<span>已选 ${c.comparison.length}/4 个模型</span>${button('去对比','compare-open',c.comparison.length<2?'disabled':'','primary-button')}${button('清空','compare-clear')}`:'';
   $('#comparison-bar').classList.toggle('is-hidden',!c.comparison.length||!['rankings','models','model','compare'].includes(c.route.view));
  }
@@ -404,7 +438,8 @@ export function createRedesign(bridge){
   clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
-  if(!renderers[route.view]){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
+  const activeRenderer=route.view==='rooms'&&route.tab==='friends'?renderFriendsHub:renderers[route.view];
+  if(!activeRenderer){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
   const content=$('#redesign-content'),animate=!isMobileReader&&!cardReader&&!restoreCardList&&!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
   const restoringInfoFeed=!restoreCardList&&route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
@@ -432,7 +467,7 @@ export function createRedesign(bridge){
    let html;
    if(restoreCommunity)c.communitySnapshot={...leaving.feedSnapshot,route};
    else if(restoreCardList)Object.assign(c,outgoingCard.listState);
-   else{html=await renderers[route.view](route,c);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;}
+   else{html=await activeRenderer(route,c);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;}
    let deferred=false,infoFeedPendingInteraction=false;
    await runContentTransition(()=>{
     if(seq!==c.sequence)return;
@@ -545,10 +580,11 @@ export function createRedesign(bridge){
  }
  function syncLegacy(method='replaceState'){
   const s=bridge.getState();if(!['rooms','orders','profile'].includes(s.view))return;
+  if(c.route.view==='rooms'&&c.route.tab==='friends')return;
   const route=s.view==='rooms'?{view:'rooms',...(s.selectedRoomId?{room:s.selectedRoomId}:{})}:s.view==='profile'?{view:'profile',section:s.profileSection}:c.route.view==='order'&&s.selectedOrderId?{view:'order',id:s.selectedOrderId}:{view:'orders',status:s.orderStatus||'all',role:s.orderRole||'all',page:s.orderPage||1};
   c.route=route;history[method]({...history.state},'',routeUrl(route));shell();
  }
- function afterLegacyRender(){if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.toggle('is-hidden',bridge.getState().view==='profile');$('#redesign-content').classList.add('is-hidden');} }
+ function afterLegacyRender(){if(c.route.view==='rooms'&&c.route.tab==='friends')return;if(['rooms','orders','profile'].includes(bridge.getState().view)&&!$('#workspace').classList.contains('is-hidden')||bridge.getState().view==='profile'){syncLegacy();$('.topbar').classList.toggle('is-hidden',bridge.getState().view==='profile');$('#redesign-content').classList.add('is-hidden');} }
  async function enhanceProfile(){
   profileBookmarksAbort?.abort();
   const state=bridge.getState(),version=++favoriteRender;c.user=bridge.getUser();
@@ -557,8 +593,11 @@ export function createRedesign(bridge){
   owned.hidden=true;owned.replaceChildren();school.replaceChildren();
   $('#provider-profile-entry').hidden=Boolean(c.user?.isDemo);
   $('#profile-school-edit').hidden=Boolean(c.user?.isDemo);
+  const friendsEntry=$('#profile-friends-entry');
+  if(friendsEntry)friendsEntry.hidden=Boolean(c.user?.isDemo);
   if(!c.user)return;
   if(!c.user.isDemo){
+   refreshFriendsBadge();
    profileThemeAbort=new AbortController();
    const signal=profileThemeAbort.signal,viewerId=c.user.id;
    const sameProfile=()=>!signal.aborted&&bridge.getUser()?.id===viewerId&&bridge.getState().view==='profile';
@@ -681,7 +720,7 @@ export function createRedesign(bridge){
    return;
   }
   const id=a.dataset.modelId||a.dataset.id;
-  if(await handleWorkDetailAction(a,c)||await handleWorkEditorAction(a,c)||await handleWorkAdminAction(a,c)||await handleDirectRequestAction(a,c)||await handleCreatorAction(a,c)||await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
+  if(await handleWorkDetailAction(a,c)||await handleWorkEditorAction(a,c)||await handleWorkAdminAction(a,c)||await handleDirectRequestAction(a,c)||await handleUsersAction(a,c)||await handleCreatorAction(a,c)||await handleTradeAction(a,c)||await handleExampleAction(a,c)||await handleProviderAction(a,c)||await handleCaseEditorAction(a,c)||await handleEditorialAction(a,c)||await handleGuideAction(a,c)||await handleComparisonAction(a,c))return;
   switch(a.dataset.action){
    case 'back':if(cardReader)closeCardReader(cardReader);else if(history.state&&history.length>1)history.back();else await navigate({view:c.route.view==='task'?'market':c.route.view==='model'?'models':'info'});break;
    case 'retry':await navigate(c.route,{replace:true,force:true});break;
@@ -734,11 +773,12 @@ export function createRedesign(bridge){
     const target=dockSearchRoute(scope,q);
     if(target.view==='work')return navigate(target);
     if(scope==='applications')return navigate(applicationSearchRoute(c.route.view==='info'&&c.route.mode==='search'?c.route:{industry:c.route.industry,task:c.route.task},{q,page:1}));
-    if(scope==='works')return navigate(target);
+    if(scope==='works'||scope==='users')return navigate(target);
     return navigate({...(target.view===c.route.view&&c.route.mode!=='search'?c.route:{}),...target,q,page:1});
    }
   });
   const sectionNav=document.createElement('div');sectionNav.id='section-navigation';$('.main').prepend(sectionNav);
+  const roomsFriendsBar=document.createElement('div');roomsFriendsBar.id='rooms-friends-bar';roomsFriendsBar.hidden=true;$('#workspace').before(roomsFriendsBar);
   const content=document.createElement('section');content.id='redesign-content';$('.main').append(content);
   const era=document.createElement('nav');
   era.id='learn-era-nav';era.className='learn-era-nav';era.hidden=true;
@@ -769,6 +809,7 @@ export function createRedesign(bridge){
    }
    if(form.id==='work-editor-form'){event.preventDefault();await handleWorkEditorSubmit(form,c,event.submitter);return;}
    if(form.id==='direct-help-form'||form.id==='direct-help-consent-form'){event.preventDefault();await handleDirectRequestSubmit(form,c);return;}
+   if(form.id==='friend-request-form'){event.preventDefault();await handleUsersSubmit(form,c);return;}
    if(form.id==='creator-case-form'){event.preventDefault();await handleCreatorSubmit(form,c);return;}
    if(form.id.startsWith('trade-')){event.preventDefault();await handleTradeSubmit(form,c);return;}if(form.matches('.direction-review-form')){event.preventDefault();await handleDirectionReview(form,c,event.submitter);return;}if(!['model-filters','task-filters','publish-form','news-filters','order-filters','ranking-filters','leaderboard-filters','purpose-ranking-filters','ranking-compare-search','editorial-form','guide-form','api-cost-form','creator-profile-form','provider-form','provider-invite-form','case-editor-form','application-filters','application-search-filters'].includes(form.id))return;event.preventDefault();try{
     if(await handleCreatorSubmit(form,c)||await handleProviderSubmit(form,c)||await handleCaseEditorSubmit(form,c)||await handleEditorialSubmit(form,c)||await handleGuideSubmit(form,c)||handleComparisonSubmit(form,c))return;
@@ -803,5 +844,5 @@ export function createRedesign(bridge){
  async function updateLeaderboardFilters(form,sourceChanged=false){const f=new FormData(form),query={...c.route,...Object.fromEntries(f),view:'rankings'};delete query.sources;if(sourceChanged){delete query.plot;delete query.dimension;for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];}await navigate(query,{replace:true,preserveScroll:true});}
  async function updateRankingFilters(form,changed){const fields=new FormData(form),query={...c.route,...Object.fromEntries(fields),sources:fields.getAll('sources').join(',')||'none'};delete query.source;if(['dimension','scenario'].includes(changed))for(const k of Object.keys(query))if(k.startsWith('metric.'))delete query[k];await navigate({...query,view:'rankings'},{replace:true,preserveScroll:true});}
  mount();mountDiscussionBadge(c,bridge);
- return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncDockAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{if(workStudio){c.abort?.abort();workStudio=null;}captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
+ return {start:()=>navigate(parseRoute(location.search),{replace:true}),navigate,publish,authenticated,closeAuth,syncLegacy,afterLegacyRender,enhanceProfile,syncDockAccount:()=>globalDock.update(bridge.getUser()),loggedOut:()=>{if(workStudio){c.abort?.abort();workStudio=null;}friendsBadgeAbort?.abort();paintFriendsBadges(0);captureReplyDraft(c,$('#redesign-content'));captureCommunityEditor(c,$('#redesign-content'));stopCommunityWriter(c);if(c.route.view==='publish')draftFromForm();setPending(null);c.replyWriter=null;c.user=null;c.draft=null;c.draftNotice=null;c.journey=null;c.dirty=false;favoriteType='task';return navigate({view:'learn'},{replace:true,force:true});},get route(){return c.route;}};
 }

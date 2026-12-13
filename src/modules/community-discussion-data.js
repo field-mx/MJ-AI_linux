@@ -41,11 +41,11 @@ export function validateNotifications(data){
    }
    continue;
   }
-  const follow=n?.type==='community_follow',reply=['community_reply','community_reply_like'].includes(n?.type);
-  if(!n||!id(n.id)||!['community_reply','community_post_like','community_reply_like','community_follow'].includes(n.type)||
-   (!follow&&!id(n.postId))||(reply&&!id(n.replyId))||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||
+  const social=['community_follow','friend_request','friend_accepted'].includes(n?.type),reply=['community_reply','community_reply_like'].includes(n?.type);
+  if(!n||!id(n.id)||!['community_reply','community_post_like','community_reply_like','community_follow','friend_request','friend_accepted'].includes(n.type)||
+   (!social&&!id(n.postId))||(reply&&!id(n.replyId))||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||
    typeof n.available!=='boolean'||(n.available&&(!n.actor||!id(n.actor.id)||!text(n.actor.name)||
-   (!follow&&!text(n.postTitle))||(n.type==='community_reply'&&!text(n.excerpt))))||
+   (!social&&!text(n.postTitle))||(n.type==='community_reply'&&!text(n.excerpt))))||
    (n.coverUrl!=null&&(!text(n.coverUrl)||!/^\/api\/public\/community\/media\/[A-Za-z0-9_-]{1,80}$/.test(n.coverUrl)))){
    throw Error('通知内容暂时无法确认。');
   }

@@ -115,7 +115,7 @@ test('follows require same-origin active creators and preserve idempotent, viewe
  await apply(postFollow('author',inactive),403);
  assert.equal((await apply(postFollow('alice'),400)).error,'不能关注自己');
  for(const id of ['missing','disabled','inactive'])await apply(postFollow(id),404);
- assert.deepEqual((await json(server,creatorPath,{cookie:alice})).viewerState,{following:false});
+ assert.deepEqual((await json(server,creatorPath,{cookie:alice})).viewerState,{following:false,friendStatus:'none',friendRequestId:null});
 
  const added=await Promise.all([apply(postFollow('author')),apply(postFollow('legacy-author'))]);
  assert.deepEqual(added,Array(2).fill({following:true,followersCount:1,followingCount:1}));
@@ -125,17 +125,17 @@ test('follows require same-origin active creators and preserve idempotent, viewe
  assert.ok(disk(server).follows.every(row=>Number.isFinite(Date.parse(row.createdAt))));
  assert.deepEqual(disk(server).communityFollows,fixture().communityFollows);
  const profile=await json(server,creatorPath,{cookie:alice});
- assert.deepEqual(profile.viewerState,{following:true});
+ assert.deepEqual(profile.viewerState,{following:true,friendStatus:'none',friendRequestId:null});
  assert.equal(profile.creator.stats.followersCount,2);
  assert.equal((await json(server,'/api/public/creators/alice')).creator.stats.followingCount,2);
- assert.deepEqual((await json(server,creatorPath)).viewerState,{following:false});
+ assert.deepEqual((await json(server,creatorPath)).viewerState,{following:false,friendStatus:'none',friendRequestId:null});
 
  for(const id of ['legacy-author','author']){
   assert.deepEqual(await json(server,toFollow(id),{method:'DELETE',cookie:alice}),
    {following:false,followersCount:1,followingCount:1});
  }
- assert.deepEqual((await json(server,creatorPath,{cookie:alice})).viewerState,{following:false});
- assert.deepEqual((await json(server,creatorPath,{cookie:bob})).viewerState,{following:true});
+ assert.deepEqual((await json(server,creatorPath,{cookie:alice})).viewerState,{following:false,friendStatus:'none',friendRequestId:null});
+ assert.deepEqual((await json(server,creatorPath,{cookie:bob})).viewerState,{following:true,friendStatus:'none',friendRequestId:null});
 });
 
 test('stars resolve ID and work code with same-origin authentication and persist one record',async t=>{

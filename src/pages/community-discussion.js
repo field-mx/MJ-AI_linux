@@ -76,7 +76,9 @@ const notificationActions={
  community_reply:'回复了讨论',
  community_post_like:'赞了你的帖子',
  community_reply_like:'赞了你的评论',
- community_follow:'关注了你'
+ community_follow:'关注了你',
+ friend_request:'向你发送了好友申请',
+ friend_accepted:'已通过你的好友申请'
 };
 const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注',works:'暂无作品审核通知'};
 function renderNotificationTabs(route,data){
@@ -104,6 +106,8 @@ function renderNotificationRow(n){
   </li>`;
  }
  const reply=n.type==='community_reply';
+ const friendReq=n.type==='friend_request';
+ const friendAcc=n.type==='friend_accepted';
  const target=n.postId?{view:'post',id:n.postId,reply:n.replyId}:{view:'creator',id:n.actor?.id};
  const avatar=n.available?communityAvatar(n.actor):'<span class="community-avatar" aria-hidden="true">·</span>';
  const cover=n.available&&n.coverUrl?`<a class="notification-cover" data-route href="${h(routeUrl(target))}" aria-label="查看帖子">
@@ -118,6 +122,8 @@ function renderNotificationRow(n){
    ${n.available&&n.postTitle?`<p class="notification-target">${link(n.postTitle,target)}</p>`:''}
    <div class="notification-actions">
     ${n.available&&reply?link('回复',{...target,replyTo:n.replyId},'notification-pill'):''}
+    ${n.available&&friendReq?link('查看好友申请',{view:'rooms',tab:'friends'},'notification-pill'):''}
+    ${n.available&&friendAcc?link('查看好友',{view:'rooms',tab:'friends'},'notification-pill'):''}
     ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
    </div>
   </div>${cover}

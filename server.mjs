@@ -30,6 +30,7 @@ import {createApplicationsRefresh} from './server/content/applications-refresh.m
 import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
+import {handleFriends} from './server/routes/friends.mjs';
 import {handleWorkComments} from './server/routes/work-comments.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
@@ -329,7 +330,7 @@ function ensureStoreSchema() {
     changed = true;
   }
 
-  for (const key of ['follows', 'workStars']) {
+  for (const key of ['follows', 'workStars', 'friendRequests', 'friendships']) {
     if (store[key] == null) {
       store[key] = [];
       changed = true;
@@ -1555,6 +1556,7 @@ async function handleApi(req, res, url) {
   if(await handlePublicReferences(req,res,url,{readStore,readContent,applicationConfig,sendJson}))return;
   if(await handleEvents(req,res,url,{eventsStore,timelineConfig,contentPath:contentDataPath,sendJson}))return;
   if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
+  if(await handleFriends(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,easyWriteStore}))return;
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,easyWriteStore,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
   if(handleWorkEmbed(req,res,url,readStore))return;

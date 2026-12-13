@@ -8,6 +8,7 @@ import {findSchool,listSchools,renderSchoolBadge} from '../modules/school-badge.
 import {workTypeName} from '../modules/work-categories.js';
 import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {renderWorkThemeEntry} from '../modules/work-theme-entry.js';
+import {renderFriendControls} from './users.js';
 
 const bannerPresets=[['emerald','翡翠'],['midnight','午夜'],['sunset','落日'],['ink','墨色'],['ocean','深海']];
 const mediaPath=/^\/api\/public\/community\/media\/([A-Za-z0-9_-]{1,80})$/;
@@ -97,12 +98,13 @@ function renderTabs(payload,own){
 
 function followLabel(following){return following?'已关注':'+ 关注';}
 
-function renderProfileActions(p,own,following,fromWork){
+function renderProfileActions(p,own,following,fromWork,viewerState={}){
  const attrs='data-id="'+h(p.id)+'"';
  if(own)return link('编辑个人资料',{view:'provider-edit'},'primary-button')+
   link('上架作品',{view:'work-edit'},'secondary-button')+
   button('复制主页链接','creator-copy',attrs,'secondary-button');
  return button(followLabel(following),'creator-follow',attrs+` data-following="${following}" aria-pressed="${following}"`,'primary-button creator-follow')+
+  renderFriendControls({userId:p.id,userName:p.name||'',friendStatus:viewerState?.friendStatus||'none',friendRequestId:viewerState?.friendRequestId||null})+
   `<button type="button" class="secondary-button creator-message" data-action="creator-message" ${attrs} aria-label="私信" title="私信">${messageIcon}</button>`+
   link('约单',{view:'direct-help',target:p.id,...(fromWork?{work:fromWork}:{})},'secondary-button').replace('<a ','<a data-help="true" ');
 }
@@ -120,7 +122,7 @@ export function renderCreatorProfileBody(payload,{viewerId,fromWork}={}){
    ${banner(p.bannerImageUrl)}
    <div class="creator-profile-summary">
     <div class="creator-profile-avatar">${communityAvatar({...p,name:p.name||'用户'})}${renderSchoolBadge(p,{size:'md',overlay:true})}</div>
-    <div class="creator-profile-actions">${renderProfileActions(p,own,following,fromWork)}</div>
+    <div class="creator-profile-actions">${renderProfileActions(p,own,following,fromWork,payload.viewerState)}</div>
     <div class="creator-profile-intro">
      <h1>${h(p.name||'用户')}</h1>
      ${p.company?`<p class="creator-company">${h(p.company)}</p>`:''}

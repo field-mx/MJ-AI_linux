@@ -3,6 +3,7 @@ import {invalid} from './task-category.mjs';
 import {communityAvatarUrl,publicCommunityPosts} from './community.mjs';
 import {publicWorksList,publishedWorkMetrics} from './works.mjs';
 import {followCounts,isFollowing} from './follows.mjs';
+import {friendRelationship} from './friends.mjs';
 import schools from '../../config/schools.json' with {type:'json'};
 import {easyWriteTool} from '../../src/modules/builtin-tools.js';
 import {toPublicCase} from './provider-public.mjs';
@@ -153,7 +154,7 @@ export function publicCreatorProfile(store,id,viewerId=null,{easyWriteAuthorId=n
  if(hasEasyWrite)works.unshift({...easyWriteTool,builtinTool:true});
  return {creator:{...publicCreatorIdentity(store,user),company:text(user.company,100),joinedAt:user.createdAt||null,
   stats:{...stats,tasksCount:taskRows.length,casesCount:cases.length}},
-  viewerState:{following:isFollowing(store,viewerId,user.id)},works,posts,tasks,cases};
+  viewerState:{following:isFollowing(store,viewerId,user.id),...friendRelationship(store,viewerId,user.id)},works,posts,tasks,cases};
 }
 function field(value,max,name){
  if(typeof value!=='string'||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))throw invalid(name+'格式或长度无效');

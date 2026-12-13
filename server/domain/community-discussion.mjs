@@ -82,6 +82,7 @@ export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
 
 const notificationCategories = Object.freeze({
  community_reply:'comments', community_post_like:'likes', community_reply_like:'likes', community_follow:'follows',
+ friend_request:'follows', friend_accepted:'follows',
  work_approved:'works',work_rejected:'works'
 });
 const notificationId = value => typeof value === 'string' && ids.test(value);
@@ -96,13 +97,14 @@ function validateNotification(row){
   fail('社区通知记录暂时不可读取。',503);
  }
 }
-export function notifyCommunityInteraction(store,{type,actorId,recipientId,postId=null,replyId=null,createdAt}){
+export function notifyCommunityInteraction(store,{type,actorId,recipientId,postId=null,replyId=null,requestId=null,excerpt=null,createdAt}){
  const users=store.users||[],actor=users.find(user=>user.id===actorId),recipient=users.find(user=>user.id===recipientId);
  if(actorId===recipientId||!isActiveCreator(actor)||!recipient||recipient.isDemo||recipient.disabledAt||
   recipient.deletedAt||recipient.active===false||communityPlatformRole(recipient))return;
  const rows=notificationRows(store);
- if(rows.some(row=>row.type===type&&row.actorId===actorId&&row.recipientId===recipientId&&row.postId===postId&&row.replyId===replyId))return;
- const item={id:randomUUID(),type,actorId,recipientId,postId,replyId,createdAt,readAt:null};
+ const isFriendNotice=type==='friend_request'||type==='friend_accepted';
+ if(rows.some(row=>row.type===type&&row.actorId===actorId&&row.recipientId===recipientId&&(isFriendNotice?(row.requestId||null)===requestId:row.postId===postId&&row.replyId===replyId)))return;
+ const item={id:randomUUID(),type,actorId,recipientId,postId,replyId,...(requestId?{requestId}:{}),...(excerpt?{excerpt}:{}),createdAt,readAt:null};
  appendNotification(store,rows,item);
 }
 function appendNotification(store,rows,item){
@@ -152,6 +154,9 @@ export function communityNotificationDTO(store,row){
     parent=publicCommunityPost(store,postId).item;
     const owner=replyId?publicCommunityReply(store,postId,replyId).item.author.id:parent.author.id;
     if(owner!==row.recipientId)actor=null;
+   }
+   if(actor&&(type==='friend_request'||type==='friend_accepted')&&typeof row.excerpt==='string'&&row.excerpt.trim()){
+    excerpt=row.excerpt.trim().slice(0,120);
    }
   }
  }catch(error){
