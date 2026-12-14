@@ -169,14 +169,18 @@ export function mountCommunityDiscussion(c){
 }
 
 export function mountDiscussionPrivate(c){
- const doc=globalThis.document,view=doc.defaultView,root=doc.querySelector('#redesign-content'),route=c.route,owner=c.user.id,notifications=route.view==='community-notifications',controller=new AbortController(),region=root.querySelector('[data-discussion-private-results]'),status=root.querySelector('[data-discussion-private-status]');let active=true,busy=false,deferred=false,writing=false,data=notifications?c.discussionNotificationsSnapshot:c.ownedRepliesSnapshot,signature=communitySignature(data),writeKeys=new Map();
+ const doc=globalThis.document,view=doc.defaultView,root=doc.querySelector('#redesign-content'),route=c.route,owner=c.user.id,notifications=route.view==='community-notifications',isFriendsTab=notifications&&notificationCategory(route)==='friends',controller=new AbortController(),region=root.querySelector('[data-discussion-private-results]'),status=root.querySelector('[data-discussion-private-status]');let active=true,busy=false,deferred=false,writing=false,data=notifications?c.discussionNotificationsSnapshot:c.ownedRepliesSnapshot,friendsData=isFriendsTab?c.discussionFriendsSnapshot||null:null,signature=communitySignature(isFriendsTab?{data,friendsData}:data),writeKeys=new Map();
  const current=()=>active&&c.route===route&&c.user?.id===owner&&root.isConnected;
  const path=notifications?'/api/me/community/notifications':'/api/me/community/replies';
  const retry=root.querySelector('[data-discussion-private-retry]');
  async function read(){
   if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{
-   const result=await request(queryPath(path,{page:route.page||1,limit:20,...(notifications?{category:notificationCategory(route)}:{})}),{signal:controller.signal});if(!current())return;
+   const resultPromise=request(queryPath(path,{page:route.page||1,limit:20,...(notifications?{category:notificationCategory(route)}:{})}),{signal:controller.signal});
+   const friendsPromise=isFriendsTab
+    ? (c.user?.isDemo?Promise.resolve({isDemo:true,friends:[],incomingRequests:[],outgoingRequests:[],pendingCount:0}):request('/api/me/friends',{signal:controller.signal}).catch(err=>{if(err?.name==='AbortError')throw err;return {error:true,friends:[],incomingRequests:[],outgoingRequests:[],pendingCount:0};}))
+    : Promise.resolve(null);
+   const [result,nextFriends]=await Promise.all([resultPromise,friendsPromise]);if(!current())return;
    const next=notifications?validateNotifications(result):validateReplyPage(result,{ownerId:owner,owned:true});
    if(held(doc)){
     let uncertain=false;
@@ -188,10 +192,14 @@ export function mountDiscussionPrivate(c){
     }
     deferred=true;status.textContent=uncertain?'部分旧通知尚未重新核验，当前输入保持，结束后继续读取。':'状态有待更新，输入结束后重新核对。';return;
    }
-   if(communitySignature(next)!==signature){paintRegion(region,notifications?renderNotificationResults(next,route):renderOwnedReplies(next,route));signature=communitySignature(next);}data=next;status.textContent=notifications?'':'已核对当前账号的最新状态。';if(notifications)retry.hidden=true;
-  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401||e.status===403){const focusLost=region.contains(doc.activeElement);region.innerHTML='';if(focusLost){status.setAttribute('tabindex','-1');status.focus({preventScroll:true});}data=null;signature=null;status.textContent='当前账号无法读取这些资料，原内容已移除。';}else status.textContent=notifications?'通知暂时读取失败。':'本次读取未完成，当前显示尚未重新核验。';if(notifications)retry.hidden=false;}
+   const nextSig=communitySignature(isFriendsTab?{data:next,friendsData:nextFriends}:next);
+   if(nextSig!==signature){paintRegion(region,notifications?renderNotificationResults(next,route,nextFriends):renderOwnedReplies(next,route));signature=nextSig;}
+   data=next;friendsData=nextFriends;c.discussionNotificationsSnapshot=notifications?next:c.discussionNotificationsSnapshot;if(isFriendsTab)c.discussionFriendsSnapshot=nextFriends;
+   status.textContent=notifications?'':'已核对当前账号的最新状态。';if(notifications)retry.hidden=!nextFriends?.error;
+  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401||e.status===403){const focusLost=region.contains(doc.activeElement);region.innerHTML='';if(focusLost){status.setAttribute('tabindex','-1');status.focus({preventScroll:true});}data=null;friendsData=null;signature=null;status.textContent='当前账号无法读取这些资料，原内容已移除。';}else status.textContent=notifications?'通知暂时读取失败。':'本次读取未完成，当前显示尚未重新核验。';if(notifications)retry.hidden=false;}
   finally{busy=false;if(current()&&deferred&&!held(doc))setTimeout(read,0);}
  }
+ if(notifications)c.refreshDiscussionNotifications=read;
  async function click(event){const t=event.target;if(t.closest('[data-discussion-private-retry]'))read();const discard=t.closest('[data-reply-discard]');if(discard){if(!view.confirm('删除这份本设备回复稿？服务端回复不受影响。'))return;if(!c.replyDrafts.remove(owner,discard.dataset.replyDiscard)){status.textContent='本设备未能删除稿件，请稍后再试。';return;}await c.navigate(route,{replace:true,force:true});return;}
   const mark=t.closest('[data-notification-read]'),withdraw=t.closest('[data-reply-withdraw]');if(!mark&&!withdraw||writing)return;const id=mark?.dataset.notificationRead||withdraw.dataset.replyWithdraw,item=data?.items.find(x=>x.id===id);if(!item)return;if(withdraw&&!view.confirm('撤回这条公开回复？本人仍可在“我的回复”核对。'))return;
   const payload=mark?{actorId:owner}: {actorId:owner,postId:item.postId,expectedVersion:item.version,status:'withdrawn'},fingerprint=JSON.stringify({id,...payload}),key=writeKeys.get(fingerprint)||clientId();writeKeys.set(fingerprint,key);writing=true;(mark||withdraw).setAttribute('aria-disabled','true');
@@ -199,7 +207,7 @@ export function mountDiscussionPrivate(c){
  }
  const imageError=event=>{hideBrokenCommunityAvatar(event);if(event.target.matches('[data-notification-cover]'))event.target.parentElement.hidden=true;};
  const resume=()=>{if(deferred&&!held(doc))read();};root.addEventListener('error',imageError,true);root.addEventListener('click',click);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',read);view.addEventListener('focus',read);const timer=setInterval(read,30000);
- return()=>{active=false;controller.abort();clearInterval(timer);root.removeEventListener('error',imageError,true);root.removeEventListener('click',click);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',read);view.removeEventListener('focus',read);};
+ return()=>{active=false;if(c.refreshDiscussionNotifications===read)c.refreshDiscussionNotifications=null;controller.abort();clearInterval(timer);root.removeEventListener('error',imageError,true);root.removeEventListener('click',click);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',read);view.removeEventListener('focus',read);};
 }
 
 export function mountDiscussionBadge(c,bridge){

@@ -126,19 +126,7 @@ export async function renderUsersPage(route,c){
  }
 }
 
-export function renderRoomsModeBar({activeTab='messages',pendingCount=0}={}){
- const countValue=count(pendingCount);
- const badge=countValue?`<span class="friends-pending-badge" data-friends-pending-badge aria-label="${h(countValue)} 条待处理好友申请">${h(countValue)}</span>`:`<span class="friends-pending-badge" data-friends-pending-badge hidden></span>`;
- return `<nav class="rooms-mode-bar" id="rooms-mode-bar" aria-label="消息与好友导航">
-  <div class="rooms-mode-tabs">
-   <a data-route href="${h(routeUrl({view:'rooms'}))}" class="rooms-mode-tab${activeTab==='messages'?' is-active':''}"${activeTab==='messages'?' aria-current="page"':''}>会话消息</a>
-   <a data-route href="${h(routeUrl({view:'rooms',tab:'friends'}))}" class="rooms-mode-tab${activeTab==='friends'?' is-active':''}"${activeTab==='friends'?' aria-current="page"':''}>好友与申请${badge}</a>
-  </div>
-  <a data-route href="${h(routeUrl({view:'users'}))}" class="secondary-button rooms-find-users">搜索用户</a>
- </nav>`;
-}
-
-function renderIncomingRequestRow(req){
+export function renderIncomingRequestRow(req){
  const u=req.user||{};
  const school=schoolLine(u);
  return `<article class="friend-row" data-friend-request-row="${h(req.id)}">
@@ -184,7 +172,7 @@ function renderFriendRow(entry){
  </article>`;
 }
 
-function renderOutgoingRequestRow(req){
+export function renderOutgoingRequestRow(req){
  const u=req.user||{};
  const school=schoolLine(u);
  return `<article class="friend-row" data-friend-outgoing-row="${h(req.id)}">
@@ -206,24 +194,64 @@ function renderOutgoingRequestRow(req){
  </article>`;
 }
 
+export function renderFriendRequestsPanel(data){
+ if(!data)return '';
+ if(data.isDemo){
+  return `<section class="notification-friends-panel" data-notification-friends-panel>
+   <p class="friends-empty">演示账号暂不支持好友申请功能，请使用正式账号登录。</p>
+  </section>`;
+ }
+ if(data.error){
+  return `<section class="notification-friends-panel" data-notification-friends-panel role="status">
+   <p class="friends-empty">好友申请列表暂时读取失败，请点击下方重新读取。</p>
+  </section>`;
+ }
+ const incoming=Array.isArray(data.incomingRequests)?data.incomingRequests:[];
+ const outgoing=Array.isArray(data.outgoingRequests)?data.outgoingRequests:[];
+ return `<section class="notification-friends-panel" data-notification-friends-panel aria-label="好友申请处理">
+  <div class="notification-friends-group">
+   <header class="friends-section-head notification-friends-head">
+    <h2>收到的好友申请${incoming.length?`（${h(incoming.length)}）`:''}</h2>
+    <div class="notification-friends-shortcuts">
+     ${link('我的好友',{view:'friends'},'notification-pill')}
+     ${link('搜索用户',{view:'users'},'notification-pill')}
+    </div>
+   </header>
+   ${incoming.length
+    ? `<div class="friends-list">${incoming.map(renderIncomingRequestRow).join('')}</div>`
+    : '<p class="friends-empty">暂无待处理的好友申请</p>'}
+  </div>
+  <div class="notification-friends-group">
+   <header class="friends-section-head">
+    <h2>我发出的申请${outgoing.length?`（${h(outgoing.length)}）`:''}</h2>
+   </header>
+   ${outgoing.length
+    ? `<div class="friends-list">${outgoing.map(renderOutgoingRequestRow).join('')}</div>`
+    : '<p class="friends-empty">暂无等待对方确认的申请</p>'}
+  </div>
+ </section>`;
+}
+
 export function renderFriendsHubBody(data){
  const friends=Array.isArray(data?.friends)?data.friends:[];
  const incoming=Array.isArray(data?.incomingRequests)?data.incomingRequests:[];
- const outgoing=Array.isArray(data?.outgoingRequests)?data.outgoingRequests:[];
  const pendingCount=count(data?.pendingCount??incoming.length);
 
  return `<section class="friends-hub" data-friends-hub>
-  ${renderRoomsModeBar({activeTab:'friends',pendingCount})}
+  <header class="friends-hub-header">
+   <div class="friends-hub-title">
+    ${link('返回个人中心',{view:'profile'},'secondary-button friends-back-link')}
+    <h1>我的好友</h1>
+   </div>
+   <div class="friends-hub-actions">
+    ${link('搜索用户',{view:'users'},'primary-button rooms-find-users')}
+   </div>
+  </header>
+  ${pendingCount?`<div class="friends-pending-banner" data-friends-pending-banner>
+   <span>你有 <strong>${h(pendingCount)}</strong> 条待处理的好友申请</span>
+   ${link('去通知中心处理',{view:'community-notifications',category:'friends'},'secondary-button')}
+  </div>`:''}
   <div class="friends-hub-sections">
-   <section class="friends-section" aria-labelledby="friends-incoming-heading">
-    <header class="friends-section-head">
-     <h2 id="friends-incoming-heading">新的好友申请${incoming.length?`（${h(incoming.length)}）`:''}</h2>
-    </header>
-    ${incoming.length
-     ? `<div class="friends-list">${incoming.map(renderIncomingRequestRow).join('')}</div>`
-     : '<p class="friends-empty">暂无待处理的好友申请</p>'}
-   </section>
-
    <section class="friends-section" aria-labelledby="friends-list-heading">
     <header class="friends-section-head">
      <h2 id="friends-list-heading">我的好友（${h(friends.length)}）</h2>
@@ -232,30 +260,30 @@ export function renderFriendsHubBody(data){
      ? `<div class="friends-list">${friends.map(renderFriendRow).join('')}</div>`
      : `<p class="friends-empty">还没有好友，${link('去按用户名搜索创作者',{view:'users'},'text-button')}</p>`}
    </section>
-
-   <section class="friends-section" aria-labelledby="friends-outgoing-heading">
-    <header class="friends-section-head">
-     <h2 id="friends-outgoing-heading">我发出的申请${outgoing.length?`（${h(outgoing.length)}）`:''}</h2>
-    </header>
-    ${outgoing.length
-     ? `<div class="friends-list">${outgoing.map(renderOutgoingRequestRow).join('')}</div>`
-     : '<p class="friends-empty">暂无等待对方确认的申请</p>'}
-   </section>
   </div>
  </section>`;
 }
 
 export async function renderFriendsHub(route,c){
  if(c.user?.isDemo){
-  return `<section class="friends-hub" data-friends-hub>${renderRoomsModeBar({activeTab:'friends',pendingCount:0})}<div class="rd-empty"><h1>演示账号暂不支持好友功能</h1><p>请使用正式账号登录后添加和管理好友。</p></div></section>`;
+  return `<section class="friends-hub" data-friends-hub>
+   <header class="friends-hub-header">
+    <div class="friends-hub-title">${link('返回个人中心',{view:'profile'},'secondary-button friends-back-link')}<h1>我的好友</h1></div>
+   </header>
+   <div class="rd-empty"><h2>演示账号暂不支持好友功能</h2><p>请使用正式账号登录后添加和管理好友。</p></div>
+  </section>`;
  }
  try{
   const data=await c.get('/api/me/friends');
-  c.friendsPendingCount=count(data?.pendingCount);
   return renderFriendsHubBody(data);
  }catch(error){
   if(error.name==='AbortError')throw error;
-  return `<section class="friends-hub" data-friends-hub>${renderRoomsModeBar({activeTab:'friends',pendingCount:0})}<div class="rd-empty" role="status"><h1>好友列表读取失败</h1><p>${h(error.message||'请稍后重试')}</p>${button('重新读取','retry','','secondary-button')}</div></section>`;
+  return `<section class="friends-hub" data-friends-hub>
+   <header class="friends-hub-header">
+    <div class="friends-hub-title">${link('返回个人中心',{view:'profile'},'secondary-button friends-back-link')}<h1>我的好友</h1></div>
+   </header>
+   <div class="rd-empty" role="status"><h2>好友列表读取失败</h2><p>${h(error.message||'请稍后重试')}</p>${button('重新读取','retry','','secondary-button')}</div>
+  </section>`;
  }
 }
 
@@ -323,8 +351,16 @@ function openRemoveFriendDialog(a,c){
 }
 
 async function afterFriendMutation(c){
- c.refreshFriendsBadge?.();
- if(c.route?.view==='rooms'&&c.route?.tab==='friends'){
+ c.refreshDiscussionBadge?.();
+ if(c.route?.view==='community-notifications'){
+  if(typeof c.refreshDiscussionNotifications==='function'){
+   await c.refreshDiscussionNotifications();
+  }else{
+   await c.navigate(c.route,{replace:true,force:true,preserveScroll:true});
+  }
+  return;
+ }
+ if(c.route?.view==='friends'||(c.route?.view==='rooms'&&c.route?.tab==='friends')){
   await c.navigate(c.route,{replace:true,force:true,preserveScroll:true});
  }
 }

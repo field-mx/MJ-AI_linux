@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./styles.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/analysis-tokens.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/portal.css?v=0.33.0" />
-  <link rel="stylesheet" href="./styles/collaboration.css?v=0.33.0" />
+  <link rel="stylesheet" href="./styles/collaboration.css?v=0.37.0" />
   <link rel="stylesheet" href="./styles/presentation.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/task-plaza.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/discover.css?v=0.33.0" />
@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./styles/theme-surfaces.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/work-creator.css?v=0.33.0" />
   <link rel="stylesheet" href="./styles/work-comments.css?v=0.33.0" />
-  <link rel="stylesheet" href="./styles/users.css?v=0.36.0" />
+  <link rel="stylesheet" href="./styles/users.css?v=0.37.0" />
   <link rel="stylesheet" href="./styles/theme-modes.css?v=0.33.0" />
 </head>
 <body class="auth-pending">
@@ -366,7 +366,7 @@
           <section class="profile-panel profile-hub-group" aria-labelledby="profile-collaborate-heading">
             <h2 id="profile-collaborate-heading">协作与资产</h2>
             <div class="profile-hub-actions">
-              <a id="profile-friends-entry" href="?view=rooms&tab=friends" data-route class="profile-hub-pill">我的好友 <span id="profile-friends-badge" class="friends-pending-badge" hidden></span></a>
+              <a id="profile-friends-entry" href="?view=friends" data-route class="profile-hub-pill">我的好友 <span id="profile-friends-count"></span></a>
               <a href="?view=my-helps" data-route class="profile-hub-pill">我的求助</a>
               <a href="?view=orders" data-route class="profile-hub-pill">我的订单</a>
               <button type="button" class="profile-hub-pill" data-profile-section="favorites" aria-controls="profile-content-list" aria-pressed="false">我的收藏 <span id="profile-favorites-count"></span></button>
@@ -633,6 +633,6 @@
   </dialog>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./app.js?v=0.33.0"></script>
+  <script type="module" src="./app.js?v=0.37.0"></script>
 </body>
 </html>

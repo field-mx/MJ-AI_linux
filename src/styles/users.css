@@ -271,72 +271,66 @@
   margin-top: 24px;
 }
 
-#rooms-friends-bar {
-  max-width: 1120px;
-  margin: 12px auto 0;
-  padding: 0 clamp(14px, 3vw, 24px);
+/* Friends Hub Header & Pending Shortcut */
+.friends-hub-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--site-border);
 }
 
-#rooms-friends-bar[hidden] {
-  display: none;
+.friends-hub-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
 }
 
-@media (max-width: 899px) {
-  #rooms-friends-bar[data-room-open="true"] {
-    display: none;
-  }
+.friends-hub-title h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--site-text);
 }
 
-/* Rooms & Friends Mode Bar */
-.rooms-mode-bar {
+.friends-back-link,
+.rooms-find-users {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.friends-pending-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
-  margin: 0 0 14px;
-  padding: 10px 14px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
   border: 1px solid var(--site-border);
-  border-radius: 16px;
-  background: var(--site-surface);
-}
-
-.rooms-mode-bar[hidden] {
-  display: none;
-}
-
-.rooms-mode-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px;
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--site-soft);
-}
-
-.rooms-mode-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  color: var(--site-muted);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.rooms-mode-tab:hover {
   color: var(--site-text);
+  font-size: 14px;
 }
 
-.rooms-mode-tab.is-active {
-  background: var(--site-accent);
-  color: #ffffff;
+.friends-pending-banner strong {
+  color: var(--site-highlight);
+  font-variant-numeric: tabular-nums;
 }
 
-.rooms-find-users {
+.friends-pending-banner a {
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -344,24 +338,44 @@
   text-decoration: none;
 }
 
-.friends-pending-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #d93848;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+/* Notification Center - Friends Requests Tab */
+.notification-friends-panel {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--site-border);
 }
 
-.friends-pending-badge[hidden] {
-  display: none;
+.notification-friends-group {
+  display: grid;
+  gap: 10px;
+}
+
+.notification-friends-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 0;
+}
+
+.notification-friends-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-friends-log {
+  padding-top: 14px;
+}
+
+.notification-friends-log-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--site-muted);
 }
 
 /* Friends Hub Sections */
@@ -546,10 +560,6 @@
 
   .user-card {
     padding: 14px;
-  }
-
-  .rooms-mode-bar {
-    padding: 8px 10px;
   }
 
   .friend-row {

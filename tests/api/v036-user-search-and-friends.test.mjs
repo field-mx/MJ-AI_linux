@@ -166,12 +166,14 @@ test('bidirectional friend requests enforce auth, CSRF, ownership, idempotency, 
  assert.equal(aliceProfileFromBob.viewerState.friendStatus,'incoming_pending');
  assert.equal(aliceProfileFromBob.viewerState.friendRequestId,req1.friendRequestId);
 
- // Bob received a valid friend_request notification
- const bobNotices=await json(server,'/api/me/community/notifications?category=follows',{cookie:bob});
+ // Bob received a valid friend_request notification in friends category
+ const bobNotices=await json(server,'/api/me/community/notifications?category=friends',{cookie:bob});
  validateNotifications(bobNotices);
  assert.equal(bobNotices.items[0].type,'friend_request');
  assert.equal(bobNotices.items[0].actor.id,'alice');
  assert.equal(bobNotices.items[0].excerpt,'你好，想一起做 AI 项目');
+ assert.equal(bobNotices.unreadByCategory.friends,1);
+ assert.equal(bobNotices.unreadByCategory.follows,0);
 
  // Unauthorized actions rejected with 403
  await json(server,`/api/me/friends/requests/${req1.friendRequestId}/accept`,{method:'POST',cookie:carol},403);
@@ -210,11 +212,14 @@ test('bidirectional friend requests enforce auth, CSRF, ownership, idempotency, 
  assert.equal(aliceFriends.pendingCount,0);
  assert.equal(bobFriends.pendingCount,0);
 
- // Alice received friend_accepted notification
- const aliceNotices=await json(server,'/api/me/community/notifications?category=follows',{cookie:alice});
+ // Alice received friend_accepted notification in friends category
+ const aliceNotices=await json(server,'/api/me/community/notifications?category=friends',{cookie:alice});
  validateNotifications(aliceNotices);
  assert.equal(aliceNotices.items[0].type,'friend_accepted');
  assert.equal(aliceNotices.items[0].actor.id,'bob');
+ // Bob's friend_request notification was auto-marked read on accept
+ const bobAfterAccept=await json(server,'/api/me/community/notifications?category=friends',{cookie:bob});
+ assert.equal(bobAfterAccept.unreadByCategory.friends,0);
 
  // Re-requesting an existing friend is idempotent
  const already=await json(server,'/api/me/friends/requests',{method:'POST',cookie:alice,body:{targetUserId:'bob'}},200);

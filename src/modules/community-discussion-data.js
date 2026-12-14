@@ -18,7 +18,7 @@ export function validateDiscussion(data,postId){validateCommunityPayload(data,{d
  }
  return data;}
 export const notificationCategories = Object.freeze([
- ['comments','评论和@'], ['likes','赞和收藏'], ['follows','新增关注'], ['works','作品审核']
+ ['comments','评论和@'], ['likes','赞和收藏'], ['follows','新增关注'], ['friends','好友申请'], ['works','作品审核']
 ]);
 export function notificationCategory(route) {
  return notificationCategories.some(([id])=>id===route.category)?route.category:'comments';

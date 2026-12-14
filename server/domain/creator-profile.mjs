@@ -204,6 +204,34 @@ export function saveCreatorProfile(store,userId,input,now=new Date().toISOString
  Object.assign(record,next,{updatedAt:now});
  return {...next};
 }
+export function findStandardDirectRoom(store,userA,userB){
+ if(!userA||!userB||userA===userB)return null;
+ const directKey=[userA,userB].sort().join(':');
+ const matches=(store.rooms||[]).filter(row=>{
+  if(!row)return false;
+  const pair=[row.buyerId,row.sellerId];
+  if(!pair.includes(userA)||!pair.includes(userB))return false;
+  return (row.kind==='direct_dm'&&row.directKey===directKey)||(row.type==='direct'&&row.chatMode==='standard'&&!row.demandId);
+ });
+ if(!matches.length)return null;
+ if(matches.length===1)return matches[0];
+ const matchIds=new Set(matches.map(row=>row.id));
+ const latestByRoom=new Map();
+ for(const msg of store.messages||[]){
+  if(!msg||!matchIds.has(msg.roomId))continue;
+  const ts=Date.parse(msg.createdAt||0)||0;
+  if(ts>(latestByRoom.get(msg.roomId)||0))latestByRoom.set(msg.roomId,ts);
+ }
+ return matches.slice().sort((a,b)=>{
+  const aHas=latestByRoom.has(a.id)?1:0,bHas=latestByRoom.has(b.id)?1:0;
+  if(aHas!==bHas)return bHas-aHas;
+  const aTs=latestByRoom.get(a.id)||(Date.parse(a.createdAt||0)||0);
+  const bTs=latestByRoom.get(b.id)||(Date.parse(b.createdAt||0)||0);
+  if(aTs!==bTs)return bTs-aTs;
+  const aKind=a.kind==='direct_dm'?1:0,bKind=b.kind==='direct_dm'?1:0;
+  return bKind-aKind;
+ })[0];
+}
 export function createDirectMessage(store,senderId,input,now=new Date().toISOString()){
  const sender=(store.users||[]).find(row=>row.id===senderId);
  if(!isActiveCreator(sender))throw invalid('当前账号不能发起私信',403);
@@ -217,9 +245,12 @@ export function createDirectMessage(store,senderId,input,now=new Date().toISOStr
   if(!initialMessage)throw invalid('首条消息不能为空');
  }
  const directKey=[sender.id,target.id].sort().join(':');
- let room=(store.rooms||[]).find(row=>row.kind==='direct_dm'&&row.directKey===directKey&&
-  [row.buyerId,row.sellerId].includes(sender.id)&&[row.buyerId,row.sellerId].includes(target.id));
- if(room)return {room,created:false,message:null};
+ let room=findStandardDirectRoom(store,sender.id,target.id);
+ if(room){
+  room.kind='direct_dm';
+  room.directKey=directKey;
+  return {room,created:false,message:null};
+ }
  room={id:randomUUID(),kind:'direct_dm',directKey,type:'direct',chatMode:'standard',demandId:null,
   buyerId:sender.id,sellerId:target.id,status:'chatting',createdAt:now};
  store.rooms??=[];store.rooms.unshift(room);

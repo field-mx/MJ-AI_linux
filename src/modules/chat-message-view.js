@@ -161,3 +161,53 @@ export function renderChatMessage(message, { readOnly = false, dataMode = 'live'
     + (dataMode === 'example' ? '示例 · ' : '') + h(author) + '</small><p class="rd-prose">' + h(text) + '</p>'
     + (readOnly ? '<small>只读示例，不会发送消息</small>' : '') + '</article>';
 }
+
+export function dedupeDirectRooms(rooms, currentUserId, selectedRoomId = null) {
+  if (!Array.isArray(rooms) || !rooms.length) return [];
+  const isStandardDirect = room => Boolean(room && room.type === 'direct' && room.chatMode === 'standard' && !room.demandId);
+  const peerIdOf = room => {
+    if (!room) return '';
+    if (currentUserId && room.buyerId === currentUserId) return String(room.sellerId || '');
+    if (currentUserId && room.sellerId === currentUserId) return String(room.buyerId || '');
+    return String(room.peer?.id || room.sellerId || room.buyerId || '');
+  };
+  const score = room => [
+    room.latestMessageAt ? 1 : 0,
+    Date.parse(room.latestMessageAt || room.createdAt || 0) || 0,
+    room.kind === 'direct_dm' ? 1 : 0
+  ];
+  const better = (a, b) => {
+    if (selectedRoomId && a.id === selectedRoomId) return a;
+    if (selectedRoomId && b.id === selectedRoomId) return b;
+    const sa = score(a), sb = score(b);
+    for (let i = 0; i < sa.length; i++) {
+      if (sa[i] !== sb[i]) return sa[i] > sb[i] ? a : b;
+    }
+    return a;
+  };
+  const winners = new Map();
+  for (const room of rooms) {
+    if (!isStandardDirect(room)) continue;
+    const peerId = peerIdOf(room);
+    if (!peerId) continue;
+    const existing = winners.get(peerId);
+    winners.set(peerId, existing ? better(existing, room) : room);
+  }
+  const emittedPeers = new Set();
+  const result = [];
+  for (const room of rooms) {
+    if (!isStandardDirect(room)) {
+      result.push(room);
+      continue;
+    }
+    const peerId = peerIdOf(room);
+    if (!peerId) {
+      result.push(room);
+      continue;
+    }
+    if (winners.get(peerId) !== room || emittedPeers.has(peerId)) continue;
+    emittedPeers.add(peerId);
+    result.push(room);
+  }
+  return result;
+}

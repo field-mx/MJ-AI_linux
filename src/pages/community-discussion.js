@@ -4,6 +4,7 @@ import {routeUrl} from '../modules/router.js';
 import {h,link,date} from '../modules/shared-ui.js';
 import {validateReply,validateReplyPage,validateNotifications,notificationCategories,notificationCategory} from '../modules/community-discussion-data.js';
 import {newReplyDraft,replyDraftFromOwned} from '../modules/community-reply-drafts.js';
+import {renderFriendRequestsPanel} from './users.js';
 
 function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-label="讨论分页">${data.page>1?link('上一页',{...route,[key]:data.page-1},'secondary-button'):''}<span>共 ${h(data.total)} 条 · 第 ${h(data.page)} 页</span>${data.page*data.pageSize<data.total?link('下一页',{...route,[key]:data.page+1},'secondary-button'):''}</nav>`;}
 function replyRow(item,route,ownerId,postAuthorId){
@@ -80,10 +81,12 @@ const notificationActions={
  friend_request:'向你发送了好友申请',
  friend_accepted:'已通过你的好友申请'
 };
-const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注',works:'暂无作品审核通知'};
-function renderNotificationTabs(route,data){
+const notificationEmpty={comments:'暂无评论通知',likes:'暂无点赞通知',follows:'暂无新增关注',friends:'暂无好友申请记录',works:'暂无作品审核通知'};
+function renderNotificationTabs(route,data,friendsData=null){
  return `<nav class="notification-tabs" aria-label="讨论通知分类">${notificationCategories.map(([id,label])=>{
-  const active=notificationCategory(route)===id,count=data?.unreadByCategory?.[id]||0;
+  const active=notificationCategory(route)===id;
+  const unread=data?.unreadByCategory?.[id]||0;
+  const count=id==='friends'?Math.max(unread,Number(friendsData?.pendingCount)||0):unread;
   return `<a data-route href="${h(routeUrl({view:'community-notifications',category:id}))}"${active?' aria-current="page"':''}>
    ${h(label)}${count?`<span class="notification-tab-count" aria-label="${h(count)} 条未读">${h(count)}</span>`:''}
   </a>`;
@@ -122,35 +125,50 @@ function renderNotificationRow(n){
    ${n.available&&n.postTitle?`<p class="notification-target">${link(n.postTitle,target)}</p>`:''}
    <div class="notification-actions">
     ${n.available&&reply?link('回复',{...target,replyTo:n.replyId},'notification-pill'):''}
-    ${n.available&&friendReq?link('查看好友申请',{view:'rooms',tab:'friends'},'notification-pill'):''}
-    ${n.available&&friendAcc?link('查看好友',{view:'rooms',tab:'friends'},'notification-pill'):''}
+    ${n.available&&friendReq&&n.actor?.id?link('查看主页',{view:'creator',id:n.actor.id},'notification-pill'):''}
+    ${n.available&&friendAcc?link('查看好友',{view:'friends'},'notification-pill'):''}
     ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
    </div>
   </div>${cover}
  </li>`;
 }
-export function renderNotificationResults(data,route){
+export function renderNotificationResults(data,route,friendsData=null){
  const category=notificationCategory(route);
- return renderNotificationTabs(route,data)+
-  (data.items.length?`<ul class="notification-list">${data.items.map(renderNotificationRow).join('')}</ul>`:
-   `<p class="notification-empty">${h(data.total?'这一页没有通知':notificationEmpty[category])}</p>`)+
-  (data.total>data.pageSize||data.page>1?pages(data,{...route,category}):'');
+ const friendsPanel=category==='friends'?renderFriendRequestsPanel(friendsData):'';
+ const listHtml=data
+  ? (data.items.length?`<ul class="notification-list">${data.items.map(renderNotificationRow).join('')}</ul>`:
+     `<p class="notification-empty">${h(data.total?'这一页没有通知':notificationEmpty[category])}</p>`)+
+    (data.total>data.pageSize||data.page>1?pages(data,{...route,category}):'')
+  : '';
+ return renderNotificationTabs(route,data,friendsData)+
+  friendsPanel+
+  (category==='friends'&&listHtml?`<div class="notification-friends-log"><h2 class="notification-friends-log-title">通知记录</h2>${listHtml}</div>`:listHtml);
 }
 export async function renderCommunityNotifications(route,c){
- let data=null;
- try{
-  data=validateNotifications(await c.get('/api/me/community/notifications',{
-   page:route.page||1,limit:20,category:notificationCategory(route)
-  }));
- }catch(error){if(error.name==='AbortError')throw error;}
+ const category=notificationCategory(route);
+ let data=null,friendsData=null;
+ const noticesReq=c.get('/api/me/community/notifications',{page:route.page||1,limit:20,category}).then(validateNotifications);
+ const friendsReq=category==='friends'
+  ? (c.user?.isDemo?Promise.resolve({isDemo:true,friends:[],incomingRequests:[],outgoingRequests:[],pendingCount:0}):c.get('/api/me/friends'))
+  : Promise.resolve(null);
+ const [noticesRes,friendsRes]=await Promise.allSettled([noticesReq,friendsReq]);
+ if(noticesRes.status==='fulfilled')data=noticesRes.value;
+ else if(noticesRes.reason?.name==='AbortError')throw noticesRes.reason;
+ if(category==='friends'){
+  if(friendsRes.status==='fulfilled')friendsData=friendsRes.value;
+  else if(friendsRes.reason?.name==='AbortError')throw friendsRes.reason;
+  else friendsData={error:true,friends:[],incomingRequests:[],outgoingRequests:[],pendingCount:0};
+ }
  c.discussionNotificationsSnapshot=data;
+ c.discussionFriendsSnapshot=friendsData;
+ const failed=!data||Boolean(friendsData?.error);
  return `<section class="notification-inbox" aria-labelledby="notification-heading">
   <header class="notification-heading">
    <h1 id="notification-heading">讨论通知</h1>
    <div class="notification-actions">${link('返回社区',{view:'community'},'notification-pill')}${link('我的回复与草稿',{view:'my-replies'},'notification-pill')}</div>
   </header>
-  <section aria-label="通知列表" data-discussion-private-results>${data?renderNotificationResults(data,route):renderNotificationTabs(route,null)}</section>
+  <section aria-label="通知列表" data-discussion-private-results>${data||friendsData?renderNotificationResults(data,route,friendsData):renderNotificationTabs(route,null)}</section>
   <p class="notification-status" data-discussion-private-status role="status">${data?'':'通知暂时读取失败。'}</p>
-  <button type="button" class="notification-pill" data-discussion-private-retry ${data?'hidden':''}>重新读取</button>
+  <button type="button" class="notification-pill" data-discussion-private-retry ${failed?'':'hidden'}>重新读取</button>
  </section>`;
 }

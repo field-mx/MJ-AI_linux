@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {invalid} from './task-category.mjs';
-import {isActiveCreator,findCreator,creatorProfile} from './creator-profile.mjs';
+import {isActiveCreator,findCreator,creatorProfile,findStandardDirectRoom} from './creator-profile.mjs';
 import {communityAvatarUrl} from './community.mjs';
 import {normalizeWorkCodeQuery} from './works.mjs';
 
@@ -156,9 +156,11 @@ export function respondDirectRequest(store,targetUserId,requestId,input,now=new 
   dr.updatedAt=now;
   const directKey=[dr.requesterId,dr.targetUserId].sort().join(':');
   store.rooms??=[];
-  room=store.rooms.find(r=>r.kind==='direct_dm'&&r.directKey===directKey&&
-   [r.buyerId,r.sellerId].includes(dr.requesterId)&&[r.buyerId,r.sellerId].includes(dr.targetUserId))||null;
-  if(!room){
+  room=findStandardDirectRoom(store,dr.requesterId,dr.targetUserId);
+  if(room){
+   room.kind='direct_dm';
+   room.directKey=directKey;
+  }else{
    room={id:randomUUID(),kind:'direct_dm',directKey,type:'direct',chatMode:'standard',demandId:null,
     buyerId:dr.requesterId,sellerId:dr.targetUserId,status:'chatting',createdAt:now};
    store.rooms.unshift(room);

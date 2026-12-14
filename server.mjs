@@ -38,7 +38,7 @@ import {handleEasyWrite, handleEasyWriteApi, isEasyWriteAuthorAvatar} from './se
 import {createEasyWriteStore} from './server/storage/easywrite-store.mjs';
 import {handlePrivateSource} from './server/routes/private-source.mjs';
 import {handleDirectRequests} from './server/routes/direct-requests.mjs';
-import {isActiveCreator} from './server/domain/creator-profile.mjs';
+import {findStandardDirectRoom, isActiveCreator} from './server/domain/creator-profile.mjs';
 import {communityAvatarUrl} from './server/domain/community.mjs';
 import { handleEditorial } from "./server/routes/editorial.mjs";
 import { SANDBOX_CSP, createBoundedWindowLimiter, decodePathParam, requireSameOrigin, safeDecodeURIComponent, safeDownloadContentType, validateResumeMagic } from "./server/security/http-guard.mjs";
@@ -1829,17 +1829,37 @@ async function handleApi(req, res, url) {
     const room = mutateBusinessStore(fresh => {
     const member = requireAuth(req, fresh);
     if (body.peerId === member.id) throw new HttpError(400, "不能和自己私聊");
-    const peer = fresh.users.find((item) => item.id === body.peerId && item.email);
+    const peer = fresh.users.find((item) => item.id === body.peerId && (
+      isActiveCreator(item)
+      || (item.isDemo && !item.disabledAt && !item.deletedAt && item.active !== false && !["disabled", "deleted", "suspended"].includes(item.status))
+    ));
     if (!peer) throw new HttpError(404, "用户不存在");
-    let room = fresh.rooms.find((item) => item.type === "direct" && item.chatMode === chatMode
-      && [item.buyerId, item.sellerId].includes(member.id) && [item.buyerId, item.sellerId].includes(peer.id));
-    if (!room) {
-      room = {
-        id: randomUUID(), type: "direct", chatMode, demandId: null,
-        buyerId: member.id, sellerId: peer.id, status: "chatting",
-        createdAt: new Date().toISOString()
-      };
-      fresh.rooms.unshift(room);
+    const directKey = [member.id, peer.id].sort().join(":");
+    let room;
+    if (chatMode === "standard") {
+      room = findStandardDirectRoom(fresh, member.id, peer.id);
+      if (room) {
+        room.kind = "direct_dm";
+        room.directKey = directKey;
+      } else {
+        room = {
+          id: randomUUID(), kind: "direct_dm", directKey, type: "direct", chatMode: "standard", demandId: null,
+          buyerId: member.id, sellerId: peer.id, status: "chatting",
+          createdAt: new Date().toISOString()
+        };
+        fresh.rooms.unshift(room);
+      }
+    } else {
+      room = fresh.rooms.find((item) => item.type === "direct" && item.chatMode === chatMode && !item.demandId
+        && [item.buyerId, item.sellerId].includes(member.id) && [item.buyerId, item.sellerId].includes(peer.id));
+      if (!room) {
+        room = {
+          id: randomUUID(), type: "direct", chatMode, demandId: null,
+          buyerId: member.id, sellerId: peer.id, status: "chatting",
+          createdAt: new Date().toISOString()
+        };
+        fresh.rooms.unshift(room);
+      }
     }
     return room;
     });

@@ -1,7 +1,7 @@
 import { createRedesign } from './modules/redesign.js';
 import { selectOrderPage } from './modules/order-list.js';
 import {prepareMessageIntent,finishMessageIntent} from './modules/message-send-intents.js';
-import { conversationTime, parseChatShare, renderChatAvatar, renderChatTimeline } from './modules/chat-message-view.js';
+import { conversationTime, dedupeDirectRooms, parseChatShare, renderChatAvatar, renderChatTimeline } from './modules/chat-message-view.js';
 import { hideBrokenCommunityAvatar } from './modules/community-avatar.js';
 import { routeUrl } from './modules/router.js';
 import { h } from './modules/shared-ui.js';
@@ -396,9 +396,9 @@ function updateUnreadState() {
 }
 
 function renderUnreadIndicator() {
-  const view = redesign?.route.view || state.view;
-  const hasUnread = state.notificationsEnabled && state.unreadRoomIds.size > 0 && view !== "rooms";
   const unreadDot = $("#message-unread-dot");
+  if (!unreadDot) return;
+  const hasUnread = Boolean(currentUser()) && state.notificationsEnabled && state.unreadRoomIds.size > 0;
   unreadDot.textContent = hasUnread ? String(state.unreadRoomIds.size) : "";
 }
 
@@ -528,7 +528,7 @@ async function refreshRoomTrades(isCurrent) {
 
 async function pollActivity() {
   const userId = currentUser()?.id;
-  if (!userId || document.hidden || state.activityRefreshing) return;
+  if (!userId || !state.data || document.hidden || state.activityRefreshing) return;
   state.activityRefreshing = true;
   const token = ++state.activityRequestToken;
   const isCurrent = () => currentUser()?.id === userId && token === state.activityRequestToken;
@@ -689,7 +689,7 @@ function renderDemandList() {
     $("#demand-subtitle").textContent = state.unreadRoomIds.size ? `${state.unreadRoomIds.size} 未读` : "";
     $("#lane-filter").classList.add("is-hidden");
     const query = state.roomQuery.trim().toLowerCase();
-    const rooms = state.data.rooms.filter(room => {
+    const rooms = dedupeDirectRooms(state.data.rooms, user.id, state.selectedRoomId).filter(room => {
       const peer = peerForRoom(room);
       const text = `${peer.name} ${peer.company || ""} ${demandForRoom(room)?.title || "直接私聊"} ${room.latestMessagePreview || ""}`.toLowerCase();
       return !query || query.split(/\s+/).every(word => text.includes(word));
@@ -2869,10 +2869,14 @@ elements.messageInput.addEventListener("keydown", (event) => {
 
 elements.workspace.addEventListener("error", hideBrokenCommunityAvatar, true);
 document.addEventListener("visibilitychange", () => {
-  if (state.view === "rooms" && !document.hidden && redesign?.route.view === "rooms") {
-    void pollActivity();
+  if (document.hidden || !currentUser()) return;
+  void pollActivity();
+  if (state.view === "rooms" && redesign?.route.view === "rooms") {
     void renderMessages();
   }
+});
+window.addEventListener("focus", () => {
+  if (!document.hidden && currentUser()) void pollActivity();
 });
 
 $("#contacts-button").addEventListener("click", () => {
@@ -2920,6 +2924,7 @@ async function init() {
     getUser: currentUser, getState: () => state, showAuth, toast,
     dismissAuth: () => { elements.authModal.close(); document.body.classList.remove('auth-pending'); },
     stopPolling: stopChatPolling,
+    syncUnreadIndicator: renderUnreadIndicator,
     refreshFavorites: () => { state.favorites = new Set(JSON.parse(localStorage.getItem(localStateKey('favorites')) || '[]')); },
     renderLegacy: async (route, isCurrent = () => true) => {
       await loadData(isCurrent);

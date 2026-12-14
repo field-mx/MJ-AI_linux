@@ -82,25 +82,30 @@ body[data-view=rooms] { overflow: hidden; }
 body[data-view=rooms] .app-shell {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
   background: var(--site-bg);
 }
 body[data-view=rooms] .app-shell > .main {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   width: 100%;
   max-width: 1480px;
   min-height: 0;
   padding: 0;
   overflow: hidden;
 }
-body[data-view=rooms] :is(.topbar, .mobile-back-to-top) { display: none !important; }
+body[data-view=rooms] :is(.topbar, .mobile-back-to-top, #section-navigation) { display: none !important; }
 body[data-view=rooms] #workspace {
   --chat-green: #28543d;
   --chat-divider: var(--site-border);
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
   height: 100%;
   max-height: 100%;
   min-height: 0;
@@ -114,10 +119,19 @@ body[data-view=rooms] #workspace {
 body[data-view=rooms] #workspace > .match-column { display: none; }
 body[data-view=rooms] #workspace > :is(.demand-column, .deal-column) {
   display: flex;
+  flex-direction: column;
   min-height: 0;
-  height: auto;
+  height: 100%;
+  max-height: 100%;
   border: 0;
   border-radius: 0;
+  overflow: hidden;
+}
+body[data-view=rooms] .deal-room {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
 }
 body[data-view=rooms] #workspace > .demand-column {
@@ -245,6 +259,7 @@ body[data-view=rooms] #room-mode-chip {
   font-size: 11px;
 }
 body[data-view=rooms] .room-header {
+  flex: none;
   min-height: 58px;
   height: 58px;
   justify-content: flex-start;
@@ -301,7 +316,11 @@ body[data-view=rooms] .room-header-actions [hidden] { display: none; }
 #chat-details-mount :is(.room-context button, .trade-conversation-link) { min-height: 44px; padding: 8px 12px; }
 #chat-details-mount .trade-conversation-link[hidden] { display: none; }
 body[data-view=rooms] .chat-log {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
   padding: 20px 24px;
   gap: 12px;
   overscroll-behavior: contain;
@@ -460,7 +479,14 @@ body[data-view=rooms] :is(.contact-item, .room-header a, .room-header button, .c
 body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled:active { transform: translateY(1px); }
 
 @media (width < 900px) {
-  body[data-view=rooms] #workspace { grid-template-columns: minmax(0, 1fr); border: 0; }
+  body[data-view=rooms] .app-shell > .main { padding: 0; }
+  body[data-view=rooms] #workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    max-height: 100%;
+    border: 0;
+  }
   body[data-view=rooms] #demand-search { font-size: 16px; }
   body[data-view=rooms] #workspace[data-mobile-stage=deal] > .demand-column,
   body[data-view=rooms] #workspace:not([data-mobile-stage=deal]) > .deal-column { display: none; }
@@ -486,7 +512,7 @@ body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled
   body[data-view=rooms] .room-header-actions :is(a, button) { padding-inline: 8px; font-size: 12px; }
   body[data-view=rooms] .chat-log { padding: 16px 12px; scrollbar-gutter: auto; gap: 10px; }
   body[data-view=rooms] .chat-message-content { max-width: min(79%, 520px); }
-  body[data-view=rooms] .composer { gap: 6px; padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); }
+  body[data-view=rooms] .composer { margin: 0; gap: 6px; padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); }
   body[data-view=rooms] .composer-tools { gap: 2px; }
   body[data-view=rooms] .composer-tools:has([aria-busy]) { grid-column: 1 / -1; }
   body[data-view=rooms] .composer:has([aria-busy]) :is(textarea, .send-button) { grid-row: 2; }

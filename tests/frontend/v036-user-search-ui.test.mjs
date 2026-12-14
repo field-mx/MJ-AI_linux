@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {dockSearchRoute} from '../../src/modules/global-dock.js';
 import {isPublic,parseRoute} from '../../src/modules/router.js';
 import {routeTitle} from '../../src/modules/section-navigation.js';
-import {renderFriendControls,renderFriendsHubBody,renderUserCard,renderUsersBody} from '../../src/pages/users.js';
+import {renderFriendControls,renderFriendRequestsPanel,renderFriendsHubBody,renderUserCard,renderUsersBody} from '../../src/pages/users.js';
 import {renderCreatorProfileBody} from '../../src/pages/creator-profile.js';
 import {renderNotificationResults} from '../../src/pages/community-discussion.js';
 import {validateNotifications} from '../../src/modules/community-discussion-data.js';
@@ -68,19 +68,24 @@ test('user search page and cards escape untrusted input, render school badges, a
 
 test('friends hub, creator profile, profile entry, and notifications integrate cleanly',()=>{
  const xss='"><script>xss()</script>';
- const hub=renderFriendsHubBody({
+ const friendsPayload={
   pendingCount:1,
   incomingRequests:[{id:'r-in',message:xss,createdAt:'2026-12-13T10:00:00.000Z',user:{id:'u-in',name:'申请人A',schoolId:'peking',schoolName:'北京大学'}}],
   friends:[{id:'alice:bob',createdAt:'2026-12-13T09:00:00.000Z',user:{id:'u-f',name:'好友B',signature:'你好'}}],
   outgoingRequests:[{id:'r-out',message:'请通过',createdAt:'2026-12-13T08:00:00.000Z',user:{id:'u-out',name:'等待C'}}]
- });
- assert.doesNotMatch(hub,/<script|\sonclick=/i);
- assert.match(hub,/data-friends-pending-badge[^>]*>1</);
- assert.match(hub,/data-action="friend-accept" data-request-id="r-in"/);
- assert.match(hub,/data-action="friend-decline" data-request-id="r-in"/);
+ };
+ const hub=renderFriendsHubBody(friendsPayload);
+ assert.doesNotMatch(hub,/<script|\sonclick=|rooms-mode-bar/i);
+ assert.match(hub,/view=profile/);
+ assert.match(hub,/view=community-notifications&amp;category=friends/);
  assert.match(hub,/data-action="user-message" data-id="u-f"[^>]*>私聊/);
  assert.match(hub,/data-action="friend-remove-open" data-user-id="u-f"[^>]*>解除好友/);
- assert.match(hub,/data-action="friend-cancel" data-request-id="r-out"[^>]*>撤回/);
+
+ const panel=renderFriendRequestsPanel(friendsPayload);
+ assert.doesNotMatch(panel,/<script|\sonclick=/i);
+ assert.match(panel,/data-action="friend-accept" data-request-id="r-in"/);
+ assert.match(panel,/data-action="friend-decline" data-request-id="r-in"/);
+ assert.match(panel,/data-action="friend-cancel" data-request-id="r-out"[^>]*>撤回/);
 
  // Creator profile syncs friend buttons for visitors and omits them for self
  const creatorPayload={
@@ -93,24 +98,24 @@ test('friends hub, creator profile, profile entry, and notifications integrate c
  const ownHtml=renderCreatorProfileBody(creatorPayload,{viewerId:'author'});
  assert.doesNotMatch(ownHtml,/data-friend-group/);
 
- // Notifications validate and render friend_request / friend_accepted
+ // Notifications validate and render friend_request / friend_accepted under friends category
  const noticePayload={
   items:[
    {id:'n1',type:'friend_request',postId:null,replyId:null,createdAt:'2026-12-13T10:00:00.000Z',readAt:null,available:true,actor:{id:'u1',name:'林晴',avatarUrl:null,creatorAvailable:true},postTitle:null,excerpt:'交个朋友',coverUrl:null},
    {id:'n2',type:'friend_accepted',postId:null,replyId:null,createdAt:'2026-12-13T10:01:00.000Z',readAt:null,available:true,actor:{id:'u2',name:'陈默',avatarUrl:null,creatorAvailable:true},postTitle:null,excerpt:null,coverUrl:null}
   ],
-  total:2,page:1,pageSize:20,unreadByCategory:{comments:0,likes:0,follows:2,works:0},unreadCount:2
+  total:2,page:1,pageSize:20,unreadByCategory:{comments:0,likes:0,follows:0,friends:2,works:0},unreadCount:2
  };
  validateNotifications(noticePayload);
- const noticeHtml=renderNotificationResults(noticePayload,{view:'community-notifications',category:'follows'});
+ const noticeHtml=renderNotificationResults(noticePayload,{view:'community-notifications',category:'friends'},friendsPayload);
  assert.match(noticeHtml,/向你发送了好友申请/);
  assert.match(noticeHtml,/交个朋友/);
  assert.match(noticeHtml,/已通过你的好友申请/);
- assert.match(noticeHtml,/view=rooms&amp;tab=friends/);
+ assert.match(noticeHtml,/href="\?view=friends"/);
 
- // Index HTML references users.css?v=0.36.0 and profile friends entry
+ // Index HTML references users.css?v=0.37.0 and profile friends entry ?view=friends
  const html=read('src/index.html');
- assert.match(html,/styles\/users\.css\?v=0\.36\.0/);
- assert.match(html,/id="profile-friends-entry" href="\?view=rooms&tab=friends"/);
+ assert.match(html,/styles\/users\.css\?v=0\.37\.0/);
+ assert.match(html,/id="profile-friends-entry" href="\?view=friends"/);
  assert.doesNotMatch(html,/\sonclick=/i);
 });

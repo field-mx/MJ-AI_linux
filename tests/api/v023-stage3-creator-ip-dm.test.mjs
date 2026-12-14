@@ -69,13 +69,17 @@ test('partial creator update never publishes an omitted unpublished legacy profi
  assert.throws(()=>saveCreatorProfile(store,'phone-author',{userId:'alice',bio:'malicious'}),{status:400});
  assert.throws(()=>saveCreatorProfile(store,'phone-author',{skills:Array(13).fill('x')}),{status:400});
 });
-test('direct message domain preserves existing rooms and creates one room with one initial message',()=>{
+test('direct message domain reuses legacy direct rooms and creates one room with one initial message for new pairs',()=>{
  const store=business();
- const first=createDirectMessage(store,'alice',{targetUserId:'phone-author',initialMessage:'Hello'});
- const repeat=createDirectMessage(store,'phone-author',{targetUserId:'alice',initialMessage:'Other retry'});
- assert.equal(first.room.id,repeat.room.id);assert.equal(repeat.created,false);
+ const reused=createDirectMessage(store,'alice',{targetUserId:'phone-author',initialMessage:'Hello'});
+ const repeatLegacy=createDirectMessage(store,'phone-author',{targetUserId:'alice',initialMessage:'Other retry'});
+ assert.equal(reused.room.id,'legacy-direct');assert.equal(reused.created,false);assert.equal(repeatLegacy.room.id,'legacy-direct');assert.equal(repeatLegacy.created,false);
+ assert.equal(reused.room.kind,'direct_dm');assert.equal(reused.room.directKey,'alice:phone-author');assert.equal(store.rooms.length,1);
+ const first=createDirectMessage(store,'alice',{targetUserId:'stranger',initialMessage:'Hello'});
+ const repeat=createDirectMessage(store,'stranger',{targetUserId:'alice',initialMessage:'Other retry'});
+ assert.equal(first.room.id,repeat.room.id);assert.equal(first.created,true);assert.equal(repeat.created,false);
  assert.equal(first.room.kind,'direct_dm');assert.equal(first.room.type,'direct');assert.equal(first.room.demandId,null);
- assert.equal(store.rooms.filter(row=>row.kind==='direct_dm').length,1);assert.equal(store.rooms.length,2);
+ assert.equal(store.rooms.filter(row=>row.kind==='direct_dm').length,2);assert.equal(store.rooms.length,2);
  assert.equal(store.messages.length,1);assert.ok(store.messages[0].id);
  assert.throws(()=>createDirectMessage(store,'alice',{targetUserId:'alice'}),{status:400});
  assert.throws(()=>createDirectMessage(store,'alice',{targetUserId:'demo'}),{status:404});
@@ -113,25 +117,30 @@ test('opposite-direction concurrent private messages stay idempotent, notify via
   assert.equal((await request(server,'/api/me/direct-messages',{cookie:alice,method:'POST',body:{targetUserId:'phone-author'},origin:'https://foreign.example'})).status,403);
   assert.equal((await post(alice,'alice')).status,400);
   for(const id of ['missing','disabled','robot'])assert.equal((await post(alice,id)).status,404);
-  const responses=await Promise.all([post(alice,'phone-author','Hello creator'),post(author,'alice','Hello back')]);
+  const reusedLegacy=await post(alice,'phone-author','Hello legacy');
+  assert.equal(reusedLegacy.status,200);
+  const reusedPayload=await reusedLegacy.json();
+  assert.equal(reusedPayload.room.id,'legacy-direct');
+  assert.equal(reusedPayload.room.kind,'direct_dm');
+  const responses=await Promise.all([post(author,'stranger','Hello creator'),post(stranger,'phone-author','Hello back')]);
   assert.deepEqual(responses.map(row=>row.status).sort(),[200,201]);
   const rooms=await Promise.all(responses.map(row=>row.json()));
   assert.equal(rooms[0].room.id,rooms[1].room.id);
   const room=rooms[0].room;
-  assert.equal((await post(alice,'phone-author','Retry')).status,200);
+  assert.equal((await post(author,'stranger','Retry')).status,200);
   const disk=JSON.parse(readFileSync(server.paths.business));
-  assert.equal(disk.rooms.filter(row=>row.kind==='direct_dm').length,1);assert.equal(disk.messages.length,1);
-  for(const [cookie,peerId] of [[alice,'phone-author'],[author,'alice']]){
+  assert.equal(disk.rooms.filter(row=>row.kind==='direct_dm').length,2);assert.equal(disk.messages.length,1);
+  for(const [cookie,peerId] of [[author,'stranger'],[stranger,'phone-author']]){
    const bootstrap=await (await request(server,'/api/bootstrap',{cookie})).json();
    const mine=bootstrap.rooms.find(row=>row.id===room.id);
    assert.equal(mine.peer.id,peerId);assert.equal(mine.title,'私信');assert.ok(mine.latestMessageAt);
    assert.equal((await request(server,'/api/rooms/'+room.id+'/messages',{cookie})).status,200);
   }
-  const unrelated=await (await request(server,'/api/bootstrap',{cookie:stranger})).json();
+  const unrelated=await (await request(server,'/api/bootstrap',{cookie:alice})).json();
   assert.ok(!unrelated.rooms.some(row=>row.id===room.id));
-  assert.equal((await request(server,'/api/rooms/'+room.id+'/messages',{cookie:stranger})).status,403);
-  assert.equal((await request(server,'/api/rooms/'+room.id+'/messages',{cookie:author,method:'POST',body:{text:'Reply'}})).status,201);
-  const messages=await (await request(server,'/api/rooms/'+room.id+'/messages',{cookie:alice})).json();
+  assert.equal((await request(server,'/api/rooms/'+room.id+'/messages',{cookie:alice})).status,403);
+  assert.equal((await request(server,'/api/rooms/'+room.id+'/messages',{cookie:stranger,method:'POST',body:{text:'Reply'}})).status,201);
+  const messages=await (await request(server,'/api/rooms/'+room.id+'/messages',{cookie:author})).json();
   assert.equal(messages.length,2);assert.equal(messages[1].text,'Reply');
  }finally{await server.stop();}
 });

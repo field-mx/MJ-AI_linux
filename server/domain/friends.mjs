@@ -111,6 +111,21 @@ function ensureFriendship(store,userA,userB,createdAt){
  return existing;
 }
 
+function markFriendRequestNotificationsRead(store,recipientId,{requestId=null,actorId=null}={},now=new Date().toISOString()){
+ if(!Array.isArray(store?.communityNotifications)||!recipientId)return 0;
+ const readAt=typeof now==='string'&&Number.isFinite(Date.parse(now))?now:new Date().toISOString();
+ let updated=0;
+ for(const row of store.communityNotifications){
+  if(!row||row.recipientId!==recipientId||row.type!=='friend_request'||row.readAt!==null)continue;
+  const matchesRequest=Boolean(requestId&&row.requestId===requestId);
+  const matchesActor=Boolean(actorId&&row.actorId===actorId);
+  if(!matchesRequest&&!matchesActor)continue;
+  row.readAt=readAt;
+  updated++;
+ }
+ return updated;
+}
+
 export function sendFriendRequest(store,user,input={},now=new Date().toISOString(),{notify=null}={}){
  if(!isActiveCreator(user))throw invalid('当前账号不能使用好友功能',403);
  if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('好友申请参数无效',400);
@@ -136,6 +151,7 @@ export function sendFriendRequest(store,user,input={},now=new Date().toISOString
   incoming.status='accepted';
   incoming.updatedAt=now;
   ensureFriendship(store,user.id,target.id,now);
+  markFriendRequestNotificationsRead(store,user.id,{requestId:incoming.id,actorId:target.id},now);
   notify?.(store,{type:'friend_accepted',actorId:user.id,recipientId:target.id,requestId:incoming.id,createdAt:now});
   return {status:'friends',friendStatus:'friends',friendRequestId:null,request:publicFriendRequest(incoming),autoAccepted:true,created:true};
  }
@@ -181,12 +197,14 @@ export function respondFriendRequest(store,user,requestId,decision,now=new Date(
     reverse.updatedAt=now;
    }
   }
+  markFriendRequestNotificationsRead(store,user.id,{requestId:row.id,actorId:row.fromUserId},now);
   notify?.(store,{type:'friend_accepted',actorId:user.id,recipientId:sender.id,requestId:row.id,createdAt:now});
   return {status:'accepted',friendStatus:'friends',friendRequestId:null,request:publicFriendRequest(row)};
  }
 
  row.status='declined';
  row.updatedAt=now;
+ markFriendRequestNotificationsRead(store,user.id,{requestId:row.id,actorId:row.fromUserId},now);
  return {status:'declined',friendStatus:'none',friendRequestId:null,request:publicFriendRequest(row)};
 }
 
@@ -198,6 +216,7 @@ export function cancelFriendRequest(store,user,requestId,now=new Date().toISOStr
  if(row.status!=='pending')throw invalid('该好友申请已处理，无法撤回',409);
  row.status='canceled';
  row.updatedAt=now;
+ markFriendRequestNotificationsRead(store,row.toUserId,{requestId:row.id},now);
  return {status:'canceled',friendStatus:'none',friendRequestId:null,request:publicFriendRequest(row)};
 }
 

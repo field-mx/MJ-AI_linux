@@ -189,7 +189,7 @@ test('v035 Shanghai review timeline separates submission, approval and rejection
 test('v035 work review notifications escape title and reason, using only local routes',()=>{
  const row={id:'n',workId:'wk',workTitle:'<img>',createdAt:'2026-12-12T17:06:06Z',readAt:null,available:true,href:'javascript:alert(1)'};
  const data={items:[{...row,type:'work_approved',workCode:'MJ:2612.00029'},{...row,id:'n2',type:'work_rejected',reason:'<script>'}],
-  page:1,pageSize:20,total:2,unreadCount:2,unreadByCategory:{comments:0,likes:0,follows:0,works:2}};
+  page:1,pageSize:20,total:2,unreadCount:2,unreadByCategory:{comments:0,likes:0,follows:0,friends:0,works:2}};
  const html=renderNotificationResults(validateNotifications(data),{category:'works'});
  assert.match(html,/作品审核/);
  assert.match(html,/&lt;img&gt;/);

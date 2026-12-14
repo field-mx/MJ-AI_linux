@@ -82,13 +82,13 @@ export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
 
 const notificationCategories = Object.freeze({
  community_reply:'comments', community_post_like:'likes', community_reply_like:'likes', community_follow:'follows',
- friend_request:'follows', friend_accepted:'follows',
+ friend_request:'friends', friend_accepted:'friends',
  work_approved:'works',work_rejected:'works'
 });
 const notificationId = value => typeof value === 'string' && ids.test(value);
 function validateNotification(row){
  const category=Object.hasOwn(notificationCategories,row.type)&&notificationCategories[row.type];
- const hasPost=category!=='follows'&&category!=='works',hasReply=row.type==='community_reply'||row.type==='community_reply_like';
+ const hasPost=category!=='follows'&&category!=='friends'&&category!=='works',hasReply=row.type==='community_reply'||row.type==='community_reply_like';
  if(!category||![row.id,row.recipientId,row.actorId].every(notificationId)||
   (category==='works'&&(!notificationId(row.workId)||typeof row.workTitle!=='string'||
    (row.type==='work_approved'?typeof row.workCode!=='string':typeof row.reason!=='string')))||
@@ -175,9 +175,9 @@ export function communityUnreadCount(store,actorId){
 export function communityNotifications(store,actorId,query={}){
  enabledCommunityActor(store,actorId);
  const {page,pageSize}=discussionPage(query,20),category=query.category||'all';
- if(!['all','comments','likes','follows','works'].includes(category))fail('通知分类无效。');
+ if(!['all','comments','likes','follows','friends','works'].includes(category))fail('通知分类无效。');
  const owned=notificationRows(store).filter(row=>row.recipientId===actorId);
- const unreadByCategory={comments:0,likes:0,follows:0,works:0};
+ const unreadByCategory={comments:0,likes:0,follows:0,friends:0,works:0};
  for(const row of owned){
   validateNotification(row);
   if(row.readAt===null)unreadByCategory[notificationCategories[row.type]]++;
