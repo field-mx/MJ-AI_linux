@@ -7,26 +7,26 @@ import {createFrontendManifest,stampFrontendHtml} from '../../scripts/frontend-m
 const src=new URL('../../src/',import.meta.url);
 const read=path=>readFileSync(new URL(path,src),'utf8');
 const portal=read('styles/portal.css').replace(/\/\*[\s\S]*?\*\//g,'');
-const feedSelector='body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main';
+const feedSelector='body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main';
 const layoutRules=[...portal.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
  .filter(([,selector])=>selector.trim()===feedSelector);
 const firstRule=layoutRules[0]?.[2];
 
-test('only the four feed routes opt into the wider responsive shell',()=>{
+test('only the unified browse routes and open reader overlays opt into the wider responsive shell',()=>{
  assert.ok(firstRule);
  assert.match(firstRule,/width:\s*100%/);
  assert.match(firstRule,/max-width:\s*none/);
- assert.match(firstRule,/padding-inline:\s*10px/);
+ assert.match(firstRule,/padding-inline:\s*var\(--portal-gutter\)/);
  assert.match(portal,/\.redesign-active \.main\{max-width:1280px/);
  assert.doesNotMatch(portal,/has-floating-actions|#floating-actions|\.quick-toggle/);
  assert.doesNotMatch(portal,/--feed-columns:\s*6/);
 });
 
-test('shared counts define six breakpoint ranges and all four layouts consume them',()=>{
+test('shared counts define responsive breakpoint ranges and all four layouts consume them',()=>{
  assert.match(firstRule,/--feed-columns:\s*2/);
  const breakpoints=[
   ['width < 340px',1],['min-width: 768px',3],
-  ['min-width: 900px',4],['min-width: 1280px',4],['min-width: 1400px',5],['min-width: 1600px',5]
+  ['min-width: 1024px',3],['min-width: 1280px',4],['min-width: 1680px',5]
  ];
  for(const [query,count] of breakpoints){
   const marker='@media ('+query+') {';
@@ -35,8 +35,8 @@ test('shared counts define six breakpoint ranges and all four layouts consume th
   const rule=portal.slice(index+marker.length,portal.indexOf('}',index+marker.length));
   assert.ok(rule.includes(feedSelector),query);
   assert.match(rule,new RegExp('--feed-columns:\\s*'+count+'\\b'),query);
-  if(count===5)assert.match(rule,/--feed-grid-width:\s*min\(/);
  }
+ assert.match(portal,/--feed-grid-width:\s*min\(var\(--portal-content-max\),\s*100%\)/);
  assert.match(read('styles/task-plaza.css'),/grid-template-columns:repeat\(var\(--feed-columns,5\),minmax\(0,1fr\)\)/);
  const community=read('styles/community.css');
  assert.match(community,/column-count:\s*var\(--feed-columns\)/);

@@ -17,8 +17,10 @@ export function mountLearnJourney(root,route,c,{restore=false}={}){
  }
  function observePosition(){if(!alive)return;const chapter=chapters.filter(node=>node.getBoundingClientRect().top<=line+1).at(-1)||chapters[0];if(chapter&&chapter.dataset.learnChapter!==active)select(chapter.dataset.learnChapter);}
  function measure(){
-  const header=document.querySelector('.global-header'),height=Math.round(header?.getBoundingClientRect().height||0),key=height+':'+innerHeight;if(metrics===key)return;metrics=key;
-  journey.style.setProperty('--learn-header-height',height+'px');line=Math.min(innerHeight-1,height+24);
+  const header=document.querySelector('.global-header'),height=Math.round(header?.getBoundingClientRect().height||0);
+  const eraHeight=(eraNav&&!eraNav.hidden&&innerWidth>=768)?Math.round(eraNav.getBoundingClientRect().height+16):0;
+  const key=height+':'+eraHeight+':'+innerHeight;if(metrics===key)return;metrics=key;
+  journey.style.setProperty('--learn-header-height',(height+eraHeight)+'px');line=Math.min(innerHeight-1,height+eraHeight+24);
   observer?.disconnect();observer=new IntersectionObserver(observePosition,{rootMargin:`-${line}px 0px -${Math.max(0,innerHeight-line-1)}px 0px`,threshold:0});
   for(const chapter of chapters)observer.observe(chapter);
  }

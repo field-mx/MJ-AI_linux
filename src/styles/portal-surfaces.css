@@ -24,7 +24,7 @@ html, body.redesign-active { overflow-x: clip; }
   border-radius: var(--portal-radius-control);
 }
 .redesign-active #global-search button { border-radius: 0 11px 11px 0; }
-.redesign-active :is(button:not(.atlas-marker):not(.atlas-zoom button), .primary-button, .secondary-button, .text-button),
+.redesign-active :is(button:not(.atlas-marker):not(.atlas-zoom button):not(.learn-banner-nav), .primary-button, .secondary-button, .text-button),
 .redesign-active :is(input:not([type=radio]):not([type=checkbox]), select, textarea):not(#global-search :is(input,select)) {
   border-radius: var(--portal-radius-control);
 }
@@ -48,16 +48,33 @@ html, body.redesign-active { overflow-x: clip; }
 /* Shell navigation is a sibling of the animated content and keeps viewport coordinates. */
 #learn-era-nav {
   position: fixed;
-  top: calc(var(--portal-header-size, 110px) + 28px);
-  left: max(16px, calc((100% - 1280px) / 2 + 24px));
+  top: calc(var(--portal-header-size, 68px) + 12px);
+  left: max(var(--portal-gutter, 24px), calc((100% - var(--portal-content-max, 1856px)) / 2));
   z-index: 24;
-  width: 84px;
+  width: 264px;
   margin: 0;
+  padding: 4px;
+  grid-template: 40px / repeat(3, minmax(0, 1fr));
+  gap: 0;
   border: 1px solid var(--portal-edge);
+  border-radius: 14px;
+  background: var(--site-soft);
+  box-shadow: 0 4px 16px rgb(20 38 28 / 8%);
+}
+#learn-era-nav .learn-era-slider {
+  inset: 4px auto auto 4px;
+  width: calc((100% - 8px) / 3);
+  height: calc(100% - 8px);
+  border-radius: 10px;
+  transform: translateX(calc(var(--learn-era-index, 0) * 100%));
 }
 #learn-era-nav[hidden] { display: none; }
-.learn-journey { display: block; }
-body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
+.learn-journey {
+  display: block;
+  width: min(100%, var(--portal-content-max, 1856px));
+  margin-inline: auto;
+}
+body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
   max-width: 1280px;
   padding-top: 28px;
 }
@@ -66,25 +83,25 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
   border-radius: 50%;
 }
 @media (min-width: 1200px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-view="learn"])) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
     padding-inline: 32px;
   }
-  body[data-portal-section="learn"][data-view="learn"] .main {
-    padding-inline: 136px;
+}
+@media (min-width: 768px) {
+  body.redesign-active[data-portal-section="learn"][data-view="learn"] #main-content.main {
+    padding-top: 76px;
   }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-view="learn"])) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
     padding-inline: 24px;
-  }
-  body[data-portal-section="learn"][data-view="learn"] .main {
-    padding-inline: 116px 24px;
   }
 }
 @media (max-width: 767px) and (orientation: landscape) {
-  #learn-era-nav { left: 8px; width: 50px; top: calc(66px + env(safe-area-inset-top, 0px)); }
+  #learn-era-nav { left: 8px; width: 50px; top: calc(66px + env(safe-area-inset-top, 0px)); grid-template: repeat(3, 48px) / 1fr; gap: 4px; padding: 5px; }
+  #learn-era-nav .learn-era-slider { inset: 5px 5px auto 5px; width: auto; height: 48px; transform: translate3d(0, calc(var(--learn-era-index, 0) * 52px), 0); }
   #learn-era-nav a { font-size: 12px; }
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main { padding-inline-start: 68px; }
+  body[data-portal-section="learn"][data-view="learn"] #main-content.main { padding-inline-start: 68px; }
 }
 
 @media (max-width: 767px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
@@ -97,7 +114,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     right: var(--mobile-header-right);
   }
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main { padding-inline-end: var(--mobile-header-right); }
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main { padding-inline-end: var(--mobile-header-right); }
 
   /* Keep the mobile overview focused on titles, content and controls. */
   #redesign-content :is(
@@ -124,10 +141,11 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
 }
 
 @media (max-width: 767px) and (orientation: portrait) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"])) .main {
+  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
     padding: 20px 12px 90px;
   }
   body.redesign-active[data-portal-section="learn"]:has(#learn-era-nav:not([hidden])) #main-content.main {
+    padding-top: 20px;
     padding-bottom: calc(var(--section-tabs-bottom) + var(--era-dock-height) + 12px);
   }
   body.redesign-active[data-portal-section="learn"] > button.info-back-to-top.mobile-back-to-top {

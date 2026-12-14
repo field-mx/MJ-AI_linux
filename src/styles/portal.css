@@ -61,27 +61,31 @@ input,select,textarea,progress{accent-color:var(--portal-accent)}
 /* Text decoration is disabled globally; color, hover surfaces and focus outlines identify actions. */
 *,*::before,*::after { text-decoration-line:none !important; }
 
-/* Stable horizontal geometry for the four browse routes. */
-body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+/* Stable horizontal geometry shared by all three top-level browse sections and open reader overlays. */
+:root {
+  --portal-content-max: 1856px;
+  --portal-gutter: 10px;
+}
+body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
   --feed-columns: 2;
   --feed-column-gap: 10px;
   --feed-row-gap: 16px;
   --feed-media-radius: 10px;
-  --feed-grid-width: 100%;
-  --community-shell-width: 100%;
+  --feed-grid-width: min(var(--portal-content-max), 100%);
+  --community-shell-width: min(var(--portal-content-max), 100%);
   --community-sidebar-width: 172px;
   --community-sidebar-gap: 20px;
   width: 100%;
   max-width: none;
-  padding-inline: 10px;
+  padding-inline: var(--portal-gutter);
   box-sizing: border-box;
 }
-body.redesign-active:is([data-view="info"],[data-view="works"],[data-view="market"]) #section-navigation {
+body.redesign-active:is([data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="info"],[data-reader-source="market"]) #section-navigation {
   width: min(100%, var(--feed-grid-width, 100%));
   margin-inline: auto;
   box-sizing: border-box;
 }
-body.redesign-active[data-view="community"] #section-navigation {
+body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #section-navigation {
   width: min(100%, var(--community-shell-width, 100%));
   margin-inline: auto;
   box-sizing: border-box;
@@ -89,74 +93,81 @@ body.redesign-active[data-view="community"] #section-navigation {
 body.redesign-active[data-view="info"]:has(.application-search) #section-navigation {
   width: min(100%, 1180px);
 }
-body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #section-navigation .section-tabs {
+body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #section-navigation .section-tabs {
   margin-bottom: 18px;
   padding-bottom: 12px;
 }
 @media (width < 340px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main { --feed-columns: 1; }
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main { --feed-columns: 1; }
 }
 @media (min-width: 768px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
     --feed-columns: 3;
-    --feed-column-gap: 14px;
-    --feed-row-gap: 18px;
-    --feed-media-radius: 14px;
-    padding-top: 24px;
-    padding-inline: 24px;
-  }
-}
-@media (min-width: 900px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
-    --feed-columns: 4;
     --feed-column-gap: 16px;
     --feed-row-gap: 20px;
+    --feed-media-radius: 14px;
+    padding-top: 24px;
+    padding-inline: var(--portal-gutter);
   }
+  :root { --portal-gutter: 24px; }
 }
-@media (min-width: 1024px) and (max-width: 1159px) {
-  body.redesign-active[data-view="community"] #main-content.main {
+@media (min-width: 1024px) {
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
+    --feed-columns: 3;
+    --feed-column-gap: 18px;
+    --feed-row-gap: 22px;
+  }
+  body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #main-content.main {
     --feed-columns: 3;
     --community-sidebar-width: 164px;
     --community-sidebar-gap: 18px;
   }
 }
 @media (min-width: 1160px) {
-  body.redesign-active[data-view="community"] #main-content.main {
+  body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #main-content.main {
     --community-sidebar-width: 168px;
     --community-sidebar-gap: 20px;
   }
 }
 @media (min-width: 1280px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
     --feed-columns: 4;
-    --feed-column-gap: 16px;
-    --feed-row-gap: 22px;
-    --feed-grid-width: min(1560px, 100%);
-    --community-shell-width: min(1856px, 100%);
+    --feed-column-gap: 20px;
+    --feed-row-gap: 24px;
+    --feed-media-radius: 16px;
+    --feed-grid-width: min(var(--portal-content-max), 100%);
+    --community-shell-width: min(var(--portal-content-max), 100%);
+  }
+  body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #main-content.main {
+    --feed-columns: 3;
   }
 }
-@media (min-width: 1400px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
-    --feed-columns: 5;
-    --feed-column-gap: 16px;
-    --feed-row-gap: 24px;
-    --feed-grid-width: min(1560px, 100%);
-    --community-shell-width: min(1856px, 100%);
+@media (min-width: 1360px) {
+  body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #main-content.main {
+    --feed-columns: 4;
     --community-sidebar-width: 172px;
     --community-sidebar-gap: 22px;
   }
 }
 @media (min-width: 1600px) {
-  body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"]) #main-content.main {
-    --feed-columns: 5;
-    --feed-column-gap: 20px;
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
+    --feed-column-gap: 22px;
     --feed-row-gap: 26px;
-    --feed-grid-width: min(1600px, 100%);
-    --community-shell-width: min(1856px, 100%);
+    --feed-grid-width: min(var(--portal-content-max), 100%);
+    --community-shell-width: min(var(--portal-content-max), 100%);
     --community-sidebar-width: 184px;
     --community-sidebar-gap: 28px;
     padding-top: 28px;
-    padding-inline: 32px;
+    padding-inline: var(--portal-gutter);
+  }
+  :root { --portal-gutter: 32px; }
+}
+@media (min-width: 1680px) {
+  body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main {
+    --feed-columns: 5;
+  }
+  body.redesign-active:is([data-view="community"],[data-reader-source="community"]) #main-content.main {
+    --feed-columns: 4;
   }
 }
 
@@ -171,19 +182,19 @@ body.redesign-active:is([data-view="community"],[data-view="info"],[data-view="w
   border-radius: var(--feed-media-radius,14px); overflow: hidden;
 }
 #redesign-content :is(.community-card-copy,.works-hub-card-body,.info-stream-copy) {
-  padding: 8px 2px 2px; background: transparent; border: 0;
+  padding: 10px 4px 2px; background: transparent; border: 0;
 }
 #redesign-content :is(.community-card-copy,.works-hub-card-body,.info-stream-copy,.tasks-grid .rd-card) :is(h2,h3) {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #1e2f26; overflow-wrap:anywhere;
+  margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.48; color: #1e2f26; overflow-wrap:anywhere;
 }
 #redesign-content :is(.community-card-title,.works-hub-card-title,.info-stream-title,.task-card-title) {
   color: inherit; font: inherit;
 }
 #redesign-content :is(.community-card-footer,.works-hub-card-footer,.mobile-card-feed-line,.task-card-footer) {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;
-  min-width: 0; gap: 6px; margin: 6px 0 0; padding: 0 2px; border: 0;
-  color: #5b685e; font-size: 12px; line-height: 1.4; white-space: nowrap; min-height: 26px;
+  min-width: 0; gap: 6px; margin: 8px 0 0; padding: 0 4px; border: 0;
+  color: #5b685e; font-size: 12.5px; line-height: 1.4; white-space: nowrap; min-height: 26px;
 }
 #redesign-content :is(.task-card-footer,.works-hub-card-footer,.community-card-footer) :is(.creator-identity,.creator-link) {
   position: relative; z-index: 2; display: inline-flex; align-items:center; min-width:0; gap:5px;

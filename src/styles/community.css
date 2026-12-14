@@ -72,6 +72,12 @@
 }
 .community-feed-options { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
+html.reader-scroll-lock,
+html:has(.card-reader-dialog[open]) {
+ overflow-y: hidden;
+ padding-right: var(--reader-scrollbar-gap, 0px);
+ box-sizing: border-box;
+}
 .community-reader-open { overflow: hidden; }
 .community-reader-dialog {
  position: fixed;
@@ -120,7 +126,6 @@
  font: 27px/1 system-ui;
  cursor: pointer;
 }
-html:has(.card-reader-dialog[open]) { overflow-y: hidden; }
 [data-card-reader] { cursor: pointer; }
 .card-reader-dialog > [data-community-reader-content] {
  position: absolute;
@@ -645,7 +650,7 @@ body[data-view=post] #redesign-content:has(> .community-reading-layout) {
 }
 .community-stream .community-card-cover{position:relative}
 .community-stream .community-card .community-image{margin:0;aspect-ratio:auto;border-radius:0;background:var(--site-soft)}
-.community-stream .community-card .community-image img{aspect-ratio:auto;height:auto;width:100%;min-height:72cqi;max-height:138cqi;object-fit:cover;object-position:center 20%;display:block}
+.community-stream .community-card .community-image img{aspect-ratio:auto;height:auto;width:100%;min-height:76cqi;max-height:144cqi;object-fit:cover;object-position:center 20%;display:block}
 .community-stream .community-card .community-image img[hidden]{display:none}
 .community-card-image-count{position:absolute;right:9px;top:9px;color:#fff;background:rgb(24 49 38 / 87%);border-radius:999px;padding:3px 8px;font-size:11px;line-height:1.4}
 .community-note-poster {

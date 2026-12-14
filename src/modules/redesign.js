@@ -391,6 +391,18 @@ export function createRedesign(bridge){
     :trackBack?{mobileReaderBack:true}:{};
    history[replace?'replaceState':'pushState'](state,'',targetUrl);
   }
+  const readerSource=communityOverlay?'community':cardReader?(cardSourceView[route.view]||''):'';
+  const readerLocked=Boolean(communityOverlay||cardReader);
+  if(readerLocked){
+   if(!document.documentElement.classList.contains('reader-scroll-lock')){
+    const scrollbarGap=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+    document.documentElement.style.setProperty('--reader-scrollbar-gap',scrollbarGap+'px');
+    document.documentElement.classList.add('reader-scroll-lock');
+   }
+  }else{
+   document.documentElement.classList.remove('reader-scroll-lock');
+   document.documentElement.style.removeProperty('--reader-scrollbar-gap');
+  }
   document.body.classList.toggle('community-reader-open',Boolean(communityOverlay));
   const direction=sectionSlideDirection(renderedRoute||c.route,route);
   c.mobileReaderEnabled=isMobileReader;
@@ -408,7 +420,7 @@ export function createRedesign(bridge){
   const activeRenderer=renderers[route.view];
   if(!activeRenderer){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
-  const content=$('#redesign-content'),animate=!isMobileReader&&!cardReader&&!restoreCardList&&!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;
+  const content=$('#redesign-content'),animate=!isMobileReader&&!cardReader&&!restoreCardList&&!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;if(readerSource)document.body.dataset.readerSource=readerSource;else delete document.body.dataset.readerSource;
   const restoringInfoFeed=!restoreCardList&&route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
   if(restoringInfoFeed){
    // Native history/layout scroll changes are not an instruction to discard the saved position.
@@ -541,7 +553,7 @@ export function createRedesign(bridge){
     renderedRoute=route;
     return;
    }
-   if(communityOverlay){communityOverlay.resize?.abort();postDialog?.close();communityOverlay.motion.reset();c.communityOverlay=null;document.body.classList.remove('community-reader-open');}
+   if(communityOverlay){communityOverlay.resize?.abort();postDialog?.close();communityOverlay.motion.reset();c.communityOverlay=null;document.body.classList.remove('community-reader-open');delete document.body.dataset.readerSource;document.documentElement.classList.remove('reader-scroll-lock');document.documentElement.style.removeProperty('--reader-scrollbar-gap');}
    content.innerHTML=empty(error.message)+(route.view==='post'?link('返回社区内容流',communityReturnRoute(route),'secondary-button community-return'):'');
   }
  }
