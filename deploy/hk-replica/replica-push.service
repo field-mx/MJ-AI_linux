@@ -1,0 +1,10 @@
+[Unit]
+Description=Send online snapshot to HK standby
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=200M
+TimeoutStartSec=25min
+UMask=0077
+ExecStart=/usr/bin/python3 %h/.local/share/mijie-replica/replica.py push

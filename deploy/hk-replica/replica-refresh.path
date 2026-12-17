@@ -1,0 +1,7 @@
+[Unit]
+Description=Watch validated standby generation
+[Path]
+PathChanged=/opt/mijie-standby/refresh
+Unit=replica-refresh.service
+[Install]
+WantedBy=multi-user.target
