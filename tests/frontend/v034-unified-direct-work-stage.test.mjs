@@ -35,7 +35,7 @@ const baseWork = {
   currentVersion: 2,
   approvedAt: '2026-12-10T08:00:00Z',
   fingerprint: 'a'.repeat(64),
-  hostedEligible: true,
+  hostedEligible: true,canTryOnPlatform:true,starRank:7,
   runtimeStatus: 'static_sandbox',
   sandboxUrl: '/sandbox/works/' + workId + '/index.html',
   demoVideo: {url: mediaUrl, mimeType: 'video/mp4'},
@@ -54,7 +54,7 @@ const versions = [
 ];
 
 test('sandbox work detail renders direct-use iframe without inert or start gate, and preserves sandbox isolation', () => {
-  const html = renderWorkDetailBody({work: baseWork, author, versions, otherWorks: []}, {viewerId: 'visitor'});
+  const html = renderWorkDetailBody({work: baseWork, author, versions, otherWorks: []}, {viewerId: 'visitor',mode:'try'});
 
   // 1. No tryout card wrapper, no "在线试用" heading, no "开始试用" gate button, no inert
   assert.doesNotMatch(html, /<h2>在线试用<\/h2>/);
@@ -75,7 +75,7 @@ test('sandbox work detail renders direct-use iframe without inert or start gate,
   const header = html.match(/<header class="work-detail-head wt-theme-card" data-theme-block="hero_header">[\s\S]*?<\/header>/)?.[0];
   assert.ok(header, 'hero_header should exist');
   assert.match(header, /class="work-head-bar"/);
-  assert.match(header, /class="work-title-row"><a[^>]+href="\/\?view=works"[^>]*><svg[^>]*><path[^>]*><\/svg><\/a><h1>公式图形实验室<\/h1>/);
+  assert.match(header, /class="work-title-row"><a[^>]+href="\?view=work&amp;id=MJ%3A2612\.00034">← 返回案例介绍<\/a><h1>公式图形实验室<\/h1>[\s\S]*works-card-model-logos/);
   assert.match(header, /data-action="work-toggle-star"[\s\S]*data-work-stars>42/);
   assert.match(header, /data-work-uses aria-live="polite">128/);
   assert.match(header, /<p class="work-detail-summary">打开即可直接在画布绘制与推导函数图像。<\/p>/);
@@ -88,8 +88,8 @@ test('sandbox work detail renders direct-use iframe without inert or start gate,
   );
 });
 
-test('auxiliary metadata, intro, gallery, and source actions collapse by default into work-meta-drawer while keeping Studio data-theme-block hooks', () => {
-  const html = renderWorkDetailBody({work: baseWork, author, versions, otherWorks: []});
+test('in trial mode auxiliary metadata, intro, gallery, and source actions collapse into work-meta-drawer while keeping Studio data-theme-block hooks', () => {
+  const html = renderWorkDetailBody({work: baseWork, author, versions, otherWorks: []},{mode:'try'});
 
   // Provenance drawer inside left author_ip sidebar, collapsed by default
   const sidebar = html.match(/<aside class="work-detail-sidebar" data-theme-block="author_ip"[\s\S]*?<\/aside>/)?.[0];
@@ -150,7 +150,7 @@ test('non-sandbox works (pure prompt/Skill, external link, queued package) degra
   };
   const linkHtml = renderWorkDetailBody({work: linkWork, author});
   assert.doesNotMatch(linkHtml, /<iframe\b/);
-  assert.match(linkHtml, /class="work-direct-stage is-static"[\s\S]*class="work-stage-cover-btn"[\s\S]*立即前往在线体验 ↗/);
+  assert.match(linkHtml, /class="work-direct-stage is-static"[\s\S]*class="work-stage-cover-btn"[\s\S]*外部在线体验 ↗/);
   assert.match(linkHtml, /href="https:\/\/app\.example\.test\/launch" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click"/);
 
   // 3. Queued hosting + source zip only
@@ -165,8 +165,8 @@ test('non-sandbox works (pure prompt/Skill, external link, queued package) degra
     coverImages: []
   };
   const queuedHtml = renderWorkDetailBody({work: queuedWork, author});
-  assert.match(queuedHtml, /当前 Star 排名第 14 名。打星助推冲进前 10 解锁平台免费在线托管/);
-  assert.match(queuedHtml, /class="work-stage-actions"[\s\S]*下载源码压缩包 \(\.zip\)/);
+  assert.match(queuedHtml, /当前 Star 排名第 14 名 · 仅前 10 开放平台直接体验/);
+  assert.match(queuedHtml, /data-work-support[\s\S]*下载源码压缩包 \(\.zip\)/);
 });
 
 test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and skips it for private or static pages', async t => {
@@ -250,8 +250,8 @@ test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and sk
 
 test('styles and index.html wire v0.35 cache busting, direct-stage canvas sizing, and frameless header rules', () => {
   const indexHtml = readSource('index.html');
-  assert.match(indexHtml, /works-hub\.css\?v=0\.35\.0/);
-  assert.match(indexHtml, /work-theme-frames\.css\?v=0\.35\.0/);
+  assert.match(indexHtml, /works-hub\.css\?v=0\.42\.0/);
+  assert.match(indexHtml, /work-theme-frames\.css\?v=0\.42\.0/);
 
   const worksCss = readSource('styles/works-hub.css');
   assert.match(worksCss, /\.work-sandbox-iframe\{[^}]*height:clamp\(520px,68vh,760px\)/);

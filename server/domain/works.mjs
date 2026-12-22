@@ -5,7 +5,9 @@ import {invalid} from './task-category.mjs';
 import {isActiveCreator,creatorProfile,publicWorkAuthor} from './creator-profile.mjs';
 import {communityAvatarUrl} from './community.mjs';
 import {workMediaUrl} from './work-media.mjs';
-import {isWorkLinkInput,isPublicWorkHttps} from '../../src/modules/work-link-policy.js';
+import {isWorkLinkInput,isPublicWorkHttps,publicWorkHttps} from '../../src/modules/work-link-policy.js';
+import {workLocalSandbox} from '../../src/modules/work-public-media.js';
+import {LEGACY_DEFAULT_USED_MODELS,normalizeUsedModels} from '../../src/modules/work-models-catalog.js';
 
 const config=JSON.parse(readFileSync(new URL('../../config/work-categories.json',import.meta.url),'utf8'));
 const categoryMap=new Map(config.categories.map(c=>[c.id,new Set(c.subs.map(s=>s.id))]));
@@ -17,6 +19,7 @@ const deployModes=new Set(['local_package','online_service','open_source','promp
 const runtimeTypes=new Set(['static_web','python_backend','node_backend','other_binary','none']);
 const backendTypes=new Set(['python_backend','node_backend']);
 const manifestFields={entryFile:300,installCommand:600,startCommand:600,envHints:1500};
+const HOSTING_LIMIT=10;
 const TRACK_TTL_MS=30*60*1000;
 const TRACK_MAX_ENTRIES=20000;
 const trackDedupeMap=new Map();
@@ -186,6 +189,24 @@ function hasBackend(work){
  return backendTypes.has(work.runtimeType);
 }
 
+function requiredUsedModels(input){
+ const models=normalizeUsedModels(input,{strict:true});
+ if(!models.length)throw invalid('请至少选择一个本案例使用的模型');
+ return models;
+}
+
+function modelProjection(work){
+ // Keep legacy defaults out of storage and out of the original version fingerprints.
+ const usedModels=normalizeUsedModels(work.usedModels?.length?work.usedModels:LEGACY_DEFAULT_USED_MODELS);
+ return {usedModels,modelCompanies:[...new Set(usedModels.map(item=>item.company))]};
+}
+
+function canRunOnPlatform(work){
+ return Boolean((work.packageFile?.id&&workLocalSandbox(work))||
+  (work.runtimeStatus==='top10_hosted'&&publicWorkHttps(work.sandboxUrl))||
+  (work.allowDemoEmbed===true&&publicWorkHttps(work.demoUrl)));
+}
+
 function runtimeProjection(work,hostedEligible){
  const runtimeStatus=work.runtimeStatus||(work.demoUrl?'external_live':'none');
  if(runtimeStatus==='top10_hosted'&&!hostedEligible)return {runtimeStatus:'queued_for_sandbox',sandboxUrl:''};
@@ -199,6 +220,7 @@ function publicRuntimeFields(work,hostedEligible){
   deployMode:work.deployMode||defaultDeployModes(work.type,work.demoUrl),
   runtimeType:work.runtimeType||'none',
   ...runtimeProjection(work,hostedEligible),
+  ...(!hostedEligible&&work.runtimeStatus==='static_sandbox'?{sandboxUrl:''}:{}),
   demoUrl:work.demoUrl||'',
   allowDemoEmbed:work.allowDemoEmbed===true,
   repoUrl:work.repoUrl||'',
@@ -225,6 +247,7 @@ export function computeWorkFingerprint(work){
   demoUrl:String(work?.demoUrl||''),
   downloadUrl:String(work?.downloadUrl||'')
  };
+ if(work?.usedModels?.length)canonical.usedModels=normalizeUsedModels(work.usedModels);
  if(work?.packageFile)canonical.packageSha256=String(work.packageFile.sha256||'');
  if(work?.repoUrl)canonical.repoUrl=work.repoUrl;
  if(work?.runtimeType&&work.runtimeType!=='none')canonical.runtimeType=work.runtimeType;
@@ -298,6 +321,8 @@ export function publishedWorkMetrics(store,viewerId=null){
    (a.work.id<b.work.id?-1:a.work.id>b.work.id?1:0));
  const byId=new Map(ranked.map((entry,index)=>{
   entry.rank=index+1;
+  entry.hostedEligible=entry.rank<=HOSTING_LIMIT;
+  entry.canTryOnPlatform=entry.hostedEligible&&canRunOnPlatform(entry.work);
   return [entry.work.id,entry];
  }));
  return {ranked,byId};
@@ -308,10 +333,8 @@ function publicAuthor(user,store){
  return {id:user.id,name:String(user.name||'创作者').slice(0,80),avatarUrl:communityAvatarUrl(user),headline,schoolId,schoolName,major};
 }
 
-function publicWorkSummary(work,store,entry,{allRanks=false}={}){
- const {stats,starsCount,usesCount,viewerStarred,rank}=entry;
- const hostedEligible=rank<=10;
- const starRank=hostedEligible||allRanks?rank:null;
+function publicWorkSummary(work,store,entry){
+ const {stats,starsCount,usesCount,viewerStarred,rank:starRank,hostedEligible,canTryOnPlatform}=entry;
  const user=(store.users||[]).find(u=>u.id===work.authorId);
  return {
   id:work.id,
@@ -323,6 +346,7 @@ function publicWorkSummary(work,store,entry,{allRanks=false}={}){
   subCategory:work.subCategory,
   title:work.title,
   summary:work.summary,
+  ...modelProjection(work),
   ...publicRuntimeFields(work,hostedEligible),
   coverImages:Array.isArray(work.coverImages)?work.coverImages.map(({id,url,alt})=>({id,url,alt})):[],
   tags:Array.isArray(work.tags)?work.tags.filter(tag=>typeof tag==='string'):[],
@@ -330,7 +354,7 @@ function publicWorkSummary(work,store,entry,{allRanks=false}={}){
   fingerprint:work.fingerprint,
   approvedAt:work.approvedAt,
   updatedAt:work.updatedAt,
-  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible
+  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform
  };
 }
 
@@ -391,6 +415,7 @@ function validateWorkInput(store,authorId,input,existing=null){
  const videoUrl=input.videoUrl!==undefined?validateSafeHttpsUrl(input.videoUrl,'视频链接'):(existing?.videoUrl||'');
  const demoUrl=input.demoUrl!==undefined?validateSafeHttpsUrl(input.demoUrl,'体验链接'):(existing?.demoUrl||'');
  const downloadUrl=input.downloadUrl!==undefined?validateSafeHttpsUrl(input.downloadUrl,'下载链接'):(existing?.downloadUrl||'');
+ const usedModels=requiredUsedModels(input.usedModels===undefined?existing?.usedModels:input.usedModels);
  const tags=input.tags!==undefined?cleanTags(input.tags):(existing?.tags||[]);
  const coverImages=input.coverImages!==undefined?cleanCoverImages(store,authorId,input.coverImages,existing?.coverImages||[]):(existing?.coverImages||[]);
  const monetization=normalizeMonetization(input.monetization,existing?.monetization);
@@ -402,7 +427,7 @@ function validateWorkInput(store,authorId,input,existing=null){
  const runtimeManifest=cleanRuntimeManifest(input.runtimeManifest??existing?.runtimeManifest);
  const packageFile=cleanPackage(store,authorId,input.packageFile!==undefined?input.packageFile:existing?.packageFile);
  const demoVideo=cleanDemoMedia(store,authorId,input.demoVideo!==undefined?input.demoVideo:existing?.demoVideo);
- return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,
+ return {type,category,subCategory,title,summary,description,installPrompt,videoUrl,demoUrl,downloadUrl,tags,usedModels,
   coverImages,monetization,deployMode,runtimeType,allowDemoEmbed,repoUrl,runtimeManifest,packageFile,demoVideo};
 }
 
@@ -480,12 +505,15 @@ export function updateWork(store,authorId,workId,input,now=new Date().toISOStrin
  return structuredClone(work);
 }
 
-export function submitWork(store,authorId,workId,now=new Date().toISOString()){
+export function submitWork(store,authorId,workId,now=new Date().toISOString(),usedModels=undefined){
  const work=(store.creatorWorks||[]).find(w=>w.id===workId&&!w.deletedAt);
  if(!work)throw invalid('作品不存在',404);
  if(work.authorId!==authorId)throw invalid('无权提交他人作品',403);
  if(work.status==='published')throw invalid('作品已处于过审发布状态',400);
- validateReviewAttachments(store,work);
+ const models=requiredUsedModels(usedModels===undefined?work.usedModels:usedModels);
+ validateReviewAttachments(store,{...work,usedModels:models});
+ work.usedModels=models;
+ work.fingerprint=computeWorkFingerprint(work);
  startWorkReview(work,now);
  work.updatedAt=now;
  return structuredClone(work);
@@ -502,16 +530,25 @@ export function deleteWork(store,authorId,workId,now=new Date().toISOString()){
  return {deleted:true,id:work.id};
 }
 
+function ownWorkDetail(work,entry){
+ const {rank:starRank=null,hostedEligible=false,canTryOnPlatform=false}=entry||{};
+ return {
+  ...structuredClone(work),...modelProjection(work),
+  pageTheme:savedPageTheme(work.pageTheme),deployMode:work.deployMode||defaultDeployModes(work.type,work.demoUrl),
+  runtimeType:work.runtimeType||'none',...runtimeProjection(work,hostedEligible),
+  starRank,hostedEligible,canTryOnPlatform,
+  submittedAt:work.submittedAt||(work.status==='draft'?null:work.createdAt||null),approvedAt:work.approvedAt||null,
+  reviewedAt:work.reviewedAt||(work.status==='published'?work.approvedAt:work.status==='rejected'?work.updatedAt:null)||null,
+  updatedAt:work.updatedAt||work.createdAt||null
+ };
+}
+
 export function listOwnWorks(store,authorId){
  const {byId}=publishedWorkMetrics(store);
  return (store.creatorWorks||[])
   .filter(w=>w.authorId===authorId&&!w.deletedAt)
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
-  .map(w=>({...structuredClone(w),pageTheme:savedPageTheme(w.pageTheme),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
-   submittedAt:w.submittedAt||(w.status==='draft'?null:w.createdAt||null),approvedAt:w.approvedAt||null,
-   reviewedAt:w.reviewedAt||(w.status==='published'?w.approvedAt:w.status==='rejected'?w.updatedAt:null)||null,
-   updatedAt:w.updatedAt||w.createdAt||null,
-   ...runtimeProjection(w,(byId.get(w.id)?.rank??Infinity)<=10)}));
+  .map(w=>ownWorkDetail(w,byId.get(w.id)));
 }
 
 export function adminListWorks(store,adminUser,{status='pending_review'}={}){
@@ -522,9 +559,7 @@ export function adminListWorks(store,adminUser,{status='pending_review'}={}){
   .sort((a,b)=>String(b.updatedAt||'').localeCompare(a.updatedAt||''))
   .map(w=>{
    const user=(store.users||[]).find(u=>u.id===w.authorId);
-   const hostedEligible=(byId.get(w.id)?.rank??Infinity)<=10;
-   return {...structuredClone(w),deployMode:w.deployMode||defaultDeployModes(w.type,w.demoUrl),runtimeType:w.runtimeType||'none',
-    ...runtimeProjection(w,hostedEligible),hostedEligible,configuredSandboxUrl:w.runtimeStatus==='top10_hosted'?w.sandboxUrl||'':'',
+   return {...ownWorkDetail(w,byId.get(w.id)),configuredSandboxUrl:w.runtimeStatus==='top10_hosted'?w.sandboxUrl||'':'',
     author:user?publicAuthor(user,store):null};
   });
  return {items,total:items.length};
@@ -536,6 +571,9 @@ export function approveWork(store,workId,adminUser,note='',now=Date.now(),{prepa
  if(!work)throw invalid('作品不存在',404);
  const cleanNote=cleanText(note,500,'审核备注');
  const iso=new Date(now).toISOString();
+ // The existing review queue can contain submissions from before model selection.
+ // New writes and submissions always validate the author's selection before entering it.
+ if(work.usedModels!=null&&(!Array.isArray(work.usedModels)||work.usedModels.length))requiredUsedModels(work.usedModels);
  const trustedPackage=validateReviewAttachments(store,work);
  let runtimeStatus=work.demoUrl?'external_live':'none';
  let sandboxUrl='';
@@ -588,7 +626,7 @@ export function configureWorkRuntime(store,workId,adminUser,sandboxUrl,siteOrigi
  if(!work||work.status!=='published'||!hasBackend(work))throw invalid('只可配置已发布的 Python 或 Node 作品',404);
  const url=validateSafeHttpsUrl(sandboxUrl,'托管链接');
  if(url&&new URL(url).hostname===new URL(siteOrigin).hostname)throw invalid('请填写独立运行服务器的网址');
- if(url&&(publishedWorkMetrics(rankedStore).byId.get(workId)?.rank??Infinity)>10)throw invalid('当前作品还未进入 Star Top 10',409);
+ if(url&&!publishedWorkMetrics(rankedStore).byId.get(workId)?.hostedEligible)throw invalid('当前作品还未进入 Star Top 10',409);
  work.runtimeStatus=url?'top10_hosted':'queued_for_sandbox';
  work.sandboxUrl=url;
  return structuredClone(work);
@@ -634,8 +672,8 @@ export function publicWorkLeaderboard(store,rawLimit,viewerId=null){
   throw invalid('排行榜数量须为 1 至 50 的整数');
  }
  const {ranked}=publishedWorkMetrics(store,viewerId);
- const items=ranked.slice(0,limit).map(entry=>publicWorkSummary(entry.work,store,entry,{allRanks:true}));
- return {items,top5:items.slice(0,5),top10Ids:ranked.slice(0,10).map(entry=>entry.work.id),total:ranked.length};
+ const items=ranked.slice(0,limit).map(entry=>publicWorkSummary(entry.work,store,entry));
+ return {items,top5:items.slice(0,5),top10Ids:ranked.slice(0,HOSTING_LIMIT).map(entry=>entry.work.id),total:ranked.length};
 }
 
 export function publicWorkDetail(store,idOrCode,viewerId=null,easyWriteAuthorId=null){

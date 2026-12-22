@@ -67,7 +67,7 @@ test('the domestic fallback uses the real public snapshot and keeps dated live b
  assert.match(html,/公开快照/);
  assert.match(html,/缺少发布日期时按原榜顺序展示/);
  assert.match(html,/title="MiniMax-M3\.1-Flash · 发布日期未提供"/);
- assert.match(html,/<span>MiniMax-M3\.1-Flash<\/span><strong>43<\/strong>/);
+ assert.match(html,/<span>MiniMax-M3\.1-Flash<\/span><strong>43\.00<\/strong>/);
 
  const live={boards:[archivedBoard,...rankings.boards]};
  assert.equal(selectModelPerformance(live,'domestic').source.id,source.id);

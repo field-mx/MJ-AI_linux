@@ -8,7 +8,7 @@ import {inspectWorkPackage} from '../../server/domain/work-media.mjs';
 import {listOwnWorks} from '../../server/domain/works.mjs';
 
 const archive=(...names)=>makeWorkZip(names.map(name=>({name,data:'private-payload',deflate:true})));
-const baseWork={title:'照片转扫描件',summary:'照片裁切',type:'app',category:'coding',subCategory:'agent'};
+const baseWork={title:'照片转扫描件',summary:'照片裁切',usedModels:[{company:'Local',model:'本地裁切算法'}],type:'app',category:'coding',subCategory:'agent'};
 const password='DemoUpload35!';
 const account=(id,isAdmin=false)=>({
  id,name:id,email:id+'@example.test',passwordSalt:id,passwordHash:scryptSync(password,id,64).toString('hex'),isAdmin

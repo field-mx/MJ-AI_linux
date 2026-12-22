@@ -53,7 +53,7 @@ test('shared gallery shell caps at four equal columns and only the visual has a 
  assert.doesNotMatch(css,/--feed-columns:\s*[5-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- const versions={portal:'0.40.0','portal-surfaces':'0.40.0','task-plaza':'0.33.0',community:'0.40.0',discover:'0.41.0','works-hub':'0.35.0'};
+ const versions={portal:'0.40.0','portal-surfaces':'0.40.0','task-plaza':'0.33.0',community:'0.40.0',discover:'0.41.0','works-hub':'0.42.0'};
  for(const [name,version] of Object.entries(versions))assert.ok(read('index.html').includes('styles/'+name+'.css?v='+version+'"'),name);
  const badgeCss=read('styles/creator-profile.css');
  assert.match(badgeCss,/\.school-badge\{[^}]*align-items:center;justify-content:center/);
@@ -73,7 +73,11 @@ test('feeds reduce cards to a cover, heading and one attribution row while prese
  assert.doesNotMatch(community,/community-topic|community-excerpt|community-card-tags/);
  const works=renderWorksHubCards([{item:{id:'old',title:'旧案例',industryId:'research'},category:'research',sub:'science',type:'case'}]);
  assert.match(works,/works-hub-card-media[^]*works-case-preview[^]*works-hub-card-footer/);
- assert.doesNotMatch(works,/去任务广场招募同类开发|works-hub-card-summary/);
+ assert.doesNotMatch(works,/去任务广场招募同类开发|works-hub-card-summary|works-card-model-logos/);
+ const creator=renderWorksHubCards([{item:{id:'creator-work',title:'作者案例'},isCreatorWork:true}]);
+ assert.match(creator,/href="\?view=work&amp;id=creator-work"/);
+ assert.match(creator,/works-card-model-logos[^]*openai\.svg/);
+ assert.doesNotMatch(creator,/mode=try/);
 });
 
 test('task and article links open independent mobile pages, including history restoration',()=>{

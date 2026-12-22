@@ -149,8 +149,8 @@ export function publicCreatorProfile(store,id,viewerId=null,{easyWriteAuthorId=n
    ...(taskRefId?{taskRefId}:{}),
    updatedAt,detailAvailable:detailAvailable!==false
   }));
- const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible})=>
-  ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible}));
+ const works=authorWorks.items.map(({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform,usedModels,modelCompanies})=>
+  ({id,workCode,type,category,subCategory,title,summary,coverImages,currentVersion,approvedAt,updatedAt,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform,usedModels,modelCompanies}));
  if(hasEasyWrite)works.unshift({...easyWriteTool,builtinTool:true});
  return {creator:{...publicCreatorIdentity(store,user),company:text(user.company,100),joinedAt:user.createdAt||null,
   stats:{...stats,tasksCount:taskRows.length,casesCount:cases.length}},

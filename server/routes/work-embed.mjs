@@ -9,9 +9,10 @@ export function handleWorkEmbed(req,res,url,readStore){
  if(req.method!=='GET'&&req.method!=='HEAD')throw Object.assign(new Error('仅支持读取作品演示'),{status:405});
  const {work}=publicWorkDetail(readStore(),decodePathParam(match[1],'作品编号无效'));
  const isTryout=match[2]==='tryout';
+ if(isTryout&&!work.hostedEligible)throw Object.assign(new Error('仅排名前 10 的作品可在平台体验'),{status:403});
  const media=workLegacyMedia(work);
  const target=isTryout
-  ?!workLocalSandbox(work)&&workExternalEmbed(work)
+  ?work.canTryOnPlatform&&!workLocalSandbox(work)&&workExternalEmbed(work)
   :!workUploadedDemo(work)&&(media?.kind==='video'||media?.kind==='image')&&media.url;
  if(!target)throw Object.assign(new Error('作品演示不存在'),{status:404});
  const origin=new URL(target).origin;

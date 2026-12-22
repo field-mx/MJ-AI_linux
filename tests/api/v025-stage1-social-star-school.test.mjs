@@ -185,7 +185,7 @@ test('leaderboard sorts published works by stars, uses, date and ID, and all pub
  const works=(await json(server,'/api/public/works?pageSize=50',{cookie:alice})).items;
  const late=expectedRanking[10],early=expectedRanking[9];
  assert.deepEqual(workFields(works.find(row=>row.id===late)),
-  {starsCount:0,usesCount:0,viewerStarred:false,starRank:null,hostedEligible:false});
+  {starsCount:0,usesCount:0,viewerStarred:false,starRank:11,hostedEligible:false});
  assert.equal(works.find(row=>row.id===early).starRank,10);
  const detail=await json(server,'/api/public/works/'+late,{cookie:alice});
  assert.deepEqual(workFields(detail.work),workFields(works.find(row=>row.id===late)));
@@ -200,7 +200,7 @@ test('leaderboard sorts published works by stars, uses, date and ID, and all pub
  assert.equal(creator.creator.stats.totalWorkUses,102);
  for(const row of creator.works){
   const ranked=updated.items.find(item=>item.id===row.id);
-  assert.equal(row.starRank,ranked.hostedEligible?ranked.starRank:null);
+  assert.equal(row.starRank,ranked.starRank);
   assert.equal(row.viewerStarred,row.id==='z-stars');
  }
 });

@@ -1559,7 +1559,7 @@ async function handleApi(req, res, url) {
   if(await handleFriends(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,easyWriteStore}))return;
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,easyWriteStore,
    publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
-  if(handleWorkEmbed(req,res,url,readStore))return;
+  if(handleWorkEmbed(req,res,url,()=>withPendingWorkStats(readStore(),mutateBusinessStore)))return;
   if(await handleWorkComments(req,res,url,worksContext(url)))return;
   if(await handleWorks(req,res,url,worksContext(url)))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;

@@ -1,3 +1,4 @@
+import {comparisonValue} from './ranking-format.js';
 import {h,external,date,button,link} from './shared-ui.js';
 
 export function mobileMetricList(rows,{label='查看完整数据',limit=4}={}){
@@ -15,7 +16,7 @@ export function mobileComparisonRows(matrix){
    ${button('移除','compare-remove',`data-model-id="${h(model.id)}" aria-label="移除 ${h(model.displayName)}"`,'text-button')}</li>`).join('')}</ul>
   ${matrix.groups.map((group,index)=>`<details ${index===0?'open':''}><summary>${h(group.label)}</summary>
   ${group.rows.map(row=>`<section><h4>${h(row.label)}${row.unit?' · '+h(row.unit):''}</h4>
-   <dl>${row.cells.map(cell=>`<div><dt>${h(models.get(cell.modelId)||cell.modelId)}</dt><dd>${h(cell.value??'暂无数据')}${cell.value==null&&cell.missingReason?`<small>${h(cell.missingReason)}</small>`:''}
+   <dl>${row.cells.map(cell=>`<div><dt>${h(models.get(cell.modelId)||cell.modelId)}</dt><dd>${h(comparisonValue(group,row,cell.value)??'暂无数据')}${cell.value==null&&cell.missingReason?`<small>${h(cell.missingReason)}</small>`:''}
     ${cell.sourceUrl?`<small>${external(cell.sourceUrl,'来源')} · ${date(cell.fetchedAt||cell.evaluatedAt)}</small>`:''}</dd></div>`).join('')}</dl>
   </section>`).join('')}</details>`).join('')}</div>`;
 }

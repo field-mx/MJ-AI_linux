@@ -17,8 +17,8 @@ test('the info chart keeps navigation in the heading and shares a precise, actio
  assert.equal((html.match(/data-point-label-wrap/g)||[]).length,3);
  assert.equal((html.match(/data-action="ranking-point-details"/g)||[]).length,5);
  assert.equal((html.match(/data-point-ids="\[&quot;one&quot;,&quot;two&quot;\]"/g)||[]).length,3);
- assert.match(html,/data-x-label="\$1\.025" data-y-label="74\.2"/);
- assert.match(html,/data-x-label="\$0" data-y-label="70"/);
+ assert.match(html,/data-x-label="\$1\.03" data-y-label="74\.20"/);
+ assert.match(html,/data-x-label="\$0\.00" data-y-label="70\.00"/);
  assert.match(html,/Model two\s+Google[\s\S]*重合 2 个模型/);
  assert.match(html,/data-crosshair hidden[^>]*>\s*<line data-crosshair-y[^>]*><line data-crosshair-x/);
  assert.equal((html.match(/class="lb-scatter-ring"/g)||[]).length,1);
@@ -45,7 +45,7 @@ test('preview details prefer the unfiltered info snapshot, preserve the chart ro
  showRankingPointDetails(element,c);
  assert.equal(opened.length,1);
  assert.match(opened[0].title,/2 个模型/);
- assert.match(opened[0].html,/Model one[\s\S]*OpenAI[\s\S]*74\.2[\s\S]*1\.025[\s\S]*96 token\/s[\s\S]*查看模型详情[\s\S]*Model two/);
+ assert.match(opened[0].html,/Model one[\s\S]*OpenAI[\s\S]*74\.20[\s\S]*1\.03[\s\S]*96 token\/s[\s\S]*查看模型详情[\s\S]*Model two/);
  assert.match(opened[0].html,/href="\?view=rankings&amp;plot=cost&amp;feedQ=models">查看完整榜单/);
  for(const overrides of [{pointSource:'other'},{pointSnapshot:'old'},{pointIds:'invalid'},{pointIds:'[]'}]){
   showRankingPointDetails({...element,dataset:{...element.dataset,...overrides}},c);
@@ -148,7 +148,7 @@ test('delegation follows the nearest screen coordinate, marks overlaps and maker
  assert.equal(svg.hair.hasAttribute('hidden'),false);
  assert.deepEqual([svg.horizontal.getAttribute('y1'),svg.horizontal.getAttribute('y2'),svg.vertical.getAttribute('y2')],Array(3).fill(first.dataset.pointY));
  assert.deepEqual([svg.horizontal.getAttribute('x2'),svg.vertical.getAttribute('x1'),svg.vertical.getAttribute('x2')],Array(3).fill(first.dataset.pointX));
- assert.deepEqual([svg.xBadge.textContent,svg.yBadge.textContent],['$1.025','74.2']);
+ assert.deepEqual([svg.xBadge.textContent,svg.yBadge.textContent],['$1.03','74.20']);
  assert.equal(tip.hidden,false);
  assert.match(tip.textContent,/Model one[\s\S]*OpenAI[\s\S]*重合 2 个模型/);
  const previous=tip.style.transform;
@@ -163,7 +163,7 @@ test('delegation follows the nearest screen coordinate, marks overlaps and maker
  fire('pointermove',svg,screenPoint(first,-23));
  assert.ok(tip.hidden);
  fire('pointermove',svg,screenPoint(second));
- assert.equal(svg.xBadge.textContent,'$0');
+ assert.equal(svg.xBadge.textContent,'$0.00');
  assert.deepEqual(svg.dots.map(highlighted),[false,true]);
  observer.resize();
  assert.ok(tip.hidden);

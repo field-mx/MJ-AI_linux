@@ -1,7 +1,7 @@
 import {h,link,external,date} from './shared-ui.js';
 import {routeUrl} from './router.js';
 import {canonicalMaker,makerColor,makerLogo} from './ranking-identity.js';
-const value=n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
+import {formatRankingValue as value} from './ranking-format.js';
 function representatives(snapshot,scope){
  const rows=(snapshot?.entries||[]).filter(e=>Number.isFinite(e.score)&&e.creatorName&&(scope!=='domestic'||e.creatorRegion==='CN')).sort((a,b)=>(a.score-b.score)*(snapshot.higherIsBetter===false?1:-1));
  const seen=new Set();return rows.filter(e=>{const maker=canonicalMaker(e.creatorName);if(seen.has(maker))return false;seen.add(maker);return true;}).slice(0,8);

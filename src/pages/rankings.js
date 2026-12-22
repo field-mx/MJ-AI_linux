@@ -1,3 +1,4 @@
+import {formatRankingValue as fmt} from '../modules/ranking-format.js';
 import {renderAgentModelGraph} from '../modules/agent-model-graph.js';
 import {rankingVersion} from '../modules/ranking-version.js';
 import {renderRankingComparison} from '../modules/ranking-comparison.js';
@@ -14,7 +15,6 @@ const compactMetricName=({name,dimension})=>{
  if(/^Epoch Capabilities Index/.test(text))return '能力指数（ECI）';
  return text||dimension;
 };
-const fmt=value=>Number.isFinite(value)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(value):'暂无数据';
 const dimensions=[['all','全部可用评测'],['overall','综合能力'],['coding','编程'],['research','研究任务'],['agentic','Agent任务'],['reasoning','推理'],['data_analysis','数据分析'],['browser','浏览器操作'],['design','设计任务'],['frontend','网页前端'],['backend','后端'],['image','绘图']];
 export async function renderRankings(route,c){
  const [data,purposeData,matrix]=await Promise.all([c.get('/api/public/rankings',{...route,dashboard:'1',dimension:route.dimension||'all'}),c.get('/api/public/rankings/purposes',{source:route.purposeSource,preferredSource:route.source,scope:route.scope||'global',q:route.q}),c.get('/api/public/rankings/agent-matrix',{scope:route.scope==='domestic'?'domestic':'global'}).catch(()=>null)]);

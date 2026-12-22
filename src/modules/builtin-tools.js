@@ -2,6 +2,12 @@ import {h} from './shared-ui.js';
 
 export const easyWriteTool = {
     id: 'easywrite',
+    usedModels: [
+      { company: 'OpenAI', model: 'GPT-6.2 Astra' },
+      { company: 'Local', model: '本地 ONNX 手写公式识别模型' }
+    ],
+    modelCompanies: ['OpenAI', 'Local'],
+    canTryOnPlatform: true,
     title: 'EasyWrite 手写公式',
     url: '/tools/easywrite/',
     cta: '体验 EasyWrite',

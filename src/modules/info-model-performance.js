@@ -1,3 +1,4 @@
+import {formatRankingValue} from './ranking-format.js';
 import {date,h,external} from './shared-ui.js';
 import {canonicalMaker,makerColor,makerLogo} from './ranking-identity.js';
 
@@ -5,7 +6,6 @@ const cohorts={
  frontier:{label:'御三家',makers:[['Google','谷歌'],['OpenAI','GPT'],['Anthropic','Claude']],sources:['aa-public-page','epoch-eci']},
  domestic:{label:'国模',makers:[['DeepSeek','DeepSeek'],['Z AI','智谱'],['Kimi','Kimi'],['Alibaba','千问'],['MiniMax','MiniMax']],sources:['epoch-eci','aa-public-page']}
 };
-const number=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const modelName=entry=>entry.sourceModelName||entry.modelId;
 const releaseDate=entry=>Date.parse(entry.releasedAt);
 export function modelBaseName(entry){
@@ -66,7 +66,7 @@ function performanceRow(entry,domain){
  const start=offset(Math.min(0,entry.score)),width=Math.abs(offset(entry.score)-offset(0));
  const released=Number.isFinite(releaseDate(entry))?'发布 '+new Date(releaseDate(entry)).toISOString().slice(0,10):'发布日期未提供';
  return `<li class="info-model-row" data-info-model-id="${h(entry.modelId)}" title="${h(modelName(entry)+' · '+released)}">
-  <div class="info-model-value"><span>${h(modelBaseName(entry))}</span><strong>${number.format(entry.score)}</strong></div>
+  <div class="info-model-value"><span>${h(modelBaseName(entry))}</span><strong>${h(formatRankingValue(entry.score))}</strong></div>
   <div class="info-model-track" aria-hidden="true"><span style="--bar-start:${start}%;--bar-size:${width}%"></span></div>
  </li>`;
 }
@@ -80,7 +80,7 @@ export function renderModelPerformanceContent(data,which='frontier'){
  const isSnapshot=source?.id==='aa-public-snapshot';
  const method=isSnapshot?'各公司优先按发布日期选取，缺少发布日期时按原榜顺序展示':'各公司按发布日期取最新已评测模型';
  const sourceMeta=snapshot?`<p class="info-model-method">${external(snapshot.methodologyUrl||source.homepageUrl,metric)} <span>· ${method}</span></p>
-  <p class="info-model-scale"><span>${isSnapshot?'公开快照':source.status==='stale'?'上次有效数据':'榜单数据'}${measuredAt?' · '+h(date(measuredAt)):''}</span><span>刻度 ${number.format(low)}–${number.format(high)}</span></p>`:'';
+  <p class="info-model-scale"><span>${isSnapshot?'公开快照':source.status==='stale'?'上次有效数据':'榜单数据'}${measuredAt?' · '+h(date(measuredAt)):''}</span><span>刻度 ${h(formatRankingValue(low))}–${h(formatRankingValue(high))}</span></p>`:'';
  return `${sourceMeta}<div class="info-model-groups">${groups.map(({maker,label,models})=>{
   const logo=makerLogo(maker);
   return `<section class="info-model-company" data-info-model-company="${h(maker)}" style="--company-color:${h(makerColor(maker))}">

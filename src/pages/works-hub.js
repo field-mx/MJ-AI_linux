@@ -1,6 +1,7 @@
+import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
-import {routeUrl} from '../modules/router.js';
+import {routeUrl,workRoute} from '../modules/router.js';
 import {builtinTools,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {workCount,workCoverImages,workExternalEmbed,workHttps,workLocalSandbox,workUploadedDemo} from '../modules/work-public-media.js';
 import {workCategories,workTypes,workSubcategories,isWorkCategory,isWorkSub,isWorkType,workCategoryName,workSubName,workTypeName,mapLegacyIndustryToCategory} from '../modules/work-categories.js';
@@ -17,11 +18,8 @@ export function worksHubQuery(route={}){
 
 const summaryOf=item=>item.summary||item.practice?.summary||item.task||item.problem||item.outputExample||item.classificationNote||'';
 const natureOf=item=>item.practice?.sourceName||item.sourceNature||item.source?.title||'';
-const detailIndustry=item=>item.industryIds?.[0]||item.industryId||'';
 const normalizeCode=q=>{const m=/^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(String(q||''));return m?`MJ:${m[1]}.${m[2]}`:null;};
 const searchTextOf=(item,mapped)=>[item.id,item.workCode,item.title,summaryOf(item),natureOf(item),item.classificationNote,...(Array.isArray(item.tags)?item.tags:[]),workCategoryName(mapped.category),workSubName(mapped.category,mapped.sub),workTypeName(mapped.type)].filter(Boolean).join(' ').toLowerCase();
-
-const workRoute=item=>({view:'work',id:item.workCode||item.id});
 
 function workMetrics(item){
  return `<span class="works-metrics"><span>★ ${h(workCount(item.starsCount))}</span><span>使用人数 ${h(workCount(item.usesCount))}</span></span>`;
@@ -39,7 +37,7 @@ function showcaseMedia(item,context,index){
 }
 
 function capability(item,type){
- if(workLocalSandbox(item)||workExternalEmbed(item))return '沙箱在线试用';
+ if(item.canTryOnPlatform===true&&(workLocalSandbox(item)||workExternalEmbed(item)))return '平台在线体验';
  if(workHttps(item.demoUrl))return '在线体验';
  if(workHttps(item.repoUrl)||item.packageFile)return '可下载源码';
  if(type==='skill')return '一键 Skill';
@@ -47,8 +45,7 @@ function capability(item,type){
 }
 
 function worksHubCard({item,category,sub,type,isCreatorWork,isBuiltinTool}){
- const industry=detailIndustry(item);
- const detail=isCreatorWork?workRoute(item):(industry?{view:'industry',id:industry,applicationId:item.id}:null);
+ const detail=item.id?workRoute(item):null;
  const title=item.title||'未命名应用资料';
  const author=item.author||item.authorUser||{name:item.source?.name||item.practice?.sourceName||(isBuiltinTool?'觅解 AI':'觅解收录')};
  const metric=Number.isFinite(item.starsCount)?'★ '+workCount(item.starsCount)
@@ -58,14 +55,15 @@ function worksHubCard({item,category,sub,type,isCreatorWork,isBuiltinTool}){
  const preview=isBuiltinTool?renderBuiltinToolExample(item):
   `<div class="works-case-preview" aria-hidden="true"><span>${h(workSubName(category,sub)||workCategoryName(category))}</span><strong>${h(title)}</strong></div>`;
  const content=`${preview}${media}${access?`<span class="works-cover-badge">${h(access)}</span>`:''}`;
- const attrs=isBuiltinTool?`href="${h(item.url)}"`:detail?`data-route href="${h(routeUrl(detail))}"`:'';
+ const attrs=detail?`data-route href="${h(routeUrl(detail))}"`:'';
  return `<article class="works-hub-card${isCreatorWork?' is-creator-work':isBuiltinTool?' is-builtin-tool':''}" data-works-card ${isBuiltinTool?`data-builtin-tool="${h(item.id)}" `:''}data-works-category="${h(category)}" data-works-sub="${h(sub)}" data-works-type="${h(type)}">
   ${attrs?`<a class="works-hub-card-media" ${attrs} aria-label="查看详情：${h(title)}" data-works-preview>${content}</a>`:`<div class="works-hub-card-media">${content}</div>`}
   <div class="works-hub-card-body">
-   <h3>${isBuiltinTool?`<a class="works-hub-card-title" href="${h(item.url)}">${h(title)}</a>`:detail?link(title,detail,'works-hub-card-title'):h(title)}</h3>
+   <h3>${detail?link(title,detail,'works-hub-card-title'):h(title)}</h3>
    <footer class="works-hub-card-footer">
+    ${isCreatorWork||isBuiltinTool||item.usedModels?.length?renderWorkModelLogos(item.usedModels):''}
     ${creatorIdentity(author,{schoolBadge:isBuiltinTool})}
-    ${isBuiltinTool?`<a class="works-tool-link" href="${h(item.url)}">${h(item.cta)}</a>`:metric?`<span class="works-card-stars">${h(metric)}</span>`:''}
+    ${isBuiltinTool?link('查看介绍',detail,'works-tool-link'):metric?`<span class="works-card-stars">${h(metric)}</span>`:''}
    </footer>
   </div>
  </article>`;
@@ -83,7 +81,7 @@ function bannerSlide(item,index){
    <div class="works-banner-labels"><span class="works-banner-rank">#${h(index+1)}</span><span>${h(workCategoryName(item.category))}</span></div>
    <h2>${h(item.title)}</h2>
    ${item.summary?`<p>${h(item.summary)}</p>`:''}
-   <div class="works-banner-meta">${workMetrics(item)}${link('立即试用',workRoute(item),'primary-button works-banner-cta')}</div>
+   <div class="works-banner-meta">${workMetrics(item)}${link('查看介绍',workRoute(item),'primary-button works-banner-cta')}</div>
   </div>
  </article>`;
 }
@@ -97,7 +95,7 @@ function topWork(item,index){
    ${image?`<img src="${h(image.url)}" alt="" loading="lazy" data-works-media>`:''}
    <span class="works-top5-copy"><strong>${h(item.title)}</strong>${item.summary?`<span class="works-top5-summary">${h(item.summary)}</span>`:''}${workMetrics(item)}</span>
   </button>
-  ${link('试用',workRoute(item),'works-top5-link')}
+  ${link('介绍',workRoute(item),'works-top5-link')}
  </li>`;
 }
 

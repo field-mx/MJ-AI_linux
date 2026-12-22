@@ -141,6 +141,30 @@ body[data-view="work"] .work-theme-surface {
 .work-theme-surface[data-wt-preview="phone"] .work-theme-grid > [data-theme-block] { grid-column: 1; }
 .work-theme-surface[data-wt-preview="phone"] .work-sandbox-iframe { min-height: 460px; height: 64dvh; }
 
+/* Introductions keep all six Studio blocks as siblings. The discussion follows the content. */
+.work-theme-grid > .work-empty-theme { display: none; }
+.work-theme-grid > [data-work-comments] { grid-column: 1 / -1; min-width: 0; }
+.work-theme-surface:not([data-wt-custom]) .work-detail-layout[data-work-mode="intro"] > [data-work-comments] { order: 3; }
+@media (width >= 900px) {
+  .work-theme-surface:not([data-wt-custom]):not([data-wt-preview="phone"]) .work-detail-layout[data-work-mode="intro"]:has(> .work-detail-sidebar) {
+    grid-template-rows: repeat(5, auto) 1fr;
+  }
+  .work-theme-surface:not([data-wt-custom]):not([data-wt-preview="phone"]) .work-detail-layout[data-work-mode="intro"]:has(> .work-detail-sidebar) > [data-theme-block="author_ip"] {
+    grid-row: 2 / span 5;
+  }
+  .work-theme-surface:not([data-wt-custom]):not([data-wt-preview="phone"]) .work-detail-layout[data-work-mode="intro"]:has(> .work-detail-sidebar) > :is([data-theme-block="app_stage"],[data-theme-block="demo_gallery"],[data-theme-block="intro_body"],[data-theme-block="source_actions"],[data-work-comments]) {
+    grid-column: 5 / -1;
+    grid-row: auto;
+    margin-top: 0;
+  }
+  .work-theme-surface:not([data-wt-custom]):not([data-wt-preview="phone"]) .work-detail-layout[data-work-mode="intro"]:has(> .work-detail-sidebar.work-empty-theme) > :not(.work-detail-sidebar) {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 900px) {
+  .work-theme-surface:not([data-wt-custom]) .work-detail-layout[data-work-mode="intro"] > :is([data-theme-block="demo_gallery"],[data-theme-block="intro_body"],[data-theme-block="source_actions"]) { order: 0; }
+}
+
 /* The same frame rules draw the real cards and the Studio swatches. */
 :where(.work-theme-surface, .studio-frames):has([data-frame-style]) { --wt-frame-fallback: #427051; }
 :where(.work-theme-surface, .studio-frames) :where(.wt-swatch) {

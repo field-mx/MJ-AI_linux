@@ -3,7 +3,7 @@ import {h,link,date,external,button} from './shared-ui.js';
 import {canonicalMaker,makerLogo,makerColor,preparePlotPoints,leaderConnections} from './ranking-identity.js';
 import {layoutPointLabels} from './ranking-label-layout.js';
 import {routeUrl} from './router.js';
-const number=v=>Number.isFinite(v)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(v):'暂无数据';
+import {formatRankingValue as number,formatRankingSpeed} from './ranking-format.js';
 const name=e=>e.sourceModelName||e.modelId||'未命名模型';
 const maker=e=>canonicalMaker(e.creatorName);
 const valid=e=>Number.isFinite(e.score);
@@ -18,13 +18,14 @@ function chart(title,body,width,height){return `<svg class="ranking-chart lb-svg
 function missing(text){return `<div class="lb-no-data"><span aria-hidden="true">—</span><p>${h(text)}</p><small>仅显示当前来源已公布的数据</small></div>`;}
 function pointAttrs(e,text){return `tabindex="0" data-model-highlight="${h(e.modelId)}" data-maker="${h(maker(e))}" data-chart-tooltip="${h(text)}" aria-label="${h(text)}"`;}
 export function vertical(snapshot,key,color=makerColor){
+ const display=key==='outputTokensPerSecond'?formatRankingSpeed:number;
  const rows=overviewRows(snapshot.entries||[],key),unit=key==='score'?snapshot.scoreUnit||'分':key==='taskCost'?snapshot.taskCostUnit||'USD/评测任务':'token/s';
  if(!rows.length)return missing(key==='outputTokensPerSecond'?'此来源未提供可比的输出速度':key==='taskCost'?'此来源未提供同配置的任务成本':'当前筛选下暂无综合智能成绩');
  const values=rows.map(e=>e[key]),low=Math.min(0,...values),high=Math.max(0,...values),span=high-low||1,y=v=>157-(v-low)/span*125,step=252/rows.length,bar=Math.min(29,step*.62);let body='';
- for(let i=0;i<=3;i++){const v=low+span*i/3,py=y(v);body+=`<path d="M43 ${py}H305" stroke="#e4e8e2" stroke-dasharray="2 4"/><text x="35" y="${py+4}" text-anchor="end">${h(number(v))}</text>`;}
- rows.forEach((e,i)=>{const value=e[key],x=52+i*step,base=y(0),top=Math.min(y(value),base),height=Math.max(1,Math.abs(base-y(value))),text=`${name(e)}：${number(value)} ${unit}；${snapshot.metricName}`;let short=name(e).replace(/ with fallback/g,'').replace(/Claude /g,'').replace(/\s*\((.*?)\)/g,' $1');if(short.length>21)short=short.slice(0,20)+'…';body+=`<g ${pointAttrs(e,text)}><title>${h(text)}</title><rect x="${x}" y="${top}" width="${bar}" height="${height}" rx="3" fill="${color(maker(e))}"/><text class="lb-bar-value" x="${x+bar/2}" y="${value>=0?top-7:top+height+13}" text-anchor="middle">${h(number(value))}</text><g transform="translate(${x+bar/2},178) rotate(-35)">${makerLogo(maker(e))?`<image data-company-logo="${h(maker(e))}" href="${makerLogo(maker(e))}" x="-16" y="-9" width="13" height="13"><title>${h(maker(e))}</title></image>`:''}<text x="${makerLogo(maker(e))?-21:0}" text-anchor="end">${h(short)}</text></g></g>`;});
+ for(let i=0;i<=3;i++){const v=low+span*i/3,py=y(v);body+=`<path d="M48 ${py}H305" stroke="#e4e8e2" stroke-dasharray="2 4"/><text x="42" y="${py+4}" text-anchor="end">${h(display(v))}</text>`;}
+ rows.forEach((e,i)=>{const value=e[key],x=52+i*step,base=y(0),top=Math.min(y(value),base),height=Math.max(1,Math.abs(base-y(value))),text=`${name(e)}：${display(value)} ${unit}；${snapshot.metricName}`;let short=name(e).replace(/ with fallback/g,'').replace(/Claude /g,'').replace(/\s*\((.*?)\)/g,' $1');if(short.length>21)short=short.slice(0,20)+'…';body+=`<g ${pointAttrs(e,text)}><title>${h(text)}</title><rect x="${x}" y="${top}" width="${bar}" height="${height}" rx="3" fill="${color(maker(e))}"/><text class="lb-bar-value" x="${x+bar/2}" y="${value>=0?top-7:top+height+13}" text-anchor="middle">${h(display(value))}</text><g transform="translate(${x+bar/2},178) rotate(-35)">${makerLogo(maker(e))?`<image data-company-logo="${h(maker(e))}" href="${makerLogo(maker(e))}" x="-16" y="-9" width="13" height="13"><title>${h(maker(e))}</title></image>`:''}<text x="${makerLogo(maker(e))?-21:0}" text-anchor="end">${h(short)}</text></g></g>`;});
  return '<div class="desktop-data">'+chart(unit+'排行',body,330,257)+'</div>'+
-  mobileMetricList(rows.map(e=>({label:name(e),value:number(e[key])+' '+unit,fraction:(e[key]-low)/span})));
+  mobileMetricList(rows.map(e=>({label:name(e),value:display(e[key])+' '+unit,fraction:(e[key]-low)/span})));
 }
 const compactPlotName=e=>{
  const base=name(e),config=e.configurationLabel?.trim();

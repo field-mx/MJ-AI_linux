@@ -19,7 +19,7 @@ const fixture=(extra={})=>({
  users:[user('author'),user('viewer'),user('admin',{isAdmin:true}),user('demo',{isAdmin:true,isDemo:true})],
  sellers:[],demands:[],rooms:[],messages:[],orders:[],portfolios:[],creatorWorks:[],...extra
 });
-const baseWork={type:'app',category:'coding',subCategory:'agent',title:'Stage 5 demo',summary:'Isolated test fixture'};
+const baseWork={type:'app',category:'coding',subCategory:'agent',title:'Stage 5 demo',summary:'Isolated test fixture',usedModels:[{company:'OpenAI',model:'GPT-5'}]};
 const routes={
  package:'/api/me/works/upload-package',
  media:'/api/me/works/upload-media',

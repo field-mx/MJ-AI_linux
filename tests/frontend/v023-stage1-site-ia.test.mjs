@@ -132,7 +132,8 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
  const {renderWorkDetailBody}=await import('../../src/pages/work-detail.js');
  const detail=renderWorkDetailBody({work:{id:'fixture',title:'应用案例'},author:{name:'作者'}});
  assert.match(detail,/data-action="work-to-publish"[^>]*>去任务广场公开招募/);
- assert.match(html,/view=industry/);
+ assert.match(html,/view=work&amp;id=app-forecast/);
+ assert.doesNotMatch(html,/view=industry/);
 });
 
 test('renderWorksHub expands the sub category bar only for a selected scenario and filters cards',async()=>{
@@ -158,8 +159,10 @@ test('renderWorksHub escapes dynamic text and never emits inline scripts or oncl
  const hostile={id:'x',kind:'source_case',title:'<script>alert(1)</script>',industryId:'commerce',industryIds:['commerce'],taskIds:['forecast'],task:'"><img src=x onerror=alert(1)>',source:{name:'</script><script>alert(2)</script>'}};
  const html=await renderWorksHub({view:'works'},{get:async path=>path.startsWith('/api/public/works')?{items:[]}:{items:[hostile]}});
  assert.doesNotMatch(html,/<script/i);
- assert.doesNotMatch(html,/onclick=/i);
- assert.doesNotMatch(html,/<img/i);
+ assert.doesNotMatch(html,/onclick=|onerror=/i);
+ const images=html.match(/<img\b[^>]*>/gi)||[];
+ assert.equal(images.length,2);
+ for(const image of images)assert.match(image,/^<img class="work-model-logo" src="\/assets\/portal\/logos\/(?:openai|local)\.svg" width="20" height="20" alt="(OpenAI|本地算法 \/ 其他)" title="\1">$/);
  assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
  assert.match(html,/&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
  const searched=await renderWorksHub({view:'works',q:'<script>alert(3)</script>'},{get:async()=>({items:[hostile]})});

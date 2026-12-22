@@ -98,7 +98,7 @@ test('Stage 4 full workflow: submission, URL guard, RBAC/CSRF, monotonic MJ code
   ]){
    const bad=await req(server,'/api/me/works',{
     cookie:creator,method:'POST',
-    body:{type:'app',category:'coding',subCategory:'agent',title:'Bad URL App',summary:'Test',demoUrl:badUrl,submit:true}
+    body:{type:'app',category:'coding',subCategory:'agent',title:'Bad URL App',summary:'Test',usedModels:[{company:'OpenAI',model:'GPT-5'}],demoUrl:badUrl,submit:true}
    });
    assert.equal(bad.status,400,'Expected 400 for URL: '+badUrl);
   }
@@ -111,7 +111,7 @@ test('Stage 4 full workflow: submission, URL guard, RBAC/CSRF, monotonic MJ code
     title:'论文综述助手 Skill',summary:'一键整理 ArXiv 论文核心结论',
     description:'适用于科研人员快速阅读文献。',
     installPrompt:'You are a research paper summarizer...',
-    tags:['科研','DeepSeek'],submit:true
+    usedModels:[{company:'DeepSeek',model:'DeepSeek-R1'}],tags:['科研','DeepSeek'],submit:true
    }
   });
   assert.equal(skillRes.status,201);
@@ -124,7 +124,7 @@ test('Stage 4 full workflow: submission, URL guard, RBAC/CSRF, monotonic MJ code
    body:{
     type:'app',category:'office',subCategory:'doc',
     title:'本地会议纪要生成器',summary:'不填部署链接也能正常过审的 App',
-    description:'展示截图和效果说明即可。',
+    description:'展示截图和效果说明即可。',usedModels:[{company:'Local',model:'本地语音识别'}],
     submit:true
    }
   });

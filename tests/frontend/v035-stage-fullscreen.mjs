@@ -5,8 +5,8 @@ import {renderWorkDetailBody,mountWorkFullscreen,handleWorkDetailAction} from '.
 
 test('v035 trial and legacy media keep comments outside the stage and the iframe isolated',()=>{
  const id='work_35353535-3535-4353-8353-353535353535';
- const render=fields=>renderWorkDetailBody({work:{id,title:'<trial>',...fields},versions:[],otherWorks:[]});
- const trial=render({runtimeStatus:'static_sandbox',sandboxUrl:'/sandbox/works/'+id+'/index.html'});
+ const render=(fields,mode)=>renderWorkDetailBody({work:{id,title:'<trial>',...fields},versions:[],otherWorks:[]},{mode});
+ const trial=render({runtimeStatus:'static_sandbox',canTryOnPlatform:true,starRank:5,sandboxUrl:'/sandbox/works/'+id+'/index.html'},'try');
  const video=render({videoUrl:'https://example.test/video.mp4'});
  assert.match(trial,/全屏试用<\/span>/);
  assert.match(trial,/class="work-stage-scroll"><iframe class="work-sandbox-iframe"[^>]+sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"[^>]+><\/iframe><\/div>\s*<\/div>\s*<section class="work-comments"/);

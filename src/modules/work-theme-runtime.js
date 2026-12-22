@@ -84,7 +84,8 @@ export function mountWorkThemeRuntime(surface, {setDockTheme, published = null, 
     surface.dataset.pageTheme = colors.pageBgType;
     surface.dataset.frameStyle = frame.style;
     surface.toggleAttribute('data-wt-image', Boolean(image));
-    let next = null;
+    // Keep the shared discussion after the reorderable introduction blocks.
+    let next = Array.from(grid.children).find(node => node.hasAttribute?.('data-work-comments')) || null;
     for (const block of layout.blocks.slice().reverse()) {
       const element = blocks.get(block.id);
       if (!element) continue;

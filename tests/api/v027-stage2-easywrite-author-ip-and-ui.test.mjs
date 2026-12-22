@@ -102,7 +102,7 @@ test('EasyWrite and the public creator show the same saved IP and account for th
   assert.equal(builtin.url, '/tools/easywrite/');
   assert.equal(uploads.length, 12);
   const html = renderCreatorProfileBody(profile, {viewerId: 'reader'});
-  assert.match(html, /data-creator-work-id="easywrite"[\s\S]*?href="\/tools\/easywrite\/"[\s\S]*?直接试用/);
+  assert.match(html, /data-creator-work-id="easywrite"[\s\S]*?href="\?view=work&amp;id=easywrite"[\s\S]*?查看介绍/);
   assert.match(html, /data-action="creator-load-works" data-page="2" data-page-size="12"/);
   const secondPage = await json('/api/public/works?authorId=author&page=2&pageSize=12');
   assert.equal(new Set([...uploads, ...secondPage.items].map(item => item.id)).size, 13);

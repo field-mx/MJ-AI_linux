@@ -136,7 +136,7 @@ test('private ZIP storage isolates active owners and EasyWrite bindings, preserv
   const {packageFile} = await publicUpload.json();
   const create = await request(server, '/api/me/works', {
     cookie: author, method: 'POST', body: {
-      title: 'Public and private test fixture', summary: 'Independent public release',
+      title: 'Public and private test fixture', summary: 'Independent public release', usedModels: [{company: 'OpenAI', model: 'GPT-5'}],
       type: 'app', category: 'coding', subCategory: 'agent',
       deployMode: ['local_package'], runtimeType: 'static_web', packageFile: packageFile.id, submit: true
     }

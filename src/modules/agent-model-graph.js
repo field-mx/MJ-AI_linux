@@ -1,3 +1,4 @@
+import {formatRankingValue} from './ranking-format.js';
 import {h} from './shared-ui.js';
 import {request,queryPath} from './api-client.js';
 
@@ -7,7 +8,7 @@ const endpoint='/api/public/rankings/agent-matrix';
 const validId=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(value);
 const safeUrl=value=>{try{const url=new URL(value);return url.protocol==='https:'&&!url.port&&!url.username&&!url.password?url.href:null;}catch{return null;}};
 const safeColor=value=>typeof value==='string'&&/^(?:#[a-f0-9]{3,8}|hsl\(\d{1,3} \d{1,3}% \d{1,3}%\))$/i.test(value)?value:'#747b75';
-const scoreText=row=>Number.isFinite(row.score)?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(row.score):'';
+const scoreText=row=>Number.isFinite(row.score)?formatRankingValue(row.score):'';
 const emptyData=()=>({agents:[],models:[],links:[]});
 
 

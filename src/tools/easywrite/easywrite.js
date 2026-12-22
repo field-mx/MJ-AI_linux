@@ -501,12 +501,6 @@ for (const [path, title] of [
 }
 
 const backLink = document.querySelector('.back-link');
-if (document.referrer) {
-  const previousPage = new URL(document.referrer);
-  if (previousPage.origin === location.origin && previousPage.pathname === '/' && previousPage.searchParams.get('view') === 'works') {
-    backLink.href = previousPage.href;
-  }
-}
 backLink.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reducedMotion.matches) return;
   event.preventDefault();

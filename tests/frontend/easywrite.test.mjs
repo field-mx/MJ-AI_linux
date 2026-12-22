@@ -19,7 +19,8 @@ test('EasyWrite appears in the case list, keyword and science/app filters withou
     const card = html.match(/<article[^>]+data-builtin-tool="easywrite"[^>]*>[\s\S]+?<\/article>/)?.[0];
     assert.ok(card);
     assert.match(card, /data-works-category="research" data-works-sub="science" data-works-type="app"/);
-    assert.match(card, /href="\/tools\/easywrite\/">体验 EasyWrite<\/a>/);
+    assert.equal(card.match(/href="\?view=work&amp;id=easywrite"/g)?.length, 3);
+    assert.doesNotMatch(card, /\/tools\/easywrite\//);
     assert.doesNotMatch(card, /作品编号|使用人数|works-metrics|works-hub-card-author|sandbox/);
     assert.doesNotMatch(html, /works-top5-strip/);
     assert.match(html, /共 1 个案例/);
@@ -38,7 +39,7 @@ test('EasyWrite appears in the case list, keyword and science/app filters withou
   assert.match(card, /清华大学/);
   const unavailable = await renderWorksHub({view:'works'}, {get:async () => {throw new Error('Unavailable');}});
   assert.match(unavailable, /重新读取/);
-  assert.match(unavailable, /体验 EasyWrite/);
+  assert.match(unavailable, /href="\?view=work&amp;id=easywrite">查看介绍<\/a>/);
 });
 
 test('ink crop retains separated pixels, antialiased edges and ink touching the canvas border', () => {
@@ -95,7 +96,7 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.match(csp, /; img-src 'self'$/);
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
   const markup = await html.text();
-  assert.match(markup, /<script type="module" src="\.\/easywrite\.js\?v=0\.40\.0"><\/script>/);
+  assert.match(markup, /<script type="module" src="\.\/easywrite\.js\?v=0\.42\.0"><\/script>/);
   assert.match(markup, /<aside class="trial-panel" data-theme-block="author_ip" aria-label="创作者与试用规则">/);
   for (const id of ['trial-author','trial-banner-image','trial-emblem','trial-bio','trial-followers-count','trial-follow','trial-message','trial-help','trial-author-edit','trial-settings']) {
     assert.match(markup, new RegExp('id="' + id + '"'));

@@ -21,10 +21,11 @@ test('v0.40 source entries and production bundle preserve the layout, motion and
   for(const file of ['styles.css','app.js',...['portal','collaboration','discover','trades','sections',
     'community','portal-surfaces','global-dock','work-studio','theme-surfaces','work-comments',
     'motion-primitives','like-button'].map(name=>'styles/'+name+'.css')]){
-    const version=file==='app.js'||file==='styles/discover.css'?'0.41.0':'0.40.0';
+    const version=file==='app.js'?'0.42.0':file==='styles/discover.css'?'0.41.0':'0.40.0';
     assert.ok(entry.includes(file+'?v='+version+'"'),file);
   }
-  for(const file of ['easywrite.js','dock/global-dock.css','dock/work-comments.css','dock/work-studio.css',
+  for(const file of ['easywrite.js','easywrite.css','dock/work-theme-frames.css'])assert.ok(tool.includes(file+'?v=0.42.0"'),file);
+  for(const file of ['dock/global-dock.css','dock/work-comments.css','dock/work-studio.css',
     'dock/motion-primitives.css','dock/like-button.css'])assert.ok(tool.includes(file+'?v=0.40.0"'),file);
   for(const html of [entry,tool])assert.doesNotMatch(html,/<script\b(?![^>]*\bsrc=)|\sonclick\s*=/i);
   // Exercise the real entry generator in isolation, independent of an existing dist directory.

@@ -37,6 +37,7 @@ import {sectionFor,routeTitle,renderSectionNavigation,sectionSlideDirection} fro
 import {showRankingPointDetails} from './ranking-point-details.js';
 import {clientId} from './client-id.js';
 import {renderExamples,handleExampleAction} from '../pages/examples.js';
+import {easyWriteTool} from './builtin-tools.js';
 import {parseRoute,routeUrl,isPublic} from './router.js';
 import {request,queryPath} from './api-client.js';
 import {readLocal,writeLocal,removeLocal} from './client-storage.js';
@@ -279,6 +280,10 @@ export function createRedesign(bridge){
   let scrollBefore=window.scrollY,openBefore=preserveScroll?expandedSourceSnapshot():[];
   if(!fromHistory)route=carryInfoRankingContext(route,c.route);
   route=parseRoute(routeUrl(route));
+  if(route.view==='work'&&route.id===easyWriteTool.id&&route.mode==='try'){
+   location.replace(easyWriteTool.url+'?from=intro');
+   return;
+  }
   if(route.view==='post-edit'&&!route.id){route.id=clientId();route.new='1';}
   const preservingNews=preserveScroll&&c.route.view==='info'&&route.view==='info';
   const preservingRankingDraft=preserveScroll&&route.view==='rankings'&&routeUrl(c.route)===routeUrl(route);
@@ -486,6 +491,10 @@ export function createRedesign(bridge){
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
    if(route.view==='work'){
+    if(route.mode==='try'&&content.querySelector('[data-work-mode="intro"]')){
+     delete route.mode;
+     history.replaceState(history.state,'',routeUrl(route));
+    }
     workStudio=mountWorkDetail(content,c.abort.signal,{setDockTheme:theme=>globalDock.setTheme(theme),autoOpen:route.customize==='1',
      onOpenChange:enabled=>{
       if(enabled)route.customize='1';else delete route.customize;

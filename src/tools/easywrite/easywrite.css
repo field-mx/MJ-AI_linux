@@ -45,6 +45,12 @@ main.work-theme-surface {
   padding: clamp(14px, 3vw, 36px) clamp(10px, 2vw, 28px) 32px;
 }
 .intro { min-width: 0; }
+.intro .work-title-row { flex-wrap: wrap; gap: 6px 12px; }
+.intro .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--wt-text); font-weight: 600; text-decoration: none; }
+.intro .back-link:hover { text-decoration: underline; }
+.trial-models { display: inline-flex; gap: 5px; }
+.trial-models img { padding: 2px; border-radius: 6px; background: white; box-shadow: 0 0 0 1px rgb(35 60 46 / 10%); }
+@media (max-width: 600px) { .intro .back-link { flex-basis: 100%; } }
 .intro h1 {
   margin: 0;
   font-size: clamp(1.8rem, 4cqw, 2.5rem);

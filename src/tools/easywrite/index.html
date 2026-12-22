@@ -9,16 +9,16 @@
   <script src="./dock/theme-boot.js?v=0.33.0"></script>
   <meta name="description" content="用鼠标、触屏或数位笔手写数学公式，在浏览器中转换成 LaTeX，或导出裁边 PNG。">
   <title>EasyWrite 手写公式 · 觅解 AI</title>
-  <link rel="stylesheet" href="./easywrite.css?v=0.40.0">
+  <link rel="stylesheet" href="./easywrite.css?v=0.42.0">
   <link rel="stylesheet" href="./dock/global-dock.css?v=0.40.0">
-  <link rel="stylesheet" href="./dock/work-theme-frames.css?v=0.33.0">
+  <link rel="stylesheet" href="./dock/work-theme-frames.css?v=0.42.0">
   <link rel="stylesheet" href="./dock/work-studio.css?v=0.40.0">
   <link rel="stylesheet" href="./dock/work-creator.css?v=0.33.0" />
   <link rel="stylesheet" href="./dock/work-comments.css?v=0.40.0" />
   <link rel="stylesheet" href="./dock/motion-primitives.css?v=0.40.0" />
   <link rel="stylesheet" href="./dock/like-button.css?v=0.40.0" />
   <link rel="stylesheet" href="./dock/theme-modes.css?v=0.33.0" />
-  <script type="module" src="./easywrite.js?v=0.40.0"></script>
+  <script type="module" src="./easywrite.js?v=0.42.0"></script>
 </head>
 <body class="easywrite-theme">
   <a href="#drawing" class="skip-link">跳到手写区</a>
@@ -26,7 +26,14 @@
     <main class="work-theme-surface">
       <div class="work-theme-grid">
         <div class="intro wt-theme-card" data-theme-block="hero_header">
-          <div class="work-title-row"><a class="back-link work-back-link" href="/?view=works" aria-label="返回 AI 应用案例" title="返回 AI 应用案例"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>EasyWrite <span>手写公式</span></h1></div>
+          <div class="work-title-row">
+            <a class="back-link" data-work-back-intro href="/?view=work&amp;id=easywrite">← 返回案例介绍</a>
+            <h1>EasyWrite <span>手写公式</span></h1>
+            <span class="trial-models" aria-label="所用模型公司">
+              <img src="/assets/portal/logos/openai.svg" alt="OpenAI" title="OpenAI · GPT-6.2 Astra" width="20" height="20">
+              <img src="/assets/portal/logos/local.svg" alt="本地算法" title="本地 ONNX 手写公式识别模型" width="20" height="20">
+            </span>
+          </div>
           <p>写下单行数学公式，生成可编辑的 LaTeX，也可导出裁边 PNG。</p>
         </div>
         <div class="workspace" data-theme-block="app_stage">

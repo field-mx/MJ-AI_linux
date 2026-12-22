@@ -28,8 +28,8 @@ test('the five ranked works drive one-to-one Banner slides and Top 5 rows',async
  assert.match(html,/<video class="works-banner-media"[^>]+muted loop playsinline autoplay preload="metadata"/);
  assert.match(html,/data-banner-mute[^>]*>取消静音/);
  assert.match(html,/<img class="works-banner-media"/);
- assert.match(html,/href="\?view=work&amp;id=MJ%3A2612\.00001">立即试用/);
- assert.match(html,/href="\?view=work&amp;id=row-1">试用/);
+ assert.match(html,/href="\?view=work&amp;id=MJ%3A2612\.00001">查看介绍/);
+ assert.match(html,/href="\?view=work&amp;id=row-1">介绍/);
  assert.match(html,/<video class="works-hub-card-cover"[^>]+preload="none"/);
  assert.match(html,/★ 15/);
  assert.match(html,/使用人数 4/);
@@ -53,11 +53,11 @@ test('the author and tryout are separate theme blocks and preserve social action
  const otherWorks=[{...work,id:'other',workCode:'',title:'作者的另一作品',starsCount:3}];
  const sandbox='/sandbox/works/'+id+'/index.html';
  const calls=[];
- const html=await renderWorkDetail({id:work.workCode},{user:{id:'viewer'},get:async path=>{
+ const html=await renderWorkDetail({id:work.workCode,mode:'try'},{user:{id:'viewer'},get:async path=>{
   calls.push(path);
   return path.includes('/creators/')
    ?{creator:{signature:'个人 IP 签名'},viewerState:{following:true}}
-   :{work:{...work,runtimeStatus:'static_sandbox',sandboxUrl:sandbox,viewerStarred:true,hostedEligible:true,demoVideo:{url:media,mimeType:'video/mp4'}},author,otherWorks};
+   :{work:{...work,runtimeStatus:'static_sandbox',sandboxUrl:sandbox,viewerStarred:true,hostedEligible:true,canTryOnPlatform:true,starRank:1,demoVideo:{url:media,mimeType:'video/mp4'}},author,otherWorks};
  }});
  assert.deepEqual(calls,['/api/public/works/MJ%3A2612.00001','/api/public/creators/stage6-author']);
  const left=html.match(/<aside[^>]+data-theme-block="author_ip"[\s\S]*?<\/aside>/)?.[0];
@@ -88,19 +88,19 @@ test('legacy author details, queued packages, and validated external alternative
  }});
  assert.match(html,/作者介绍/);
  assert.match(html,/aria-pressed="false"[^>]*>关注/);
- assert.match(html,/当前 Star 排名第 17 名。打星助推冲进前 10 解锁平台免费在线托管/);
+ assert.match(html,/当前 Star 排名第 17 名 · 仅前 10 开放平台直接体验/);
  assert.match(html,/href="\/api\/public\/works\/MJ%3A2612\.00001\/package">下载源码压缩包 \(\.zip\)/);
  assert.match(html,/href="https:\/\/git\.example\.test\/project" target="_blank" rel="noopener noreferrer"/);
  assert.match(html,/data-action="work-copy-prompt"/);
- const external=renderWorkDetailBody({work:{...work,demoUrl:'https://play.example.test/try',allowDemoEmbed:true,videoUrl:'https://media.example.test/demo.webm'}});
+ const external=renderWorkDetailBody({work:{...work,demoUrl:'https://play.example.test/try',allowDemoEmbed:true,canTryOnPlatform:true,starRank:3,videoUrl:'https://media.example.test/demo.webm'}},{mode:'try'});
  assert.match(external,/src="\/api\/public\/works\/MJ%3A2612\.00001\/embed\/media" sandbox="allow-scripts allow-forms"/);
  assert.match(external,/src="\/api\/public\/works\/MJ%3A2612\.00001\/embed\/tryout" sandbox="allow-scripts allow-forms"/);
  assert.match(external,/href="https:\/\/play\.example\.test\/try" target="_blank" rel="noopener noreferrer"/);
- const hosted=renderWorkDetailBody({work:{...work,runtimeStatus:'top10_hosted',hostedEligible:true,sandboxUrl:'https://hosted.example.test/run'}});
+ const hosted=renderWorkDetailBody({work:{...work,runtimeStatus:'top10_hosted',hostedEligible:true,canTryOnPlatform:true,starRank:4,sandboxUrl:'https://hosted.example.test/run'}},{mode:'try'});
  assert.match(hosted,/Top 10 托管中/);
  assert.match(hosted,/https:\/\/hosted\.example\.test\/run[\s\S]*embed\/tryout/);
  const link=renderWorkDetailBody({work:{...work,demoUrl:'https://play.example.test/try'}});
- assert.match(link,/立即前往在线体验/);
+ assert.match(link,/外部在线体验/);
  assert.doesNotMatch(link,/<iframe\b/);
 });
 

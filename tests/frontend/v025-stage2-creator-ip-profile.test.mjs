@@ -70,7 +70,9 @@ test('profile user input is escaped and user-managed links require HTTPS without
    links:[{url:'https://alice:password@example.test',label:'Private'},{url:'javascript:alert(1)',label:'Script'},{url:'https://example.test',label:payload}]},
   works:[{id:'id&x',title:script,coverImages:[{url:'javascript:alert(1)'}]}]
  });
- assert.doesNotMatch(html,/<script|<img|javascript:|alice:password|\sonclick=/i);
+ const logo='<img class="work-model-logo" src="/assets/portal/logos/openai.svg" width="20" height="20" alt="OpenAI" title="OpenAI">';
+ assert.deepEqual(html.match(/<img\b[^>]*>/gi),[logo]);
+ assert.doesNotMatch(html,/<script|javascript:|alice:password|\sonclick=/i);
  assert.match(html,/<h1>&lt;img src=x onerror=alert\(1\)&gt;<\/h1>/);
  assert.match(html,/<p class="creator-signature">&lt;script&gt;unsafe&lt;\/script&gt;<\/p>/);
  assert.match(html,/<p class="creator-school">&lt;img src=x onerror=alert\(1\)&gt; · &lt;script&gt;unsafe&lt;\/script&gt;<\/p>/);

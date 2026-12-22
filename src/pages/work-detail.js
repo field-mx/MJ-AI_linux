@@ -1,3 +1,7 @@
+import {renderApplicationIntroduction,worksBackLink} from './applications.js';
+import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
+import {workRoute,routeUrl} from '../modules/router.js';
+import {renderWorkModelList,renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {creatorCardData, mountCreatorBio} from '../modules/work-creator.js';
 import {mountWorkComments} from '../modules/work-comments.js';
 import {mountWorkThemeRuntime} from '../modules/work-theme-runtime.js';
@@ -111,7 +115,7 @@ function renderPrimaryMedia(work){
  return null;
 }
 
-function demoSection(work,{primaryMediaKind=null}={}){
+function demoSection(work,{primaryMediaKind=null,open=false}={}){
  const upload=primaryMediaKind==='upload'?null:workUploadedDemo(work);
  const legacy=(upload||primaryMediaKind==='upload'||primaryMediaKind==='legacy')?null:workLegacyMedia(work);
  const allImages=workCoverImages(work);
@@ -126,9 +130,9 @@ function demoSection(work,{primaryMediaKind=null}={}){
   media=`<iframe class="work-detail-demo-media" src="${h(workEmbedPath(work,'media'))}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy" title="${h(work.title)} 作品演示"></iframe>`;
  }
  const tags=Array.isArray(work.tags)?work.tags:[];
- if(!media&&!legacy&&!images.length&&!tags.length)return '';
- return `<details class="work-meta-drawer work-demo-drawer wt-theme-card" data-theme-block="demo_gallery">
-  <summary>作品演示与效果图</summary>
+ if(!media&&!legacy&&!images.length&&!tags.length)return '<div class="work-empty-theme" data-theme-block="demo_gallery"></div>';
+ return `<details class="work-meta-drawer work-demo-drawer wt-theme-card" data-theme-block="demo_gallery"${open?' open':''}>
+  <summary>${media||legacy||images.length?'作品演示与效果图':'案例标签'}</summary>
   <div class="work-meta-drawer-body work-demo-body">
    ${media}
    ${legacy?publicExternalLink(legacy.url,'新窗口观看演示 ↗',{className:'text-button'}):''}
@@ -151,73 +155,102 @@ function sourceLinks(work,code){
   (repo===download?'':publicExternalLink(download,'下载 / 获取源码 ↗',{event:'download_click'}));
 }
 
-function tryoutSection(work,code,{sources=''}={}){
- const local=workLocalSandbox(work);
- const embedded=local?'':workExternalEmbed(work);
- const tryoutUrl=local||(embedded?workEmbedPath(work,'tryout'):'');
- const openHref=local||embedded;
- const externalDemo=workHttps(work.demoUrl);
- const queued=work.runtimeStatus==='queued_for_sandbox';
- const rank=workCount(work.starRank);
- const prompt=work.installPrompt?`<div class="work-skill-box" aria-label="一键安装提示词">
+function installPrompt(work){
+ return work.installPrompt?`<div class="work-skill-box" aria-label="一键安装提示词">
   <div class="work-skill-head"><h3>一键安装提示词 / 命令</h3>${button('一键复制安装提示词','work-copy-prompt','','primary-button')}</div>
   <pre class="work-prompt-code"><code data-work-install-prompt>${h(work.installPrompt)}</code></pre>
  </div>`:'';
- if(tryoutUrl){
-  const html=`<div class="work-direct-stage is-sandbox" data-work-tryout-stage>
-   <div class="work-stage-corner-tools" role="group" aria-label="画布操作">
-    <button type="button" class="work-stage-icon-btn" data-action="work-fullscreen" aria-pressed="false" aria-label="全屏试用" title="全屏试用"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ENTER_FULLSCREEN_PATH}"/></svg><span>全屏试用</span></button>
-    <a class="work-stage-icon-btn" href="${h(openHref)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" aria-label="新窗口打开" title="新窗口打开"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-9 9M19 14v5H5V5h5"/></svg></a>
-   </div>
-   <div class="work-stage-scroll"><iframe class="work-sandbox-iframe" src="${h(tryoutUrl)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${h(work.title)}"></iframe></div>
-  </div>${prompt?`<div class="work-direct-stage is-static">${prompt}</div>`:''}`;
-  return {html,primaryMediaKind:null};
+}
+
+function trialTarget(work,{preview=false}={}){
+ const rank=workCount(work.starRank);
+ const publicTrial=work.canTryOnPlatform===true&&rank<=10;
+ if(!publicTrial&&!preview)return null;
+ // A private preview can only point to this work's own authenticated sandbox.
+ const local=workLocalSandbox(preview&&!publicTrial&&work.packageFile?.id
+  ?{...work,sandboxUrl:'/sandbox/works/'+work.id+'/index.html'}:work);
+ if(local)return {frame:local,open:local};
+ const embedded=publicTrial&&workExternalEmbed(work);
+ return embedded?{frame:workEmbedPath(work,'tryout'),open:embedded}:null;
+}
+
+function accessActions(work,{denied=false}={}){
+ const builtin=work.id===easyWriteTool.id;
+ const rank=workCount(work.starRank);
+ if(builtin||trialTarget(work)){
+  const destination=builtin?easyWriteTool.url+'?from=intro':routeUrl(workRoute(work,'try'));
+  return `<a class="primary-button" data-work-try ${builtin?'':'data-route '}href="${h(destination)}">进入在线体验 →</a>
+   <span class="work-rank-badge" data-work-rank>${builtin?'内置应用':'Star Top 10 · 支持平台直接体验'}</span>`;
  }
- const primaryMedia=renderPrimaryMedia(work);
- const linkOptions={className:'primary-button',event:'demo_click'};
- const primaryPackage=!externalDemo&&!prompt&&work.packageFile
-  ?`<a class="primary-button" href="/api/public/works/${h(encodeURIComponent(code))}/package">下载源码压缩包 (.zip)</a>`:'';
- const primaryActions=externalDemo?publicExternalLink(externalDemo,'立即前往在线体验 ↗',linkOptions):primaryPackage;
- const fallbackSources=!primaryActions&&!prompt&&!queued&&!primaryMedia&&sources?`<div class="work-stage-actions">${sources}</div>`:'';
- const empty=!primaryMedia&&!primaryActions&&!prompt&&!queued&&!fallbackSources?'<p class="work-tryout-empty">此作品暂无公开在线入口。</p>':'';
+ if(rank>10){
+  const message=denied?'当前排名第 '+rank+'，冲进前 10 后可直接在平台体验':'当前 Star 排名第 '+rank+' 名 · 仅前 10 开放平台直接体验';
+  return `<span data-work-rank role="status">${h(message)}</span>
+   <button type="button" data-work-support data-action="work-toggle-star" class="secondary-button" aria-pressed="${work.viewerStarred===true}">${work.viewerStarred?'已打星支持':'打星支持冲进前 10'}</button>`;
+ }
+ if(denied)return '<span data-work-rank role="status">此案例暂未开放平台体验</span>';
+ return rank?`<span class="work-rank-badge" data-work-rank>当前 Star 排名第 ${h(rank)} 名</span>`:'';
+}
+
+function introStage(work,{privatePreview,denied}){
+ const builtin=work.id===easyWriteTool.id;
+ const primaryMedia=builtin?{kind:'example',html:renderBuiltinToolExample(easyWriteTool)}:renderPrimaryMedia(work);
+ const actions=privatePreview?'':accessActions(work,{denied});
  const html=`<div class="work-direct-stage is-static">
+  ${renderWorkModelList(work.usedModels)}
+  ${privatePreview?'':`<div class="work-stage-actions" data-work-access aria-live="polite">${actions}</div>`}
   ${primaryMedia?`<div class="work-stage-media">${primaryMedia.html}</div>`:''}
-  ${queued?`<p class="work-tryout-queue">${rank?`当前 Star 排名第 ${h(rank)} 名`:'暂未进入前 10'}。打星助推冲进前 10 解锁平台免费在线托管。</p>`:''}
-  ${prompt}
-  ${primaryActions?`<div class="work-stage-actions">${primaryActions}</div>`:''}
-  ${fallbackSources}
-  ${empty}
+  ${installPrompt(work)}
  </div>`;
  return {html,primaryMediaKind:primaryMedia?.kind||null};
 }
 
-function sourceDrawerSection(sources,{extraHtml=''}={}){
- const drawer=`<details class="work-meta-drawer work-source-drawer wt-theme-card"${extraHtml?'':' data-theme-block="source_actions"'}>
+function tryoutSection(work,{frame,open}){
+ const prompt=installPrompt(work);
+ const html=`<div class="work-direct-stage is-sandbox" data-work-tryout-stage>
+   <div class="work-stage-corner-tools" role="group" aria-label="画布操作">
+    <button type="button" class="work-stage-icon-btn" data-action="work-fullscreen" aria-pressed="false" aria-label="全屏试用" title="全屏试用"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ENTER_FULLSCREEN_PATH}"/></svg><span>全屏试用</span></button>
+    <a class="work-stage-icon-btn" href="${h(open)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" aria-label="新窗口打开" title="新窗口打开"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-9 9M19 14v5H5V5h5"/></svg></a>
+   </div>
+   <div class="work-stage-scroll"><iframe class="work-sandbox-iframe" src="${h(frame)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${h(work.title)}"></iframe></div>
+  </div>${prompt?`<div class="work-direct-stage is-static">${prompt}</div>`:''}`;
+ return {html,primaryMediaKind:null};
+}
+
+function sourceDrawerSection(sources,open){
+ return `<details class="work-meta-drawer work-source-drawer wt-theme-card" data-theme-block="source_actions"${open&&sources?' open':''}>
   <summary>源码下载与同类定制招募</summary>
   <div class="work-meta-drawer-body work-source-body">
    ${sources?`<div class="work-app-links" aria-label="源码与压缩包">${sources}</div>`:''}
    ${button('去任务广场公开招募','work-to-publish','','secondary-button')}
   </div>
  </details>`;
- return extraHtml?`<div class="work-meta-stack" data-theme-block="source_actions">${extraHtml}${drawer}</div>`:drawer;
 }
 
-export function renderWorkDetailBody(payload,{viewerId,privatePreview=false,previewUrl=null}={}){
+const commentsSection='<section class="work-comments" data-work-comments aria-label="作品评论"></section>';
+
+export function renderWorkDetailBody(payload,{viewerId,admin=false,mode,privatePreview=false,previewUrl=null}={}){
  const {work,author,versions,otherWorks}=payload;
  const code=work.workCode||work.id;
+ const builtin=work.id===easyWriteTool.id;
  const starred=work.viewerStarred===true;
  const config=savedPageTheme(work.pageTheme);
- const hasAuthor=Boolean(author?.id);
- const provenance=renderProvenanceDrawer(work,code,versions);
- const sidebar=authorSidebar(author,otherWorks,{code,following:(author?.viewerState||payload.viewerState)?.following===true,viewerId,provenanceHtml:provenance});
- const sources=sourceLinks(work,code);
- const stage=tryoutSection(work,code,{sources});
- const own=Boolean(viewerId&&author?.id===viewerId);
- return `<div class="work-studio-host"${own?' data-studio-owner':''}${privatePreview?' data-studio-private':''}><div class="work-theme-surface"${config?` data-work-theme-config="${h(JSON.stringify(config))}"`:''}${previewUrl?` data-work-theme-preview="${h(previewUrl)}"`:''}><article class="work-detail work-detail-layout work-theme-grid" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}">
+ const own=Boolean(viewerId&&author?.id===viewerId&&(!builtin||payload.canConfigure===true));
+ const preview=Boolean(viewerId&&(admin||work.authorId===viewerId||own));
+ const trial=mode==='try'&&!privatePreview&&!builtin&&trialTarget(work,{preview});
+ const provenance=builtin?'':renderProvenanceDrawer(work,code,versions);
+ const sidebar=authorSidebar(author,otherWorks,{code,following:(author?.viewerState||payload.viewerState)?.following===true,viewerId,provenanceHtml:provenance})||
+  `<aside class="work-detail-sidebar${provenance?'':' work-empty-theme'}" data-theme-block="author_ip">${provenance}</aside>`;
+ const external=publicExternalLink(workHttps(work.demoUrl),'外部在线体验 ↗',{event:'demo_click'});
+ const sources=external+sourceLinks(work,code);
+ const stage=trial?tryoutSection(work,trial):introStage(work,{privatePreview,denied:mode==='try'});
+ const back=trial?`<a class="work-back-intro" data-work-back-intro data-route href="${h(routeUrl(workRoute(work)))}">← 返回案例介绍</a>`:
+  worksBackLink;
+ const comments=privatePreview?'':commentsSection;
+ return `<div class="work-studio-host"${own?' data-studio-owner':''}${privatePreview?' data-studio-private':''}><div class="work-theme-surface"${config?` data-work-theme-config="${h(JSON.stringify(config))}"`:''}${previewUrl?` data-work-theme-preview="${h(previewUrl)}"`:''}><article class="work-detail work-detail-layout work-theme-grid" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}" data-work-mode="${trial?'try':'intro'}"${builtin?' data-builtin-intro="easywrite"':''}>
    <header class="work-detail-head wt-theme-card" data-theme-block="hero_header">
     <div class="work-head-bar">
-     <div class="work-title-row"><a class="back-link work-back-link" data-route href="/?view=works" aria-label="返回 AI 应用案例" title="返回 AI 应用案例"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>${h(work.title)}</h1></div>
-     ${privatePreview?'':`<div class="work-detail-metrics">
+     <div class="work-title-row">${back}<h1>${h(work.title)}</h1>${trial?renderWorkModelLogos(work.usedModels):''}</div>
+     ${privatePreview||builtin?'':`<div class="work-detail-metrics">
       <button type="button" class="work-star-button${starred?' is-active':''}" data-action="work-toggle-star" aria-pressed="${starred}">★ <span data-work-star-label>${starred?'已打星':'Star'}</span> <strong data-work-stars>${h(workCount(work.starsCount))}</strong></button>
       <span class="work-uses-metric">使用人数 <strong data-work-uses aria-live="polite">${h(workCount(work.usesCount))}</strong></span>
      </div>`}
@@ -227,11 +260,12 @@ export function renderWorkDetailBody(payload,{viewerId,privatePreview=false,prev
    ${sidebar}
    <section class="work-detail-main" data-theme-block="app_stage">
     ${stage.html}
-    ${privatePreview?'':'<section class="work-comments" data-work-comments aria-label="作品评论"></section>'}
+    ${trial?comments:''}
    </section>
-   ${demoSection(work,{primaryMediaKind:stage.primaryMediaKind})}
-   ${work.description?`<details class="work-meta-drawer work-intro-drawer wt-theme-card" data-theme-block="intro_body"><summary>详细介绍与适用场景</summary><div class="work-meta-drawer-body"><div class="work-description-body">${h(work.description)}</div></div></details>`:''}
-   ${sourceDrawerSection(sources,{extraHtml:hasAuthor?'':provenance})}
+   ${demoSection(work,{primaryMediaKind:stage.primaryMediaKind,open:!trial})}
+   ${work.description?`<details class="work-meta-drawer work-intro-drawer wt-theme-card" data-theme-block="intro_body"${trial?'':' open'}><summary>详细介绍与适用场景</summary><div class="work-meta-drawer-body"><div class="work-description-body">${h(work.description)}</div></div></details>`:'<div class="work-empty-theme" data-theme-block="intro_body"></div>'}
+   ${sourceDrawerSection(sources,!trial)}
+   ${trial?'':comments}
  </article></div></div>`;
 }
 
@@ -251,8 +285,22 @@ async function renderUnpublishedWork(id,c,viewerId){
 export async function renderWorkDetail(route,c){
  const id=String(route.id||'').trim();
  const viewerId=c.user?.isDemo?undefined:c.user?.id;
+ const options={viewerId,admin:c.user?.isAdmin===true,mode:route.mode};
+ if(id===easyWriteTool.id){
+  let trial;
+  try{trial=await c.get?.('/api/easywrite');}
+  catch(error){if(error.name==='AbortError')throw error;}
+  return renderWorkDetailBody({
+   work:{...easyWriteTool,pageTheme:trial?.pageTheme,description:'在手写区写下一行公式，点击「识别公式」。核对结果后可复制 LaTeX，或下载裁去空白边缘的 PNG。'},
+   author:trial?.author,canConfigure:trial?.canConfigure
+  },options);
+ }
  if(!id)return `<section class="rd-empty"><h1>缺少作品编号</h1>${link('返回应用案例',{view:'works'},'secondary-button')}</section>`;
  try{
+  if(id.startsWith('app-')){
+   const {item}=await c.get('/api/public/applications/'+encodeURIComponent(id));
+   return renderApplicationIntroduction(item);
+  }
   if(route.draft==='1'){
    const preview=await renderUnpublishedWork(id,c,viewerId);
    if(preview)return preview;
@@ -262,10 +310,10 @@ export async function renderWorkDetail(route,c){
   if(payload.author?.id&&!payload.author.viewerState){
    try{
     const profile=await c.get('/api/public/creators/'+encodeURIComponent(payload.author.id));
-    return renderWorkDetailBody({...payload,author:{...payload.author,signature:profile.creator?.signature},viewerState:profile.viewerState},{viewerId});
+    return renderWorkDetailBody({...payload,author:{...payload.author,signature:profile.creator?.signature},viewerState:profile.viewerState},options);
    }catch(error){if(error.name==='AbortError')throw error;}
   }
-  return renderWorkDetailBody(payload,{viewerId});
+  return renderWorkDetailBody(payload,options);
  }catch(error){
   if(error.name==='AbortError')throw error;
   return `<section class="rd-empty" role="status"><h1>${error.status===404?'作品不存在或尚未公开':'作品详情读取失败'}</h1>${link('返回应用案例',{view:'works'},'secondary-button')}</section>`;
@@ -273,7 +321,7 @@ export async function renderWorkDetail(route,c){
 }
 
 async function trackWork(root,event){
- if(root.closest('[data-studio-private]'))return;
+ if(root.dataset.workId===easyWriteTool.id||root.closest('[data-studio-private]'))return;
  try{
   const {stats}=await request('/api/public/works/'+encodeURIComponent(root.dataset.workId)+'/track',{method:'POST',body:JSON.stringify({event})});
   const counter=root.querySelector('[data-work-uses]');
@@ -368,7 +416,7 @@ export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenCh
  const stage=root.querySelector('[data-work-tryout-stage]');
  if(stage)mountWorkFullscreen(stage,signal);
  return mountWorkStudio({host,runtime,title:root.querySelector('h1').textContent,published:config,publishedImage,
-  endpoint:'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/page-theme',
+  endpoint:root.dataset.workId===easyWriteTool.id?'/api/easywrite/page-theme':'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/page-theme',
   canEdit:host.hasAttribute('data-studio-owner'),privateWork,autoOpen,onOpenChange,signal});
 }
 
@@ -377,16 +425,34 @@ async function toggleWorkReaction(control,root,c,kind){
  if(!c.user){c.workAuthenticate();return;}
  const star=kind==='star',active=control.getAttribute('aria-pressed')==='true';
  const path=star?'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/star':'/api/me/follows/'+encodeURIComponent(control.dataset.id);
- control.disabled=true;
+ const controls=star?[...root.querySelectorAll('[data-action="work-toggle-star"]')]:[control];
+ for(const item of controls)item.disabled=true;
  try{
   const result=await request(path,{method:active?'DELETE':'POST'});
   if(!root.isConnected)return;
   const selected=Boolean(star?result.starred:result.following);
   control.setAttribute('aria-pressed',String(selected));
   if(star){
-   control.classList.toggle('is-active',selected);
-   control.querySelector('[data-work-star-label]').textContent=selected?'已打星':'Star';
-   control.querySelector('[data-work-stars]').textContent=String(workCount(result.starsCount));
+   for(const item of controls){
+    item.setAttribute('aria-pressed',String(selected));
+    if(item.hasAttribute('data-work-support'))item.textContent=selected?'已打星支持':'打星支持冲进前 10';
+    else{
+     item.classList.toggle('is-active',selected);
+     item.querySelector('[data-work-star-label]').textContent=selected?'已打星':'Star';
+     item.querySelector('[data-work-stars]').textContent=String(workCount(result.starsCount));
+    }
+   }
+   const {work}=await c.get('/api/public/works/'+encodeURIComponent(root.dataset.workId));
+   if(!root.isConnected)return;
+   const access=root.querySelector('[data-work-access]');
+   if(access){
+    access.innerHTML=accessActions(work);
+    if(control.hasAttribute('data-work-support'))access.querySelector('button,a')?.focus({preventScroll:true});
+    const badges=root.querySelector('.work-detail-badges');
+    const old=badges?.querySelector('.work-hosted');
+    if(!work.hostedEligible)old?.remove();
+    else if(!old)badges?.insertAdjacentHTML('beforeend','<span class="works-hub-tag work-hosted">Top 10 托管资格</span>');
+   }else if(!work.canTryOnPlatform)await c.navigate(workRoute(work),{replace:true});
   }else{
    control.textContent=selected?'已关注':'关注';
    const followers=root.querySelector('[data-work-followers]');
@@ -397,7 +463,7 @@ async function toggleWorkReaction(control,root,c,kind){
    if(error.status===401)c.workAuthenticate();
    else c.toast?.(error.message,'error');
   }
- }finally{control.disabled=false;}
+ }finally{for(const item of controls)item.disabled=false;}
 }
 
 export async function handleWorkDetailAction(a,c){

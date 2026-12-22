@@ -285,6 +285,9 @@ export function mountWorkComments(root, workKey) {
   }
 
   sort.addEventListener('change', () => refresh());
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refresh();
+  }, {signal});
   refresh();
   return () => controller.abort();
 }

@@ -1,4 +1,5 @@
 import {h,link,button} from '../modules/shared-ui.js';
+import {mountWorkModelsPicker,renderWorkModelsPicker} from '../modules/work-models-ui.js';
 import {request} from '../modules/api-client.js';
 import {workCategories,workSubcategories} from '../modules/work-categories.js';
 import {detectedRuntime,staticPackageHint,runtimeLabels,manifestLabels,formatWorkFileSize,renderWorkDemo,renderWorkSandbox,renderWorkReleasePlan} from '../modules/work-runtime.js';
@@ -172,7 +173,7 @@ export async function renderMyWorks(route,c){
   </header>
   ${easyWrite?`<div class="work-owned-list"><article class="work-owned-card" data-owned-work="easywrite">
    <h2>${h(easyWrite.title)}</h2><p>${h(easyWrite.summary)}</p>
-   <div class="work-owned-actions"><a class="text-button" href="${easyWrite.url}">查看公开页</a>${renderWorkThemeEntry(easyWrite)}</div>
+   <div class="work-owned-actions">${link('查看公开页',{view:'work',id:easyWrite.id},'text-button')}${renderWorkThemeEntry(easyWrite)}</div>
   </article></div>`:''}
   ${items.length?`<div class="work-stats-summary" aria-label="作品总数据概览">
    <article class="work-stat-box"><span>总浏览量</span><strong>${h(totals.views)}</strong></article>
@@ -262,6 +263,7 @@ export async function renderWorkEditor(route,c){
 
    <label>作品标题<input name="title" required maxlength="100" value="${h(work?.title||'')}" placeholder="例如：科研论文文献综述一键整理 Skill"></label>
    <label>一句话核心效果（最多 200 字）<input name="summary" required maxlength="200" value="${h(work?.summary||'')}" placeholder="访客一眼看懂它能解决什么问题"></label>
+   ${renderWorkModelsPicker(work)}
    <label>详细介绍、适用场景与使用效果（最多 5000 字）<textarea name="description" rows="6" maxlength="5000" placeholder="描述输入要求、输出效果、适用人群等">${h(work?.description||'')}</textarea></label>
 
    <div class="work-type-panel" data-skill-panel ${type==='skill'?'':'hidden'}>
@@ -493,6 +495,7 @@ export function mountWorkEditor(content,c){
  const form=content.querySelector('#work-editor-form');
  if(!form)return;
  const state={files:JSON.parse(form.dataset.workFiles),signal,uploading:new Map(),retry:new Map(),saving:false};
+ state.picker=mountWorkModelsPicker(content,signal);
  editorStates.set(form,state);
  form.removeAttribute('data-work-files');
  refreshRuntimeGuide(form,state);
@@ -640,6 +643,7 @@ export async function handleWorkEditorSubmit(form,c,submitter){
  const splitTags=String(f.get('tags')||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
  const body={
   ...release,
+  usedModels:state.picker?.models,
   category:f.get('category'),
   subCategory:f.get('subCategory'),
   title:String(f.get('title')||''),
@@ -669,6 +673,7 @@ export async function handleWorkEditorSubmit(form,c,submitter){
    return true;
   }
  }
+ if(!state.picker?.validate())return true;
  state.saving=true;
  refreshEditorButtons(form,state);
  try{

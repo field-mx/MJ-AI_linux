@@ -5,7 +5,7 @@ import {canonicalMaker,makerColor,preparePlotPoints,leaderConnections} from './r
 import {layoutPointLabels} from './ranking-label-layout.js';
 import {modelBaseName,renderModelPerformance} from './info-model-performance.js';
 
-const tickNumber=new Intl.NumberFormat('zh-CN',{maximumSignificantDigits:6});
+import {formatRankingValue} from './ranking-format.js';
 const originalName=entry=>entry.sourceModelName||entry.modelId;
 const company=entry=>canonicalMaker(entry.creatorName);
 const empty=text=>`<p class="info-ranking-empty">${h(text)}</p>`;
@@ -42,15 +42,15 @@ function lineChart(snapshot,mode,width=540,height=350,measureText){
  const yTicks=numericTicks(Math.min(...scores)-3,Math.max(...scores)+3,4);
  const scoreUnit=snapshot.scoreUnit||'分',costUnit=snapshot.taskCostUnit||'USD/评测任务';
  const axisCost=costUnit.replace('Intelligence Index任务','评测任务');
- const left=Math.max(release?dateGutter:36,...scores.map(score=>String(score).length*7+16),...yTicks.map(tick=>tickNumber.format(tick).length*8+10));
+ const left=Math.max(release?dateGutter:36,...scores.map(score=>formatRankingValue(score).length*7+16),...yTicks.map(tick=>formatRankingValue(tick).length*8+10));
  const right=width-(release?dateGutter:25),top=36,bottom=height-53;
  const x=value=>left+(value-xTicks[0])/(xTicks.at(-1)-xTicks[0])*(right-left);
  const y=value=>bottom-(value-yTicks[0])/(yTicks.at(-1)-yTicks[0])*(bottom-top);
- const xText=value=>release?new Date(value).toISOString().slice(0,showDay?10:7):tickNumber.format(value);
+ const xText=value=>release?new Date(value).toISOString().slice(0,showDay?10:7):formatRankingValue(value);
  let body=`<text class="info-preview-axis-title" x="${left}" y="17">综合能力（${h(scoreUnit)}）</text>`;
  for(const tick of yTicks){
   const py=y(tick);
-  body+=`<path class="info-preview-gridline" d="M${left} ${py}H${right}"/><text class="info-preview-tick" x="${left-8}" y="${py+4}" text-anchor="end">${h(tickNumber.format(tick))}</text>`;
+  body+=`<path class="info-preview-gridline" d="M${left} ${py}H${right}"/><text class="info-preview-tick" x="${left-8}" y="${py+4}" text-anchor="end">${h(formatRankingValue(tick))}</text>`;
  }
  for(const tick of xTicks){
   const px=x(tick);
@@ -64,11 +64,12 @@ function lineChart(snapshot,mode,width=540,height=350,measureText){
  for(const group of leaderConnections(points))body+=`<polyline data-company-line data-line-maker="${h(group.maker)}" points="${group.points.map(point=>x(point.xValue)+','+y(point.score)).join(' ')}" stroke="${makerColor(group.maker)}" stroke-width="2.5" fill="none" stroke-opacity=".8"/>`;
  const pointAttrs=point=>{
   const {modelId,px,py,score,xValue,overlapIds}=point;
-  const xLabel=release?new Date(xValue).toISOString().slice(0,10):(/USD|\$/i.test(costUnit)?'$':'')+xValue;
-  const detail=release?'发布日期 '+xLabel:'任务成本 '+xValue+' '+costUnit;
-  const description=originalName(point)+'\n'+company(point)+' · 综合能力 '+score+' '+scoreUnit+'\n'+detail+(overlapIds.length>1?' · 重合 '+overlapIds.length+' 个模型':'');
+  const yLabel=formatRankingValue(score);
+  const xLabel=release?new Date(xValue).toISOString().slice(0,10):(/USD|\$/i.test(costUnit)?'$':'')+formatRankingValue(xValue);
+  const detail=release?'发布日期 '+xLabel:'任务成本 '+formatRankingValue(xValue)+' '+axisCost;
+  const description=originalName(point)+'\n'+company(point)+' · 综合能力 '+yLabel+' '+scoreUnit+'\n'+detail+(overlapIds.length>1?' · 重合 '+overlapIds.length+' 个模型':'');
   return `role="button" tabindex="0" aria-label="${h(description)}" data-model-highlight="${h(modelId)}" data-maker="${h(company(point))}"
-   data-point-x="${px}" data-point-y="${py}" data-x-label="${h(xLabel)}" data-y-label="${h(score)}" data-chart-tooltip="${h(description)}"
+   data-point-x="${px}" data-point-y="${py}" data-x-label="${h(xLabel)}" data-y-label="${h(yLabel)}" data-chart-tooltip="${h(description)}"
    data-action="ranking-point-details" data-point-source="${h(snapshot.sourceId)}" data-point-snapshot="${h(snapshot.id)}" data-point-ids="${h(JSON.stringify(overlapIds))}"`;
  };
  body+=`<g class="info-preview-crosshair" data-crosshair hidden aria-hidden="true">

@@ -28,6 +28,7 @@ import {
  publicWorksList,
  publicWorkDetail,
  publicWorkLeaderboard,
+ publishedWorkMetrics,
  setWorkStar,
  workStatistics,
  TRACK_EVENT_FIELDS,
@@ -251,6 +252,9 @@ function serveSandbox(req,res,match,store,c){
  const id=decodePathParam(match[1],'作品编号无效');
  const work=(store.creatorWorks||[]).find(item=>item.id===id);
  if(!work||!publishedAuthor(store,work)||work.runtimeStatus!=='static_sandbox'||!work.packageFile)throw invalid('作品沙箱不存在',404);
+ const entry=publishedWorkMetrics(withPendingWorkStats(store,c.mutateBusinessStore)).byId.get(id);
+ const preview=!entry?.canTryOnPlatform;
+ if(preview&&!canViewWorkFile(c.sessionUser(req,store),work.authorId))throw invalid('仅排名前 10 的作品可在平台体验',403);
  let parts;
  try{parts=safeWorkPath(decodePathParam(match[2]||'index.html','作品文件路径无效'));}
  catch{throw invalid('作品文件不存在',404);}
@@ -260,7 +264,9 @@ function serveSandbox(req,res,match,store,c){
  const root=sandboxPackageRoot(c.workSandboxDir,id,work.packageFile.id);
  const file=sandboxAsset(root,parts);
  const stat=workFileStat(file);
- return sendWorkFile(req,res,file,stat.size,sandboxHeaders(c.siteOrigin,id,mimeType));
+ const headers=sandboxHeaders(c.siteOrigin,id,mimeType);
+ if(preview)headers['cache-control']='private, no-store';
+ return sendWorkFile(req,res,file,stat.size,headers);
 }
 
 function publishedSandboxPath(store,id,c){
@@ -466,9 +472,10 @@ export async function handleWorks(req,res,url,c){
   if(req.method!=='POST')throw invalid('不支持的作品操作',405);
   const id=decodePathParam(meSubmit[1],'作品编号无效');
   requireSameOrigin(req,url,c.siteOrigin,{requireJson:true});
+  const body=await c.readBody(req);
   const work=c.mutateBusinessStore(fresh=>{
    const current=c.requireAuth(req,fresh);
-   return submitWork(fresh,current.id,id,new Date().toISOString());
+   return submitWork(fresh,current.id,id,new Date().toISOString(),body?.usedModels);
   });
   return send({work});
  }

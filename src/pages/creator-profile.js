@@ -6,6 +6,7 @@ import {communityAvatar} from '../modules/community-avatar.js';
 import {prepareCommunityImage} from '../modules/community-images.js';
 import {findSchool,listSchools,renderSchoolBadge} from '../modules/school-badge.js';
 import {workTypeName} from '../modules/work-categories.js';
+import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {renderWorkThemeEntry} from '../modules/work-theme-entry.js';
 import {renderFriendControls} from './users.js';
@@ -35,13 +36,14 @@ function banner(value,{preview=false}={}){
 
 function renderWorkCard(item,own=false){
  if(item.builtinTool===true&&item.id===easyWriteTool.id){
-  return `<article class="creator-work-card" data-creator-work-id="${easyWriteTool.id}">
-   <a href="${easyWriteTool.url}" aria-label="直接试用 ${h(easyWriteTool.title)}">
+  return `<article class="creator-work-card" data-creator-work-id="${h(easyWriteTool.id)}">
+   <a data-route href="${h(routeUrl({view:'work',id:easyWriteTool.id}))}" aria-label="查看介绍 ${h(easyWriteTool.title)}">
     <div class="creator-work-cover creator-tool-cover">${renderBuiltinToolExample(easyWriteTool)}</div>
     <div class="creator-work-copy">
      <h3>${h(easyWriteTool.title)}</h3>
      <p>${h(easyWriteTool.summary)}</p>
-     <span class="primary-button creator-tool-cta">直接试用</span>
+     <span class="primary-button creator-tool-cta">查看介绍</span>
+     ${renderWorkModelLogos(easyWriteTool.usedModels)}
     </div>
    </a>
    ${own?renderWorkThemeEntry(item):''}
@@ -57,6 +59,7 @@ function renderWorkCard(item,own=false){
   <div class="creator-work-copy">
    <h3>${h(title)}</h3>${item.summary?`<p>${h(item.summary)}</p>`:''}
    <div class="creator-work-stats"><span>${h(count(item.usesCount))} 人用过</span><span><span aria-label="Star">★</span> ${h(count(item.starsCount))}</span>${item.hostedEligible?'<span class="creator-top-work">Top 10</span>':''}</div>
+   ${renderWorkModelLogos(item.usedModels)}
   </div>
  </a>${own?renderWorkThemeEntry(item):''}</article>`;
 }

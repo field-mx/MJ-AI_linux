@@ -37,7 +37,21 @@ function card(item,route,meta,detailed){
   ['任务',item.task],['输入资料',item.inputExample],['方法 · '+(sourced?'作者说明':'编辑建议'),null],
   [sourced?'作者展示的产出':'期望输出示例',item.outputExample],['结果尺度与前提',item.resultScope],['限制与人工复核',item.limitations],
  ]:[['任务',item.task],[sourced?'作者展示的产出':'期望输出示例',item.outputExample],['限制与前提',item.limitations]];
- return `<article class="application-card${detailed?' application-card-detailed':''}" id="application-${h(item.id)}" data-application-id="${h(item.id)}" data-application-kind="${sourced?'source_case':'editorial_guide'}"><header><span class="application-kind">${sourced?'官方案例 / 研究报告':'起步指南'}</span><${heading}>${h(item.title||'未命名应用资料')}</${heading}>${item.sourceNature?`<p class="application-nature">${h(item.sourceNature)}</p>`:''}</header>${item.annotationMayBeOutdated?'<p class="application-alert">原文已更新，请对照原始出处核对最新细节。</p>':''}${item.needsCheck?'<p class="application-alert">来源字段与本站整理存在差异，当前保留稳定版本。</p>':''}<dl class="application-fields">${fields.map(([label,value])=>`<div><dt>${h(label)}</dt><dd>${label.startsWith('方法 · ')?(item.aiAssistedSteps?.length?`<ol>${item.aiAssistedSteps.map(step=>`<li>${h(step)}</li>`).join('')}</ol>`:h(missing)):prose(value)}</dd></div>`).join('')}</dl>${detailed&&item.classificationNote?`<p class="application-classification">适用场景：${h(item.classificationNote)}</p>`:''}<div class="application-actions">${!detailed&&target?link('查看输入、方法与依据',target,'secondary-button'):''}${detailed?link('浏览模型目录',{view:'models'},'secondary-button'):''}${detailed&&route.view==='industry'?button('将这个场景带入需求草稿','industry-publish',`data-id="${h(item.id)}"`,'text-button'):''}${button('带这份公开资料到社区提问','community-compose',`data-kind="application" data-id="${h(item.id)}"`,'text-button')}</div>${sourced?sourceDetails(item):`<p class="application-note">整理日期：${item.curatedAt?shownDate(item.curatedAt):'未记录'}。</p>`}</article>`;
+ return `<article class="application-card${detailed?' application-card-detailed':''}" id="application-${h(item.id)}" data-application-id="${h(item.id)}" data-application-kind="${sourced?'source_case':'editorial_guide'}"><header><span class="application-kind">${sourced?'官方案例 / 研究报告':'起步指南'}</span>${route.view==='work'?'':`<${heading}>${h(item.title||'未命名应用资料')}</${heading}>`}${item.sourceNature?`<p class="application-nature">${h(item.sourceNature)}</p>`:''}</header>${item.annotationMayBeOutdated?'<p class="application-alert">原文已更新，请对照原始出处核对最新细节。</p>':''}${item.needsCheck?'<p class="application-alert">来源字段与本站整理存在差异，当前保留稳定版本。</p>':''}<dl class="application-fields">${fields.map(([label,value])=>`<div><dt>${h(label)}</dt><dd>${label.startsWith('方法 · ')?(item.aiAssistedSteps?.length?`<ol>${item.aiAssistedSteps.map(step=>`<li>${h(step)}</li>`).join('')}</ol>`:h(missing)):prose(value)}</dd></div>`).join('')}</dl>${detailed&&item.classificationNote?`<p class="application-classification">适用场景：${h(item.classificationNote)}</p>`:''}<div class="application-actions">${!detailed&&target?link('查看输入、方法与依据',target,'secondary-button'):''}${detailed?link('浏览模型目录',{view:'models'},'secondary-button'):''}${detailed&&route.view==='industry'?button('将这个场景带入需求草稿','industry-publish',`data-id="${h(item.id)}"`,'text-button'):''}${button('带这份公开资料到社区提问','community-compose',`data-kind="application" data-id="${h(item.id)}"`,'text-button')}</div>${sourced?sourceDetails(item):`<p class="application-note">整理日期：${item.curatedAt?shownDate(item.curatedAt):'未记录'}。</p>`}</article>`;
+}
+
+export const worksBackLink='<a class="back-link work-back-link" data-route href="/?view=works" aria-label="返回 AI 应用案例" title="返回 AI 应用案例"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>';
+
+export function renderApplicationIntroduction(item){
+ const industry=item.industryId||item.industryIds?.[0];
+ return `<section class="work-detail" data-work-mode="intro" data-application-intro="${h(item.id)}">
+  <header class="work-detail-head"><div class="work-title-row">
+   ${worksBackLink}
+   <h1>${h(item.title)}</h1>
+  </div></header>
+  ${card(item,{view:'work'}, {},true)}
+  ${industry?link('查看行业资料',{view:'industry',id:industry,applicationId:item.id},'text-button'):''}
+ </section>`;
 }
 
 export function renderApplications(payload,route={}, {detailed=false,heading=true}={}){
