@@ -496,19 +496,14 @@
 .work-detail[data-work-mode="intro"] .work-gallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
 .work-detail[data-work-mode="intro"] .work-gallery-btn img{max-height:420px;object-fit:contain}
 .work-detail[data-work-mode="intro"] .work-description-body{font-size:16px;line-height:1.8}
-.work-detail[data-work-mode="intro"]>.work-meta-drawer>summary{font-size:15px;min-height:44px}
+.work-detail [data-work-intro]>.work-meta-drawer>summary{font-size:15px;min-height:44px}
 .work-detail[data-work-mode="intro"] .work-source-body :is(a,button){min-height:44px}
 [data-application-intro] .work-title-row .work-back-link{
  display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;padding:0;
  border:1px solid var(--site-border);border-radius:50%;color:var(--site-text)
 }
-.work-detail[data-work-mode="try"] .work-title-row{flex-wrap:wrap;row-gap:4px}
-.work-detail .work-back-intro{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--wt-text);font-weight:600;text-decoration:none}
-.work-detail .work-back-intro:hover{text-decoration:underline;text-underline-offset:4px}
-.work-detail[data-work-mode="try"] .work-detail-head h1{font-size:clamp(21px,2.2vw,30px)}
 @media (max-width:767px){
  [data-application-intro] .work-detail-head{padding-inline:var(--portal-gutter,12px)}
- .work-detail .work-back-intro,.work-detail .work-head-bar .work-title-row{flex-basis:100%}
  .work-detail [data-work-access] :is(a,button){width:100%}
  .work-detail [data-work-access] .work-rank-badge{padding:0;background:none}
  .work-detail[data-work-mode="intro"] .work-detail-main .is-static{gap:12px}

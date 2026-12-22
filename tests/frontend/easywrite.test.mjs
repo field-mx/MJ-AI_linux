@@ -104,6 +104,18 @@ test('same-origin tool limits WASM CSP to its page and worker and serves only pi
   assert.match(markup, /<button type="button" id="download-image"/);
   assert.doesNotMatch(markup, /<script[^>]*>[^<]+|\son\w+=|id="automatic"[^>]*\bchecked\b/);
 
+  for(const query of ['?mode=intro','?from=intro']){
+    const page=await fetchRoute('/tools/easywrite/'+query);
+    assert.equal(page.status,200);
+    assert.equal(page.headers.get('cross-origin-opener-policy'),'same-origin');
+    assert.equal(page.headers.get('cross-origin-embedder-policy'),'require-corp');
+    assert.equal(page.headers.get('content-security-policy'),csp);
+    assert.equal(await page.text(),markup);
+  }
+  const shared=await fetchRoute('/tools/easywrite/dock/work-card.js');
+  assert.equal(shared.status,200);
+  assert.equal(shared.headers.get('cross-origin-resource-policy'),'same-origin');
+  assert.match(await shared.text(),/export function mountWorkCard/);
   const worker = await fetchRoute('/tools/easywrite/recognition-worker.js', {method:'HEAD'});
   assert.equal(worker.headers.get('content-security-policy'), csp.replace(/; img-src 'self'$/, ''));
   assert.equal(worker.headers.get('cache-control'), 'no-store');

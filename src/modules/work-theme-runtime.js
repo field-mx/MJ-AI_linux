@@ -51,7 +51,8 @@ export function placeThemeNode(parent, node, before = null) {
 
 export function mountWorkThemeRuntime(surface, {setDockTheme, published = null, publishedImage = null} = {}) {
   const grid = surface.querySelector('.work-theme-grid');
-  const blocks = new Map(Array.from(grid.children, node => [node.dataset.themeBlock, node])
+  const intro = grid.querySelector?.('[data-work-intro]');
+  const blocks = new Map(Array.from([...grid.children, ...(intro?.children || [])], node => [node.dataset.themeBlock, node])
     .filter(([id]) => Object.hasOwn(workThemeBlocks, id)));
 
   function apply(config, previewUrl) {
@@ -84,16 +85,20 @@ export function mountWorkThemeRuntime(surface, {setDockTheme, published = null, 
     surface.dataset.pageTheme = colors.pageBgType;
     surface.dataset.frameStyle = frame.style;
     surface.toggleAttribute('data-wt-image', Boolean(image));
-    // Keep the shared discussion after the reorderable introduction blocks.
-    let next = Array.from(grid.children).find(node => node.hasAttribute?.('data-work-comments')) || null;
+    // Reorder the two columns and the introduction layers within their respective containers.
+    const next = new Map();
     for (const block of layout.blocks.slice().reverse()) {
       const element = blocks.get(block.id);
       if (!element) continue;
       element.hidden = !block.visible;
       element.dataset.themeHeight = block.height || 'standard';
       element.style.setProperty('--wt-span', String(block.colSpan));
-      placeThemeNode(grid, element, next);
-      next = element;
+      const parent = intro && element.parentNode === intro ? intro : grid;
+      const before = next.get(parent) || null;
+      const overview = block.id === 'hero_header' && intro?.querySelector('.work-overview');
+      if (overview) placeThemeNode(parent, overview, before);
+      placeThemeNode(parent, element, overview || before);
+      next.set(parent, element);
     }
     setDockTheme?.(theme);
     return theme;

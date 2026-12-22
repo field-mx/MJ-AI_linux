@@ -47,6 +47,7 @@ const pageFiles = new Map([
   ['dock/global-dock.css', '../../styles/global-dock.css'],
   ['dock/page-theme.css', '../../styles/page-theme.css'],
   ['dock/work-theme-runtime.js', '../../modules/work-theme-runtime.js'],
+  ['dock/work-card.js', '../../modules/work-card.js'],
   ['dock/work-studio-editor.js', '../../modules/work-studio-editor.js'],
   ['dock/api-client.js', '../../modules/api-client.js'],
   ['dock/work-theme-frames.css', '../../styles/work-theme-frames.css'],

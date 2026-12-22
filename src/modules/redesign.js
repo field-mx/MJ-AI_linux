@@ -74,7 +74,7 @@ export function createRedesign(bridge){
  const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,users:renderUsersPage,friends:renderFriendsHub,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
- let profileBookmarksAbort=null,profileThemeAbort=null,workStudio=null;
+ let profileBookmarksAbort=null,profileThemeAbort=null,workStudio=null,workCard=null;
  let renderedRoute=null,mobileHeader,globalDock,communityNavigation=0,cardReader=null,parkedCardReader=null,cardNavigation=0;
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
@@ -260,6 +260,9 @@ export function createRedesign(bridge){
   return true;
  }
  async function navigate(route,{replace=false,fromHistory=false,force=false,preserveScroll=false,deferForInput=true,preserveApplicationDraft=true,resumeSearch=false,resumeCommunity=false,syncAppliedGlobal=false,communityCloseConfirmed=false,cardTriggerIndex=null}={}){
+  if(fromHistory&&workCard&&route.view==='work'&&workCard.ids.includes(route.id)&&route.customize===c.route.customize&&route.draft===c.route.draft){
+   return workCard.switchMode(route.mode==='try',{fromHistory:true});
+  }
   if(workStudio&&!workStudio.mayLeave()){
    if(fromHistory)history.replaceState(history.state,'',routeUrl(c.route));
    return;
@@ -280,8 +283,9 @@ export function createRedesign(bridge){
   let scrollBefore=window.scrollY,openBefore=preserveScroll?expandedSourceSnapshot():[];
   if(!fromHistory)route=carryInfoRankingContext(route,c.route);
   route=parseRoute(routeUrl(route));
-  if(route.view==='work'&&route.id===easyWriteTool.id&&route.mode==='try'){
-   location.replace(easyWriteTool.url+'?from=intro');
+  if(route.view==='work'&&route.id===easyWriteTool.id){
+   const url=easyWriteTool.url+(route.mode==='try'?'?from=intro':'?mode=intro')+(route.customize==='1'?'&customize=1':'');
+   if(replace||fromHistory)location.replace(url);else location.assign(url);
    return;
   }
   if(route.view==='post-edit'&&!route.id){route.id=clientId();route.new='1';}
@@ -404,7 +408,7 @@ export function createRedesign(bridge){
    globalDock.setTheme(null);
    if(route.view==='work'||isMobileReader)mobileHeader.resetPosition();
   }
-  c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();workStudio=null;profileThemeAbort?.abort();c.abort=new AbortController();const seq=++c.sequence;
+  c.route=route;c.context=null;c.task=null;c.industry=null;c.abort?.abort();workStudio=null;workCard=null;profileThemeAbort?.abort();c.abort=new AbortController();const seq=++c.sequence;
   if(!sameWork)globalDock.setTheme(null);
   clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
@@ -496,6 +500,9 @@ export function createRedesign(bridge){
      history.replaceState(history.state,'',routeUrl(route));
     }
     workStudio=mountWorkDetail(content,c.abort.signal,{setDockTheme:theme=>globalDock.setTheme(theme),autoOpen:route.customize==='1',
+     viewerId:c.user?.isDemo?undefined:c.user?.id,admin:c.user?.isAdmin===true,
+     onCardReady:(switchMode,ids)=>{workCard={switchMode,ids};},
+     onModeChange:trying=>{if(trying)route.mode='try';else delete route.mode;},
      onOpenChange:enabled=>{
       if(enabled)route.customize='1';else delete route.customize;
       history.replaceState(history.state,'',routeUrl(route));

@@ -2,6 +2,7 @@ import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
 import {mountTrial} from './trial.js?v=0.33.0';
 import {mountWorkComments} from './dock/work-comments.js?v=0.40.0';
+import {mountWorkCard} from './dock/work-card.js';
 import {mountGlobalDock} from './dock/global-dock.js?v=0.40.0';
 import {mountWorkThemeRuntime} from './dock/work-theme-runtime.js';
 import {mountWorkStudio} from './dock/work-studio-editor.js';
@@ -12,6 +13,19 @@ const worksTab = dock.nav.querySelector('[data-view="works"]');
 worksTab.classList.add('is-active');
 worksTab.setAttribute('aria-current', 'page');
 const studioHost = document.querySelector('.work-studio-host');
+const work = studioHost.querySelector('[data-work-detail]');
+const isTrial = () => new URL(location.href).searchParams.get('mode') !== 'intro';
+work.dataset.workMode = isTrial() ? 'try' : 'intro';
+const switchMode = mountWorkCard(work, {
+  introUrl: '/tools/easywrite/?mode=intro',
+  trialUrl: '/tools/easywrite/?from=intro',
+  onChange(trying) {
+    const skip = document.querySelector('.skip-link');
+    skip.href = trying ? '#drawing' : '#work-intro';
+    skip.textContent = trying ? '跳到手写区' : '跳到案例介绍';
+  }
+});
+window.addEventListener('popstate', () => switchMode(isTrial(), {fromHistory: true}));
 const themeRuntime = mountWorkThemeRuntime(studioHost.querySelector('.work-theme-surface'), {
   setDockTheme: theme => dock.setTheme(theme)
 });
@@ -259,6 +273,7 @@ canvas.addEventListener('blur', () => {
 });
 
 document.addEventListener('keydown', event => {
+  if (work.dataset.workMode !== 'try' || work.closest('[data-wt-editing]') || event.defaultPrevented) return;
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.closest?.('textarea, input, [contenteditable]')) return;
   const key = event.key.toLowerCase();
   if (key !== 'z' && key !== 'y') return;
@@ -499,16 +514,6 @@ for (const [path, title] of [
   link.rel = 'noopener';
   notices.append(link);
 }
-
-const backLink = document.querySelector('.back-link');
-backLink.addEventListener('click', event => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reducedMotion.matches) return;
-  event.preventDefault();
-  if (document.body.classList.contains('is-leaving')) return;
-  document.body.classList.add('is-leaving');
-  setTimeout(() => location.assign(backLink.href), 160);
-});
-window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving'));
 
 if (!canCopyImage) elements['copy-image'].title = '当前浏览器可使用「下载 PNG」。';
 let themeKey;

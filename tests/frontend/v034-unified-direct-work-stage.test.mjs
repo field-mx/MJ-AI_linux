@@ -71,24 +71,19 @@ test('sandbox work detail renders direct-use iframe without inert or start gate,
   assert.match(html, /class="work-stage-corner-tools"[\s\S]*data-action="work-fullscreen"[\s\S]*aria-label="全屏试用"/);
   assert.match(html, /class="work-stage-corner-tools"[\s\S]*href="\/sandbox\/works\/work_34343434-3434-4343-8343-343434343434\/index\.html"[^>]*target="_blank" rel="noopener noreferrer"[^>]*data-action="work-track-link" data-track-event="demo_click"/);
 
-  // 3. Frameless minimal header contains only back button, h1, Star/uses, and 1-line summary
-  const header = html.match(/<header class="work-detail-head wt-theme-card" data-theme-block="hero_header">[\s\S]*?<\/header>/)?.[0];
-  assert.ok(header, 'hero_header should exist');
-  assert.match(header, /class="work-head-bar"/);
-  assert.match(header, /class="work-title-row"><a[^>]+href="\?view=work&amp;id=MJ%3A2612\.00034">← 返回案例介绍<\/a><h1>公式图形实验室<\/h1>[\s\S]*works-card-model-logos/);
-  assert.match(header, /data-action="work-toggle-star"[\s\S]*data-work-stars>42/);
-  assert.match(header, /data-work-uses aria-live="polite">128/);
-  assert.match(header, /<p class="work-detail-summary">打开即可直接在画布绘制与推导函数图像。<\/p>/);
-  assert.doesNotMatch(header, /存证编号|work-copy-code|防抄袭存证|work-detail-badges|Top 10/);
-
-  // 4. Comments section sits immediately below direct-use stage inside app_stage
-  assert.match(
-    html,
-    /<section class="work-detail-main" data-theme-block="app_stage">\s*<div class="work-direct-stage is-sandbox"[\s\S]*?<\/div>\s*<section class="work-comments" data-work-comments aria-label="作品评论"><\/section>\s*<\/section>/
-  );
+  // The persistent toolbar sits outside the card, with the original title inside its introduction.
+  const toolbar = html.split('<aside')[0];
+  assert.match(toolbar, /data-work-toolbar>[\s\S]*data-work-back-intro data-route href="\?view=work&amp;id=MJ%3A2612\.00034" aria-label="返回案例介绍"[^>]*><svg[^]*?<\/svg><\/a>/);
+  assert.match(toolbar, /data-action="work-toggle-star"[\s\S]*data-work-stars>42/);
+  assert.match(toolbar, /data-work-uses aria-live="polite">128/);
+  assert.doesNotMatch(toolbar, /<h1>|存证编号|work-copy-code|防抄袭存证|work-detail-badges|Top 10/);
+  const intro = html.split('data-work-intro tabindex="-1" hidden>')[1].split('data-work-trial')[0];
+  assert.match(intro, /data-theme-block="hero_header">\s*<h1>公式图形实验室<\/h1>/);
+  assert.match(intro, /<p class="work-detail-summary">打开即可直接在画布绘制与推导函数图像。<\/p>/);
+  assert.match(html, /data-theme-block="app_stage">\s*<div data-work-card>[\s\S]*data-work-trial tabindex="-1">[\s\S]*works-card-model-logos[\s\S]*work-sandbox-iframe[\s\S]*?<\/div>\s*<\/div>\s*<section class="work-comments" data-work-comments aria-label="作品评论"><\/section>\s*<\/section>/);
 });
 
-test('in trial mode auxiliary metadata, intro, gallery, and source actions collapse into work-meta-drawer while keeping Studio data-theme-block hooks', () => {
+test('trial mode keeps the full introduction in a hidden panel with all Studio hooks', () => {
   const html = renderWorkDetailBody({work: baseWork, author, versions, otherWorks: []},{mode:'try'});
 
   // Provenance drawer inside left author_ip sidebar, collapsed by default
@@ -100,15 +95,15 @@ test('in trial mode auxiliary metadata, intro, gallery, and source actions colla
   assert.match(sidebar, /防抄袭存证记录/);
   assert.match(sidebar, /Top 10 托管资格/);
 
-  // demo_gallery, intro_body, source_actions remain top-level data-theme-block drawers, collapsed by default
+  const intro = html.split('data-work-intro tabindex="-1" hidden>')[1].split('data-work-trial')[0];
   for (const [blockId, title] of [
     ['demo_gallery', '作品演示与效果图'],
     ['intro_body', '详细介绍与适用场景'],
     ['source_actions', '源码下载与同类定制招募']
   ]) {
-    const match = html.match(new RegExp(`<details class="work-meta-drawer[^"]*" data-theme-block="${blockId}">[\\s\\S]*?<\\/details>`));
-    assert.ok(match, `${blockId} should render as a collapsed work-meta-drawer`);
-    assert.doesNotMatch(match[0], /^<details[^>]*\bopen\b/);
+    const match = intro.match(new RegExp(`<details class="work-meta-drawer[^"]*" data-theme-block="${blockId}" open>[\\s\\S]*?<\\/details>`));
+    assert.ok(match, `${blockId} should render inside the inactive introduction`);
+    assert.match(match[0], /^<details[^>]*\bopen\b/);
     assert.ok(match[0].includes(`<summary>${title}</summary>`));
   }
 
@@ -261,7 +256,8 @@ test('styles and index.html wire v0.35 cache busting, direct-stage canvas sizing
 
   const framesCss = readSource('styles/work-theme-frames.css');
   assert.match(framesCss, /\.work-theme-surface:not\(\[data-wt-custom\]\) \.work-theme-grid > \.work-detail-head/);
-  assert.match(framesCss, /grid-template-rows: auto auto auto auto auto 1fr;/);
+  assert.match(framesCss, /grid-template-rows: auto minmax\(0, 1fr\);/);
+  assert.match(framesCss, /\[data-work-mode="try"\] \[data-work-card\][^}]*block-size: var\(--work-card-height/);
   assert.match(framesCss, /\[data-theme-height="compact"\] \.work-sandbox-iframe/);
   assert.match(framesCss, /\[data-theme-height="tall"\] \.work-sandbox-iframe/);
 });

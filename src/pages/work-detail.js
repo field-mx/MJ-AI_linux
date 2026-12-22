@@ -1,3 +1,4 @@
+import {mountWorkCard} from '../modules/work-card.js';
 import {renderApplicationIntroduction,worksBackLink} from './applications.js';
 import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {workRoute,routeUrl} from '../modules/router.js';
@@ -195,7 +196,7 @@ function introStage(work,{privatePreview,denied}){
  const builtin=work.id===easyWriteTool.id;
  const primaryMedia=builtin?{kind:'example',html:renderBuiltinToolExample(easyWriteTool)}:renderPrimaryMedia(work);
  const actions=privatePreview?'':accessActions(work,{denied});
- const html=`<div class="work-direct-stage is-static">
+ const html=`<div class="work-overview">
   ${renderWorkModelList(work.usedModels)}
   ${privatePreview?'':`<div class="work-stage-actions" data-work-access aria-live="polite">${actions}</div>`}
   ${primaryMedia?`<div class="work-stage-media">${primaryMedia.html}</div>`:''}
@@ -205,15 +206,14 @@ function introStage(work,{privatePreview,denied}){
 }
 
 function tryoutSection(work,{frame,open}){
- const prompt=installPrompt(work);
- const html=`<div class="work-direct-stage is-sandbox" data-work-tryout-stage>
+ return `<div class="work-direct-stage is-sandbox" data-work-tryout-stage>
    <div class="work-stage-corner-tools" role="group" aria-label="画布操作">
+    ${renderWorkModelLogos(work.usedModels)}
     <button type="button" class="work-stage-icon-btn" data-action="work-fullscreen" aria-pressed="false" aria-label="全屏试用" title="全屏试用"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ENTER_FULLSCREEN_PATH}"/></svg><span>全屏试用</span></button>
     <a class="work-stage-icon-btn" href="${h(open)}" target="_blank" rel="noopener noreferrer" data-action="work-track-link" data-track-event="demo_click" aria-label="新窗口打开" title="新窗口打开"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-9 9M19 14v5H5V5h5"/></svg></a>
    </div>
    <div class="work-stage-scroll"><iframe class="work-sandbox-iframe" src="${h(frame)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="${h(work.title)}"></iframe></div>
-  </div>${prompt?`<div class="work-direct-stage is-static">${prompt}</div>`:''}`;
- return {html,primaryMediaKind:null};
+  </div>`;
 }
 
 function sourceDrawerSection(sources,open){
@@ -242,30 +242,34 @@ export function renderWorkDetailBody(payload,{viewerId,admin=false,mode,privateP
   `<aside class="work-detail-sidebar${provenance?'':' work-empty-theme'}" data-theme-block="author_ip">${provenance}</aside>`;
  const external=publicExternalLink(workHttps(work.demoUrl),'外部在线体验 ↗',{event:'demo_click'});
  const sources=external+sourceLinks(work,code);
- const stage=trial?tryoutSection(work,trial):introStage(work,{privatePreview,denied:mode==='try'});
- const back=trial?`<a class="work-back-intro" data-work-back-intro data-route href="${h(routeUrl(workRoute(work)))}">← 返回案例介绍</a>`:
-  worksBackLink;
+ const stage=introStage(work,{privatePreview,denied:mode==='try'&&!trial});
+ const back=worksBackLink(trial?routeUrl(workRoute(work)):null);
  const comments=privatePreview?'':commentsSection;
  return `<div class="work-studio-host"${own?' data-studio-owner':''}${privatePreview?' data-studio-private':''}><div class="work-theme-surface"${config?` data-work-theme-config="${h(JSON.stringify(config))}"`:''}${previewUrl?` data-work-theme-preview="${h(previewUrl)}"`:''}><article class="work-detail work-detail-layout work-theme-grid" data-work-detail data-work-id="${h(work.id)}" data-work-code="${h(code)}" data-work-mode="${trial?'try':'intro'}"${builtin?' data-builtin-intro="easywrite"':''}>
-   <header class="work-detail-head wt-theme-card" data-theme-block="hero_header">
-    <div class="work-head-bar">
-     <div class="work-title-row">${back}<h1>${h(work.title)}</h1>${trial?renderWorkModelLogos(work.usedModels):''}</div>
+   <div class="work-head-bar" data-work-toolbar>
+     ${back}
      ${privatePreview||builtin?'':`<div class="work-detail-metrics">
       <button type="button" class="work-star-button${starred?' is-active':''}" data-action="work-toggle-star" aria-pressed="${starred}">★ <span data-work-star-label>${starred?'已打星':'Star'}</span> <strong data-work-stars>${h(workCount(work.starsCount))}</strong></button>
       <span class="work-uses-metric">使用人数 <strong data-work-uses aria-live="polite">${h(workCount(work.usesCount))}</strong></span>
      </div>`}
-    </div>
-    <p class="work-detail-summary">${h(work.summary)}</p>
-   </header>
+   </div>
    ${sidebar}
    <section class="work-detail-main" data-theme-block="app_stage">
-    ${stage.html}
-    ${trial?comments:''}
+    <div data-work-card>
+     <div class="work-direct-stage is-static" data-work-intro tabindex="-1"${trial?' hidden':''}>
+      <header class="work-detail-head" data-theme-block="hero_header">
+       <h1>${h(work.title)}</h1>
+       <p class="work-detail-summary">${h(work.summary)}</p>
+      </header>
+      ${stage.html}
+      ${demoSection(work,{primaryMediaKind:stage.primaryMediaKind,open:true})}
+      ${work.description?`<details class="work-meta-drawer work-intro-drawer wt-theme-card" data-theme-block="intro_body" open><summary>详细介绍与适用场景</summary><div class="work-meta-drawer-body"><div class="work-description-body">${h(work.description)}</div></div></details>`:'<div class="work-empty-theme" data-theme-block="intro_body"></div>'}
+      ${sourceDrawerSection(sources,true)}
+     </div>
+     <div data-work-trial tabindex="-1"${trial?'':' hidden'}>${trial?tryoutSection(work,trial):''}</div>
+    </div>
+    ${comments}
    </section>
-   ${demoSection(work,{primaryMediaKind:stage.primaryMediaKind,open:!trial})}
-   ${work.description?`<details class="work-meta-drawer work-intro-drawer wt-theme-card" data-theme-block="intro_body"${trial?'':' open'}><summary>详细介绍与适用场景</summary><div class="work-meta-drawer-body"><div class="work-description-body">${h(work.description)}</div></div></details>`:'<div class="work-empty-theme" data-theme-block="intro_body"></div>'}
-   ${sourceDrawerSection(sources,!trial)}
-   ${trial?'':comments}
  </article></div></div>`;
 }
 
@@ -320,12 +324,12 @@ export async function renderWorkDetail(route,c){
  }
 }
 
-async function trackWork(root,event){
+async function trackWork(root,event,{updateCounter=true}={}){
  if(root.dataset.workId===easyWriteTool.id||root.closest('[data-studio-private]'))return;
  try{
   const {stats}=await request('/api/public/works/'+encodeURIComponent(root.dataset.workId)+'/track',{method:'POST',body:JSON.stringify({event})});
   const counter=root.querySelector('[data-work-uses]');
-  if(counter&&stats)counter.textContent=String(Math.max(workCount(counter.textContent),statsFields.reduce((sum,field)=>sum+workCount(stats[field]),0)));
+  if(updateCounter&&counter&&stats)counter.textContent=String(Math.max(workCount(counter.textContent),statsFields.reduce((sum,field)=>sum+workCount(stats[field]),0)));
  }catch{}
 }
 
@@ -395,7 +399,61 @@ export function mountWorkFullscreen(stage,signal){
  },{once:true});
 }
 
-export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenChange}={}){
+const mountedCards=new WeakMap();
+
+function attachWorkCard(root,signal,{viewerId,admin,onModeChange,onCardReady}){
+ const trial=root.querySelector('[data-work-trial]');
+ if(!trial)return;
+ const access=root.querySelector('[data-work-access]');
+ const id=root.dataset.workId;
+ const route={id:root.dataset.workCode};
+ let fullscreen;
+ function mountStage(){
+  const stage=trial.querySelector('[data-work-tryout-stage]');
+  if(!stage)return;
+  fullscreen=new AbortController();
+  mountWorkFullscreen(stage,fullscreen.signal);
+ }
+ function leave(){
+  fullscreen?.abort();
+  trial.replaceChildren();
+ }
+ mountStage();
+ signal?.addEventListener('abort',leave,{once:true});
+ const switchMode=mountWorkCard(root,{
+  introUrl:routeUrl(workRoute(route)),trialUrl:routeUrl(workRoute(route,'try')),
+  signal,onChange:onModeChange,leave,
+  async prepare(){
+   let payload;
+   try{
+    payload=await request('/api/public/works/'+encodeURIComponent(id),{signal});
+   }catch(error){
+    if(!signal?.aborted&&access){
+     const status=access.querySelector('[data-work-rank]');
+     if(status)status.textContent='暂时无法打开体验，请重试';
+    }
+    return null;
+   }
+   const {work,author}=payload;
+   if(signal?.aborted||!root.isConnected||work?.id!==id)return null;
+   const preview=Boolean(viewerId&&(admin||work.authorId===viewerId||author?.id===viewerId));
+   const target=trialTarget(work,{preview});
+   if(!target){
+    if(access)access.innerHTML=accessActions(work,{denied:true});
+    return null;
+   }
+   return ()=>{
+    trial.innerHTML=tryoutSection(work,target);
+    mountStage();
+    void trackWork(root,'demo_click',{updateCounter:false});
+   };
+  }
+ });
+ mountedCards.set(root,switchMode);
+ onCardReady?.(switchMode,[id,route.id]);
+}
+
+export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenChange,...cardOptions}={}){
  const root=container.querySelector('[data-work-detail]');
  if(!root||signal?.aborted)return null;
  const surface=root.closest('.work-theme-surface');
@@ -413,8 +471,7 @@ export function mountWorkDetail(container,signal,{setDockTheme,autoOpen,onOpenCh
  root.addEventListener('error',event=>{
   if(event.target.matches?.('[data-work-media]'))(event.target.closest('.work-gallery-item')||event.target.closest('.work-stage-media')||event.target).hidden=true;
  },{signal,capture:true});
- const stage=root.querySelector('[data-work-tryout-stage]');
- if(stage)mountWorkFullscreen(stage,signal);
+ if(!privateWork)attachWorkCard(root,signal,cardOptions);
  return mountWorkStudio({host,runtime,title:root.querySelector('h1').textContent,published:config,publishedImage,
   endpoint:root.dataset.workId===easyWriteTool.id?'/api/easywrite/page-theme':'/api/me/works/'+encodeURIComponent(root.dataset.workId)+'/page-theme',
   canEdit:host.hasAttribute('data-studio-owner'),privateWork,autoOpen,onOpenChange,signal});
@@ -452,7 +509,8 @@ async function toggleWorkReaction(control,root,c,kind){
     const old=badges?.querySelector('.work-hosted');
     if(!work.hostedEligible)old?.remove();
     else if(!old)badges?.insertAdjacentHTML('beforeend','<span class="works-hub-tag work-hosted">Top 10 托管资格</span>');
-   }else if(!work.canTryOnPlatform)await c.navigate(workRoute(work),{replace:true});
+   }
+   if(!work.canTryOnPlatform&&root.dataset.workMode==='try')await mountedCards.get(root)?.(false,{replace:true});
   }else{
    control.textContent=selected?'已关注':'关注';
    const followers=root.querySelector('[data-work-followers]');

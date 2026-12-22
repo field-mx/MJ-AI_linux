@@ -34,9 +34,9 @@ test('introduction presents every model without executing the sandbox, and trial
  assert.match(intro,/data-work-try data-route href="\?view=work&amp;id=MJ%3A2612\.00042&amp;mode=try">进入在线体验 →/);
  assert.match(intro,/data-theme-block="intro_body" open>[\s\S]*第一步，上传文件[\s\S]*data-work-comments/);
  assert.doesNotMatch(intro,/work-sandbox-iframe|\/sandbox\/works\/|\/embed\/tryout/);
- assert.match(trial,/data-work-mode="try"[\s\S]*data-work-back-intro data-route href="\?view=work&amp;id=MJ%3A2612\.00042">← 返回案例介绍/);
+ assert.match(trial,/data-work-mode="try"[\s\S]*data-work-back-intro data-route href="\?view=work&amp;id=MJ%3A2612\.00042" aria-label="返回案例介绍"[^>]*><svg[^]*?<\/svg><\/a>/);
  assert.match(trial,/class="work-sandbox-iframe"[^>]*sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"/);
- assert.equal(trial.match(/class="work-model-logo"/g).length,2);
+ assert.equal(trial.split('data-work-trial')[1].match(/class="work-model-logo"/g).length,2);
  assert.deepEqual(parseRoute(routeUrl(workRoute(work,'try'))),{view:'work',id:work.workCode,mode:'try'});
  assert.deepEqual(parseRoute('?view=work&id=x&mode=other'),{view:'work',id:'x'});
 });
@@ -62,13 +62,15 @@ test('direct try requests fall back to introduction, with preview limited to the
  assert.doesNotMatch(unavailable,/work-sandbox-iframe|data-work-try|打星支持冲进/);
 });
 
-test('EasyWrite shares its work key across documents and keeps the public return route',async()=>{
+test('EasyWrite keeps its introduction and canvas in a single isolated document with one discussion',async()=>{
  const intro=await renderWorkDetail({id:'easywrite'},{get:async()=>({author})});
  assert.match(intro,/data-work-id="easywrite"[\s\S]*data-work-model-list[\s\S]*href="\/tools\/easywrite\/\?from=intro"[\s\S]*data-work-comments/);
  assert.doesNotMatch(intro,/work-toggle-star|防抄袭存证|<iframe/);
  const html=readFileSync(new URL('../../src/tools/easywrite/index.html',import.meta.url),'utf8');
  const code=readFileSync(new URL('../../src/tools/easywrite/easywrite.js',import.meta.url),'utf8');
- assert.match(html,/data-work-back-intro href="\/\?view=work&amp;id=easywrite"[\s\S]*data-work-comments/);
+ assert.match(html,/data-work-id="easywrite"[\s\S]*data-work-card>[\s\S]*data-work-intro[\s\S]*data-work-trial[\s\S]*id="drawing"[\s\S]*data-work-comments/);
+ assert.match(code,/introUrl: '\/tools\/easywrite\/\?mode=intro'/);
+ assert.equal(html.match(/data-work-comments/g).length,1);
  assert.match(code,/mountWorkComments\(document.querySelector\('\[data-work-comments\]'\), 'easywrite'\)/);
 });
 

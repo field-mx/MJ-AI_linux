@@ -9,7 +9,7 @@ test('v035 trial and legacy media keep comments outside the stage and the iframe
  const trial=render({runtimeStatus:'static_sandbox',canTryOnPlatform:true,starRank:5,sandboxUrl:'/sandbox/works/'+id+'/index.html'},'try');
  const video=render({videoUrl:'https://example.test/video.mp4'});
  assert.match(trial,/全屏试用<\/span>/);
- assert.match(trial,/class="work-stage-scroll"><iframe class="work-sandbox-iframe"[^>]+sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"[^>]+><\/iframe><\/div>\s*<\/div>\s*<section class="work-comments"/);
+ assert.match(trial,/class="work-stage-scroll"><iframe class="work-sandbox-iframe"[^>]+sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"[^>]+><\/iframe><\/div>\s*<\/div><\/div>\s*<\/div>\s*<section class="work-comments"/);
  assert.match(video,/class="work-detail-demo-media"/);
  for(const html of [trial,video]){
   const prefix=html.split('<section class="work-comments"')[0].split('<section class="work-detail-main"')[1];

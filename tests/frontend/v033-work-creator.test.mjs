@@ -17,8 +17,11 @@ const author={id:'creator',name:'公开作者',headline:'开发者',signature:'�
 test('the work and EasyWrite entries link back to the gallery and introduction and share public discussions',()=>{
   const easy=read('tools/easywrite/index.html');
   const detail=renderWorkDetailBody({author,work});
-  assert.match(detail,/class="work-title-row"><a [^>]*href="\/\?view=works" aria-label="返回 AI 应用案例"[^>]*><svg width="18" height="18"[^>]*><path [^>]*><\/svg><\/a><h1>/);
-  assert.match(easy,/data-work-back-intro href="\/\?view=work&amp;id=easywrite">← 返回案例介绍/);
+  for (const html of [easy,detail]) {
+    assert.match(html,/data-work-toolbar>\s*<a [^>]*href="\/\?view=works" aria-label="返回 AI 应用案例"[^>]*><svg width="18" height="18"[^>]*><path [^>]*><\/svg><\/a>/);
+    assert.match(html,/data-work-card>[\s\S]*data-work-intro[^>]*>[\s\S]*data-theme-block="hero_header">\s*<h1>/);
+  }
+  assert.match(easy,/data-work-try href="\/tools\/easywrite\/\?from=intro"/);
   for (const html of [easy,detail]) {
     assert.match(html,/data-theme-block="app_stage"[\s\S]+class="work-comments" data-work-comments/);
     assert.match(html,/class="author-about"[^>]*>\s*<h3>个人介绍<\/h3>/);

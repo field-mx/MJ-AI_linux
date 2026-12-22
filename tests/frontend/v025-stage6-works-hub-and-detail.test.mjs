@@ -76,7 +76,7 @@ test('the author and tryout are separate theme blocks and preserve social action
  assert.match(html,/data-action="work-toggle-star" aria-pressed="true"[\s\S]*data-work-stars>12/);
  assert.match(html,/使用人数 <strong data-work-uses aria-live="polite">4/);
  assert.match(html,/防抄袭存证记录/);
- assert.match(html,/data-theme-block="demo_gallery"[\s\S]*作品演示[\s\S]*<video[^>]+controls muted playsinline/);
+ assert.match(main,/data-work-intro tabindex="-1" hidden>[\s\S]*<video[^>]+controls muted playsinline[^>]*aria-label="作品演示视频"[\s\S]*data-theme-block="demo_gallery"/);
  assert.match(main,/<iframe class="work-sandbox-iframe" src="\/sandbox\/works\/[^"]+\/index\.html" sandbox="allow-scripts allow-forms"/);
  assert.doesNotMatch(main,/allow-same-origin/);
 });
