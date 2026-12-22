@@ -155,11 +155,14 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .info-ranking-full{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font-size:13px;color:var(--site-highlight)}
 .info-ranking-charts{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
 .info-ranking-panel{display:block;min-width:0;padding:16px 16px 10px;background:var(--portal-surface);border:1px solid var(--portal-border);border-radius:14px;color:var(--portal-text)}
-a.info-ranking-panel:hover{border-color:var(--portal-control-border);box-shadow:0 5px 16px #25292508}
-.info-ranking-panel:focus-visible{outline:3px solid var(--portal-focus);outline-offset:3px}
+.info-ranking-panel-head{display:block;min-height:44px;text-decoration:none;color:inherit;border-radius:5px}
+.info-ranking-panel-head:focus-visible{outline:2px solid var(--portal-focus);outline-offset:2px}
+.info-ranking-panel-head:is(:hover,:focus-visible) h3,.info-ranking-panel-head:is(:hover,:focus-visible) h3 span{color:var(--site-highlight)}
+.info-ranking-panel-head:is(:hover,:focus-visible) span{transform:translate(2px,-2px)}
+.info-ranking-panel-head:active span{transform:none}
 .info-ranking-panel h3{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;margin:0 0 8px;line-height:1.5}
 .info-ranking-panel h3 span{font-weight:400;color:var(--portal-muted)}
-.info-ranking-panel[data-info-ranking-chart]{display:grid;grid-template-rows:auto 1fr}
+.info-ranking-panel[data-info-ranking-chart]{display:grid;grid-template-rows:auto 1fr;container-type:inline-size}
 .info-ranking-panel[data-info-ranking-chart] h3{font-size:18px;margin-bottom:12px}
 .info-ranking-graphic{position:relative;min-height:324px;min-width:0}
 .info-ranking-graphic:has(.info-ranking-empty){min-height:150px}
@@ -168,7 +171,36 @@ a.info-ranking-panel:hover{border-color:var(--portal-control-border);box-shadow:
 .info-ranking-graphic .info-preview-tick{font-variant-numeric:tabular-nums}
 .info-ranking-graphic .info-preview-gridline{fill:none;stroke:var(--portal-border);stroke-dasharray:3 4}
 .info-ranking-graphic .info-preview-axes{fill:none;stroke:var(--portal-muted);stroke-width:1.2}
-.info-ranking-graphic .info-preview-point-label{font-weight:550;paint-order:stroke;stroke:var(--portal-surface);stroke-width:3px;stroke-linejoin:round}
+.info-ranking-graphic .info-preview-point-label{font-weight:550;font-size:11.5px;paint-order:stroke;stroke:var(--portal-surface);stroke-width:3px;stroke-linejoin:round}
+.info-preview-scatter-svg [role="button"]{cursor:pointer}
+.info-preview-scatter-svg [role="button"]:focus-visible{outline:2px solid var(--site-highlight);outline-offset:2px}
+.info-preview-scatter-svg .lb-scatter-mark{transform-box:fill-box;transform-origin:center;stroke:var(--site-surface)}
+.info-preview-scatter-svg .is-highlighted .lb-scatter-mark{transform:scale(1.25);stroke:var(--site-text)}
+.info-preview-scatter-svg .is-highlighted .lb-scatter-hit{fill:var(--site-highlight);fill-opacity:.16}
+.info-preview-scatter-svg .is-highlighted .info-preview-point-label{font-weight:750;fill:var(--site-highlight)}
+.info-preview-scatter-svg [data-company-line].is-highlighted{stroke-width:3.5;stroke-opacity:1}
+.info-preview-scatter-svg.has-active-point [data-model-highlight]:not(.is-highlighted){opacity:.35}
+.info-preview-scatter-svg.has-active-point [data-company-line]:not(.is-highlighted){opacity:.2}
+.info-preview-tick.is-covered{visibility:hidden}
+@container (max-width:460px){
+ .info-ranking-graphic:has(.lb-point-label-group:nth-last-of-type(12)){min-height:354px}
+}
+@container (max-width:365px){
+ .info-ranking-graphic:has(.lb-point-label-group:nth-last-of-type(12)){min-height:396px}
+}
+.info-preview-crosshair{pointer-events:none}
+.info-preview-crosshair[hidden]{display:none}
+.info-preview-crosshair line{stroke:var(--site-text);stroke-width:1.2;stroke-dasharray:4 3}
+.info-preview-crosshair rect{fill:var(--site-text)}
+.info-preview-crosshair text{fill:var(--site-bg);font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ .info-ranking-panel-head span{transition:transform .15s ease}
+ .info-preview-scatter-svg :is([data-model-highlight],[data-company-line]){transition:opacity .12s ease}
+}
+@media(prefers-reduced-motion:reduce){
+ .info-preview-scatter-svg :is(.lb-scatter-mark,.lb-scatter-ring){transition:none}
+ .info-ranking-panel-head:is(:hover,:focus-visible) span{transform:none}
+}
 .info-ranking-empty{display:flex;align-items:center;justify-content:center;height:100%;padding:16px;font-size:14px;line-height:1.8;color:var(--portal-muted);text-align:center}
 /* Company groups keep the same score scale within a benchmark. */
 .info-model-performance{container-type:inline-size;border-radius:var(--portal-radius-card,20px);padding:14px}

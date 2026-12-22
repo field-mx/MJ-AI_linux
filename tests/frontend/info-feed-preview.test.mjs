@@ -12,7 +12,9 @@ const rankings={boards:[{source,snapshot:{id:'one',sourceId:source.id,dimension:
 test('the news feed retains its linked ranking and shows a two-group model performance chart above articles',async()=>{
  const c={get:async path=>path==='/api/public/rankings'?rankings:payload};
  const html=await renderInfo({view:'info',channel:'recommended',q:'模型'},c);
- assert.match(html,/data-info-ranking-chart="landscape"/);
+ assert.match(html,/<article class="info-ranking-panel" data-info-ranking-chart="landscape">/);
+ assert.match(html,/<a data-route data-info-ranking-entry class="info-ranking-panel-head" href="\?view=rankings[^"]*"[^>]*><h3>智能与成本/);
+ assert.doesNotMatch(html,/<a\b[^>]*data-info-ranking-chart=/);
  assert.doesNotMatch(html,/data-info-ranking-chart="bars"/);
  assert.match(html,/data-info-model-group="frontier" aria-pressed="true"/);
  assert.match(html,/data-info-model-group="domestic" aria-pressed="false"/);

@@ -21,7 +21,8 @@ test('v0.40 source entries and production bundle preserve the layout, motion and
   for(const file of ['styles.css','app.js',...['portal','collaboration','discover','trades','sections',
     'community','portal-surfaces','global-dock','work-studio','theme-surfaces','work-comments',
     'motion-primitives','like-button'].map(name=>'styles/'+name+'.css')]){
-    assert.ok(entry.includes(file+'?v=0.40.0"'),file);
+    const version=file==='app.js'||file==='styles/discover.css'?'0.41.0':'0.40.0';
+    assert.ok(entry.includes(file+'?v='+version+'"'),file);
   }
   for(const file of ['easywrite.js','dock/global-dock.css','dock/work-comments.css','dock/work-studio.css',
     'dock/motion-primitives.css','dock/like-button.css'])assert.ok(tool.includes(file+'?v=0.40.0"'),file);

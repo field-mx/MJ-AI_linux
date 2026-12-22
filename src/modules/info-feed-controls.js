@@ -8,13 +8,15 @@ import {newsRefreshMessage} from './news-feed-controls.js';
 import {hasOriginalNewsImage} from './news-card.js';
 import {loadInfoRankings,observeInfoRankingChart,renderInfoRankingPreview} from './info-ranking-preview.js';
 import {renderModelPerformanceContent} from './info-model-performance.js';
+import {mountInfoRankingInteraction} from './info-ranking-interaction.js';
 
 export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false,initialFocus}={}){
  const stream=root.querySelector('[data-info-feed]');if(!stream)return()=>{};
  const section=infoSection(route);
  const doc=root.ownerDocument,view=doc.defaultView,region=stream.querySelector('[data-info-results]'),notice=stream.querySelector('[data-info-notice]'),preview=stream.querySelector('[data-info-ranking-preview]'),topButton=stream.querySelector('[data-info-top]'),abort=new AbortController();
  let rankingSignature=JSON.stringify(c.infoRankingDashboard),performanceGroup=preview?.querySelector('[data-info-model-group][aria-pressed="true"]')?.dataset.infoModelGroup;
- let rankingChartObserver=observeInfoRankingChart(preview,c.infoRankingDashboard);
+ const resetRankingChart=mountInfoRankingInteraction(preview,c,abort.signal);
+ let rankingChartObserver=observeInfoRankingChart(preview,c.infoRankingDashboard,resetRankingChart);
  let active=true,busy=false,sourceBusy=false,deferred=false,resumeTimer,signature=c.infoFeedSnapshot?.payload&&!c.infoFeedSnapshot.payload.readFailure?infoFeedSignature(c.infoFeedSnapshot.payload):null;
  let loadingMore=false,loadFailed=false,loadTimer,observer;
  const feed=createInfoFeedStream(c.infoFeedSnapshot.payload,page=>loadInfoFeed({...route,page},(path,query)=>request(queryPath(path,query),{signal:abort.signal})));
@@ -88,9 +90,9 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    const nextRanking=JSON.stringify(rankings);
    if(preview&&!rankings.unavailable&&nextRanking!==rankingSignature&&!preview.contains(doc.activeElement)){
     const readingBelow=view.scrollY>preview.getBoundingClientRect().bottom+view.scrollY,oldTop=region.getBoundingClientRect().top;
-    rankingChartObserver?.disconnect();
+    rankingChartObserver?.disconnect();resetRankingChart();
     preview.innerHTML=renderInfoRankingPreview(rankings,route,performanceGroup);rankingSignature=nextRanking;c.infoRankingDashboard=rankings;
-    rankingChartObserver=observeInfoRankingChart(preview,rankings);
+    rankingChartObserver=observeInfoRankingChart(preview,rankings,resetRankingChart);
     if(readingBelow)view.scrollBy({top:region.getBoundingClientRect().top-oldTop,behavior:'instant'});
    }
   }catch(error){if(current()&&error.name!=='AbortError')message('本次读取未完成，已保留当前内容。可在收录范围处重新读取。');}

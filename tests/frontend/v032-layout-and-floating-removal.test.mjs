@@ -62,14 +62,14 @@ test('v0.32 updates cache-busting query versions in src/index.html', () => {
     './styles/portal.css?v=0.40.0',
     './styles/community.css?v=0.40.0',
     './styles/portal-surfaces.css?v=0.40.0',
-    './styles/discover.css?v=0.40.0',
+    './styles/discover.css?v=0.41.0',
     './styles/sections.css?v=0.40.0',
     './styles/presentation.css?v=0.33.0',
     './styles/collaboration.css?v=0.40.0',
-    './styles/leaderboard.css?v=0.33.0',
+    './styles/leaderboard.css?v=0.41.0',
     './styles/mobile-reader.css?v=0.33.0',
     './styles/work-studio.css?v=0.40.0',
-    './app.js?v=0.40.0'
+    './app.js?v=0.41.0'
   ]) {
     assert.ok(html.includes(sheet), `Expected ${sheet} in src/index.html`);
   }
