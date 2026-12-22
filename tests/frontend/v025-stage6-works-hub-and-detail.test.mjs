@@ -24,7 +24,7 @@ test('the five ranked works drive one-to-one Banner slides and Top 5 rows',async
  const indexes=attr=>[...html.matchAll(new RegExp(attr+'="(\\d)"','g'))].map(match=>Number(match[1]));
  assert.deepEqual(indexes('data-banner-slide'),[0,1,2,3,4]);
  assert.deepEqual(indexes('data-top5-item'),[0,1,2,3,4]);
- assert.match(html,/works-hero-banner[\s\S]*works-top5-strip[\s\S]*works-hub-filters/);
+ assert.match(html,/works-hub-filters[\s\S]*works-hero-banner[\s\S]*works-top5-strip/);
  assert.match(html,/<video class="works-banner-media"[^>]+muted loop playsinline autoplay preload="metadata"/);
  assert.match(html,/data-banner-mute[^>]*>取消静音/);
  assert.match(html,/<img class="works-banner-media"/);
@@ -88,7 +88,7 @@ test('legacy author details, queued packages, and validated external alternative
  }});
  assert.match(html,/作者介绍/);
  assert.match(html,/aria-pressed="false"[^>]*>关注/);
- assert.match(html,/当前 Star 排名第 17 名 · 仅前 10 开放平台直接体验/);
+ assert.match(html,/当前 Star 排名第 17 名 · 暂未获得在线体验名额/);
  assert.match(html,/href="\/api\/public\/works\/MJ%3A2612\.00001\/package">下载源码压缩包 \(\.zip\)/);
  assert.match(html,/href="https:\/\/git\.example\.test\/project" target="_blank" rel="noopener noreferrer"/);
  assert.match(html,/data-action="work-copy-prompt"/);

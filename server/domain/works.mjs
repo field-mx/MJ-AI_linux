@@ -1,3 +1,4 @@
+import {resolveEffectiveSearchConfig} from './admin-runtime-config.mjs';
 import {savedPageTheme} from './work-page-theme.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -201,7 +202,7 @@ function modelProjection(work){
  return {usedModels,modelCompanies:[...new Set(usedModels.map(item=>item.company))]};
 }
 
-function canRunOnPlatform(work){
+export function canRunOnPlatform(work){
  return Boolean((work.packageFile?.id&&workLocalSandbox(work))||
   (work.runtimeStatus==='top10_hosted'&&publicWorkHttps(work.sandboxUrl))||
   (work.allowDemoEmbed===true&&publicWorkHttps(work.demoUrl)));
@@ -319,9 +320,15 @@ export function publishedWorkMetrics(store,viewerId=null){
   })
   .sort((a,b)=>b.starsCount-a.starsCount||b.usesCount-a.usesCount||b.publishedAt-a.publishedAt||
    (a.work.id<b.work.id?-1:a.work.id>b.work.id?1:0));
+ const publishedIds=new Set(ranked.map(entry=>entry.work.id));
+ const pins=resolveEffectiveSearchConfig().caseDeployment.pinnedWorkIds;
+ const pinned=new Set([...new Set(pins)].filter(id=>publishedIds.has(id)).slice(0,HOSTING_LIMIT));
+ let remaining=HOSTING_LIMIT-pinned.size;
  const byId=new Map(ranked.map((entry,index)=>{
   entry.rank=index+1;
-  entry.hostedEligible=entry.rank<=HOSTING_LIMIT;
+  entry.deploymentMode=pinned.has(entry.work.id)?'pinned':remaining>0?'auto_top10':'none';
+  if(entry.deploymentMode==='auto_top10')remaining--;
+  entry.hostedEligible=entry.deploymentMode!=='none';
   entry.canTryOnPlatform=entry.hostedEligible&&canRunOnPlatform(entry.work);
   return [entry.work.id,entry];
  }));
@@ -333,7 +340,7 @@ function publicAuthor(user,store){
  return {id:user.id,name:String(user.name||'创作者').slice(0,80),avatarUrl:communityAvatarUrl(user),headline,schoolId,schoolName,major};
 }
 
-function publicWorkSummary(work,store,entry){
+export function publicWorkSummary(work,store,entry){
  const {stats,starsCount,usesCount,viewerStarred,rank:starRank,hostedEligible,canTryOnPlatform}=entry;
  const user=(store.users||[]).find(u=>u.id===work.authorId);
  return {
@@ -354,7 +361,7 @@ function publicWorkSummary(work,store,entry){
   fingerprint:work.fingerprint,
   approvedAt:work.approvedAt,
   updatedAt:work.updatedAt,
-  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform
+  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform,deploymentMode:entry.deploymentMode
  };
 }
 
@@ -536,7 +543,7 @@ function ownWorkDetail(work,entry){
   ...structuredClone(work),...modelProjection(work),
   pageTheme:savedPageTheme(work.pageTheme),deployMode:work.deployMode||defaultDeployModes(work.type,work.demoUrl),
   runtimeType:work.runtimeType||'none',...runtimeProjection(work,hostedEligible),
-  starRank,hostedEligible,canTryOnPlatform,
+  starRank,hostedEligible,canTryOnPlatform,deploymentMode:entry?.deploymentMode||'none',
   submittedAt:work.submittedAt||(work.status==='draft'?null:work.createdAt||null),approvedAt:work.approvedAt||null,
   reviewedAt:work.reviewedAt||(work.status==='published'?work.approvedAt:work.status==='rejected'?work.updatedAt:null)||null,
   updatedAt:work.updatedAt||work.createdAt||null
@@ -626,7 +633,7 @@ export function configureWorkRuntime(store,workId,adminUser,sandboxUrl,siteOrigi
  if(!work||work.status!=='published'||!hasBackend(work))throw invalid('只可配置已发布的 Python 或 Node 作品',404);
  const url=validateSafeHttpsUrl(sandboxUrl,'托管链接');
  if(url&&new URL(url).hostname===new URL(siteOrigin).hostname)throw invalid('请填写独立运行服务器的网址');
- if(url&&!publishedWorkMetrics(rankedStore).byId.get(workId)?.hostedEligible)throw invalid('当前作品还未进入 Star Top 10',409);
+ if(url&&!publishedWorkMetrics(rankedStore).byId.get(workId)?.hostedEligible)throw invalid('当前作品未获得 10 个托管名额之一',409);
  work.runtimeStatus=url?'top10_hosted':'queued_for_sandbox';
  work.sandboxUrl=url;
  return structuredClone(work);

@@ -47,8 +47,8 @@ test('direct try requests fall back to introduction, with preview limited to the
  for(const user of [null,{id:'visitor'},{id:'demo',isAdmin:true,isDemo:true}]){
   const html=await render(user);
   assert.match(html,/data-work-mode="intro"/);
-  assert.match(html,/当前排名第 11，冲进前 10 后可直接在平台体验/);
-  assert.match(html,/打星支持冲进前 10/);
+  assert.match(html,/当前 Star 排名第 11 名 · 暂未获得在线体验名额/);
+  assert.match(html,/打星支持/);
   assert.match(html,/href="https:\/\/example\.test\/help"/);
   assert.match(html,/下载源码压缩包/);
   assert.doesNotMatch(html,/work-sandbox-iframe|data-work-try|\/embed\/tryout/);
@@ -58,8 +58,12 @@ test('direct try requests fall back to introduction, with preview limited to the
   assert.match(html,/data-work-mode="try"/);
   assert.ok(html.includes('src="'+work.sandboxUrl+'"'));
  }
+ const displaced=renderWorkDetailBody({work:{...item,starRank:8},author},{mode:'try'});
+ assert.match(displaced,/当前 Star 排名第 8 名 · 暂未获得在线体验名额/);
+ const pinned=renderWorkDetailBody({work:{...work,starRank:13,deploymentMode:'pinned'},author},{mode:'try'});
+ assert.match(pinned,/data-work-mode="try"/);
  const unavailable=renderWorkDetailBody({work:{...work,runtimeStatus:'none',sandboxUrl:'',canTryOnPlatform:false},author},{mode:'try'});
- assert.doesNotMatch(unavailable,/work-sandbox-iframe|data-work-try|打星支持冲进/);
+ assert.doesNotMatch(unavailable,/work-sandbox-iframe|data-work-try|data-work-support/);
 });
 
 test('EasyWrite keeps its introduction and canvas in a single isolated document with one discussion',async()=>{

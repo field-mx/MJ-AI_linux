@@ -149,7 +149,10 @@ test('renderWorksHub expands the sub category bar only for a selected scenario a
  assert.match(medicine,/暂无已收录的案例/);
  const typed=await renderWorksHub({view:'works',type:'skill'},c);
  assert.equal((typed.match(/data-works-card/g)||[]).length,1);
- const searched=await renderWorksHub({view:'works',q:'预测'},c);
+ const searched=await renderWorksHub({view:'works',q:'预测'},{get:async path=>{
+  assert.match(path,/case-search\?/);
+  return {items:[{id:'app-forecast',source:'site',kind:'application',title:'预测'}]};
+ }});
  assert.equal((searched.match(/data-works-card/g)||[]).length,1);
  const invalid=await renderWorksHub({view:'works',category:'nope',sub:'nope',type:'nope'},c);
  assert.equal((invalid.match(/data-works-card/g)||[]).length,applicationItems.length+1);

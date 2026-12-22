@@ -12,6 +12,7 @@ const scopeLabels = {
 const dockVariables = Object.keys(deriveDockTheme('#ffffff', '#28543d'));
 
 export function dockSearchRoute(scope, q) {
+  if (scope === 'works') q = String(q || '').normalize('NFKC').trim();
   const work = scope !== 'users' ? /^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(q) : null;
   if (work) return {view: 'work', id: 'MJ:' + work[1] + '.' + work[2]};
   const view = Object.hasOwn(baseRoutes, scope) ? baseRoutes[scope] : 'info';

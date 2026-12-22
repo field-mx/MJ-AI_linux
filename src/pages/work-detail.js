@@ -30,7 +30,7 @@ function renderProvenanceDrawer(work,code,versions){
     <span class="works-hub-tag works-hub-tag-category">${h(workCategoryName(work.category))}</span>
     <span class="works-hub-tag">${h(workSubName(work.category,work.subCategory))}</span>
     <span class="works-hub-tag works-hub-tag-type">${h(workTypeName(work.type))}</span>
-    ${work.hostedEligible===true?`<span class="works-hub-tag work-hosted">${work.runtimeStatus==='top10_hosted'?'Top 10 托管中':'Top 10 托管资格'}</span>`:''}
+    ${work.hostedEligible===true?`<span class="works-hub-tag work-hosted">${work.deploymentMode==='pinned'?'站长精选':work.runtimeStatus==='top10_hosted'?'Top 10 托管中':'Top 10 托管资格'}</span>`:''}
    </div>
    <div class="work-provenance-body">
     <p><strong>防抄袭存证记录：</strong>v${h(work.currentVersion||1)}</p>
@@ -164,8 +164,7 @@ function installPrompt(work){
 }
 
 function trialTarget(work,{preview=false}={}){
- const rank=workCount(work.starRank);
- const publicTrial=work.canTryOnPlatform===true&&rank<=10;
+ const publicTrial=work.canTryOnPlatform===true;
  if(!publicTrial&&!preview)return null;
  // A private preview can only point to this work's own authenticated sandbox.
  const local=workLocalSandbox(preview&&!publicTrial&&work.packageFile?.id
@@ -181,12 +180,12 @@ function accessActions(work,{denied=false}={}){
  if(builtin||trialTarget(work)){
   const destination=builtin?easyWriteTool.url+'?from=intro':routeUrl(workRoute(work,'try'));
   return `<a class="primary-button" data-work-try ${builtin?'':'data-route '}href="${h(destination)}">进入在线体验 →</a>
-   <span class="work-rank-badge" data-work-rank>${builtin?'内置应用':'Star Top 10 · 支持平台直接体验'}</span>`;
+   <span class="work-rank-badge" data-work-rank>${builtin?'内置应用':work.deploymentMode==='pinned'?'站长精选 · 支持平台直接体验':'Star Top 10 · 支持平台直接体验'}</span>`;
  }
- if(rank>10){
-  const message=denied?'当前排名第 '+rank+'，冲进前 10 后可直接在平台体验':'当前 Star 排名第 '+rank+' 名 · 仅前 10 开放平台直接体验';
+ if(rank&&(work.hostedEligible===false||rank>10)){
+  const message='当前 Star 排名第 '+rank+' 名 · 暂未获得在线体验名额';
   return `<span data-work-rank role="status">${h(message)}</span>
-   <button type="button" data-work-support data-action="work-toggle-star" class="secondary-button" aria-pressed="${work.viewerStarred===true}">${work.viewerStarred?'已打星支持':'打星支持冲进前 10'}</button>`;
+   <button type="button" data-work-support data-action="work-toggle-star" class="secondary-button" aria-pressed="${work.viewerStarred===true}">${work.viewerStarred?'已打星支持':'打星支持'}</button>`;
  }
  if(denied)return '<span data-work-rank role="status">此案例暂未开放平台体验</span>';
  return rank?`<span class="work-rank-badge" data-work-rank>当前 Star 排名第 ${h(rank)} 名</span>`:'';
@@ -492,7 +491,7 @@ async function toggleWorkReaction(control,root,c,kind){
   if(star){
    for(const item of controls){
     item.setAttribute('aria-pressed',String(selected));
-    if(item.hasAttribute('data-work-support'))item.textContent=selected?'已打星支持':'打星支持冲进前 10';
+    if(item.hasAttribute('data-work-support'))item.textContent=selected?'已打星支持':'打星支持';
     else{
      item.classList.toggle('is-active',selected);
      item.querySelector('[data-work-star-label]').textContent=selected?'已打星':'Star';

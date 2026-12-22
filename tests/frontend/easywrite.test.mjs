@@ -8,12 +8,19 @@ import {fileURLToPath} from 'node:url';
 import {handleEasyWrite} from '../../server/routes/easywrite.mjs';
 import assets from '../../src/tools/easywrite/model-assets.js';
 import {inkBounds} from '../../src/tools/easywrite/ink.js';
+import {siteResults} from '../../server/domain/case-search-adapters.mjs';
+import {rulePlan} from '../../server/domain/case-search-query.mjs';
 import {renderWorksHub} from '../../src/pages/works-hub.js';
 
 const publicRoot = fileURLToPath(new URL('../../src/', import.meta.url));
 
 test('EasyWrite appears in the case list, keyword and science/app filters without ranking metrics and degrades cleanly before author binding', async () => {
-  const get = async () => ({items: [], top5: []});
+  const get = async (path='') => {
+    const url = new URL(path,'https://example.test');
+    if (url.pathname !== '/api/public/case-search') return {items: [], top5: []};
+    const query = url.searchParams.get('q');
+    return {items: siteResults({store:{}},query,rulePlan(query))};
+  };
   for (const query of [{}, {q:'手写公式'}, {q:'latex', category:'research', sub:'science', type:'app'}]) {
     const html = await renderWorksHub({view:'works', ...query}, {get});
     const card = html.match(/<article[^>]+data-builtin-tool="easywrite"[^>]*>[\s\S]+?<\/article>/)?.[0];
@@ -23,7 +30,10 @@ test('EasyWrite appears in the case list, keyword and science/app filters withou
     assert.doesNotMatch(card, /\/tools\/easywrite\//);
     assert.doesNotMatch(card, /作品编号|使用人数|works-metrics|works-hub-card-author|sandbox/);
     assert.doesNotMatch(html, /works-top5-strip/);
-    assert.match(html, /共 1 个案例/);
+    if (query.q && !query.category) {
+      assert.match(html, /全部（1）/);
+      assert.match(html, /站内案例（1）/);
+    } else assert.match(html, /共 1 个案例/);
   }
   for (const query of [{q:'其它案例'}, {category:'research', sub:'medicine'}, {type:'skill'}]) {
     const html = await renderWorksHub({view:'works', ...query}, {get});

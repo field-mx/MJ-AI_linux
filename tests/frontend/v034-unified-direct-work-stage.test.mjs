@@ -160,7 +160,7 @@ test('non-sandbox works (pure prompt/Skill, external link, queued package) degra
     coverImages: []
   };
   const queuedHtml = renderWorkDetailBody({work: queuedWork, author});
-  assert.match(queuedHtml, /当前 Star 排名第 14 名 · 仅前 10 开放平台直接体验/);
+  assert.match(queuedHtml, /当前 Star 排名第 14 名 · 暂未获得在线体验名额/);
   assert.match(queuedHtml, /data-work-support[\s\S]*下载源码压缩包 \(\.zip\)/);
 });
 
@@ -245,7 +245,7 @@ test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and sk
 
 test('styles and index.html wire v0.35 cache busting, direct-stage canvas sizing, and frameless header rules', () => {
   const indexHtml = readSource('index.html');
-  assert.match(indexHtml, /works-hub\.css\?v=0\.42\.0/);
+  assert.match(indexHtml, /works-hub\.css\?v=0\.43\.0/);
   assert.match(indexHtml, /work-theme-frames\.css\?v=0\.42\.0/);
 
   const worksCss = readSource('styles/works-hub.css');

@@ -31,6 +31,10 @@ import { handleRedesign } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleFriends} from './server/routes/friends.mjs';
+import {handleAdminConsole} from './server/routes/admin-console.mjs';
+import {isOwnerAdmin} from './server/domain/admin-runtime-config.mjs';
+import {publicCaseSearch} from './server/domain/case-search.mjs';
+import {publicApplications} from './server/domain/applications.mjs';
 import {handleWorkComments} from './server/routes/work-comments.mjs';
 import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
@@ -967,6 +971,7 @@ function publicUser(user) {
     company: user.company,
     memberType: user.memberType || "member",
     isAdmin: Boolean(user.isAdmin),
+    canAccessAdminConsole: isOwnerAdmin(user),
     emailVerified: Boolean(user.emailVerifiedAt),
     isDemo: Boolean(user.isDemo),
     hasPublicKey: Boolean(user.publicKey),
@@ -1491,6 +1496,10 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && path === "/api/health") {
     return sendJson(res, 200, { ok: true, mode: production ? "production" : "development" });
   }
+  if(path.startsWith('/api/admin/console/')){
+    return handleAdminConsole(req,res,url,{readStore,requireAuth,readBody,sendJson,siteOrigin:siteOriginFor(url),
+      withStats:store=>withPendingWorkStats(store,mutateBusinessStore),countContracts:()=>tradeService.countContracts()});
+  }
   if(path==='/api/me/session'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取会话状态'},{allow:'GET'});
     const store=readStore();
@@ -1508,9 +1517,18 @@ async function handleApi(req, res, url) {
     const avatarUrl=user.avatarAt&&/^[a-zA-Z0-9-]{1,64}$/.test(user.id)
       ?'/api/avatar/'+user.id+'?v='+encodeURIComponent(user.avatarAt):null;
     return sendJson(res,200,{
-      user:{id:user.id,name:user.name,avatarUrl,isDemo:Boolean(user.isDemo)},
+      user:{id:user.id,name:user.name,avatarUrl,isDemo:Boolean(user.isDemo),...(isOwnerAdmin(user)?{canAccessAdminConsole:true}:{})},
       messageActivity,discussionUnread:communityUnreadCount(store,user.id)
     },headers);
+  }
+  if(path==='/api/public/case-search'){
+    if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取'},{allow:'GET'});
+    const user=sessionUser(req,readStore());
+    const result=await publicCaseSearch(req,url,user,()=>({
+      store:withPendingWorkStats(readStore(),mutateBusinessStore),
+      applications:publicApplications(readContent(),applicationConfig).items
+    }));
+    return sendJson(res,200,result,{'cache-control':'no-store'});
   }
   if(path==='/api/public/rankings/agent-matrix'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取原生支持关系'},{allow:'GET'});

@@ -9,7 +9,7 @@ export function handleWorkEmbed(req,res,url,readStore){
  if(req.method!=='GET'&&req.method!=='HEAD')throw Object.assign(new Error('仅支持读取作品演示'),{status:405});
  const {work}=publicWorkDetail(readStore(),decodePathParam(match[1],'作品编号无效'));
  const isTryout=match[2]==='tryout';
- if(isTryout&&!work.hostedEligible)throw Object.assign(new Error('仅排名前 10 的作品可在平台体验'),{status:403});
+ if(isTryout&&!work.hostedEligible)throw Object.assign(new Error('此作品未获 10 个平台体验名额之一'),{status:403});
  const media=workLegacyMedia(work);
  const target=isTryout
   ?work.canTryOnPlatform&&!workLocalSandbox(work)&&workExternalEmbed(work)

@@ -1,3 +1,4 @@
+import {caseSearchBox,mountCaseSearch,renderCaseSearch} from '../modules/case-search-view.js';
 import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
@@ -37,7 +38,7 @@ function showcaseMedia(item,context,index){
 }
 
 function capability(item,type){
- if(item.canTryOnPlatform===true&&(workLocalSandbox(item)||workExternalEmbed(item)))return '平台在线体验';
+ if(item.canTryOnPlatform===true&&(item.kind==='work'||workLocalSandbox(item)||workExternalEmbed(item)))return '平台在线体验';
  if(workHttps(item.demoUrl))return '在线体验';
  if(workHttps(item.repoUrl)||item.packageFile)return '可下载源码';
  if(type==='skill')return '一键 Skill';
@@ -118,6 +119,7 @@ function renderTopWorks(top5){
 export function mountWorksHub(root,signal){
  const hub=root.querySelector('[data-works-hub]');
  if(!hub||signal?.aborted)return;
+ mountCaseSearch(hub,signal);
  const options={signal};
  hub.addEventListener('error',event=>{
   if(event.target.matches?.('[data-works-media]'))event.target.hidden=true;
@@ -215,6 +217,14 @@ export function renderWorksHubCards(rows){
 
 export async function renderWorksHub(route={},c={}){
  const query=worksHubQuery(route);
+ if(query.q&&!query.category&&!query.sub&&query.type==='all'){
+  return renderCaseSearch(query.q,c,items=>renderWorksHubCards(items.map(row=>{
+   const builtin=builtinTools.find(tool=>tool.id===row.id&&row.kind==='builtin');
+   const item=builtin?{...builtin,...row}:row;
+   return {item,category:item.category||'office',sub:item.subCategory||item.sub||'doc',type:item.type||'case',
+    isCreatorWork:row.kind==='work',isBuiltinTool:Boolean(builtin)};
+  })));
+ }
  let appItems=[],workItems=[],readFailure=false;
  const [worksRes,appsRes,leaderboardRes,easyWriteRes]=await Promise.allSettled([
   c.get('/api/public/works?pageSize=50'),
@@ -264,14 +274,9 @@ export async function renderWorksHub(route={},c={}){
    <div class="works-hub-head-copy"><h1>AI 应用案例</h1></div>
    <div class="works-hub-actions">${link('上传我的工具',{view:'work-edit'},'primary-button')}${link('去任务广场公开招募',{view:'market'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
   </header>
+  ${caseSearchBox(query.q)}
+  ${query.q?link('清除搜索',clearSearch,'text-button'):''}
   ${renderTopWorks(top5)}
-  <form id="works-hub-filters" class="works-hub-search" method="get" action="/">
-   <input type="hidden" name="view" value="works">${query.category?`<input type="hidden" name="category" value="${h(query.category)}">`:''}${query.sub?`<input type="hidden" name="sub" value="${h(query.sub)}">`:''}${query.type!=='all'?`<input type="hidden" name="type" value="${h(query.type)}">`:''}
-   <label class="works-hub-search-label" for="works-hub-q">搜索应用案例</label>
-   <input id="works-hub-q" name="q" type="search" maxlength="100" autocomplete="off" value="${h(query.q)}" placeholder="搜索案例名称、场景或 MJ: 编号">
-   <button type="submit" class="secondary-button">搜索</button>
-   ${query.q?link('清除搜索',clearSearch,'text-button'):''}
-  </form>
   <nav class="works-hub-categories" aria-label="AI 应用场景">${categoryPills}</nav>
   ${subPills?`<nav class="works-hub-subs" aria-label="${h(workCategoryName(query.category))}细分场景">${subPills}</nav>`:''}
   <nav class="works-hub-types" aria-label="作品类型">${typePills}</nav>

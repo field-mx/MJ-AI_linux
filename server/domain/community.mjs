@@ -153,6 +153,10 @@ export function publicCommunityPosts(store,query={},viewerId=null,{includeEngage
  if(includeEngagementTotal)result.engagementTotal=selected.reduce((total,post)=>total+post.likeCount+post.bookmarkCount,0);
  return {...result,revision:revision(result)};
 }
+export function publicCommunityCounts(store){
+ const posts=published(store);
+ return {publicPosts:posts.length,publicComments:posts.reduce((sum,post)=>sum+post.commentCount,0)};
+}
 export function publicCommunityAuthors(store){
  return new Map(published(store).filter(post=>!post.isTest&&!post.editorial).map(post=>[post.author.id, post.author]));
 }

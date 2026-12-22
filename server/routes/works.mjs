@@ -254,7 +254,7 @@ function serveSandbox(req,res,match,store,c){
  if(!work||!publishedAuthor(store,work)||work.runtimeStatus!=='static_sandbox'||!work.packageFile)throw invalid('作品沙箱不存在',404);
  const entry=publishedWorkMetrics(withPendingWorkStats(store,c.mutateBusinessStore)).byId.get(id);
  const preview=!entry?.canTryOnPlatform;
- if(preview&&!canViewWorkFile(c.sessionUser(req,store),work.authorId))throw invalid('仅排名前 10 的作品可在平台体验',403);
+ if(preview&&!canViewWorkFile(c.sessionUser(req,store),work.authorId))throw invalid('此作品未获 10 个平台体验名额之一',403);
  let parts;
  try{parts=safeWorkPath(decodePathParam(match[2]||'index.html','作品文件路径无效'));}
  catch{throw invalid('作品文件不存在',404);}

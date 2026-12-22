@@ -61,9 +61,11 @@ import {mergeJourneyContext,mergeJourneyContextPreservingNotes} from './journey-
 import {runContentTransition} from './portal-interactions.js';
 import {carryInfoRankingContext} from './info-ranking-context.js';
 import {renderEditorial,handleEditorialAction,handleEditorialSubmit} from '../pages/editorial.js';
+import {caseLoading} from './case-search-view.js';
 import {renderWorksHub,mountWorksHub} from '../pages/works-hub.js';
 import {renderWorkDetail,mountWorkDetail,handleWorkDetailAction} from '../pages/work-detail.js';
 import {renderWorkEditor,renderMyWorks,mountWorkEditor,handleWorkEditorAction,handleWorkEditorChange,handleWorkEditorSubmit} from '../pages/work-editor.js';
+import {renderAdminConsole,mountAdminConsole} from '../pages/admin-console.js';
 import {renderWorkAdmin,handleWorkAdminAction} from '../pages/work-admin.js';
 import {renderDirectHelpForm,renderMyHelps,handleDirectRequestAction,handleDirectRequestSubmit} from '../pages/direct-request.js';
 import {renderUsersPage,renderFriendsHub,handleUsersAction,handleUsersSubmit} from '../pages/users.js';
@@ -71,7 +73,7 @@ export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const readerViewport=window.matchMedia(mobileReaderQuery);
  const readerView=route=>route.view==='post'||route.view==='article';
- const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,users:renderUsersPage,friends:renderFriendsHub,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
+ const renderers={learn:renderLearn,works:renderWorksHub,work:renderWorkDetail,'work-edit':renderWorkEditor,'my-works':renderMyWorks,'admin-console':renderAdminConsole,'work-admin':renderWorkAdmin,'direct-help':renderDirectHelpForm,'my-helps':renderMyHelps,community:renderCommunity,post:renderPost,'my-replies':renderMyReplies,'community-notifications':renderCommunityNotifications,'post-edit':renderPostEditor,'my-posts':renderMyPosts,'community-report':renderCommunityReport,'community-admin':renderCommunityAdmin,users:renderUsersPage,friends:renderFriendsHub,orders:renderTradeCentre,order:renderTradeWorkspace,'trade-admin':renderTradeAdmin,info:renderInfo,article:renderArticle,industry:renderIndustry,rankings:renderRankings,models:renderModels,model:renderModel,compare:renderCompare,market:renderMarket,task:renderTask,publish:renderPublish,editorial:renderEditorial,guide:renderGuide,examples:renderExamples,creator:renderCreatorProfile,expert:renderCreatorProfile,case:renderCase,'provider-edit':renderCreatorEdit};
  const c={user:bridge.getUser(),route:parseRoute(location.search),comparison:readLocal('mijie.compare.v1',[],true),draft:null,context:null,task:null,industry:null,dirty:false,sequence:0,abort:null};
  let pending=readLocal('mijie.pendingIntent.v1',null,true),leaveTarget=null,favoriteType='task',favoriteRender=0,ordersRoute={view:'orders'},rankingTimer=null,unmountRankings=null,unmountNews=null,unmountInfoFeed=null,unmountTimeline=null,unmountCompanies=null,unmountDirections=null,unmountApplications=null,unmountSearch=null,unmountTasks=null,unmountCommunity=null,unmountCommunityAuthor=null,unmountDiscussionPrivate=null,unmountPublicProfile=null;
  let profileBookmarksAbort=null,profileThemeAbort=null,workStudio=null,workCard=null;
@@ -125,11 +127,13 @@ export function createRedesign(bridge){
   const admin=$('#profile-admin');
   const canReviewWorks=c.route.view==='profile'&&c.user?.isAdmin===true&&!c.user.isDemo;
   const verified=String(Boolean(c.user?.emailVerified));
-  if(canReviewWorks&&admin?.dataset.emailVerified!==verified){
+  const consoleAccess=c.user?.canAccessAdminConsole===true;
+  if(canReviewWorks&&(admin?.dataset.emailVerified!==verified||Boolean(admin?.querySelector('[data-console-entry]'))!==consoleAccess)){
    admin?.remove();
    $('#profile-view .profile-hub-groups').insertAdjacentHTML('beforeend',`<section id="profile-admin" class="profile-panel profile-hub-group" aria-labelledby="profile-admin-heading" data-email-verified="${h(verified)}">
     <h2 id="profile-admin-heading">管理后台</h2>
     <div class="profile-hub-actions">
+     ${consoleAccess?'<a class="profile-hub-pill profile-hub-primary" data-console-entry data-route href="?view=admin-console">站长控制台（数据 / API / 部署）</a>':''}
      <a class="profile-hub-pill" data-route href="?view=work-admin">作品审核</a>
      ${c.user.emailVerified?`<a class="profile-hub-pill" data-route href="?view=editorial">内容管理</a>
      <a class="profile-hub-pill" data-route href="?view=trade-admin">交易协调</a>
@@ -417,6 +421,7 @@ export function createRedesign(bridge){
   if(!activeRenderer){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
   const content=$('#redesign-content'),animate=!isMobileReader&&!cardReader&&!restoreCardList&&!communityOverlay&&!communityReturn&&!preserveScroll&&!fromHistory&&Boolean(renderedRoute)&&(direction!==0||document.body.dataset.view!==route.view);content.classList.remove('is-hidden');content.dataset.ready='false';content.setAttribute('aria-busy','true');if(!content.innerHTML.trim())content.innerHTML='<div class="rd-loading" role="status">正在加载…</div>';document.body.dataset.view=route.view;if(readerSource)document.body.dataset.readerSource=readerSource;else delete document.body.dataset.readerSource;
+  if(route.view==='works'&&route.q&&!route.category&&!route.type)content.innerHTML=caseLoading(route.q);
   const restoringInfoFeed=!restoreCardList&&route.view==='info'&&route.mode!=='search'&&(fromHistory||route.feedResume==='1');let infoFeedReadInterrupted=false;
   if(restoringInfoFeed){
    // Native history/layout scroll changes are not an instruction to discard the saved position.
@@ -493,6 +498,7 @@ export function createRedesign(bridge){
    if(!activeCard&&!restoreCardList&&!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
    if(['creator','expert','provider-edit'].includes(route.view))mountCreatorControls(content,c);
+   if(route.view==='admin-console')mountAdminConsole(content,c.abort.signal);
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
    if(route.view==='work'){
     if(route.mode==='try'&&content.querySelector('[data-work-mode="intro"]')){
@@ -751,6 +757,20 @@ export function createRedesign(bridge){
    case 'remove-journey-refs':case 'remove-context':case 'remove-draft-source':draftFromForm();c.draft=removeDraftSource(c.draft,a.dataset.action==='remove-draft-source'?a.dataset.sourceKind:undefined,a.dataset.sourceId);c.draftNotice='已移除所选引用，手工需求文字和任务分类保持。';storeDraft();await navigate(c.route,{replace:true,force:true});break;
    case 'recheck-draft-sources':draftFromForm();await navigate(c.route,{replace:true,force:true});break;
    case 'cancel-publish':await navigate({view:'market',mode:'publish'});break;
+   case 'case-search-publish':{
+    const query=String(c.route.q||'').trim();
+    if(!query||c.route.view!=='works')break;
+    c.user=bridge.getUser();
+    const existing=currentTaskDraft();
+    if(existing.description&&!existing.description.includes(query)){
+     const combined=existing.description+'\n\n'+query;
+     if(combined.length>2000){bridge.toast('现有需求说明空间不足，请先整理草稿。');break;}
+     existing.description=combined;
+     c.draft=existing;
+    }
+    await publish({title:query.slice(0,80),description:query});
+    break;
+   }
    case 'works-publish-intent':bridge.toast('作品上架即将开放，现在可以先到任务广场公开招募。');break;
   }
  }
@@ -779,7 +799,7 @@ export function createRedesign(bridge){
    if(form.id==='works-hub-filters'){
     event.preventDefault();
     const f=new FormData(form);
-    await navigate({view:'works',category:f.get('category')||undefined,sub:f.get('sub')||undefined,type:f.get('type')||undefined,q:String(f.get('q')||'').trim()||undefined});
+    await navigate(dockSearchRoute('works',String(f.get('q')||'').trim()));
     return;
    }
    if(form.id==='info-feed-filters'){
