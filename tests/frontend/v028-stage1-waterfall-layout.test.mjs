@@ -7,16 +7,16 @@ import {createFrontendManifest,stampFrontendHtml} from '../../scripts/frontend-m
 const src=new URL('../../src/',import.meta.url);
 const read=path=>readFileSync(new URL(path,src),'utf8');
 const portal=read('styles/portal.css').replace(/\/\*[\s\S]*?\*\//g,'');
-const feedSelector='body.redesign-active:is([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"]) #main-content.main';
+const feedSelector='body[data-portal-section]:not([data-portal-section=""]) #main-content.main';
 const layoutRules=[...portal.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
  .filter(([,selector])=>selector.trim()===feedSelector);
 const firstRule=layoutRules[0]?.[2];
 
-test('only the unified browse routes and open reader overlays opt into the wider responsive shell',()=>{
+test('portal lists, nested routes and open readers opt into the responsive shell',()=>{
  assert.ok(firstRule);
- assert.match(firstRule,/width:\s*100%/);
- assert.match(firstRule,/max-width:\s*none/);
- assert.match(firstRule,/padding-inline:\s*var\(--portal-gutter\)/);
+ assert.match(firstRule,/width:\s*calc\(100% - 2 \* var\(--portal-gutter\)\)/);
+ assert.match(firstRule,/max-width:\s*var\(--portal-content-max\)/);
+ assert.match(firstRule,/padding-inline:\s*0/);
  assert.match(portal,/\.redesign-active \.main\{max-width:1280px/);
  assert.doesNotMatch(portal,/has-floating-actions|#floating-actions|\.quick-toggle/);
  assert.doesNotMatch(portal,/--feed-columns:\s*6/);
@@ -24,17 +24,12 @@ test('only the unified browse routes and open reader overlays opt into the wider
 
 test('shared counts define responsive breakpoint ranges and all four layouts consume them',()=>{
  assert.match(firstRule,/--feed-columns:\s*2/);
- const breakpoints=[
-  ['width < 340px',1],['min-width: 768px',3],
-  ['min-width: 1024px',3],['min-width: 1280px',4],['min-width: 1680px',5]
- ];
- for(const [query,count] of breakpoints){
-  const marker='@media ('+query+') {';
-  const index=portal.indexOf(marker);
-  assert.ok(index>=0,marker);
-  const rule=portal.slice(index+marker.length,portal.indexOf('}',index+marker.length));
-  assert.ok(rule.includes(feedSelector),query);
-  assert.match(rule,new RegExp('--feed-columns:\\s*'+count+'\\b'),query);
+ const counts=layoutRules.map(([, ,body])=>body.match(/--feed-columns:\s*(\d+)/)?.[1]).filter(Boolean);
+ assert.deepEqual(counts,['2','3','4']);
+ for(const [width,count] of [[768,3],[1280,4]]){
+  const rule=portal.split('@media (min-width: '+width+'px) {')[1].split('@media')[0];
+  assert.ok(rule.includes(feedSelector),width+'px');
+  assert.ok(rule.includes('--feed-columns: '+count+';'),width+'px');
  }
  assert.match(portal,/--feed-grid-width:\s*min\(var\(--portal-content-max\),\s*100%\)/);
  assert.match(read('styles/task-plaza.css'),/grid-template-columns:repeat\(var\(--feed-columns,5\),minmax\(0,1fr\)\)/);

@@ -481,12 +481,7 @@ h1 {
   border-radius: 6px;
   font-weight: 750;
   white-space: nowrap;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease,
-    transform 120ms var(--ease-out),
-    box-shadow 160ms ease;
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .primary-button {
@@ -724,11 +719,7 @@ h1 {
   border: 1px solid transparent;
   border-radius: 7px;
   text-align: left;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    transform 140ms var(--ease-out),
-    box-shadow 160ms ease;
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .demand-item.is-active {
@@ -951,10 +942,7 @@ h1 {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 7px;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms var(--ease-out);
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .seller-card.is-top-match {
@@ -1376,7 +1364,6 @@ h1 {
   height: 100%;
   display: block;
   background: var(--blue);
-  transition: width 260ms var(--ease-in-out);
 }
 
 .progress-labels {
@@ -1710,7 +1697,6 @@ h1 {
 
 .modal::backdrop {
   background: rgba(2, 18, 36, 0.66);
-  backdrop-filter: blur(2px);
 }
 
 .modal header {
@@ -1764,9 +1750,6 @@ h1 {
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   font-size: 11px;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
 }
 
 .modal textarea {
@@ -1960,9 +1943,6 @@ h1 {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
 }
 
 .auth-form input:focus {
@@ -2211,7 +2191,7 @@ button:active:not(:disabled),
   color: var(--muted);
   font-size: 12px;
   cursor: pointer;
-  transition: all 200ms var(--ease-out);
+  transition: transform var(--motion-fast) var(--ease-spring-snappy);
 }
 .flow-pipeline button > span {
   width: 20px; height: 20px;
@@ -2221,7 +2201,7 @@ button:active:not(:disabled),
   color: var(--muted);
   font-size: 10px; font-weight: 700;
   flex: none;
-  transition: all 200ms;
+  transition: transform var(--motion-fast) var(--ease-spring-snappy);
 }
 .flow-pipeline button b { font-size: 12px; font-weight: 700; }
 .flow-pipeline button small { display: none; }
@@ -2241,7 +2221,7 @@ button:active:not(:disabled),
 .seller-card,
 .send-button,
 .sort-button {
-  transition: all 180ms var(--ease-out);
+  transition: transform var(--motion-fast) var(--ease-spring-snappy);
 }
 .primary-button:hover { transform: translateY(-1px); }
 .seller-card { animation: card-in 320ms var(--ease-out) backwards; }
@@ -2819,16 +2799,6 @@ button:active:not(:disabled),
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-}
 
 /* 0.5 personal workspace */
 
@@ -4445,21 +4415,6 @@ body[data-view="orders"] .workspace {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .nav-notification-dot,
-  .nav-item.is-active .nav-notification-dot {
-    animation: none;
-  }
-
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-}
 
 /* 0.7 bridge identity */
 :root {
@@ -5168,7 +5123,6 @@ body[data-view="market"] .workspace[data-mobile-stage="deal"] .match-column {
   background: var(--surface-subtle);
   border: 1px solid var(--line);
   border-radius: 10px;
-  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
 }
 .search-box .icon {
   width: 15px;
@@ -5288,7 +5242,7 @@ body[data-view="market"] .workspace[data-mobile-stage="deal"] .match-column {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 160ms ease;
+  transition: transform var(--motion-fast) var(--ease-spring-snappy);
 }
 .code-row button:disabled {
   border-color: var(--line);
@@ -5528,9 +5482,6 @@ body[data-view="market"] .workspace[data-mobile-stage="deal"] .match-column {
   inset: 0;
   z-index: 0;
 }
-.school-slide img {
-  will-change: transform, opacity;
-}
 .school-slide::after {
   content: "";
   position: absolute;
@@ -5582,7 +5533,6 @@ body[data-view="market"] .workspace[data-mobile-stage="deal"] .match-column {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 20px;
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(18px);
   overflow: hidden auto;
   max-height: calc(100dvh - 60px);
   color: #fff;

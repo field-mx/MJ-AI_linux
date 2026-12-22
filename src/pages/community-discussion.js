@@ -1,3 +1,5 @@
+import {renderCommunitySidebar} from './community-sidebar.js';
+import {communityLikeButton} from '../modules/community-likes.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {communityAvatar} from '../modules/community-avatar.js';
 import {routeUrl} from '../modules/router.js';
@@ -10,7 +12,7 @@ function pages(data,route,key='page'){return `<nav class="rd-pagination" aria-la
 function replyRow(item,route,ownerId,postAuthorId){
  if(item.deleted)return `<article class="community-reply community-reply-deleted mobile-comment-row mobile-comment-deleted" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-deleted-text muted">该评论已删除</p></article>`;
  const isPostAuthor=postAuthorId&&item.author.id===postAuthorId;
- return `<article class="community-reply mobile-comment-row" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions"><button type="button" class="text-button community-reply-like mobile-comment-like${item.liked?' is-active':''}" aria-label="给评论点赞" data-reply-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}">${item.liked?'♥':'♡'} <span data-like-count>${h(item.likeCount??0)}</span></button><button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
+ return `<article class="community-reply mobile-comment-row" data-reply-id="${h(item.id)}" id="reply-${h(item.id)}" tabindex="-1"><p class="community-reply-author">${creatorIdentity(item.author)}${isPostAuthor?'<span class="community-author-tag">作者</span>':''}${item.replyTo?` <span data-reply-reference="${h(item.replyTo.id)}">· ${item.replyTo.available?'回复 '+h(item.replyTo.author.name):'被回复内容已不可公开读取'}</span>`:''}</p><div class="community-body">${h(item.body)}</div><p class="community-date">${h(date(item.publishedAt))}${item.updatedAt!==item.publishedAt?' · 已编辑':''}</p><div class="portal-actions">${communityLikeButton(item,'reply')}<button type="button" class="text-button" data-reply-to="${h(item.id)}" data-reply-author-name="${h(item.author.name)}">回复</button>${item.author.id===ownerId?link('编辑',{...route,editReply:item.id,reply:undefined},'text-button'):''}${item.canDelete?`<button type="button" class="text-button community-delete-btn" data-reply-delete="${h(item.id)}">删除</button>`:''}${link('举报',{view:'community-report',id:route.id,replyId:item.id},'text-button')}</div></article>`;
 }
 export function renderReplies(data,route,ownerId,postAuthorId,{mobile=false}={}){
  if(!data.items.length)return data.total>0
@@ -74,10 +76,10 @@ export function renderReplyComposer(route,c){
 export function renderOwnedReplies(data,route){return `${data.items.map(item=>`<article class="community-owned-card" data-owned-reply="${h(item.id)}"><h2>本人回复</h2><div class="community-body">${h(item.body)}</div><p>${item.status==='published'?'已发布':'已撤回'}${item.moderationHidden?' · 管理隐藏':''}${!item.isPublic?' · 当前不公开':''}</p>${item.moderationHidden?`<p>处理说明：${h(item.moderationNote||'暂不可公开')}</p>`:''}<div class="portal-actions">${link('查看讨论与编辑',{view:'post',id:item.postId,editReply:item.id},'secondary-button')}${item.status==='published'?`<button type="button" class="text-button" data-reply-withdraw="${h(item.id)}">撤回回复</button>`:''}</div></article>`).join('')||'<div class="rd-empty"><strong>你还没有已提交的回复</strong></div>'}${pages(data,route)}`;}
 export async function renderMyReplies(route,c){let data=null;try{data=validateReplyPage(await c.get('/api/me/community/replies',{page:route.page||1,limit:20}),{ownerId:c.user.id,owned:true});}catch(e){if(e.name==='AbortError')throw e;}c.ownedRepliesSnapshot=data;const drafts=c.replyDrafts.list(c.user.id);return `<header class="learn-intro"><h1>我的回复与草稿</h1><p>仅当前账号可见，本设备草稿与服务端回复状态分开。</p>${link('返回社区',{view:'community'},'secondary-button')}${link('讨论通知',{view:'community-notifications'},'text-button')}</header><section><h2>本设备未提交的回复稿</h2>${c.replyDrafts.hadCorrupt(c.user.id)?'<p role="alert">部分草稿无法恢复，请检查已有备份。</p>':''}${drafts.length?drafts.map(d=>`<article class="community-owned-card"><div class="community-body">${h(d.body||'尚未输入正文')}</div>${link('继续这份回复稿',{view:'post',id:d.postId},'secondary-button')}<button type="button" class="text-button" data-reply-discard="${h(d.postId)}">删除这份本设备稿</button></article>`).join(''):'<p>本设备没有当前账号的回复稿。</p>'}</section><p data-discussion-private-status role="status">${data?'本人回复会自动核对。':'本人回复读取未完成，不表示没有记录。'}</p><button type="button" class="text-button" data-discussion-private-retry>重新读取</button><section data-discussion-private-results>${data?renderOwnedReplies(data,route):''}</section>`;}
 const notificationActions={
- community_reply:'回复了讨论',
+ community_reply:'评论了你的帖子',
  community_post_like:'赞了你的帖子',
  community_reply_like:'赞了你的评论',
- community_follow:'关注了你',
+ community_follow:'开始关注你了',
  friend_request:'向你发送了好友申请',
  friend_accepted:'已通过你的好友申请'
 };
@@ -92,44 +94,58 @@ function renderNotificationTabs(route,data,friendsData=null){
   </a>`;
  }).join('')}</nav>`;
 }
+function notificationTime(iso){
+ const minutes=Math.floor((Date.now()-Date.parse(iso))/60000);
+ if(minutes<1)return '刚刚';
+ if(minutes<60)return minutes+'分钟前';
+ if(minutes<1440)return Math.floor(minutes/60)+'小时前';
+ if(minutes<10080)return Math.floor(minutes/1440)+'天前';
+ return date(iso);
+}
+function notificationReply(n){
+ const id='notice-reply-'+h(n.id);
+ return `<div class="notification-actions">
+  <button type="button" class="notification-pill" data-notification-reply="${h(n.replyId)}" aria-controls="${id}" aria-expanded="false">回复</button>
+  ${communityLikeButton(n,'notification')}
+ </div>
+ <form id="${id}" class="notification-reply" data-notification-reply-form hidden>
+  <textarea name="body" rows="2" maxlength="5000" required aria-label="回复 ${h(n.actor.name)}" placeholder="回复 @${h(n.actor.name)}"></textarea>
+  <div class="notification-actions">
+   <button type="button" class="notification-pill" data-notification-cancel>取消</button>
+   <button type="submit" class="notification-pill" data-notification-send>发送</button>
+  </div>
+  <p role="alert"></p>
+ </form>`;
+}
 function renderNotificationRow(n){
- if(n.type==='work_approved'||n.type==='work_rejected'){
-  const approved=n.type==='work_approved';
-  return `<li class="notification-row" data-notification-id="${h(n.id)}">
-   <span class="community-avatar" aria-hidden="true">${approved?'✓':'↩'}</span>
-   <div class="notification-content">
-    <p class="notification-event"><strong>${h(n.workTitle)}</strong> ${approved?'已过审':'已退回'}</p>
-    <div class="notification-meta"><time datetime="${h(n.createdAt)}">${h(date(n.createdAt))}</time>${n.readAt?'':'<span class="notification-marker">未读</span>'}</div>
-    <p class="notification-excerpt">${approved?'存证编号：'+h(n.workCode):'退回原因：'+h(n.reason)}</p>
-    <div class="notification-actions">
-     ${approved?link('查看公开页',{view:'work',id:n.workCode},'notification-pill'):link('编辑作品',{view:'work-edit',id:n.workId},'notification-pill')}
-     ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
-    </div>
-   </div>
-  </li>`;
- }
- const reply=n.type==='community_reply';
- const friendReq=n.type==='friend_request';
- const friendAcc=n.type==='friend_accepted';
- const target=n.postId?{view:'post',id:n.postId,reply:n.replyId}:{view:'creator',id:n.actor?.id};
- const avatar=n.available?communityAvatar(n.actor):'<span class="community-avatar" aria-hidden="true">·</span>';
- const cover=n.available&&n.coverUrl?`<a class="notification-cover" data-route href="${h(routeUrl(target))}" aria-label="查看帖子">
-  <img src="${h(n.coverUrl)}" alt="" width="64" height="64" loading="lazy" decoding="async" data-notification-cover></a>`:'';
+ const work=n.type==='work_approved'||n.type==='work_rejected',approved=n.type==='work_approved';
+ const reply=n.available&&n.type==='community_reply';
+ const target=n.available&&n.postId?{view:'post',id:n.postId,reply:n.replyId}:null;
+ const cover=target&&n.coverUrl?`<a class="notification-cover" data-route href="${h(routeUrl(target))}" aria-label="查看帖子 ${h(n.postTitle)}">
+  <img src="${h(n.coverUrl)}" alt="" width="48" height="48" loading="lazy" decoding="async" data-notification-cover></a>`:'';
+ const avatar=work?`<span class="community-avatar" aria-hidden="true">${approved?'✓':'↩'}</span>`:
+  n.available?communityAvatar(n.actor):'<span class="community-avatar" aria-hidden="true">·</span>';
+ const name=work?`<strong>${h(n.workTitle)}</strong>`:!n.available?'通知内容已不可见':
+  creatorIdentity(n.actor,{avatar:false})+(n.actor.isFriend?'<span class="notification-friend-tag">你的好友</span>':'');
+ const action=work?(approved?'已过审':'已退回'):n.available?notificationActions[n.type]:'';
+ const text=work?(approved?'存证编号：'+n.workCode:'退回原因：'+n.reason):n.available?n.excerpt:null;
+ const follow=n.available&&n.type==='community_follow'?`<button type="button" class="notification-pill notification-follow" data-notification-follow="${h(n.actor.id)}" aria-pressed="${Boolean(n.actor.isFollowing)}">${n.actor.isFollowing?'已关注':'回关'}</button>`:'';
+ const workLink=approved?link('查看公开页',{view:'work',id:n.workCode},'notification-pill'):
+  work?link('编辑作品',{view:'work-edit',id:n.workId},'notification-pill'):'';
+ const friendLink=n.available&&n.type==='friend_accepted'?link('查看好友',{view:'friends'},'notification-pill'):'';
  return `<li class="notification-row" data-notification-id="${h(n.id)}">
-  ${avatar}<div class="notification-content">
-   ${n.available?
-    `<p class="notification-event">${creatorIdentity(n.actor,{avatar:false})} <span>${h(notificationActions[n.type])}</span></p>`:
-    '<p class="notification-event">通知内容已不可见</p>'}
-   <div class="notification-meta"><time datetime="${h(n.createdAt)}">${h(date(n.createdAt))}</time>${n.readAt?'':'<span class="notification-marker">未读</span>'}</div>
-   ${n.available&&n.excerpt?`<p class="notification-excerpt">${h(n.excerpt)}</p>`:''}
-   ${n.available&&n.postTitle?`<p class="notification-target">${link(n.postTitle,target)}</p>`:''}
-   <div class="notification-actions">
-    ${n.available&&reply?link('回复',{...target,replyTo:n.replyId},'notification-pill'):''}
-    ${n.available&&friendReq&&n.actor?.id?link('查看主页',{view:'creator',id:n.actor.id},'notification-pill'):''}
-    ${n.available&&friendAcc?link('查看好友',{view:'friends'},'notification-pill'):''}
-    ${!n.readAt?`<button type="button" class="notification-pill" data-notification-read="${h(n.id)}">标为已读</button>`:''}
+  ${avatar}
+  <div class="notification-content">
+   <p class="notification-event">${name}</p>
+   <div class="notification-meta">
+    ${target?`<a data-route href="${h(routeUrl(target))}" title="${h(n.postTitle)}">${h(action)}</a>`:h(action)}
+    <time datetime="${h(n.createdAt)}" title="${h(date(n.createdAt))}">${h(notificationTime(n.createdAt))}</time>
    </div>
-  </div>${cover}
+   ${text?`<p class="notification-excerpt">${h(text)}</p>`:''}
+   ${reply?notificationReply(n):''}
+  </div>
+  ${cover||follow||workLink||friendLink}
+  ${n.readAt?'':`<button type="button" class="notification-marker" data-notification-read="${h(n.id)}" aria-label="标为已读" title="标为已读"></button>`}
  </li>`;
 }
 export function renderNotificationResults(data,route,friendsData=null){
@@ -162,13 +178,12 @@ export async function renderCommunityNotifications(route,c){
  c.discussionNotificationsSnapshot=data;
  c.discussionFriendsSnapshot=friendsData;
  const failed=!data||Boolean(friendsData?.error);
- return `<section class="notification-inbox" aria-labelledby="notification-heading">
-  <header class="notification-heading">
-   <h1 id="notification-heading">讨论通知</h1>
-   <div class="notification-actions">${link('返回社区',{view:'community'},'notification-pill')}${link('我的回复与草稿',{view:'my-replies'},'notification-pill')}</div>
-  </header>
-  <section aria-label="通知列表" data-discussion-private-results>${data||friendsData?renderNotificationResults(data,route,friendsData):renderNotificationTabs(route,null)}</section>
-  <p class="notification-status" data-discussion-private-status role="status">${data?'':'通知暂时读取失败。'}</p>
-  <button type="button" class="notification-pill" data-discussion-private-retry ${failed?'':'hidden'}>重新读取</button>
- </section>`;
+ return `<div class="community-stream">
+  ${renderCommunitySidebar(route)}
+  <section class="notification-inbox" aria-label="讨论通知">
+   <section aria-label="通知列表" data-discussion-private-results>${data||friendsData?renderNotificationResults(data,route,friendsData):renderNotificationTabs(route,null)}</section>
+   <p class="notification-status" data-discussion-private-status role="status">${data?'':'通知暂时读取失败。'}</p>
+   <button type="button" class="notification-pill" data-discussion-private-retry ${failed?'':'hidden'}>重新读取</button>
+  </section>
+ </div>`;
 }

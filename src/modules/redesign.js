@@ -1,7 +1,6 @@
 import {listArticleBookmarks,setArticleBookmark} from './article-bookmarks.js';
 import {mountArticleReader} from './article-reader.js';
 import {mobileReaderQuery} from './mobile-reader-shell.js';
-import {learnChapters,learnSection} from './learn-experience-data.js';
 import {communityKey,communityReturnRoute} from './community-data.js';
 import {mountInfoFeed} from './info-feed-controls.js';
 import {infoFeedRoute} from './info-feed-data.js';
@@ -114,18 +113,6 @@ export function createRedesign(bridge){
   const section=sectionFor(c.route);
   document.body.dataset.portalSection=section||'';
   mobileHeader.setSection(section);
-  const era=$('#learn-era-nav');
-  era.hidden=section!=='learn';
-  if(!era.hidden){
-   const currentEra=learnSection(c.route);
-   for(const link of era.querySelectorAll('[data-learn-era]')){
-    const selected=link.dataset.learnEra===currentEra;
-    link.classList.toggle('is-active',selected);
-    if(selected)link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-   }
-   era.style.setProperty('--learn-era-index',String(learnChapters.findIndex(([id])=>id===currentEra)));
-  }
   const sectionNav=$('#section-navigation'),markup=renderSectionNavigation(c.route);
   if(sectionNav.innerHTML!==markup){
    const focusHref=sectionNav.contains(document.activeElement)?document.activeElement.getAttribute('href'):null;
@@ -764,12 +751,6 @@ export function createRedesign(bridge){
   });
   const sectionNav=document.createElement('div');sectionNav.id='section-navigation';$('.main').prepend(sectionNav);
   const content=document.createElement('section');content.id='redesign-content';$('.main').append(content);
-  const era=document.createElement('nav');
-  era.id='learn-era-nav';era.className='learn-era-nav';era.hidden=true;
-  era.setAttribute('aria-label','AI是什么阅读位置');
-  era.innerHTML='<span class="learn-era-slider" aria-hidden="true"></span>'+learnChapters.map(([id,label])=>
-   link(label,{view:'learn',section:id}).replace('<a ','<a data-learn-era="'+id+'" ')).join('');
-  document.body.append(era);
   request('/api/public/config').then(cfg=>{const appBtn=document.querySelector('[data-app-download-button]');if(appBtn)appBtn.hidden=!cfg?.appAvailable;}).catch(()=>{});
   const mobile=matchMedia(mobilePortalQuery);
   mobileHeader=mountMobileHeader(globalDock.header,mobile);

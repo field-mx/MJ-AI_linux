@@ -1,0 +1,73 @@
+/* Shared motion. The authored state is always usable without animation. */
+:root {
+  --motion-fast: 140ms;
+  --motion-base: 240ms;
+  --motion-slow: 380ms;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: var(--ease-out-expo);
+  --ease-spring-smooth: var(--ease-out-expo);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring-snappy: linear(0, .072 4%, .238 8%, .614 16%, .889 24%, 1.044 35%, 1.064 42%, 1.038 54%, .998 72%, 1);
+    --ease-spring-smooth: linear(0, .052 5%, .177 10%, .478 20%, .737 30%, .902 40%, .984 50%, 1.015 60%, 1.012 73%, 1);
+  }
+}
+
+@keyframes motion-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-enter, .motion-list > :nth-child(-n+8) {
+    animation: motion-enter var(--motion-base) var(--ease-out-expo) backwards;
+  }
+  .motion-list > :nth-child(2) { animation-delay: 20ms; }
+  .motion-list > :nth-child(3) { animation-delay: 40ms; }
+  .motion-list > :nth-child(4) { animation-delay: 60ms; }
+  .motion-list > :nth-child(5) { animation-delay: 80ms; }
+  .motion-list > :nth-child(6) { animation-delay: 100ms; }
+  .motion-list > :nth-child(7) { animation-delay: 120ms; }
+  .motion-list > :nth-child(8) { animation-delay: 140ms; }
+  :is(.motion-press, .dock-theme, .section-tab) {
+    transition: transform var(--motion-base) var(--ease-spring-snappy);
+  }
+  :is(.motion-press, .dock-theme, .section-tab):active:not(:disabled) {
+    transition-duration: var(--motion-fast);
+    transform: scale(.97);
+  }
+}
+
+/* The tab's fill is a separate layer so only opacity changes. */
+.motion-tab { position: relative; isolation: isolate; }
+.motion-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--site-hover);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out-expo);
+}
+.motion-tab:is(:hover, [aria-selected=true], [aria-current=page], .is-active)::before { opacity: 1; }
+
+/* Keep the new snapshot above the old one in both directions. */
+::view-transition, ::view-transition-group(root), ::view-transition-image-pair(root),
+::view-transition-old(root), ::view-transition-new(root) { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 0; }
+::view-transition-new(root) { z-index: 1; }
+html.theme-switching, html.theme-switching :where(*), html.theme-switching :where(*)::before, html.theme-switching :where(*)::after {
+  transition-property: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(*), :where(*)::before, :where(*)::after {
+    animation: none !important;
+    transition-property: none !important;
+    scroll-behavior: auto !important;
+  }
+}

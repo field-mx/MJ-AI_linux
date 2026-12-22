@@ -3,7 +3,8 @@ import {mountCommunityReader} from './community-reader.js';
 import {openCommunityShareDialog} from './community-share.js';
 import {request,queryPath} from './api-client.js';
 import {clientId} from './client-id.js';
-import {h} from './shared-ui.js';
+import {mountNotificationActions} from './notification-actions.js';
+import {toggleCommunityLike} from './community-likes.js';
 import {hideBrokenCommunityAvatar} from './community-avatar.js';
 import {readPublicReferences,referenceKey} from './public-references.js';
 import {communitySignature} from './community-data.js';
@@ -21,7 +22,7 @@ export function captureReplyDraft(c,root=globalThis.document?.querySelector('#re
 export function replyMayLeave(c,root){captureReplyDraft(c,root);return !c.replyWriter?.storageFailed||globalThis.confirm('回复稿未能保存到本设备。建议先复制正文备份。仍要离开？');}
 const held=(doc,root)=>doc.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||[...doc.querySelectorAll('dialog[open]')].some(dialog=>dialog!==root);
 function paintRegion(node,html){const doc=node.ownerDocument,scroller=node.closest('.community-xhs-scroll'),surface=node.closest('.community-xhs-surface'),view=scroller&&doc.defaultView.getComputedStyle(scroller).overflowY==='auto'?scroller:surface&&doc.defaultView.getComputedStyle(surface).display!=='contents'?surface:doc.defaultView,focused=doc.activeElement,inside=node.contains(focused),old=inside?focused.getBoundingClientRect().top:null,href=focused?.getAttribute?.('href'),top=node.getBoundingClientRect().top,scroll=view.scrollTop??view.scrollY;
- const identities=['data-reply-id','data-notification-id','data-owned-reply','data-post-id'],card=focused?.closest?.(identities.map(a=>'['+a+']').join(',')),identity=card&&identities.find(a=>card.hasAttribute(a)),cardId=identity&&card.getAttribute(identity),actions=['data-notification-read','data-reply-withdraw','data-reply-to','data-reply-like','data-community-follow','data-community-like','data-community-bookmark','data-community-discussion-link','data-gallery-index','data-gallery-direction'],action=actions.find(a=>focused?.hasAttribute?.(a)),actionId=action&&focused.getAttribute(action);node.innerHTML=html;
+ const identities=['data-reply-id','data-notification-id','data-owned-reply','data-post-id'],card=focused?.closest?.(identities.map(a=>'['+a+']').join(',')),identity=card&&identities.find(a=>card.hasAttribute(a)),cardId=identity&&card.getAttribute(identity),actions=['data-notification-follow','data-notification-reply','data-notification-read','data-reply-withdraw','data-reply-to','data-reply-like','data-community-follow','data-community-like','data-community-bookmark','data-community-discussion-link','data-gallery-index','data-gallery-direction'],action=actions.find(a=>focused?.hasAttribute?.(a)),actionId=action&&focused.getAttribute(action);node.innerHTML=html;
  if(inside){
   if(doc.activeElement!==doc.body&&doc.activeElement!==doc.documentElement&&doc.activeElement!==focused)return;
   const freshCard=identity?[...node.querySelectorAll('['+identity+']')].find(n=>n.getAttribute(identity)===cardId):null,scope=freshCard||node;
@@ -131,13 +132,12 @@ export function mountCommunityDiscussion(c){
   const replyLike=target.closest('[data-reply-like]');
   if(replyLike&&!replyLike.disabled){
    event.preventDefault();
-   const id=replyLike.dataset.replyLike,wasLiked=replyLike.getAttribute('aria-pressed')==='true',next=!wasLiked,countEl=replyLike.querySelector('[data-like-count]'),prevCount=Number(countEl?.textContent||0);
+   const id=replyLike.dataset.replyLike,next=replyLike.getAttribute('aria-pressed')!=='true';
    if(!owner||c.user?.isDemo){if(mobile)authenticate('post-comment-like',{id,selected:next});else c.communityAuthenticate(route,null);return;}
-   const paint=(liked,cnt)=>{replyLike.classList.toggle('is-active',liked);replyLike.setAttribute('aria-pressed',liked?'true':'false');replyLike.innerHTML=`${liked?'♥':'♡'} <span data-like-count>${h(cnt)}</span>`;};
-   paint(next,Math.max(0,prevCount+(next?1:-1)));replyLike.disabled=true;
-   try{const res=await request('/api/me/community/replies/'+encodeURIComponent(id)+'/like',{method:'PUT',body:JSON.stringify({liked:next}),signal:controller.signal});if(current())paint(Boolean(res.liked),res.likeCount??Math.max(0,prevCount+(next?1:-1)));}
-   catch(e){if(current()&&e.name!=='AbortError'){paint(wasLiked,prevCount);if(mobile&&e.status===401)authenticate('post-comment-like',{id,selected:next},owner);else c.toast?.(e.message||'点赞失败');}}
-   finally{replyLike.disabled=false;}
+   try{
+    const result=await toggleCommunityLike(replyLike,event,controller.signal);
+    if(current()&&known)for(const reply of discussionReplies(known.replies))if(reply.id===id)Object.assign(reply,result);
+   }catch(e){if(current()&&e.name!=='AbortError'){if(mobile&&e.status===401)authenticate('post-comment-like',{id,selected:next},owner);else c.toast?.(e.message||'点赞失败');}}
    return;
   }
   const replyDelete=target.closest('[data-reply-delete]');
@@ -173,6 +173,9 @@ export function mountDiscussionPrivate(c){
  const current=()=>active&&c.route===route&&c.user?.id===owner&&root.isConnected;
  const path=notifications?'/api/me/community/notifications':'/api/me/community/replies';
  const retry=root.querySelector('[data-discussion-private-retry]');
+ const heldOpen=()=>held(doc)||actions?.editing();
+ const resume=()=>{if(current()&&deferred&&!heldOpen())read();};
+ const actions=notifications?mountNotificationActions(region,c,{current,lookup:id=>data?.items.find(n=>n.id===id),signal:controller.signal,resume}):null;
  async function read(){
   if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{
@@ -182,7 +185,7 @@ export function mountDiscussionPrivate(c){
     : Promise.resolve(null);
    const [result,nextFriends]=await Promise.all([resultPromise,friendsPromise]);if(!current())return;
    const next=notifications?validateNotifications(result):validateReplyPage(result,{ownerId:owner,owned:true});
-   if(held(doc)){
+   if(heldOpen()){
     let uncertain=false;
     if(notifications)for(const node of region.querySelectorAll('[data-notification-id]')){
      let fresh=next.items.find(n=>n.id===node.dataset.notificationId),missing=false;
@@ -190,23 +193,24 @@ export function mountDiscussionPrivate(c){
      if(!current())return;
      if(missing||fresh&&!fresh.available){node.innerHTML='<p>通知内容已不可见</p>';signature=null;}
     }
-    deferred=true;status.textContent=uncertain?'部分旧通知尚未重新核验，当前输入保持，结束后继续读取。':'状态有待更新，输入结束后重新核对。';return;
+    deferred=true;if(!notifications||uncertain)status.textContent=uncertain?'部分旧通知尚未重新核验，当前输入保持，结束后继续读取。':'状态有待更新，输入结束后重新核对。';return;
    }
    const nextSig=communitySignature(isFriendsTab?{data:next,friendsData:nextFriends}:next);
-   if(nextSig!==signature){paintRegion(region,notifications?renderNotificationResults(next,route,nextFriends):renderOwnedReplies(next,route));signature=nextSig;}
+   if(nextSig!==signature){paintRegion(region,notifications?renderNotificationResults(next,route,nextFriends):renderOwnedReplies(next,route));actions?.revealTab();signature=nextSig;}
    data=next;friendsData=nextFriends;c.discussionNotificationsSnapshot=notifications?next:c.discussionNotificationsSnapshot;if(isFriendsTab)c.discussionFriendsSnapshot=nextFriends;
    status.textContent=notifications?'':'已核对当前账号的最新状态。';if(notifications)retry.hidden=!nextFriends?.error;
   }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401||e.status===403){const focusLost=region.contains(doc.activeElement);region.innerHTML='';if(focusLost){status.setAttribute('tabindex','-1');status.focus({preventScroll:true});}data=null;friendsData=null;signature=null;status.textContent='当前账号无法读取这些资料，原内容已移除。';}else status.textContent=notifications?'通知暂时读取失败。':'本次读取未完成，当前显示尚未重新核验。';if(notifications)retry.hidden=false;}
-  finally{busy=false;if(current()&&deferred&&!held(doc))setTimeout(read,0);}
+  finally{busy=false;if(current()&&deferred&&!heldOpen())setTimeout(read,0);}
  }
  if(notifications)c.refreshDiscussionNotifications=read;
  async function click(event){const t=event.target;if(t.closest('[data-discussion-private-retry]'))read();const discard=t.closest('[data-reply-discard]');if(discard){if(!view.confirm('删除这份本设备回复稿？服务端回复不受影响。'))return;if(!c.replyDrafts.remove(owner,discard.dataset.replyDiscard)){status.textContent='本设备未能删除稿件，请稍后再试。';return;}await c.navigate(route,{replace:true,force:true});return;}
-  const mark=t.closest('[data-notification-read]'),withdraw=t.closest('[data-reply-withdraw]');if(!mark&&!withdraw||writing)return;const id=mark?.dataset.notificationRead||withdraw.dataset.replyWithdraw,item=data?.items.find(x=>x.id===id);if(!item)return;if(withdraw&&!view.confirm('撤回这条公开回复？本人仍可在“我的回复”核对。'))return;
+  const row=notifications&&!t.closest('a,button,form')?t.closest('[data-notification-id]'):null;
+  const mark=t.closest('[data-notification-read]')||row?.querySelector('[data-notification-read]'),withdraw=t.closest('[data-reply-withdraw]');if(!mark&&!withdraw||writing)return;const id=mark?.dataset.notificationRead||withdraw.dataset.replyWithdraw,item=data?.items.find(x=>x.id===id);if(!item)return;if(withdraw&&!view.confirm('撤回这条公开回复？本人仍可在“我的回复”核对。'))return;
   const payload=mark?{actorId:owner}: {actorId:owner,postId:item.postId,expectedVersion:item.version,status:'withdrawn'},fingerprint=JSON.stringify({id,...payload}),key=writeKeys.get(fingerprint)||clientId();writeKeys.set(fingerprint,key);writing=true;(mark||withdraw).setAttribute('aria-disabled','true');
   try{await request(mark?path+'/'+encodeURIComponent(id)+'/read':path+'/'+encodeURIComponent(id),{method:mark?'POST':'PUT',body:JSON.stringify({...payload,requestId:key}),signal:controller.signal});if(current()){c.refreshDiscussionBadge?.();await read();}}catch(e){if(current()&&e.name!=='AbortError'){status.textContent=e.message+' 请重新读取后核对，未重复提交。';if(e.status===401)c.communityAuthenticate(route,owner);}}finally{writing=false;if(current()&&(mark||withdraw).isConnected)(mark||withdraw).removeAttribute('aria-disabled');}
  }
  const imageError=event=>{hideBrokenCommunityAvatar(event);if(event.target.matches('[data-notification-cover]'))event.target.parentElement.hidden=true;};
- const resume=()=>{if(deferred&&!held(doc))read();};root.addEventListener('error',imageError,true);root.addEventListener('click',click);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',read);view.addEventListener('focus',read);const timer=setInterval(read,30000);
+ root.addEventListener('error',imageError,true);root.addEventListener('click',click);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',read);view.addEventListener('focus',read);const timer=setInterval(read,30000);
  return()=>{active=false;if(c.refreshDiscussionNotifications===read)c.refreshDiscussionNotifications=null;controller.abort();clearInterval(timer);root.removeEventListener('error',imageError,true);root.removeEventListener('click',click);doc.removeEventListener('focusout',resume);doc.removeEventListener('visibilitychange',read);view.removeEventListener('focus',read);};
 }
 

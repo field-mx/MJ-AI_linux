@@ -118,7 +118,6 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
   min-width: 0;
   border: 1px solid #c6d5c8;
   border-radius: 12px;
-  transition: width 230ms cubic-bezier(.22,1,.36,1);
 }
 .studio-preview[data-viewport="phone"] > .work-theme-surface {
   width: min(100%, 390px);

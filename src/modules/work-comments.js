@@ -1,3 +1,5 @@
+import {likeIcon, paintLike, toggleLike} from './like-button.js';
+
 // Shared by the SPA and the CSP-isolated EasyWrite document.
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -25,17 +27,6 @@ function avatar(author) {
     badge.append(img);
   }
   return badge;
-}
-
-function likeIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M7 10H3v11h4zM7 10l4-5 1-3c2.5 0 3.3 1.5 2.8 4L14 9h5a2 2 0 0 1 2 2.5l-1.8 7.4A2.8 2.8 0 0 1 16.5 21H11l-4-1');
-  svg.append(path);
-  return svg;
 }
 
 function relativeTime(date) {
@@ -157,13 +148,27 @@ export function mountWorkComments(root, workKey) {
     const {id, liked, likeCount} = comment;
     const path = '/' + encodeURIComponent(id);
     const bar = el('div', 'wc-actions');
-    const like = button('wc-like', '', () => {
+    const like = button('wc-like like-button', '', async event => {
       if (!viewer) return login();
-      refresh(() => request(path + '/like', liked ? 'DELETE' : 'POST'));
+      if (busy || signal.aborted) return;
+      busy = sort.disabled = true;
+      status.replaceChildren();
+      try {
+        // Keep the current comment, draft and animation mounted while saving.
+        const result = await toggleLike(like, event, next => request(path + '/like', next ? 'POST' : 'DELETE'));
+        if (!signal.aborted) {
+          Object.assign(comment, result);
+          like.setAttribute('aria-label', comment.liked ? '取消点赞' : '点赞');
+        }
+      } catch (error) {
+        if (!signal.aborted) status.textContent = error.message;
+      } finally {
+        busy = sort.disabled = false;
+      }
     });
-    like.setAttribute('aria-pressed', String(liked));
     like.setAttribute('aria-label', liked ? '取消点赞' : '点赞');
-    like.append(likeIcon(), document.createTextNode(String(likeCount)));
+    like.innerHTML = likeIcon + '<span data-like-count></span>';
+    paintLike(like, liked, likeCount);
     const reply = button('wc-reply', '回复', () => {
       if (!viewer) return login();
       if (busy) return;

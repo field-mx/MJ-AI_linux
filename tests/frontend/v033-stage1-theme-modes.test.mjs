@@ -101,7 +101,7 @@ test('theme tokens give readable labels and ensure the drawing surface and custo
 test('the isolated tool serves shared theme files with its original CSP and isolation', async t => {
   const server = await startTestServer();
   t.after(() => server.stop());
-  const paths = ['theme-boot.js', 'modules/site-theme.js', 'styles/theme-modes.css'];
+  const paths = ['theme-boot.js', 'modules/site-theme.js', 'modules/like-button.js', 'styles/like-button.css', 'modules/motion-primitives.js', 'styles/motion-primitives.css', 'styles/theme-modes.css'];
   for (const path of paths) {
     const url = server.baseUrl + '/tools/easywrite/dock/' + path.split('/').at(-1) + '?v=0.33.0';
     const response = await fetch(url);

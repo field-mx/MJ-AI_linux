@@ -164,7 +164,7 @@ test('阅读样式保留 900 像素断点、安全区和弹层尺寸', () => {
   const css = readFileSync(new URL('../../src/styles/community.css',import.meta.url),'utf8');
   assert.match(css,/width: min\(1060px, calc\(100vw - 64px\)\)/);
   assert.match(css,/height: min\(86dvh, 760px\)/);
-  assert.match(css,/backdrop-filter: blur\(4px\)/);
+  assert.match(css,/\.community-reader-dialog::backdrop\s*\{\s*background: rgb\(18 34 28 \/ 68%\);\s*\}/);
   assert.match(css,/@media \(width < 900px\)/);
   assert.match(css,/env\(safe-area-inset-bottom\)/);
 });

@@ -52,6 +52,7 @@ function actor(id) {
 test('real replies, likes and follows use private, deduplicated notification inboxes',async t=>{
   const fixture={
     users:['owner','sender','other'].map(actor),sellers:[],demands:[],rooms:[],messages:[],orders:[],portfolios:[],
+    friendships:[{id:'owner-sender',userIds:['owner','sender'],createdAt:now}],
     communityMedia:[{id:'cover',ownerId:'owner',mimeType:'image/png',width:2,height:2,byteSize:24,status:'ready'}],
     communityPosts:[{id:'post-one',authorId:'owner',title:'本地讨论',body:'帖子正文',topic:'general',imageIds:['cover'],
       status:'published',visibility:'public',version:1,createdAt:now,publishedAt:now,updatedAt:now}]
@@ -95,7 +96,7 @@ test('real replies, likes and follows use private, deduplicated notification inb
   const likes=await (await call(inbox+'?category=likes&limit=1',{cookie:owner})).json();
   assert.equal(likes.total,2);
   assert.equal(likes.items.length,1);
-  assert.deepEqual(Object.keys(likes.items[0].actor).sort(),['avatarUrl','creatorAvailable','id','name']);
+  assert.deepEqual(Object.keys(likes.items[0].actor).sort(),['avatarUrl','creatorAvailable','id','isFollowing','isFriend','name']);
   assert.equal((await call(inbox+'/'+likes.items[0].id,{cookie:other})).status,404);
   assert.equal((await submit(inbox+'/'+likes.items[0].id+'/read',owner,
     {actorId:'owner',requestId:'read-notification-v029'},'POST')).status,200);
@@ -103,10 +104,23 @@ test('real replies, likes and follows use private, deduplicated notification inb
   assert.equal(follows.total,2);
   assert.equal(follows.unreadCount,4);
   assert.equal(follows.items[0].postTitle,null);
+  assert.equal(comments.items[0].actor.isFriend,true);
+  assert.equal(comments.items[0].actor.isFollowing,false);
+  const fromSender=follows.items.find(n=>n.actor.id==='sender');
+  const fromOther=follows.items.find(n=>n.actor.id==='other');
+  assert.equal(fromSender.actor.isFriend,true);
+  assert.equal(fromOther.actor.isFriend,false);
+  assert.equal((await submit('/api/me/follows/sender',owner,undefined,'POST')).status,200);
+  const ownNotice=async id=>(await (await call(inbox+'/'+id,{cookie:owner})).json()).item;
+  assert.equal((await ownNotice(fromSender.id)).actor.isFollowing,true);
+  assert.equal((await ownNotice(fromOther.id)).actor.isFollowing,false);
+  assert.equal((await submit('/api/me/follows/sender',owner,undefined,'DELETE')).status,200);
+  assert.equal((await ownNotice(fromSender.id)).actor.isFollowing,false);
   const archived=await submit(post,owner,{actorId:'owner',requestId:'withdraw-post-v029',expectedVersion:1,status:'withdrawn'});
   assert.equal(archived.status,200);
   const hidden=(await (await call(inbox+'/'+comments.items[0].id,{cookie:owner})).json()).item;
   assert.equal(hidden.available,false);
+  assert.equal(hidden.actor,null);
   assert.equal(hidden.excerpt,null);
   assert.equal(hidden.coverUrl,null);
 });
@@ -117,7 +131,8 @@ test('notification capsules and activity rows render escaped live data and match
     coverUrl:'/api/public/community/media/cover'};
   const html=renderNotificationResults({items:[notification],total:1,page:1,pageSize:20},{view:'community-notifications'});
   for(const label of ['评论和@','赞和收藏','新增关注','回复','标为已读']) assert.ok(html.includes(label));
-  assert.match(html,/replyTo=reply/);
+  assert.match(html,/data-notification-reply="reply"/);
+  assert.match(html,/data-notification-reply-form/);
   assert.match(html,/&lt;b&gt;正文&lt;\/b&gt;/);
   assert.doesNotMatch(html,/<script>|<b>正文<\/b>/);
   const empty=renderNotificationResults({items:[],total:0,page:1,pageSize:20},{category:'likes'});

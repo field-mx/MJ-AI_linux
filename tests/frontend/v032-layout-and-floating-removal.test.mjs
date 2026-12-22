@@ -32,14 +32,8 @@ test('v0.32 completely removes #floating-actions, .quick-toggle, and right-rail 
 
 test('v0.32 aligns #section-navigation to the exact width of each feed shell across viewports', () => {
   const portal = read('styles/portal.css');
-  assert.match(
-    portal,
-    /body\.redesign-active:is\(\[data-view="info"\],\[data-view="works"\],\[data-view="market"\],\[data-reader-source="info"\],\[data-reader-source="market"\]\) #section-navigation\s*\{\s*width:\s*min\(100%,\s*var\(--feed-grid-width,\s*100%\)\);\s*margin-inline:\s*auto;/
-  );
-  assert.match(
-    portal,
-    /body\.redesign-active:is\(\[data-view="community"\],\[data-reader-source="community"\]\) #section-navigation\s*\{\s*width:\s*min\(100%,\s*var\(--community-shell-width,\s*100%\)\);\s*margin-inline:\s*auto;/
-  );
+  assert.match(portal, /#section-navigation\s*\{\s*width:\s*100%;\s*margin-inline:\s*auto;/);
+  assert.doesNotMatch(portal, /\[data-view="[^"]+"\][^{]*#section-navigation\s*\{/);
 });
 
 test('v0.32 uses Xiaohongshu-style 2-column community shell with unified portal width across 1280/1440/1920', () => {
@@ -53,32 +47,29 @@ test('v0.32 uses Xiaohongshu-style 2-column community shell with unified portal 
   assert.match(community, /@media \(width < 1024px\)/);
 
   const portal = read('styles/portal.css');
-  assert.match(portal, /--portal-content-max:\s*1856px/);
-  assert.match(portal, /@media \(min-width: 1280px\)[\s\S]*?--feed-columns:\s*4;[\s\S]*?--community-shell-width:\s*min\(var\(--portal-content-max\),\s*100%\)/);
-  assert.match(portal, /@media \(min-width: 1600px\)[\s\S]*?padding-inline:\s*var\(--portal-gutter\)/);
-  assert.match(portal, /@media \(min-width: 1680px\)[\s\S]*?--feed-columns:\s*5/);
-  assert.doesNotMatch(portal, /calc\(100vw - 384px\)/);
-
-  const surfaces = read('styles/portal-surfaces.css');
-  assert.match(surfaces, /\.learn-journey\s*\{[\s\S]*?width:\s*min\(100%,\s*var\(--portal-content-max,\s*1856px\)\)/);
-  assert.match(surfaces, /:not\(:where\(\[data-view="learn"\],\[data-view="community"\],\[data-view="info"\],\[data-view="works"\],\[data-view="market"\],\[data-reader-source="community"\],\[data-reader-source="info"\],\[data-reader-source="market"\]\)\) \.main/);
+  assert.match(portal, /--portal-content-max:\s*1440px/);
+  assert.match(portal, /--community-shell-width:\s*min\(var\(--portal-content-max\),\s*100%\)/);
+  assert.match(portal, /@media \(min-width: 1280px\)[\s\S]*?--feed-columns:\s*4;/);
+  assert.match(portal, /@media \(min-width: 1600px\)[\s\S]*?--community-sidebar-width:\s*184px/);
+  assert.doesNotMatch(portal, /--feed-columns:\s*5|calc\(100vw - 384px\)/);
+  assert.doesNotMatch(read('styles/portal-surfaces.css'), /max-width:\s*1280px/);
 });
 
 test('v0.32 updates cache-busting query versions in src/index.html', () => {
   const html = read('index.html');
   for (const sheet of [
-    './styles.css?v=0.33.0',
-    './styles/portal.css?v=0.38.0',
-    './styles/community.css?v=0.38.0',
-    './styles/portal-surfaces.css?v=0.38.0',
-    './styles/discover.css?v=0.38.0',
-    './styles/sections.css?v=0.38.0',
+    './styles.css?v=0.40.0',
+    './styles/portal.css?v=0.40.0',
+    './styles/community.css?v=0.40.0',
+    './styles/portal-surfaces.css?v=0.40.0',
+    './styles/discover.css?v=0.40.0',
+    './styles/sections.css?v=0.40.0',
     './styles/presentation.css?v=0.33.0',
-    './styles/collaboration.css?v=0.37.0',
+    './styles/collaboration.css?v=0.40.0',
     './styles/leaderboard.css?v=0.33.0',
     './styles/mobile-reader.css?v=0.33.0',
-    './styles/work-studio.css?v=0.33.0',
-    './app.js?v=0.38.0'
+    './styles/work-studio.css?v=0.40.0',
+    './app.js?v=0.40.0'
   ]) {
     assert.ok(html.includes(sheet), `Expected ${sheet} in src/index.html`);
   }

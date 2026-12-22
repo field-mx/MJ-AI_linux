@@ -171,6 +171,7 @@ test('bidirectional friend requests enforce auth, CSRF, ownership, idempotency, 
  validateNotifications(bobNotices);
  assert.equal(bobNotices.items[0].type,'friend_request');
  assert.equal(bobNotices.items[0].actor.id,'alice');
+ assert.equal(bobNotices.items[0].actor.isFriend,false);
  assert.equal(bobNotices.items[0].excerpt,'你好，想一起做 AI 项目');
  assert.equal(bobNotices.unreadByCategory.friends,1);
  assert.equal(bobNotices.unreadByCategory.follows,0);
@@ -217,9 +218,11 @@ test('bidirectional friend requests enforce auth, CSRF, ownership, idempotency, 
  validateNotifications(aliceNotices);
  assert.equal(aliceNotices.items[0].type,'friend_accepted');
  assert.equal(aliceNotices.items[0].actor.id,'bob');
+ assert.equal(aliceNotices.items[0].actor.isFriend,true);
  // Bob's friend_request notification was auto-marked read on accept
  const bobAfterAccept=await json(server,'/api/me/community/notifications?category=friends',{cookie:bob});
  assert.equal(bobAfterAccept.unreadByCategory.friends,0);
+ assert.equal(bobAfterAccept.items[0].actor.isFriend,true);
 
  // Re-requesting an existing friend is idempotent
  const already=await json(server,'/api/me/friends/requests',{method:'POST',cookie:alice,body:{targetUserId:'bob'}},200);

@@ -1,5 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {publicCommunityPost,publicCommunityAuthors,communityCommentCounts} from './community.mjs';
+import {friendRelationship} from './friends.mjs';
+import {isFollowing} from './follows.mjs';
 import {isActiveCreator} from './creator-profile.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
 import {communityReplyRows,communityReplyNameValid,publicCommunityReply,publicCommunityReplyReference,discussionPage,communityReplyDateValid} from './community-discussion-public.mjs';
@@ -139,11 +141,12 @@ export function communityNotificationDTO(store,row){
   const href=type==='work_approved'?'/?view=work&id='+encodeURIComponent(workCode):'/?view=work-edit&id='+encodeURIComponent(workId);
   return {id,type,createdAt,readAt,available:true,workId,workTitle,workCode,reason,href};
  }
- let actor=null,parent=null,excerpt=null;
+ let actor=null,parent=null,excerpt=null,replyLike=null;
  try{
   if(type==='community_reply'){
-   const current=publicCommunityReply(store,postId,replyId);
+   const current=publicCommunityReply(store,postId,replyId,row.recipientId);
    if(current.item.author.id===row.actorId){
+    replyLike={liked:current.item.liked,likeCount:current.item.likeCount};
     actor=current.item.author;
     parent=current.parent;
     excerpt=Array.from(current.item.body.replace(/\s+/g,' ').trim()).slice(0,160).join('');
@@ -164,8 +167,10 @@ export function communityNotificationDTO(store,row){
   actor=null;
  }
  const cover=actor&&parent?.images?.[0];
- return {id,type,postId,replyId,createdAt,readAt,available:Boolean(actor),
-  actor:actor?{id:actor.id,name:actor.name,avatarUrl:actor.avatarUrl||null,creatorAvailable:actor.creatorAvailable!==false}:null,
+ return {id,type,postId,replyId,createdAt,readAt,available:Boolean(actor),...replyLike,
+  actor:actor?{id:actor.id,name:actor.name,avatarUrl:actor.avatarUrl||null,creatorAvailable:actor.creatorAvailable!==false,
+   isFriend:friendRelationship(store,row.recipientId,actor.id).friendStatus==='friends',
+   isFollowing:isFollowing(store,row.recipientId,actor.id)}:null,
   postTitle:actor?parent?.title??null:null,excerpt:actor?excerpt:null,coverUrl:cover?cover.url:null};
 }
 export function communityUnreadCount(store,actorId){

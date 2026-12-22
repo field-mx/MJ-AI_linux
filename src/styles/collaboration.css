@@ -541,7 +541,7 @@ body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled
 .news-tile,
 .rd-card:has(a[href],button),
 .portal-journey > a,
-.usecase-links > a { transition: transform 170ms var(--ease-out),box-shadow 170ms var(--ease-out),border-color 170ms; }
+.usecase-links > a { transition: transform var(--motion-base) var(--ease-spring-smooth); }
 @media (hover:hover) and (pointer:fine) {
   .news-tile:hover,.rd-card:has(a[href],button):hover { transform: translateY(-3px); border-color: var(--site-strong); box-shadow: 0 9px 24px #2529250c; }
   .portal-journey > a:hover,.usecase-links > a:hover { transform: translateY(-2px); box-shadow: 0 5px 16px #25292508; }
@@ -570,6 +570,5 @@ body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled
   .auth-modal .code-row { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .news-tile,.rd-card,.portal-journey > a,.usecase-links > a,body[data-view=rooms] .chat-share-card { transform: none !important; }
 }

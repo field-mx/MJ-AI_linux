@@ -154,7 +154,7 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .info-ranking-heading p{font-size:12px;line-height:1.7;margin:0;color:var(--portal-muted)}
 .info-ranking-full{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font-size:13px;color:var(--site-highlight)}
 .info-ranking-charts{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
-.info-ranking-panel{display:block;min-width:0;padding:16px 16px 10px;background:var(--portal-surface);border:1px solid var(--portal-border);border-radius:14px;color:var(--portal-text);transition:border-color 150ms ease,box-shadow 150ms ease}
+.info-ranking-panel{display:block;min-width:0;padding:16px 16px 10px;background:var(--portal-surface);border:1px solid var(--portal-border);border-radius:14px;color:var(--portal-text)}
 a.info-ranking-panel:hover{border-color:var(--portal-control-border);box-shadow:0 5px 16px #25292508}
 .info-ranking-panel:focus-visible{outline:3px solid var(--portal-focus);outline-offset:3px}
 .info-ranking-panel h3{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px;margin:0 0 8px;line-height:1.5}

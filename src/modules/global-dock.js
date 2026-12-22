@@ -165,7 +165,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   const pick = selector => frame.querySelector(selector);
   const header = pick('#global-dock');
   syncThemeButtons(header);
-  pick('.dock-theme').addEventListener('click', toggleSiteTheme);
+  pick('[data-action="toggle-site-theme"]').addEventListener('click', toggleSiteTheme);
   const nav = pick('#global-nav');
   mountSectionTabs(frame,nav,view);
   const identity = pick('#identity-button');

@@ -50,7 +50,7 @@ html[data-theme="dark"] .work-comments[data-work-comments] { --wc-thread: #32383
   transition: background-color 150ms, color 150ms;
 }
 .work-comments[data-work-comments] select.wc-sort { padding: 4px 8px; background: var(--site-soft); }
-.work-comments[data-work-comments] button:hover { background: var(--site-hover); transform: none; }
+.work-comments[data-work-comments] button:hover:not(:where(.like-button)) { background: var(--site-hover); transform: none; }
 .work-comments[data-work-comments] button:active { transform: translateY(1px); }
 .work-comments .wc-start { margin-block: 20px 24px; }
 .work-comments .wc-composer, .work-comments .wc-inline, .work-comments .wc-row {
@@ -103,8 +103,8 @@ body.redesign-active #redesign-content .work-comments textarea.wc-input,
 .work-comments .wc-composer:not(.wc-open) .wc-controls { display: none; }
 .work-comments[data-work-comments] button.wc-submit { background: var(--site-accent); color: #fff; padding-inline: 18px; }
 .work-comments[data-work-comments] button.wc-submit:enabled:hover { background: var(--site-accent-hover); }
-.work-comments[data-work-comments] button:disabled { background: var(--site-soft); color: var(--site-muted); cursor: default; }
-.work-comments[data-work-comments] button:is(.wc-login, .wc-reload, .wc-fold, .wc-like[aria-pressed="true"]),
+.work-comments[data-work-comments] button:disabled:not(:where(.like-button)) { background: var(--site-soft); color: var(--site-muted); cursor: default; }
+.work-comments[data-work-comments] button:is(.wc-login, .wc-reload, .wc-fold),
 .work-comments .wc-mention { color: var(--site-highlight); }
 .work-comments[data-work-comments] button.wc-login { background: var(--site-soft); padding-inline: 16px; }
 .work-comments .wc-status, .work-comments[data-work-comments] button.wc-confirm { color: var(--site-alert); }
@@ -168,16 +168,6 @@ body.redesign-active #redesign-content .work-comments textarea.wc-input,
 .work-comments .wc-inline { --wc-avatar: 28px; margin-top: 10px; }
 .work-comments :is(button, textarea, select) { scroll-margin-block: 92px; }
 .work-comments[data-work-comments] .wc-actions button { padding-inline: 8px; }
-.work-comments .wc-like svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  stroke-width: 1.55;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
-}
-.work-comments .wc-like[aria-pressed="true"] svg { fill: currentColor; }
 .work-comments .wc-fold::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .work-comments .wc-fold[aria-expanded="true"]::before { transform: rotate(225deg); }
 @container (width < 500px) {

@@ -1,3 +1,5 @@
+import {toggleCommunityLike} from './community-likes.js';
+import {paintLike} from './like-button.js';
 import {mountMobileReaderShell} from './mobile-reader-shell.js';
 import { request } from './api-client.js';
 import { hideBrokenCommunityAvatar } from './community-avatar.js';
@@ -77,18 +79,35 @@ export function mountCommunityReader(root, c, route, signal) {
     if (counter) counter.textContent = (index + 1) + ' / ' + slides.length;
   }
 
-  async function toggleReaction(btn, kind) {
+  async function toggleReaction(btn, kind, event) {
     const id = kind === 'like' ? btn.dataset.communityLike : btn.dataset.communityBookmark;
     if (!id || btn.disabled) return;
     const wasActive = btn.getAttribute('aria-pressed') === 'true';
     const next = !wasActive;
     if (!c.user || c.user.isDemo) { authenticate('post-'+kind,id,next); return; }
-    const countEl = btn.querySelector(kind === 'like' ? '[data-like-count]' : '[data-bookmark-count]');
+    if (kind === 'like') {
+      try {
+        const result = await toggleCommunityLike(btn, event, signal);
+        if (signal.aborted) return;
+        const item = c.discussionSnapshot?.payload?.item;
+        if (item?.id === id) Object.assign(item, result);
+        const cards = c.communityOverlay?.background.querySelectorAll('[data-community-like]') || [];
+        for (const card of cards) {
+          if (card.dataset.communityLike === id) paintLike(card, result.liked, result.likeCount);
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error.status === 401 && mobile) authenticate('post-like', id, next, c.user?.id);
+        else c.toast(error.message || '操作失败，请稍后重试');
+      }
+      return;
+    }
+    const countEl = btn.querySelector('[data-bookmark-count]');
     const prevCount = Number(countEl?.textContent || 0);
     const paint = (active, count) => {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.querySelector('[data-reaction-icon]').textContent = kind === 'like' ? (active ? '♥' : '♡') : (active ? '★' : '☆');
+      btn.querySelector('[data-reaction-icon]').textContent = active ? '★' : '☆';
       if (countEl) countEl.textContent = count;
     };
     paint(next, Math.max(0, prevCount + (next ? 1 : -1)));
@@ -96,16 +115,15 @@ export function mountCommunityReader(root, c, route, signal) {
     try {
       const res = await request(`/api/me/community/posts/${encodeURIComponent(id)}/${kind}`, {
         method: 'PUT',
-        body: JSON.stringify(kind === 'like' ? { liked: next } : { bookmarked: next }),
+        body: JSON.stringify({ bookmarked: next }),
         signal
       });
       if (!signal.aborted) {
-        const active = kind === 'like' ? Boolean(res.liked) : Boolean(res.bookmarked);
-        const count = kind === 'like' ? res.likeCount : res.bookmarkCount;
+        const active = Boolean(res.bookmarked);
+        const count = res.bookmarkCount;
         paint(active, count ?? Math.max(0, prevCount + (next ? 1 : -1)));
         if (c.discussionSnapshot?.payload?.item?.id === id) {
-          if (kind === 'like') { c.discussionSnapshot.payload.item.liked = active; c.discussionSnapshot.payload.item.likeCount = count; }
-          else { c.discussionSnapshot.payload.item.bookmarked = active; c.discussionSnapshot.payload.item.bookmarkCount = count; }
+          c.discussionSnapshot.payload.item.bookmarked = active; c.discussionSnapshot.payload.item.bookmarkCount = count;
         }
       }
     } catch (error) {
@@ -162,7 +180,7 @@ export function mountCommunityReader(root, c, route, signal) {
       if (event.target.closest('[data-lightbox-next]')) { lightboxIndex += 1; paintLightbox(gallery); return; }
     }
     const likeBtn = event.target.closest('[data-community-like]');
-    if (likeBtn) { toggleReaction(likeBtn, 'like'); return; }
+    if (likeBtn) { toggleReaction(likeBtn, 'like', event); return; }
     const bookmarkBtn = event.target.closest('[data-community-bookmark]');
     if (bookmarkBtn) { toggleReaction(bookmarkBtn, 'bookmark'); return; }
     const shareBtn = event.target.closest('[data-community-share]');

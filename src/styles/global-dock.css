@@ -20,7 +20,6 @@
 .global-dock-height {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows 210ms cubic-bezier(.22, 1, .36, 1);
 }
 .global-dock-frame .global-header.global-dock {
   position: relative;
@@ -40,7 +39,7 @@
   backdrop-filter: none;
   pointer-events: auto;
   transform: translateY(0);
-  transition: transform 210ms cubic-bezier(.22, 1, .36, 1);
+  transition: transform var(--motion-base) var(--ease-out-expo);
 }
 .global-dock-frame .global-primary-navigation { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .global-dock-frame .global-brand-slot .brand {
@@ -263,7 +262,6 @@
 }
 .global-dock-frame .global-dock-show::after { transform: translateY(-2px) rotate(225deg); }
 .global-dock-frame .global-dock-toggle:hover { color: var(--dock-active-text); background: var(--dock-active); }
-.global-dock-frame #global-dock :is(a, button, input, select, summary) { transition-property: box-shadow; }
 .global-dock-frame :is(a, button, input, select, summary):focus-visible {
   outline: 2px solid var(--dock-text);
   outline-offset: 2px;
@@ -345,7 +343,7 @@
     background: var(--dock-active);
     transform: translateX(calc(var(--dock-drag, var(--dock-position, 0)) * 100%));
     pointer-events: none;
-    transition: transform 230ms cubic-bezier(.22,1,.36,1), opacity 150ms;
+    transition: transform var(--motion-slow) var(--ease-spring-smooth), opacity var(--motion-fast);
   }
   .global-dock-frame > #global-nav:not(:has(.is-active)):not([data-dragging])::before { opacity: 0; }
   .global-dock-frame > #global-nav[data-dragging]::before { transition: none; opacity: .18; }
@@ -355,7 +353,6 @@
     font-size: clamp(13px, 3.8vw, 15px);
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color 150ms;
   }
   .global-dock-frame > #global-nav a.nav-item:is(.is-active, :hover) { background: transparent; }
   .global-dock-frame > #global-nav[data-dragging] a.nav-item { color: var(--dock-text); transition: none; }

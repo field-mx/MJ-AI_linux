@@ -44,6 +44,9 @@ export function validateNotifications(data){
   const social=['community_follow','friend_request','friend_accepted'].includes(n?.type),reply=['community_reply','community_reply_like'].includes(n?.type);
   if(!n||!id(n.id)||!['community_reply','community_post_like','community_reply_like','community_follow','friend_request','friend_accepted'].includes(n.type)||
    (!social&&!id(n.postId))||(reply&&!id(n.replyId))||!date(n.createdAt)||!(n.readAt===null||date(n.readAt))||
+   (n.liked!==undefined&&typeof n.liked!=='boolean')||(n.likeCount!==undefined&&(!Number.isSafeInteger(n.likeCount)||n.likeCount<0))||
+   (n.actor?.isFriend!==undefined&&typeof n.actor.isFriend!=='boolean')||
+   (n.actor?.isFollowing!==undefined&&typeof n.actor.isFollowing!=='boolean')||
    typeof n.available!=='boolean'||(n.available&&(!n.actor||!id(n.actor.id)||!text(n.actor.name)||
    (!social&&!text(n.postTitle))||(n.type==='community_reply'&&!text(n.excerpt))))||
    (n.coverUrl!=null&&(!text(n.coverUrl)||!/^\/api\/public\/community\/media\/[A-Za-z0-9_-]{1,80}$/.test(n.coverUrl)))){

@@ -4,7 +4,6 @@
   --portal-radius-card: 20px;
   --portal-radius-feature: 24px;
   --portal-edge: var(--site-border);
-  --era-dock-height: 68px;
 }
 
 html, body.redesign-active { overflow-x: clip; }
@@ -18,9 +17,7 @@ html, body.redesign-active { overflow-x: clip; }
 .redesign-active #global-nav,
 .redesign-active #global-nav .nav-item,
 .redesign-active #global-search,
-.section-tabs .section-tab,
-.learn-era-nav a,
-.learn-era-nav .learn-era-slider {
+.section-tabs .section-tab {
   border-radius: var(--portal-radius-control);
 }
 .redesign-active #global-search button { border-radius: 0 11px 11px 0; }
@@ -45,65 +42,10 @@ html, body.redesign-active { overflow-x: clip; }
 }
 .company-atlas .atlas-list-company { padding-inline: 8px; }
 
-/* Shell navigation is a sibling of the animated content and keeps viewport coordinates. */
-#learn-era-nav {
-  position: fixed;
-  top: calc(var(--portal-header-size, 68px) + 12px);
-  left: max(var(--portal-gutter, 24px), calc((100% - var(--portal-content-max, 1856px)) / 2));
-  z-index: 24;
-  width: 264px;
-  margin: 0;
-  padding: 4px;
-  grid-template: 40px / repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border: 1px solid var(--portal-edge);
-  border-radius: 14px;
-  background: var(--site-soft);
-  box-shadow: 0 4px 16px rgb(20 38 28 / 8%);
-}
-#learn-era-nav .learn-era-slider {
-  inset: 4px auto auto 4px;
-  width: calc((100% - 8px) / 3);
-  height: calc(100% - 8px);
-  border-radius: 10px;
-  transform: translateX(calc(var(--learn-era-index, 0) * 100%));
-}
-#learn-era-nav[hidden] { display: none; }
-.learn-journey {
-  display: block;
-  width: min(100%, var(--portal-content-max, 1856px));
-  margin-inline: auto;
-}
-body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
-  max-width: 1280px;
-  padding-top: 28px;
-}
 .mobile-back-to-top, .mobile-account-trigger { display: none; }
 body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) {
   border-radius: 50%;
 }
-@media (min-width: 1200px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
-    padding-inline: 32px;
-  }
-}
-@media (min-width: 768px) {
-  body.redesign-active[data-portal-section="learn"][data-view="learn"] #main-content.main {
-    padding-top: 76px;
-  }
-}
-@media (min-width: 768px) and (max-width: 1199px) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
-    padding-inline: 24px;
-  }
-}
-@media (max-width: 767px) and (orientation: landscape) {
-  #learn-era-nav { left: 8px; width: 50px; top: calc(66px + env(safe-area-inset-top, 0px)); grid-template: repeat(3, 48px) / 1fr; gap: 4px; padding: 5px; }
-  #learn-era-nav .learn-era-slider { inset: 5px 5px auto 5px; width: auto; height: 48px; transform: translate3d(0, calc(var(--learn-era-index, 0) * 52px), 0); }
-  #learn-era-nav a { font-size: 12px; }
-  body[data-portal-section="learn"][data-view="learn"] #main-content.main { padding-inline-start: 68px; }
-}
-
 @media (max-width: 767px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
   body.redesign-active {
     --mobile-header-top: calc(10px + env(safe-area-inset-top, 0px));
@@ -114,7 +56,6 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     right: var(--mobile-header-right);
   }
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main { padding-inline-end: var(--mobile-header-right); }
 
   /* Keep the mobile overview focused on titles, content and controls. */
   #redesign-content :is(
@@ -136,51 +77,10 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
 
   body:not(:has([data-info-top])) > .mobile-back-to-top:not([hidden]) { display: grid; }
 }
-@media (prefers-reduced-motion: reduce) {
-  body.redesign-active .global-header { transition: none; }
-}
 
 @media (max-width: 767px) and (orientation: portrait) {
-  body[data-portal-section]:not([data-portal-section=""]):not(:where([data-view="learn"],[data-view="community"],[data-view="info"],[data-view="works"],[data-view="market"],[data-reader-source="community"],[data-reader-source="info"],[data-reader-source="market"])) .main {
-    padding: 20px 12px 90px;
-  }
-  body.redesign-active[data-portal-section="learn"]:has(#learn-era-nav:not([hidden])) #main-content.main {
-    padding-top: 20px;
-    padding-bottom: calc(var(--section-tabs-bottom) + var(--era-dock-height) + 12px);
-  }
-  body.redesign-active[data-portal-section="learn"] > button.info-back-to-top.mobile-back-to-top {
-    bottom: calc(var(--section-tabs-bottom) + var(--era-dock-height) + 6px);
-  }
-  .learn-journey {
-    display: block;
-    width: 100%;
-    min-height: calc(100svh - var(--era-dock-height));
-  }
-  #learn-era-nav {
-    width: auto;
-    position: fixed;
-    z-index: 36;
-    inset: auto max(8px, env(safe-area-inset-right)) var(--section-tabs-bottom) max(8px, env(safe-area-inset-left));
-    grid-template: 48px / repeat(3, minmax(0, 1fr));
-    gap: 0;
-    border: 1px solid var(--portal-edge);
-    margin: 0;
-    padding: 5px;
-    background: var(--site-soft);
-    box-shadow: 0 3px 18px #24392d1a;
-  }
-  #learn-era-nav a { font-size: 15px; }
-  #learn-era-nav .learn-era-slider {
-    inset: 5px auto auto 5px;
-    width: calc((100% - 10px) / 3);
-    transform: translateX(calc(var(--learn-era-index, 0) * 100%));
-  }
-  .learn-journey-chapter { padding-inline: 0; }
   .learn-journey .learn-metrics .learn-metric-sample {
     font-size: clamp(13px, 4vw, 17px);
-  }
-  .learn-journey-chapter[data-learn-chapter="future"] {
-    min-height: calc(100svh - var(--era-dock-height) - 32px);
   }
 }
 

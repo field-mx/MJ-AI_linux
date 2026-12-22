@@ -187,10 +187,24 @@ test('v0.19 Milestone 1: tags, likes, bookmarks, sort/tag filtering, reply & pos
     200
   );
 
+  // The notification shortcut reflects the recipient's own state on re-read.
+  const commentNotice = async () => {
+    const res = await req('/api/me/community/notifications?category=comments', 'GET', undefined, cUser2);
+    assert.equal(res.status, 200);
+    return (await res.json()).items.find(n => n.replyId === child1Id);
+  };
+  const initial = await commentNotice();
+  assert.equal(initial.liked, false);
+  assert.equal(initial.likeCount, 0);
+
   // Like a reply
   const likeReply = await req(`/api/me/community/replies/${child1Id}/like`, 'PUT', { liked: true }, cUser2);
   assert.equal(likeReply.status, 200);
   assert.deepEqual(await likeReply.json(), { liked: true, likeCount: 1 });
+  const confirmed = await commentNotice();
+  assert.equal(confirmed.liked, true);
+  assert.equal(confirmed.likeCount, 1);
+  assert.equal(confirmed.readAt, initial.readAt);
 
   // 5. Delete permission matrix on replies
   // Unrelated user-3 cannot delete user-2's reply

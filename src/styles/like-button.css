@@ -1,0 +1,137 @@
+/* The same heart is used in feed cards, the reader, the inbox and work comments. */
+:where(button.like-button) { position: relative; }
+html[data-theme] body button.like-button {
+  --like-pink: #f91880;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  isolation: isolate;
+  overflow: visible;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  color: var(--site-muted);
+  cursor: pointer;
+  filter: none;
+  opacity: 1;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--motion-fast) var(--ease-out-expo);
+}
+.like-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto;
+  height: 30px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: rgba(249, 24, 128, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease-out-expo);
+}
+.like-button .like-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.like-button .like-heart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.like-button [data-like-count] { min-width: 1ch; }
+html[data-theme] body button.like-button[aria-pressed=true] { color: var(--like-pink); transition-duration: 0s; }
+.like-button[aria-pressed=true]::before { opacity: 1; }
+.like-button[aria-pressed=true] .like-heart { fill: currentColor; }
+.like-button.notification-like { padding: 0 8px; min-height: 40px; font-size: 13px; }
+.community-card-footer .like-button .like-icon { width: 17px; height: 17px; }
+html[data-theme] body button.like-button:active { transform: none; }
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  html[data-theme] body button.like-button:hover:not(.like-retract) { color: var(--like-pink); }
+  .like-button:hover:not(.like-retract)::before { opacity: 1; }
+}
+@media (hover: none), (pointer: coarse), (width < 768px) {
+  .like-button:active .like-heart { transform: scale(.84); }
+  html[data-theme] body button.like-button { min-height: 44px; min-width: 44px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .like-burst .like-heart { animation: like-pop 360ms ease-out; }
+  .like-retract .like-heart { animation: like-unpop 220ms ease-out; }
+  .like-ripple .like-heart { animation: like-jump 280ms var(--ease-out-expo); }
+  .like-release .like-heart { animation: like-release 180ms ease-out; }
+  :is(.like-burst, .like-ripple) [data-like-count] { animation: like-count-up 240ms var(--ease-spring-snappy); }
+  :is(.like-retract, .like-release) [data-like-count] { animation: like-count-down 180ms var(--ease-out-expo); }
+  :is(.like-burst, .like-ripple) .like-icon::before, .like-burst .like-icon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  :is(.like-burst, .like-ripple) .like-icon::before {
+    box-sizing: border-box;
+    border: 4px solid var(--like-pink);
+    animation: like-ring 340ms ease-out both;
+  }
+  .like-ripple .like-icon::before { --ring-end: 2.65; animation-duration: 290ms; }
+  /* Seven paired sparks. The shadow pattern is static, only its layer moves. */
+  .like-burst .like-icon::after {
+    width: 3px;
+    height: 3px;
+    box-shadow: 0 -22px #f91880, 4px -17px #cc8ef5,
+      17px -14px #8ce8c3, 16px -8px #ff9800,
+      22px 5px #cc8ef5, 15px 8px #f91880,
+      10px 20px #ff9800, 4px 17px #8ce8c3,
+      -10px 20px #f91880, -11px 14px #cc8ef5,
+      -22px 5px #8ce8c3, -17px 0 #ff9800,
+      -17px -14px #cc8ef5, -11px -14px #f91880;
+    animation: like-sparks 370ms 45ms ease-out both;
+  }
+}
+@keyframes like-pop {
+  from { transform: scale(.1); }
+  42% { transform: scale(1.32); }
+  72% { transform: scale(.92); }
+  to { transform: scale(1); }
+}
+@keyframes like-unpop {
+  from, to { transform: scale(1); }
+  36% { transform: scale(.82); }
+  70% { transform: scale(1.04); }
+}
+@keyframes like-jump {
+  from { transform: scale(.84); }
+  45% { transform: translateY(-3px) scale(1.26); }
+  to { transform: none; }
+}
+@keyframes like-release { from { transform: scale(.86); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes like-count-up { from { transform: translateY(6px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes like-count-down { from { transform: translateY(-3px); } 70% { transform: translateY(1px); } to { transform: none; } }
+@keyframes like-ring {
+  from { transform: scale(.7); clip-path: circle(50%); opacity: .95; }
+  25% { clip-path: circle(calc(50% - 3px)); }
+  to { transform: scale(var(--ring-end, 3.5)); clip-path: circle(calc(50% - 4px)); opacity: 0; }
+}
+@keyframes like-sparks {
+  from { transform: scale(.3) rotate(-16deg); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: scale(1.2) rotate(8deg); opacity: 0; }
+}

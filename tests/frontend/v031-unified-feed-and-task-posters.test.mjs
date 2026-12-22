@@ -44,16 +44,17 @@ test('user text is escaped, the favorite control stays independent and demo task
  assert.doesNotMatch(demo,/招募中|data-action="favorite"|data-action="contact"/);
 });
 
-test('shared gallery shell caps at five equal columns and only the visual has a frame',()=>{
+test('shared gallery shell caps at four equal columns and only the visual has a frame',()=>{
  const css=read('styles/portal.css');
- assert.match(css,/data-view="learn".*data-view="community".*data-view="info".*data-view="works".*data-view="market".*#main-content/);
- assert.match(css,/--portal-content-max:\s*1856px/);
+ assert.match(css,/body\[data-portal-section\]:not\(\[data-portal-section=""\]\) #main-content/);
+ assert.match(css,/--portal-content-max:\s*1440px/);
  assert.match(css,/--feed-grid-width:\s*min\(var\(--portal-content-max\), 100%\)/);
  assert.match(css,/--community-shell-width:\s*min\(var\(--portal-content-max\), 100%\)/);
- assert.doesNotMatch(css,/--feed-columns:\s*[6-9]/);
+ assert.doesNotMatch(css,/--feed-columns:\s*[5-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.match(read('index.html'),new RegExp('styles/'+name+'\\.css\\?v=0\\.3[3-9]\\.\\d+'));
+ const versions={portal:'0.40.0','portal-surfaces':'0.40.0','task-plaza':'0.33.0',community:'0.40.0',discover:'0.40.0','works-hub':'0.35.0'};
+ for(const [name,version] of Object.entries(versions))assert.ok(read('index.html').includes('styles/'+name+'.css?v='+version+'"'),name);
  const badgeCss=read('styles/creator-profile.css');
  assert.match(badgeCss,/\.school-badge\{[^}]*align-items:center;justify-content:center/);
  assert.match(badgeCss,/\.school-badge-overlay\{[^}]*overflow:hidden/);
@@ -111,6 +112,6 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/--dock-drag, var\(--dock-position/);
  assert.match(css,/rooms[^]*mobile-reader[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
- assert.match(read('styles/portal-surfaces.css'),/#learn-era-nav \{\s*width: auto;[^}]*var\(--section-tabs-bottom\)/);
- for(const file of ['index.html','tools/easywrite/index.html'])assert.ok(read(file).includes('global-dock.css?v=0.33.0'));
+ assert.doesNotMatch(read('styles/portal-surfaces.css'),/#learn-era-nav|--era-dock-height/);
+ for(const file of ['index.html','tools/easywrite/index.html'])assert.ok(read(file).includes('global-dock.css?v=0.40.0'));
 });

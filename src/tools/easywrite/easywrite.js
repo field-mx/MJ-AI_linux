@@ -1,8 +1,8 @@
 import modelAssets from './model-assets.js';
 import {INK_HEIGHT, INK_WIDTH, createInkCanvas, cropInk, exampleInk, paintStroke} from './ink.js';
 import {mountTrial} from './trial.js?v=0.33.0';
-import {mountWorkComments} from './dock/work-comments.js?v=0.33.0';
-import {mountGlobalDock} from './dock/global-dock.js';
+import {mountWorkComments} from './dock/work-comments.js?v=0.40.0';
+import {mountGlobalDock} from './dock/global-dock.js?v=0.40.0';
 import {mountWorkThemeRuntime} from './dock/work-theme-runtime.js';
 import {mountWorkStudio} from './dock/work-studio-editor.js';
 

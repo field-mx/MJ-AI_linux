@@ -1,8 +1,10 @@
+import {renderCommunitySidebar,communityFilterHref} from './community-sidebar.js';
+import {communityLikeButton} from '../modules/community-likes.js';
 import {mobileReaderHeader,mobileReaderQuick,sourceIdentity} from '../modules/mobile-reader-shell.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
-import {communityQuery,communityTopics,popularCommunityTags,communityPostRoute,communityReturnRoute,validateCommunityPayload} from '../modules/community-data.js';
+import {communityQuery,popularCommunityTags,communityPostRoute,communityReturnRoute,validateCommunityPayload} from '../modules/community-data.js';
 import {readPublicReferences,renderPostReferences} from '../modules/public-references.js';
 import {validateDiscussion} from '../modules/community-discussion-data.js';
 import {prepareReplyEditor,renderReplyComposer,renderReplies} from './community-discussion.js';
@@ -16,8 +18,7 @@ const formats=[{id:'all',name:'全部'},{id:'illustrated',name:'图文'},{id:'te
 export function renderCommunityResults(data,route){
  if(!data.items.length)return `<div class="rd-empty"><strong>${data.total?'这一页没有帖子':'没有找到符合条件的帖子'}</strong><p>${route.q?'试试更换关键词，或查看全部帖子。':communityQuery(route).format==='all'?'在社区分享一个你试过的 AI 用法，或抛出一个想讨论的问题。':'可以切换内容类型或主题查看其他帖子。'}</p>${link('查看全部帖子',{view:'community'},'secondary-button')}${link('发布帖子',{view:'post-edit'},'text-button')}</div>${pagination(data,route)}`;
  return `<div class="community-feed">${data.items.map(item=>{
-  const likeCount=item.likeCount??0;
-  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${h(item.images.length)} 张配图">${h(item.images.length)} 图</span>`:''}</div>`:`<div class="community-card-cover"><div class="community-note-poster" aria-hidden="true"><strong>${h(item.title)}</strong><span>${h(item.subtitle||item.excerpt)}</span></div></div>`}<div class="community-card-copy">${testLabel(item)}<h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2></div><div class="community-card-footer">${author(item)}<div class="community-card-stats"><button type="button" class="community-stat-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-pressed="${item.liked?'true':'false'}" aria-label="点赞"><span data-reaction-icon aria-hidden="true">${item.liked?'♥':'♡'}</span><span data-like-count>${h(likeCount)}</span></button></div></div></article>`;
+  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${h(item.images.length)} 张配图">${h(item.images.length)} 图</span>`:''}</div>`:`<div class="community-card-cover"><div class="community-note-poster" aria-hidden="true"><strong>${h(item.title)}</strong><span>${h(item.subtitle||item.excerpt)}</span></div></div>`}<div class="community-card-copy">${testLabel(item)}<h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2></div><div class="community-card-footer">${author(item)}<div class="community-card-stats">${communityLikeButton(item,'card')}</div></div></article>`;
  }).join('')}</div>${pagination(data,route)}`;
 }
 function pagination(data,route){return data.total>data.pageSize||data.page>1?`<nav class="rd-pagination" aria-label="社区分页">${data.page>1?link('上一页',{...route,view:'community',page:data.page-1},'secondary-button'):''}<span>第 ${h(data.page)} 页 · 共 ${h(data.total)} 篇公开帖子</span>${data.page*data.pageSize<data.total?link('下一页',{...route,view:'community',page:data.page+1},'secondary-button'):''}</nav>`:'';}
@@ -92,7 +93,7 @@ function renderPostCopy(item,references,missing){
 }
 function renderPostReactions(item){
  if(!item)return '';
- return `<button type="button" class="community-action-btn${item.liked?' is-active':''}" data-community-like="${h(item.id)}" aria-label="点赞" aria-pressed="${Boolean(item.liked)}"><span data-reaction-icon aria-hidden="true">${item.liked?'♥':'♡'}</span><span data-like-count>${h(item.likeCount??0)}</span></button>
+ return `${communityLikeButton(item,'post')}
  <button type="button" class="community-action-btn${item.bookmarked?' is-active':''}" data-community-bookmark="${h(item.id)}" aria-label="收藏" aria-pressed="${Boolean(item.bookmarked)}"><span data-reaction-icon aria-hidden="true">${item.bookmarked?'★':'☆'}</span><span data-bookmark-count>${h(item.bookmarkCount??0)}</span></button>
  <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><span class="community-comment-icon" aria-hidden="true"></span><span data-comment-count>${h(item.commentCount??0)}</span></button>`;
 }
@@ -129,17 +130,10 @@ export async function renderCommunity(route,c){
  const query=communityQuery(route);let payload=null,error=false;
  try{payload=validateCommunityPayload(await c.get('/api/public/community/posts',query));}catch(e){if(e.name==='AbortError')throw e;error=true;}
  c.communitySnapshot={route,payload,error};
- const sideLinks=[['我的帖子与草稿','my-posts'],['我的回复与草稿','my-replies'],['讨论通知','community-notifications']];
- const topics=[{id:'all',name:'推荐'},...communityTopics];
- const writeHref=routeUrl({view:'post-edit',topic:query.topic==='help'?'help':undefined});
  const sorts=[{id:'latest',name:'最新'},{id:'hot',name:'最热'},...(c.user?[{id:'bookmarked',name:'我的收藏'}]:[])];
  const tagOptions=[...new Set([...popularCommunityTags,...(query.tag&&!popularCommunityTags.includes(query.tag)?[query.tag]:[])])];
  return `<div class="community-stream">
-  <aside class="community-sidebar">
-   <div class="community-sidebar-intro"><div><h1 class="community-stream-heading">AI 社区</h1><p>分享做法，聊聊 AI 怎样解决实际问题。</p></div><a class="primary-button community-stream-write" data-route href="${h(writeHref)}"><span class="community-stream-write-icon" aria-hidden="true">+</span>发布笔记</a></div>
-   <nav class="community-topics" aria-label="AI社区频道">${topics.map(t=>`<a data-route class="community-topic-link${query.topic===t.id?' is-active':''}" href="${h(postChannelHref(t.id,query,route))}"${query.topic===t.id?' aria-current="page"':''}>${h(t.name)}</a>`).join('')}</nav>
-   <details class="community-my-links"><summary>我的社区</summary><nav aria-label="我的社区">${sideLinks.map(([name,view])=>link(name,{view},'text-button')).join('')}</nav></details>
-  </aside>
+  ${renderCommunitySidebar(route)}
   <div class="community-feed-area">
    <div class="community-toolbar">
     <nav class="community-feed-options" aria-label="排序与帖子类型">
@@ -158,10 +152,6 @@ export async function renderCommunity(route,c){
   </div>
  </div>`;
 }
-function communityFilterHref({q,topic,format,limit,sort,tag}){
- const params=new URLSearchParams({view:'community'});if(q)params.set('q',q);if(topic&&topic!=='all')params.set('topic',topic);if(limit)params.set('limit',limit);if(format&&format!=='all')params.set('format',format);if(sort&&sort!=='latest')params.set('sort',sort);if(tag)params.set('tag',tag);return '?'+params;
-}
-function postChannelHref(topic,query,route){return communityFilterHref({...route,q:query.q,topic,format:query.format,sort:query.sort,tag:query.tag});}
 export async function renderPost(route,c){
  let payload=null,error=false,missing=false;
  const replySort=['oldest','latest','hot'].includes(route.replySort)?route.replySort:'oldest';
