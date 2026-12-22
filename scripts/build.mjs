@@ -31,7 +31,9 @@ const prepared = prepareFrontendEntry(readFileSync(entry, 'utf8'), dist);
 // Fingerprint the actual delivery layout, including the CSS bundle and preload list.
 writeFileSync(entry, prepared);
 const frontendManifest=createFrontendManifest(dist,version);
-writeFileSync(entry, stampFrontendHtml(prepared, frontendManifest));
+for (const file of [entry, join(dist, 'tools', 'easywrite', 'index.html')]) {
+  writeFileSync(file, stampFrontendHtml(readFileSync(file, 'utf8'), frontendManifest));
+}
 writeFileSync(join(dist,'build-manifest.json'),JSON.stringify(frontendManifest,null,2)+'\n');
 
 const required = [

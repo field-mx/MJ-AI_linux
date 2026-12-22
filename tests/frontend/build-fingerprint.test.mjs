@@ -26,6 +26,34 @@ test('compiled module imports have fingerprints even when a browser ignores impo
  assert.equal(stampFrontendModule("import x from 'https://example.org/lib.js';",'build'),"import x from 'https://example.org/lib.js';");
 });
 
+
+test('the isolated EasyWrite entry and its imports refresh together with the main build',async()=>{
+ const {readFileSync,existsSync}=await import('node:fs');
+ const {stampFrontendHtml,stampFrontendModule}=await import('../../scripts/frontend-manifest.mjs');
+ const file=path=>new URL('../../'+path,import.meta.url);
+ const read=path=>readFileSync(file(path),'utf8');
+ const entry='tools/easywrite/index.html',module='tools/easywrite/easywrite.js';
+ function check(html,js,buildId){
+  const urls=Array.from(html.matchAll(/<(?:script|link)\b[^>]*\b(?:href|src)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"/g),match=>match[1]);
+  for(const asset of ['easywrite.css','dock/work-theme-frames.css','easywrite.js']){
+   assert.ok(urls.includes('./'+asset+'?v='+buildId),asset);
+  }
+  for(const url of urls)assert.equal(new URL(url,'https://example.test/').search,'?v='+buildId,url);
+  const imports=Array.from(js.matchAll(/\bfrom ['"](\.[^'"]+)['"]/g),match=>match[1]);
+  for(const name of ['work-theme-runtime','work-card'])assert.ok(imports.includes('./dock/'+name+'.js?v='+buildId),name);
+  for(const url of imports)assert.equal(new URL(url,'https://example.test/').search,'?v='+buildId,url);
+ }
+ // Source-only test runs need no existing dist. A built checkout must also pass against the real delivery files.
+ const source=read('src/'+entry),code=read('src/'+module);
+ for(const buildId of ['first-build','next-build']){
+  check(stampFrontendHtml(source,{buildId}),stampFrontendModule(code,buildId),buildId);
+ }
+ if(existsSync(file('dist/build-manifest.json'))){
+  const {buildId}=JSON.parse(read('dist/build-manifest.json'));
+  check(read('dist/'+entry),read('dist/'+module),buildId);
+ }
+});
+
 test('shipped HTML entry has a version marker on every local script and stylesheet',async()=>{
  const {readFileSync}=await import('node:fs');const html=readFileSync(new URL('../../src/index.html',import.meta.url),'utf8');let assets=0;
  for(const tag of html.matchAll(/<(?:script|link)\b[^>]*>/gi))for(const attr of tag[0].matchAll(/(?:src|href)=["']([^"']+)["']/gi)){
