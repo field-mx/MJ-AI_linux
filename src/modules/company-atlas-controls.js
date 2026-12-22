@@ -1,25 +1,38 @@
 import {mobilePortalQuery} from './mobile-header.js';
-import {atlasEntries,filterAtlas,wrapAtlasX,atlasAnchors,placeAtlasBubbles,atlasLogo,atlasList,hasAtlasPoint} from './company-atlas.js';
+import {atlasEntries,filterAtlas,wrapAtlasX,atlasWheelZoom,limitAtlasZoom,atlasRadius,stretchAtlasPoint,stretchAtlasBubbles,atlasAnchors,placeAtlasBubbles,atlasLogo,atlasList,hasAtlasPoint} from './company-atlas.js';
 
 export function mountCompanyAtlas(root,getData){
- const mobile=matchMedia(mobilePortalQuery);
+ const mobile=matchMedia(mobilePortalQuery),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const state={zoom:1,x:0,y:0,country:'',query:''};
  const controller=new AbortController(),pointers=new Map(),markers=new Map();
  let stage,land,layer,leaders,observer,frame,drag,pinching,clickTimer;
  let rows=[],points=[],base=new Map(),hovered='',focused='',selected='',suppressClick=false;
- let size={width:0,height:0},radius=8;
+ let size={width:0,height:0},radius=14;
+ let wheel,wheelTimer;
+
+ function cancelWheel(){
+  clearTimeout(wheelTimer);
+  wheel=null;
+ }
+ function releaseWheel(){
+  if(!wheel.stretch){cancelWheel();return;}
+  wheel.release=performance.now();
+  wheel.from=wheel.stretch;
+  schedule();
+ }
 
  function clamp(){
   const {width,height}=size,mapHeight=width*.46,top=(height-mapHeight)/2;
   const phase=wrapAtlasX(state.x,width*state.zoom);
   state.x=phase?phase-width*state.zoom:0;
-  state.y=mapHeight*state.zoom<height
-   ? (height-mapHeight*state.zoom)/2-top*state.zoom
-   : Math.max(height-(top+mapHeight)*state.zoom,Math.min(-top*state.zoom,state.y));
+  // Preserve the cursor's latitude while allowing at most the initial blank margins.
+  const inset=Math.max(0,top);
+  state.y=Math.max(height-inset-(top+mapHeight)*state.zoom,Math.min(inset-top*state.zoom,state.y));
  }
 
  function syncMarkers(){
   const visible=new Set(points.map(point=>point.company.id));
+  if(hovered&&!visible.has(hovered))hovered='';
   for(const [id,button]of markers){
    if(visible.has(id))continue;
    if(button===document.activeElement)stage.focus({preventScroll:true});
@@ -30,7 +43,7 @@ export function mountCompanyAtlas(root,getData){
    if(markers.has(company.id))continue;
    const button=document.createElement('button');
    button.type='button';
-   button.className='atlas-marker'+(location.logo?'':' is-placeholder');
+   button.className='atlas-marker';
    button.dataset.learnCompany=company.id;
    button.title=company.name;
    button.setAttribute('aria-label','查看公司 '+company.name);
@@ -48,9 +61,9 @@ export function mountCompanyAtlas(root,getData){
   const placed=activeId?placeAtlasBubbles(points,{...size,radius,activeId,base}):[...base.values()];
   const anchors=new Map(points.map(point=>[point.company.id,point]));
   const lines=[];
-  for(const {company,x,y}of placed){
+  for(const {company,x,y}of stretchAtlasBubbles(placed,size,wheel||{})){
    const button=markers.get(company.id);
-   const active=company.id===activeId,anchor=anchors.get(company.id);
+   const active=company.id===activeId,anchor=stretchAtlasPoint(anchors.get(company.id),wheel?.pivot,wheel?.stretch);
    button.classList.toggle('is-reacting',animate);
    button.classList.toggle('is-expanded',active);
    button.style.setProperty('--atlas-x',x.toFixed(1)+'px');
@@ -62,20 +75,32 @@ export function mountCompanyAtlas(root,getData){
   leaders.innerHTML=lines.join('');
  }
 
- function paint(){
+ function paint(now){
   frame=null;
   if(!stage?.isConnected)return;
-  size={width:stage.clientWidth,height:stage.clientHeight};
+  const controls=[...stage.querySelectorAll('.atlas-zoom,.atlas-scale')].filter(el=>el.offsetWidth).map(el=>({
+   left:el.offsetLeft,right:el.offsetLeft+el.offsetWidth,top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight
+  }));
+  size={width:stage.clientWidth,height:stage.clientHeight,controls};
   if(!size.width||!size.height)return;
   clamp();
+  // The camera stays in bounds. Only fresh wheel input can increase the stretch.
+  if(wheel?.release!=null){
+   const t=Math.max(0,Math.min(1,(now-wheel.release)/230));
+   if(reducedMotion.matches||t===1)cancelWheel();
+   else{wheel.stretch=wheel.from*(1-t)**3;schedule();}
+  }
+  const {pivot,stretch=0}=wheel||{};
   const top=(size.height-size.width*.46)/2;
   const mapY=state.y+top*state.zoom;
-  const period=size.width*state.zoom;
+  const period=size.width*state.zoom*(1+stretch);
+  const left=-wrapAtlasX((pivot?.x??0)*stretch-state.x*(1+stretch),period);
+  const y=mapY+(mapY-(pivot?.y??0))*stretch;
   stage.style.setProperty('--atlas-world-width',period+'px');
   for(let i=0;i<land.length;i++){
-   land[i].style.transform=`translate(${state.x+i*period}px,${mapY}px)`;
+   land[i].style.transform=`translate(${left+i*period}px,${y}px)`;
   }
-  radius=state.zoom>=1.7?12:size.width<540?7:9;
+  radius=atlasRadius(size.width);
   stage.style.setProperty('--atlas-bubble-size',radius*2+'px');
   stage.style.setProperty('--atlas-bubble-scale',String(20/radius));
   stage.classList.toggle('is-zoomed',state.zoom>1);
@@ -83,7 +108,7 @@ export function mountCompanyAtlas(root,getData){
   base=new Map(placeAtlasBubbles(points,{...size,radius}).map(point=>[point.company.id,point]));
   syncMarkers();
   positionMarkers();
-  stage.querySelector('[data-atlas-scale]').textContent=state.zoom.toFixed(1).replace(/\.0$/,'')+'×';
+  stage.querySelector('[data-atlas-scale]').textContent=Number((state.zoom*(1+stretch)).toFixed(stretch?2:1))+'×';
   stage.querySelector('[data-atlas-zoom="out"]').disabled=state.zoom<=1;
   stage.querySelector('[data-atlas-zoom="in"]').disabled=state.zoom>=10;
  }
@@ -98,6 +123,7 @@ export function mountCompanyAtlas(root,getData){
  function refresh(){
   const next=root.querySelector('[data-atlas-stage]');
   if(next!==stage){
+   cancelWheel();
    observer?.disconnect();
    markers.clear();
    hovered=focused=selected='';
@@ -123,23 +149,29 @@ export function mountCompanyAtlas(root,getData){
   positionMarkers(true);
  }
  function zoomTo(zoom,anchor={x:size.width/2,y:size.height/2}){
-  const next=Math.max(1,Math.min(10,zoom)),factor=next/state.zoom;
+  cancelWheel();
+  const next=limitAtlasZoom(zoom),factor=next/state.zoom;
   state.x=anchor.x-(anchor.x-state.x)*factor;
   state.y=anchor.y-(anchor.y-state.y)*factor;
   state.zoom=next;
   schedule();
  }
- const reset=()=>{Object.assign(state,{zoom:1,x:0,y:0});schedule();};
+ const reset=()=>{cancelWheel();Object.assign(state,{zoom:1,x:0,y:0});schedule();};
  const point=event=>{const box=stage.getBoundingClientRect();return {x:event.clientX-box.left,y:event.clientY-box.top};};
  const on=(type,listener,options)=>root.addEventListener(type,listener,{...options,signal:controller.signal});
  const marker=target=>target?.closest?.('[data-atlas-markers] .atlas-marker');
 
- on('pointerover',event=>{
-  if(event.pointerType==='touch'||pointers.size)return;
+ const hover=event=>{
+  if(event.pointerType==='touch'||pointers.size||wheel)return;
   const button=marker(event.target);
   if(button&&hovered!==button.dataset.learnCompany){hovered=button.dataset.learnCompany;positionMarkers(true);}
+ };
+ on('pointerover',hover);
+ on('pointerout',event=>{
+  const from=marker(event.target),to=marker(event.relatedTarget);
+  // A wheel gesture keeps the current highlight but ignores new ones until idle.
+  if(from&&from!==to&&(!to||wheel))clearHover();
  });
- on('pointerout',event=>{if(marker(event.target)&&!marker(event.relatedTarget))clearHover();});
  on('focusin',event=>{focused=marker(event.target)?.dataset.learnCompany||'';positionMarkers(true);});
  on('focusout',event=>{if(marker(event.target)){focused=marker(event.relatedTarget)?.dataset.learnCompany||'';positionMarkers(true);}});
  on('click',event=>{
@@ -161,7 +193,9 @@ export function mountCompanyAtlas(root,getData){
  on('input',change);
  on('change',change);
  on('pointerdown',event=>{
-  if(!event.target.closest('[data-atlas-stage]')||event.target.closest('button,a,input,select')||event.button>0)return;
+  if(!event.target.closest('[data-atlas-stage]')||event.button>0)return;
+  if(wheel){cancelWheel();schedule();}
+  if(event.target.closest('button,a,input,select'))return;
   if(mobile.matches&&event.pointerType==='touch'&&state.zoom<=1&&pointers.size===0)return;
   clearTimeout(clickTimer);
   clearHover();
@@ -178,7 +212,7 @@ export function mountCompanyAtlas(root,getData){
   stage.classList.add('is-panning');
  });
  on('pointermove',event=>{
-  if(!pointers.has(event.pointerId))return;
+  if(!pointers.has(event.pointerId)){if(!hovered)hover(event);return;}
   pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   if(pointers.size===2&&pinching){
    const [a,b]=[...pointers.values()],rect=stage.getBoundingClientRect();
@@ -201,15 +235,21 @@ export function mountCompanyAtlas(root,getData){
  on('pointercancel',up);
  on('lostpointercapture',up);
  on('wheel',event=>{
-  if(mobile.matches||!event.ctrlKey||!event.target.closest('[data-atlas-stage]'))return;
+  if(!stage||!event.deltaY||event.target.closest('[data-atlas-stage]')!==stage)return;
   event.preventDefault();
-  zoomTo(state.zoom*Math.exp(-event.deltaY*.004),point(event));
+  if(pointers.size)return;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1;
+  const pivot=point(event);
+  const zoom=atlasWheelZoom(state.zoom*(1+(wheel?.stretch||0)),event.deltaY*unit);
+  zoomTo(zoom,pivot);
+  wheel={pivot,stretch:reducedMotion.matches?0:zoom/state.zoom-1};
+  wheelTimer=setTimeout(releaseWheel,95);
  },{passive:false});
  on('keydown',event=>{
-  if(mobile.matches||event.target!==stage)return;
+  if(event.target!==stage)return;
   const moves={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]};
   if(moves[event.key]){
-   event.preventDefault();state.x+=moves[event.key][0];state.y+=moves[event.key][1];schedule();
+   event.preventDefault();cancelWheel();state.x+=moves[event.key][0];state.y+=moves[event.key][1];schedule();
   }else if(['+','=','-','0'].includes(event.key)){
    event.preventDefault();
    if(event.key==='0')reset();
@@ -222,18 +262,13 @@ export function mountCompanyAtlas(root,getData){
   }
  });
  on('error',event=>{if(event.target===land?.[0])stage.querySelector('[data-atlas-error]').hidden=false;},{capture:true});
- const setMapInput=()=>{
-  if(!stage)return;
-  stage.setAttribute('aria-label',mobile.matches?'AI 公司地图，可点按加减按钮缩放并拖动浏览，点按标记查看公司。':'可循环横向拖动的 AI 公司地图，方向键平移，加减键缩放，0 复位');
- };
- mobile.addEventListener('change',setMapInput,{signal:controller.signal});
  refresh();
- setMapInput();
- return {refresh(){refresh();setMapInput();},selectCompany(id){
+ return {refresh,selectCompany(id){
   selected=id||'';
   positionMarkers(true);
- },isInteracting:()=>pointers.size>0||Boolean(hovered||focused),destroy(){
+ },isInteracting:()=>pointers.size>0||Boolean(hovered||focused||wheel),destroy(){
   controller.abort();
+  cancelWheel();
   clearTimeout(clickTimer);
   if(frame!=null)cancelAnimationFrame(frame);
   observer?.disconnect();
