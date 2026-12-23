@@ -36,7 +36,7 @@ export function createCaseSearch({cache=createSearchCache(),fetchImpl=fetch}={})
     const ext = config.externalSearch;
     const secrets = [config.searchLlm.apiKey,ext.githubToken,ext.webSearchApiKey].filter(Boolean);
     if (secrets.some(s=>query.includes(s))) throw invalid('搜索词无效');
-    const key = createHash('sha256').update(JSON.stringify(['v2',scope,query,config.searchLlm,ext])).digest('hex');
+    const key = createHash('sha256').update(JSON.stringify(['v3',scope,query,config.searchLlm,ext])).digest('hex');
     const cached = cache.get(key);
     cache.recordQuery(Boolean(cached));
     const plan = cached?.plan ?? await compileSearchPlan(query,{config,cache,fetchImpl});
@@ -55,9 +55,13 @@ export function createCaseSearch({cache=createSearchCache(),fetchImpl=fetch}={})
         )];
         const hasValidEn = plan.hasEnglishTerms!==false && asciiTerms.length>0 && !/^MJ:\d{4}\.\d{5}$/i.test(query);
         if (hasValidEn) {
-          const primaryQuery = formulaOcr?'latex ocr':asciiTerms.slice(0,2).join(' ');
-          const fallbackQuery = formulaOcr?'latex':asciiTerms[0];
-          tasks.github = githubResults(primaryQuery,ext,fetchImpl,{fallbackQuery});
+          const enWords = [...new Set(asciiTerms.slice(0,3).join(' ').split(/\s+/).filter(Boolean))].slice(0,5);
+          const pureEnQuery = enWords.join(' ');
+          const residual = Array.isArray(plan.residualZh) ? plan.residualZh.filter(Boolean) : [];
+          const primaryQuery = formulaOcr ? 'latex ocr' : (residual.length ? `${residual[0]} ${enWords.slice(0,3).join(' ')}` : pureEnQuery);
+          const fallbackQuery = formulaOcr ? 'latex' : (residual.length ? pureEnQuery : enWords[0]);
+          const requireLanguage = /[\p{Script=Han}]/u.test(query);
+          tasks.github = githubResults(primaryQuery,ext,fetchImpl,{fallbackQuery,requireLanguage});
           tasks.huggingface = spaceResults(formulaOcr?'latex':asciiTerms[0],fetchImpl);
         }
       }

@@ -78,13 +78,14 @@ async function json(fetchImpl,url,options={}) {
 const spamRepoPattern = /china-dictatorship|cirosantilli|pxvr-official|some-many-books|banned-book|free-ss|shadowsocks-free|telegram-group|seo-spam|crack-key|keygen|六四|习近平|法轮功|翻墙节点|机场推荐|科学上网免费/i;
 const spamBooklistPattern = /书单|合集|电子书|pdf下载|免费资源|福利导航/i;
 
-function isSpamRepo(repo) {
+function isSpamRepo(repo,requireLanguage=false) {
   const fullName = String(repo?.full_name || repo?.name || '');
   const desc = String(repo?.description || '');
   const topics = Array.isArray(repo?.topics) ? repo.topics.join(' ') : '';
   const combined = `${fullName} ${desc} ${topics}`;
   if (spamRepoPattern.test(combined)) return true;
   const hasLang = Boolean(repo?.language && String(repo.language).trim());
+  if (requireLanguage && !hasLang) return true;
   if (!hasLang) {
     if (desc.length > 180 && (desc.match(/[\p{Script=Han}]/gu) || []).length > 30) return true;
     if (spamBooklistPattern.test(combined)) return true;
@@ -92,37 +93,55 @@ function isSpamRepo(repo) {
   return false;
 }
 
-function mapGithubItems(items) {
+function scoreGithubRepo(repo,item,termWords) {
+  const title = item.title.toLowerCase();
+  const summary = item.summary.toLowerCase();
+  const topics = (Array.isArray(repo?.topics) ? repo.topics.join(' ') : '').toLowerCase();
+  let matchedCount = 0;
+  let relevance = 0;
+  for (const w of termWords) {
+    let hit = false;
+    if (title.includes(w)) { relevance += 10; hit = true; }
+    if (topics.includes(w)) { relevance += 6; hit = true; }
+    if (summary.includes(w)) { relevance += 6; hit = true; }
+    if (hit) matchedCount++;
+  }
+  if (termWords.length >= 2 && matchedCount === termWords.length) relevance += 15;
+  return relevance + 0.6 * Math.log10((item.starsCount || 0) + 1);
+}
+
+function mapGithubItems(items,termWords,requireLanguage) {
   return (Array.isArray(items) ? items : []).flatMap(repo=>{
-    if (isSpamRepo(repo)) return [];
+    if (isSpamRepo(repo,requireLanguage)) return [];
     const url = publicWorkHttps(repo?.html_url);
     if (!url || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(url)) return [];
-    return [{source:'github',id:url,title:text(repo.full_name||repo.name,180)||url.slice(19),url,
+    const item = {source:'github',id:url,title:text(repo.full_name||repo.name,180)||url.slice(19),url,
       summary:text(repo.description),homepage:publicWorkHttps(repo.homepage),starsCount:count(repo.stargazers_count),
-      language:text(repo.language,50),license:text(repo.license?.spdx_id||repo.license?.name,80),pushedAt:text(repo.pushed_at,40)}];
+      language:text(repo.language,50),license:text(repo.license?.spdx_id||repo.license?.name,80),pushedAt:text(repo.pushed_at,40)};
+    return [{item,score:scoreGithubRepo(repo,item,termWords)}];
   });
 }
 
-export async function githubResults(q,config,fetchImpl,{fallbackQuery}={}) {
+export async function githubResults(q,config,fetchImpl,{fallbackQuery,requireLanguage=false}={}) {
   const cleanQ = String(q || '').trim();
-  if (!cleanQ || !/^[a-z0-9][a-z0-9 .+#_-]*$/i.test(cleanQ)) return [];
+  if (!cleanQ || !/[\p{Script=Han}a-z0-9]/u.test(cleanQ)) return [];
   const headers = {Accept:'application/vnd.github+json','User-Agent':'Mijie-Case-Search'};
   if (config.githubToken) headers.Authorization = 'Bearer '+config.githubToken;
-  const runSearch = async (term,minStars) => {
-    const query = `(${term}) in:name,description,topics archived:false stars:>=${minStars}`;
-    const data = await json(fetchImpl,'https://api.github.com/search/repositories?'+new URLSearchParams({q:query,sort:'stars',per_page:20}),{headers});
-    return mapGithubItems(data?.items);
+  const runSearch = async term => {
+    const needLang = requireLanguage || /[\p{Script=Han}]/u.test(term);
+    const termWords = [...new Set(term.toLowerCase().split(/\s+/).filter(w=>w.length>=2 || /[\p{Script=Han}]/u.test(w)))];
+    const query = `${term} archived:false`;
+    const data = await json(fetchImpl,'https://api.github.com/search/repositories?'+new URLSearchParams({q:query,per_page:15}),{headers});
+    return mapGithubItems(data?.items,termWords,needLang);
   };
-  let results = await runSearch(cleanQ,20);
+  let scored = await runSearch(cleanQ);
   const cleanFallback = String(fallbackQuery || '').trim();
-  if (results.length < 2 && cleanFallback && cleanFallback.toLowerCase() !== cleanQ.toLowerCase() && /^[a-z0-9][a-z0-9 .+#_-]*$/i.test(cleanFallback)) {
+  if (scored.length === 0 && cleanFallback && cleanFallback.toLowerCase() !== cleanQ.toLowerCase() && /[\p{Script=Han}a-z0-9]/u.test(cleanFallback)) {
     try {
-      const relaxed = await runSearch(cleanFallback,50);
-      const seen = new Set(results.map(x=>x.url));
-      for (const item of relaxed) if (!seen.has(item.url)) { seen.add(item.url); results.push(item); }
-    } catch { /* Keep primary results if fallback fails. */ }
+      scored = await runSearch(cleanFallback);
+    } catch { /* Keep empty if fallback fails. */ }
   }
-  return results.slice(0,12);
+  return scored.sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.item);
 }
 
 export async function spaceResults(q,fetchImpl) {

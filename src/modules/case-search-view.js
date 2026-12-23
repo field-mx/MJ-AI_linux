@@ -52,8 +52,10 @@ export async function renderCaseSearch(query,c,renderLocal){
   seen.add(key);
   return true;
  });
+ const githubDegraded=Array.isArray(data.degradedSources)&&data.degradedSources.includes('github');
  return head+`
   ${terms.length?`<div class="case-terms">检索词 ${terms.map(x=>`<span class="works-hub-tag">${h(x)}</span>`).join('')}</div>`:''}
+  ${githubDegraded?'<p class="case-degraded" role="status">开源仓库实时检索暂时触发接口频控，请几十秒后重试。</p>':''}
   <div class="case-scopes" role="group" aria-label="筛选来源">${Object.entries(scopes).map(([key,label])=>
     `<button type="button" class="works-hub-pill" data-case-scope="${key}" data-count="${counts[key]}" aria-pressed="${key==='all'}">${label}（${counts[key]}）</button>`).join('')}</div>
   ${local.length?`<section data-case-site><h2>觅解站内匹配案例</h2>${renderLocal(local)}</section>`:''}

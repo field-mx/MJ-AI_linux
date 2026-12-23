@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startTestServer } from '../helpers/test-server.mjs';
 import { createCaseSearch } from '../../server/domain/case-search.mjs';
-import { rulePlan } from '../../server/domain/case-search-query.mjs';
+import { rulePlan, compileSearchPlan } from '../../server/domain/case-search-query.mjs';
 import { saveAdminConfig } from '../../server/domain/admin-runtime-config.mjs';
 import { createSearchCache } from '../../server/domain/case-search-cache.mjs';
 import { publishedWorkMetrics } from '../../server/domain/works.mjs';
@@ -60,10 +60,10 @@ test('pins replace auto selections and cached search always rechecks public work
  const formula=createCaseSearch({cache,fetchImpl:async url=>{
   const target=new URL(url);
   queries.push(target.searchParams.get('q')||target.searchParams.get('search'));
-  return target.hostname==='huggingface.co'?Response.json([{id:'demo/latex'}]):Response.json({items:[{html_url:'https://github.com/demo/latex'}]});
+  return target.hostname==='huggingface.co'?Response.json([{id:'demo/latex'}]):Response.json({items:[{html_url:'https://github.com/demo/latex',language:'Python'}]});
  }});
  const match=await formula({query:'手写公式转LaTeX',readSite:()=>({store})});
- assert.deepEqual(queries.slice(0,2),['(latex ocr) in:name,description,topics archived:false stars:>=20','latex']);
+ assert.deepEqual(queries.slice(0,2),['latex ocr archived:false','latex']);
  assert.ok(match.items.some(x=>x.id==='easywrite'));
  assert.ok(match.items.some(x=>x.title==='Mathpix'));
  assert.ok(match.items.some(x=>x.source==='github'));
@@ -101,29 +101,38 @@ test('natural language planning, spam filtering, relaxed retry and no empty-exte
     const u=new URL(url);
     if(u.hostname==='api.github.com'){
       ghCalls++;
-      if(ghCalls===1){
-        return Response.json({items:[
-          {html_url:'https://github.com/cirosantilli/china-dictatorship',full_name:'cirosantilli/china-dictatorship',description:'spam',stargazers_count:9999},
-          {html_url:'https://github.com/pxvr-official/1',full_name:'pxvr-official/1',description:'spam',stargazers_count:500},
-          {html_url:'https://github.com/demo/Some-Many-Books',full_name:'demo/Some-Many-Books',description:'书单'.repeat(100),language:null,stargazers_count:300},
-          {html_url:'https://github.com/openai/whisper',full_name:'openai/whisper',description:'Robust Speech Recognition',language:'Python',stargazers_count:70000}
-        ]});
-      }
       return Response.json({items:[
-        {html_url:'https://github.com/ggerganov/whisper.cpp',full_name:'ggerganov/whisper.cpp',description:'Port of Whisper in C/C++',language:'C++',stargazers_count:35000}
+        {html_url:'https://github.com/cirosantilli/china-dictatorship',full_name:'cirosantilli/china-dictatorship',description:'spam',language:'Python',stargazers_count:9999},
+        {html_url:'https://github.com/pxvr-official/1',full_name:'pxvr-official/1',description:'spam',language:'JavaScript',stargazers_count:500},
+        {html_url:'https://github.com/demo/Some-Many-Books',full_name:'demo/Some-Many-Books',description:'书单'.repeat(100),language:null,stargazers_count:300},
+        {html_url:'https://github.com/demo/no-lang-seo',full_name:'demo/no-lang-seo',description:'meeting transcription summary',language:null,stargazers_count:200},
+        {html_url:'https://github.com/openai/whisper',full_name:'openai/whisper',description:'Robust Speech Recognition',language:'Python',stargazers_count:70000}
       ]});
     }
     if(u.hostname==='huggingface.co')return Response.json([]);
     return Response.json({});
   }});
   const meetingRes=await spamAndRelaxSearch({query:'帮我把会议录音整理成纪要',readSite:()=>({store:{creatorWorks:[],users:[]}})});
-  assert.equal(ghCalls,2);
+  assert.equal(ghCalls,1);
   const titles=meetingRes.items.map(x=>x.title);
   assert.ok(titles.includes('openai/whisper'));
-  assert.ok(titles.includes('ggerganov/whisper.cpp'));
   assert.ok(titles.includes('通义听悟'));
   assert.ok(titles.includes('飞书妙记'));
-  assert.doesNotMatch(JSON.stringify(meetingRes.items),/cirosantilli|china-dictatorship|pxvr-official|Some-Many-Books/);
+  assert.doesNotMatch(JSON.stringify(meetingRes.items),/cirosantilli|china-dictatorship|pxvr-official|Some-Many-Books|no-lang-seo/);
+
+  let relaxCalls=0;
+  const relaxSearch=createCaseSearch({cache,fetchImpl:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com'){
+      relaxCalls++;
+      if(relaxCalls===1)return Response.json({items:[]});
+      return Response.json({items:[{html_url:'https://github.com/demo/calc-rul',full_name:'demo/calc-rul',description:'remaining useful life',language:'Python',stargazers_count:3}]});
+    }
+    return u.hostname==='huggingface.co'?Response.json([]):Response.json({});
+  }});
+  const relaxRes=await relaxSearch({query:'钙钛矿寿命预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.equal(relaxCalls,2);
+  assert.ok(relaxRes.items.some(x=>x.title==='demo/calc-rul'));
 
   const emptySearch=createCaseSearch({cache,fetchImpl:async url=>{
     return url.includes('huggingface.co')?Response.json([]):Response.json({items:[]});
@@ -132,6 +141,64 @@ test('natural language planning, spam filtering, relaxed retry and no empty-exte
   const e2=await emptySearch({query:'quantum-circuit-xyz',readSite:()=>({store:{creatorWorks:[],users:[]}})});
   assert.equal(e1.cacheHit,false);
   assert.equal(e2.cacheHit,false);
+});
+
+test('v0.45 relevance-first ranking, <=6 char unknown-Han LLM trigger and anti-collapse',async t=>{
+  const cache=createSearchCache(':memory:');
+  t.after(()=>cache.close());
+  const dir=mkdtempDisposableSync(join(tmpdir(),'case-search-v45-'));
+  const original={...process.env};
+  process.env.DATA_PATH=join(dir.path,'store.json');
+  t.after(()=>{dir.remove();process.env=original;});
+
+  // 1. 2-star domain+task repo must outrank 30k-star generic repo
+  const rankSearch=createCaseSearch({cache,fetchImpl:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com'){
+      assert.equal(u.searchParams.get('sort'),null);
+      assert.ok(!u.searchParams.get('q').includes('stars:>=20'));
+      return Response.json({items:[
+        {html_url:'https://github.com/big/ts-lib',full_name:'big/ts-lib',description:'General time series library',language:'Python',stargazers_count:30000},
+        {html_url:'https://github.com/lab/electrolyzer-ts',full_name:'lab/electrolyzer-ts',description:'Electrolyzer time series forecasting',language:'Python',stargazers_count:2}
+      ]});
+    }
+    return u.hostname==='huggingface.co'?Response.json([]):Response.json({});
+  }});
+  const rankRes=await rankSearch({query:'电解槽时序预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  const ghTitles=rankRes.items.filter(x=>x.source==='github').map(x=>x.title);
+  assert.deepEqual(ghTitles,['lab/electrolyzer-ts','big/ts-lib']);
+
+  // 2. <=6 char Chinese query with unknown Han chars triggers LLM compiler when enabled
+  let llmCalled=0;
+  const compiled=await compileSearchPlan('钙钛矿预测',{
+    config:{
+      searchLlm:{enabled:true,baseUrl:'https://api.openai.com/v1',model:'gpt-4o-mini',apiKey:'sk-test-key',dailyLimit:10},
+      externalSearch:{}
+    },
+    cache,
+    fetchImpl:async ()=>{
+      llmCalled++;
+      return Response.json({choices:[{message:{content:JSON.stringify({
+        zhKeywords:['钙钛矿','寿命预测'],enKeywords:['perovskite','forecasting'],
+        githubTopics:['perovskite'],needType:'open_source',preferRunnable:false
+      })}}]});
+    }
+  });
+  assert.equal(llmCalled,1);
+  assert.equal(compiled.enKeywords[0],'perovskite');
+
+  // 3. Different domain queries without LLM do not collapse to identical GitHub queries
+  const sentQueries=[];
+  const noCollapse=createCaseSearch({cache,fetchImpl:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com')sentQueries.push(u.searchParams.get('q'));
+    return u.hostname==='huggingface.co'?Response.json([]):Response.json({items:[{html_url:'https://github.com/demo/repo',full_name:'demo/repo',language:'Python',stargazers_count:1}]});
+  }});
+  await noCollapse({query:'钙钛矿寿命预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  await noCollapse({query:'质子膜寿命预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.notEqual(sentQueries[0],sentQueries[1]);
+  assert.match(sentQueries[0],/钙钛矿/);
+  assert.match(sentQueries[1],/质子膜/);
 });
 
 test('public HTTP endpoint enforces scope, cache and guest limit',async t=>{

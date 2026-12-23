@@ -61,3 +61,8 @@ test('changing result scope is local, preserves counts and toggles empty state',
  assert.ok(!local.hidden&&!external.hidden&&empty.hidden&&!card.hidden);
  assert.equal(controls[0].active,'true');
 });
+
+test('renders github rate-limit notice when degradedSources includes github',async()=>{
+ const html=await renderWorksHub({q:'electrolyzer'},{get:async()=>({keywords:{zhKeywords:['电解槽'],enKeywords:['electrolyzer']},items:[],degradedSources:['github']})});
+ assert.match(html,/class="case-degraded"[^>]*>开源仓库实时检索暂时触发接口频控，请几十秒后重试。<\/p>/);
+});
