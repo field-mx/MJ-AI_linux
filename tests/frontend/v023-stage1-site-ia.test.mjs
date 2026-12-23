@@ -117,8 +117,7 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
  const html=await renderWorksHub({view:'works'},c);
  assert.match(html,/data-works-hub/);
  assert.match(html,/<h1>AI 应用案例<\/h1>/);
- assert.match(html,/id="works-hub-q"/);
- assert.match(html,/搜索案例名称、场景或 MJ: 编号/);
+ assert.doesNotMatch(html,/id="works-hub-q"|data-case-example/);
  assert.match(html,/去任务广场公开招募/);
  assert.match(html,/上传我的工具/);
  assert.match(html,/works-hub-categories/);
@@ -168,10 +167,10 @@ test('renderWorksHub escapes dynamic text and never emits inline scripts or oncl
  for(const image of images)assert.match(image,/^<img class="work-model-logo" src="\/assets\/portal\/logos\/(?:openai|local)\.svg" width="20" height="20" alt="(OpenAI|本地算法 \/ 其他)" title="\1">$/);
  assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
  assert.match(html,/&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
- const searched=await renderWorksHub({view:'works',q:'<script>alert(3)</script>'},{get:async()=>({items:[hostile]})});
+ const searched=await renderWorksHub({view:'works',q:'<script>alert(3)</script>'},{get:async()=>({keywords:{zhKeywords:['<script>alert(3)</script>'],enKeywords:[]},items:[{source:'site',...hostile}]})});
  assert.doesNotMatch(searched,/<script/i);
  assert.doesNotMatch(searched,/onclick=/i);
- assert.match(searched,/value="&lt;script&gt;alert\(3\)&lt;\/script&gt;"/);
+ assert.match(searched,/&lt;script&gt;alert\(3\)&lt;\/script&gt;/);
 });
 
 test('renderWorksHub reports a read failure without throwing',async()=>{
@@ -230,10 +229,8 @@ test('works search clears its keyword while retaining selected filters and count
  const clear=html.match(/<a[^>]*href="([^"]*)"[^>]*>清除搜索<\/a>/)?.[1];
  assert.ok(clear);
  const target=new URL(clear.replaceAll('&amp;','&'),'https://example.org');
+ assert.equal(target.searchParams.get('view'),'works');
  assert.equal(target.searchParams.has('q'),false);
- assert.equal(target.searchParams.get('category'),'research');
- assert.equal(target.searchParams.get('sub'),'science');
- assert.equal(target.searchParams.get('type'),'case');
  const restricted=await renderWorksHub({view:'works',category:'research',sub:'medicine'},{get:async()=>({items:applicationItems})});
  const typeBar=restricted.match(/<nav class="works-hub-types"[\s\S]*?<\/nav>/)?.[0];
  assert.equal((typeBar.match(/works-hub-pill-count">0</g)||[]).length,4);

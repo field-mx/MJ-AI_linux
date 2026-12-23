@@ -30,7 +30,7 @@ test('EasyWrite appears in the case list, keyword and science/app filters withou
     assert.doesNotMatch(card, /\/tools\/easywrite\//);
     assert.doesNotMatch(card, /作品编号|使用人数|works-metrics|works-hub-card-author|sandbox/);
     assert.doesNotMatch(html, /works-top5-strip/);
-    if (query.q && !query.category) {
+    if (query.q) {
       assert.match(html, /全部（1）/);
       assert.match(html, /站内案例（1）/);
     } else assert.match(html, /共 1 个案例/);

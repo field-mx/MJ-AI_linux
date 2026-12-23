@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderWorksHub } from '../../src/pages/works-hub.js';
-import { dockSearchRoute } from '../../src/modules/global-dock.js';
+import { dockSearchRoute, searchPlaceholderForScope } from '../../src/modules/global-dock.js';
 import { mountCaseSearch,caseLoading } from '../../src/modules/case-search-view.js';
 import { easyWriteTool } from '../../src/modules/builtin-tools.js';
 
@@ -10,10 +10,14 @@ test('case search shares routes, keeps local cards first and validates every ext
  const query='手写公式转 LaTeX';
  assert.deepEqual(dockSearchRoute('works','ＭＪ：２６０１．００００１'),{view:'work',id:'MJ:2601.00001'});
  assert.deepEqual(dockSearchRoute('works',query),{view:'works',q:query});
+ assert.equal(searchPlaceholderForScope('works'),'描述你想解决的问题，支持自然语言搜全网案例…');
+ assert.equal(searchPlaceholderForScope('users'),'搜索用户名');
+ assert.equal(searchPlaceholderForScope('news'),'搜索');
  const home=await renderWorksHub({},{get:async()=>({items:[]})});
- assert.equal(home.match(/data-case-example/g).length,4);
+ assert.doesNotMatch(home,/id="works-hub-q"|data-case-example/);
  assert.doesNotMatch(caseLoading('<script>'),/<script>/);
- const html=await renderWorksHub({q:query},{get:async path=>{
+ const html=await renderWorksHub({category:'office',sub:'doc',type:'skill',q:query},{get:async path=>{
+  assert.equal(new URL(path,'https://example.org').pathname,'/api/public/case-search');
   assert.equal(new URL(path,'https://example.org').searchParams.get('q'),query);
   return {keywords:{zhKeywords:['公式'],enKeywords:['LaTeX','latex','ＬＡＴＥＸ']},items:[
    {source:'github',title:'<script>',url:'https://github.com/a/b',homepage:'http://unsafe.test',starsCount:50,license:'MIT',language:'R'},
@@ -23,6 +27,7 @@ test('case search shares routes, keeps local cards first and validates every ext
    {source:'site',kind:'builtin',...easyWriteTool}
   ]};
  }});
+ assert.doesNotMatch(html,/id="works-hub-q"|data-case-example/);
  assert.match(html,/data-case-site[\s\S]*work-model-logo[\s\S]*data-case-external/);
  const terms=html.match(/<div class="case-terms">.*?<\/div>/)?.[0];
  assert.match(terms,/>LaTeX<\/span>/);

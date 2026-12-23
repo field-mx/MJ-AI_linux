@@ -11,11 +11,18 @@ const scopeLabels = {
 };
 const dockVariables = Object.keys(deriveDockTheme('#ffffff', '#28543d'));
 
+export function searchPlaceholderForScope(scope) {
+  if (scope === 'works') return '描述你想解决的问题，支持自然语言搜全网案例…';
+  if (scope === 'users') return '搜索用户名';
+  return '搜索';
+}
+
 export function dockSearchRoute(scope, q) {
   if (scope === 'works') q = String(q || '').normalize('NFKC').trim();
   const work = scope !== 'users' ? /^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exec(q) : null;
   if (work) return {view: 'work', id: 'MJ:' + work[1] + '.' + work[2]};
   const view = Object.hasOwn(baseRoutes, scope) ? baseRoutes[scope] : 'info';
+  if (scope === 'works') return {view: 'works', ...(q ? {q} : {})};
   return {view, ...(scope === 'applications' ? {mode: 'search'} : {}), ...(q ? {q} : {})};
 }
 
@@ -134,7 +141,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
           <select id="search-scope" title="搜索范围"></select>
           <svg class="dock-scope-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M8 12h8M10 17h4"></path></svg>
           <label class="dock-visually-hidden" for="site-search">搜索关键词</label>
-          <input id="site-search" type="search" placeholder="搜索">
+          <input id="site-search" type="search" maxlength="200" placeholder="描述你想解决的问题，支持自然语言搜全网案例…">
           <button type="submit" aria-label="搜索" title="搜索"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"></circle><path d="m15 15 4 4"></path></svg><span>搜索</span></button>
         </form>
         <nav class="global-account" aria-label="账户导航">
@@ -189,6 +196,11 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
     scope.append(option);
   }
   scope.value = 'works';
+  const syncSearchPlaceholder = (value = scope.value) => {
+    search.placeholder = searchPlaceholderForScope(value);
+  };
+  syncSearchPlaceholder();
+  scope.addEventListener('change', () => syncSearchPlaceholder());
   const skip = host.querySelector(':scope > .skip-link');
   if (skip) skip.after(frame);
   else host.prepend(frame);
@@ -282,6 +294,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
     header,
     nav,
     update: updateUser,
+    syncSearchPlaceholder,
     setCollapsible(value, reset = false) {
       isCollapsible = value;
       frame.toggleAttribute('data-collapsible', value);

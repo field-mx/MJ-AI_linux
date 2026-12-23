@@ -141,7 +141,7 @@ export function createRedesign(bridge){
     </div>
    </section>`);
   }else if(!canReviewWorks)admin?.remove();
-  $('#search-scope').value=globalSearchScope(c.route);$('#site-search').value=globalSearchText(c.route);
+  $('#search-scope').value=globalSearchScope(c.route);$('#site-search').value=globalSearchText(c.route);globalDock.syncSearchPlaceholder?.($('#search-scope').value);
   $('#comparison-bar').innerHTML=c.comparison.length?`<span>已选 ${c.comparison.length}/4 个模型</span>${button('去对比','compare-open',c.comparison.length<2?'disabled':'','primary-button')}${button('清空','compare-clear')}`:'';
   $('#comparison-bar').classList.toggle('is-hidden',!c.comparison.length||!['rankings','models','model','compare'].includes(c.route.view));
  }

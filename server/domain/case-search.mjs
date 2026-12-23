@@ -36,7 +36,7 @@ export function createCaseSearch({cache=createSearchCache(),fetchImpl=fetch}={})
     const ext = config.externalSearch;
     const secrets = [config.searchLlm.apiKey,ext.githubToken,ext.webSearchApiKey].filter(Boolean);
     if (secrets.some(s=>query.includes(s))) throw invalid('搜索词无效');
-    const key = createHash('sha256').update(JSON.stringify([scope,query,config.searchLlm,ext])).digest('hex');
+    const key = createHash('sha256').update(JSON.stringify(['v2',scope,query,config.searchLlm,ext])).digest('hex');
     const cached = cache.get(key);
     cache.recordQuery(Boolean(cached));
     const plan = cached?.plan ?? await compileSearchPlan(query,{config,cache,fetchImpl});
@@ -48,9 +48,18 @@ export function createCaseSearch({cache=createSearchCache(),fetchImpl=fetch}={})
       if (open) {
         // GitHub combines words with AND. Avoid overconstraining formula OCR with literal translations.
         const formulaOcr = /手写|图片|照片|扫描|识别|ocr/i.test(query) && /公式|latex/i.test(query);
-        const words = [...new Set(plan.enKeywords.map(term=>term.toLowerCase()))];
-        tasks.github = githubResults(formulaOcr?'latex ocr':words.slice(0,3).join(' '),ext,fetchImpl);
-        tasks.huggingface = spaceResults(formulaOcr?'latex':words[0],fetchImpl);
+        const asciiTerms = [...new Set(
+          (plan.enKeywords||[])
+            .filter(term=>typeof term==='string'&&/^[a-z0-9][a-z0-9 .+#_-]*$/i.test(term.trim()))
+            .map(term=>term.trim().toLowerCase())
+        )];
+        const hasValidEn = plan.hasEnglishTerms!==false && asciiTerms.length>0 && !/^MJ:\d{4}\.\d{5}$/i.test(query);
+        if (hasValidEn) {
+          const primaryQuery = formulaOcr?'latex ocr':asciiTerms.slice(0,2).join(' ');
+          const fallbackQuery = formulaOcr?'latex':asciiTerms[0];
+          tasks.github = githubResults(primaryQuery,ext,fetchImpl,{fallbackQuery});
+          tasks.huggingface = spaceResults(formulaOcr?'latex':asciiTerms[0],fetchImpl);
+        }
       }
       if (closed) {
         tasks.curated = Promise.resolve().then(()=>curatedResults(query,plan));
@@ -68,7 +77,11 @@ export function createCaseSearch({cache=createSearchCache(),fetchImpl=fetch}={})
       else external.push(...result.value);
     });
     const safeExternal = merge(external,secrets);
-    if (!cached) cache.set(key,{plan,external:safeExternal,degradedSources:degradedSources.filter(s=>s!=='site')});
+    const queriedExternal = open || closed;
+    const hasExternalDegradation = degradedSources.some(s=>s!=='site');
+    if (!cached && (!queriedExternal || (safeExternal.length>0 && !hasExternalDegradation))) {
+      cache.set(key,{plan,external:safeExternal,degradedSources:[]});
+    }
     const items = merge([...local,...safeExternal],secrets);
     const keywords = {zhKeywords:plan.zhKeywords,enKeywords:plan.enKeywords};
     if (secrets.some(s=>JSON.stringify(keywords).includes(s))) keywords.zhKeywords = keywords.enKeywords = [];

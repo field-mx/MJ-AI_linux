@@ -1,4 +1,4 @@
-import {caseSearchBox,mountCaseSearch,renderCaseSearch} from '../modules/case-search-view.js';
+import {mountCaseSearch,renderCaseSearch} from '../modules/case-search-view.js';
 import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link} from '../modules/shared-ui.js';
@@ -217,7 +217,8 @@ export function renderWorksHubCards(rows){
 
 export async function renderWorksHub(route={},c={}){
  const query=worksHubQuery(route);
- if(query.q&&!query.category&&!query.sub&&query.type==='all'){
+ const codeQuery=normalizeCode(query.q);
+ if(query.q&&!codeQuery){
   return renderCaseSearch(query.q,c,items=>renderWorksHubCards(items.map(row=>{
    const builtin=builtinTools.find(tool=>tool.id===row.id&&row.kind==='builtin');
    const item=builtin?{...builtin,...row}:row;
@@ -249,7 +250,6 @@ export async function renderWorksHub(route={},c={}){
   return {item,isBuiltinTool:true,category:item.category,sub:item.sub,type:item.type,searchText:searchTextOf(item,item)};
  });
  const rows=[...builtinRows,...workRows,...appRows];
- const codeQuery=normalizeCode(query.q);
  const searched=codeQuery
   ?rows.filter(row=>row.item.workCode===codeQuery||row.searchText.includes(query.q.toLowerCase()))
   :(query.q?rows.filter(row=>row.searchText.includes(query.q.toLowerCase())):rows);
@@ -274,7 +274,6 @@ export async function renderWorksHub(route={},c={}){
    <div class="works-hub-head-copy"><h1>AI 应用案例</h1></div>
    <div class="works-hub-actions">${link('上传我的工具',{view:'work-edit'},'primary-button')}${link('去任务广场公开招募',{view:'market'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
   </header>
-  ${caseSearchBox(query.q)}
   ${query.q?link('清除搜索',clearSearch,'text-button'):''}
   ${renderTopWorks(top5)}
   <nav class="works-hub-categories" aria-label="AI 应用场景">${categoryPills}</nav>

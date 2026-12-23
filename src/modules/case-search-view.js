@@ -1,21 +1,7 @@
 import {h} from './shared-ui.js';
-import {routeUrl} from './router.js';
 import {publicWorkHttps} from './work-link-policy.js';
 
-const examples=['手写公式转 LaTeX','PDF 表格批量提取','论文文献综述整理','照片转高清扫描件'];
 const scopes={all:'全部',site:'站内案例',open_source:'开源项目',closed_source:'闭源工具'};
-
-export function caseSearchBox(q=''){
- return `<div class="case-search-box">
-  <form id="works-hub-filters" class="works-hub-search" method="get" action="/" role="search">
-   <input type="hidden" name="view" value="works">
-   <label class="works-hub-search-label" for="works-hub-q">搜索案例名称、场景或 MJ: 编号</label>
-   <input id="works-hub-q" name="q" type="search" maxlength="200" autocomplete="off" value="${h(q)}" placeholder="描述你想解决的问题，或输入工具名">
-   <button type="submit" class="primary-button">搜索</button>
-  </form>
-  ${q?'':`<nav class="case-examples" aria-label="搜索示例">${examples.map(example=>`<a data-route data-case-example href="${h(routeUrl({view:'works',q:example}))}">${h(example)}</a>`).join('')}</nav>`}
- </div>`;
-}
 
 export function caseLoading(q){
  return `<section class="works-hub" data-case-loading role="status"><h1>正在搜索「${h(q)}」</h1>
@@ -46,7 +32,7 @@ function externalCard(item){
 export async function renderCaseSearch(query,c,renderLocal){
  const head=`<section class="works-hub case-search" data-works-hub data-case-search>
   <header class="works-hub-head"><h1>应用案例搜索</h1>
-   <a data-route data-case-clear href="?view=works">清除搜索</a></header>${caseSearchBox(query)}`;
+   <a data-route data-case-clear href="?view=works">清除搜索</a></header>`;
  let data;
  try{data=await c.get('/api/public/case-search?'+new URLSearchParams({q:query,scope:'all'}));}
  catch(error){

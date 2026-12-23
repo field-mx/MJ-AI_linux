@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startTestServer } from '../helpers/test-server.mjs';
 import { createCaseSearch } from '../../server/domain/case-search.mjs';
+import { rulePlan } from '../../server/domain/case-search-query.mjs';
 import { saveAdminConfig } from '../../server/domain/admin-runtime-config.mjs';
 import { createSearchCache } from '../../server/domain/case-search-cache.mjs';
 import { publishedWorkMetrics } from '../../server/domain/works.mjs';
@@ -62,7 +63,7 @@ test('pins replace auto selections and cached search always rechecks public work
   return target.hostname==='huggingface.co'?Response.json([{id:'demo/latex'}]):Response.json({items:[{html_url:'https://github.com/demo/latex'}]});
  }});
  const match=await formula({query:'手写公式转LaTeX',readSite:()=>({store})});
- assert.deepEqual(queries.slice(0,2),['latex ocr','latex']);
+ assert.deepEqual(queries.slice(0,2),['(latex ocr) in:name,description,topics archived:false stars:>=20','latex']);
  assert.ok(match.items.some(x=>x.id==='easywrite'));
  assert.ok(match.items.some(x=>x.title==='Mathpix'));
  assert.ok(match.items.some(x=>x.source==='github'));
@@ -71,6 +72,66 @@ test('pins replace auto selections and cached search always rechecks public work
   const result=await degraded({query:'LaTeX',readSite:()=>({store})});
   assert.deepEqual(result.degradedSources,['github','huggingface','web']);
   assert.ok(result.items.some(x=>x.title==='Mathpix'));
+});
+
+test('natural language planning, spam filtering, relaxed retry and no empty-external cache deadlock',async t=>{
+  const cache=createSearchCache(':memory:');
+  t.after(()=>cache.close());
+  const meetingPlan=rulePlan('帮我把会议录音整理成纪要');
+  assert.equal(meetingPlan.hasEnglishTerms,true);
+  assert.ok(meetingPlan.enKeywords.some(k=>/meeting|transcription|summary/i.test(k)));
+  assert.ok(!meetingPlan.enKeywords.some(k=>/[\p{Script=Han}]/u.test(k)));
+  const pdfPlan=rulePlan('把PDF里的表格批量提取出来');
+  assert.equal(pdfPlan.hasEnglishTerms,true);
+  assert.ok(pdfPlan.enKeywords.some(k=>/pdf|table|spreadsheet/i.test(k)));
+  const unmappedPlan=rulePlan('我想找个赛博算命看相的');
+  assert.equal(unmappedPlan.hasEnglishTerms,false);
+  assert.deepEqual(unmappedPlan.enKeywords,[]);
+
+  let unmappedExternalCalls=0;
+  const unmappedSearch=createCaseSearch({cache,fetchImpl:async url=>{
+    if(url.includes('api.github.com')||url.includes('huggingface.co'))unmappedExternalCalls++;
+    return Response.json({items:[]});
+  }});
+  await unmappedSearch({query:'我想找个赛博算命看相的',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.equal(unmappedExternalCalls,0);
+
+  let ghCalls=0;
+  const spamAndRelaxSearch=createCaseSearch({cache,fetchImpl:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com'){
+      ghCalls++;
+      if(ghCalls===1){
+        return Response.json({items:[
+          {html_url:'https://github.com/cirosantilli/china-dictatorship',full_name:'cirosantilli/china-dictatorship',description:'spam',stargazers_count:9999},
+          {html_url:'https://github.com/pxvr-official/1',full_name:'pxvr-official/1',description:'spam',stargazers_count:500},
+          {html_url:'https://github.com/demo/Some-Many-Books',full_name:'demo/Some-Many-Books',description:'书单'.repeat(100),language:null,stargazers_count:300},
+          {html_url:'https://github.com/openai/whisper',full_name:'openai/whisper',description:'Robust Speech Recognition',language:'Python',stargazers_count:70000}
+        ]});
+      }
+      return Response.json({items:[
+        {html_url:'https://github.com/ggerganov/whisper.cpp',full_name:'ggerganov/whisper.cpp',description:'Port of Whisper in C/C++',language:'C++',stargazers_count:35000}
+      ]});
+    }
+    if(u.hostname==='huggingface.co')return Response.json([]);
+    return Response.json({});
+  }});
+  const meetingRes=await spamAndRelaxSearch({query:'帮我把会议录音整理成纪要',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.equal(ghCalls,2);
+  const titles=meetingRes.items.map(x=>x.title);
+  assert.ok(titles.includes('openai/whisper'));
+  assert.ok(titles.includes('ggerganov/whisper.cpp'));
+  assert.ok(titles.includes('通义听悟'));
+  assert.ok(titles.includes('飞书妙记'));
+  assert.doesNotMatch(JSON.stringify(meetingRes.items),/cirosantilli|china-dictatorship|pxvr-official|Some-Many-Books/);
+
+  const emptySearch=createCaseSearch({cache,fetchImpl:async url=>{
+    return url.includes('huggingface.co')?Response.json([]):Response.json({items:[]});
+  }});
+  const e1=await emptySearch({query:'quantum-circuit-xyz',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  const e2=await emptySearch({query:'quantum-circuit-xyz',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.equal(e1.cacheHit,false);
+  assert.equal(e2.cacheHit,false);
 });
 
 test('public HTTP endpoint enforces scope, cache and guest limit',async t=>{
