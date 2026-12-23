@@ -60,7 +60,7 @@ export function mountCommunity(c,{revalidate=false}={}){
  async function refresh(){
   if(!current()||doc.hidden)return;if(busy){deferred=true;return;}busy=true;deferred=false;
   try{
-   const payload=validateCommunityPayload(await request(detail?'/api/public/community/posts/'+encodeURIComponent(route.id||''):queryPath('/api/public/community/posts',communityQuery(route)),{signal:controller.signal}),{detail,postId:route.id});if(!current())return;
+   const payload=validateCommunityPayload(await request(detail?'/api/public/community/posts/'+encodeURIComponent(route.id||''):queryPath('/api/public/community/posts',communityQuery(route)),{signal:controller.signal,cache:'reload'}),{detail,postId:route.id});if(!current())return;
    const next=communitySignature(payload);
    if(detail)root.querySelector('[data-community-discussion-link]')?.removeAttribute('hidden');
    if(interacting()){

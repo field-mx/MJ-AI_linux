@@ -134,3 +134,11 @@ html[data-theme] body button.like-button:active { transform: none; }
   30% { opacity: 1; }
   to { transform: scale(1.2) rotate(8deg); opacity: 0; }
 }
+
+/* Reader state changes precede the network response, including rollback. */
+html[data-theme] body [data-article-reader] button:is(.like-button,[data-article-action="bookmark"]) { transition: none; }
+html[data-theme] body [data-article-reader] button.like-button[aria-pressed=false] { color: var(--site-muted); }
+html[data-theme] body [data-article-reader] button[data-article-action="bookmark"][aria-pressed=true] { color: #ffb800; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-article-action="bookmark"][aria-pressed=true][aria-busy=true] svg { animation: like-pop 320ms ease-out; }
+}

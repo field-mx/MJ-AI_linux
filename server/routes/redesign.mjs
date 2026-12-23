@@ -12,7 +12,7 @@ import {buildComparisonMatrix} from '../domain/model-comparison.mjs';
 import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContextRefs,validateTaskSourceContextRefs,publicJourneyRefs} from '../domain/journey-context.mjs';
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
 import {readFileSync} from 'node:fs';
-import {presentNews} from '../content/news-media.mjs';
+import {presentNews,newsListCard} from '../content/news-media.mjs';
 import {fetchAndExtractArticle} from '../content/article-extract.mjs';
 import {fetchMarketChart} from '../content/market-quotes.mjs';
 import {loadCapitalConfig} from '../content/learn-capital.mjs';
@@ -29,7 +29,14 @@ async function ensureArticleBlocks(article) {
   if (!/^https:\/\//i.test(url)) return article;
   let pending = articleExtractInFlight.get(article.id);
   if (!pending) {
-    pending = fetchAndExtractArticle(url, { signal: AbortSignal.timeout(4000) })
+    // DNS validation can wait independently of fetch's AbortSignal.
+    const abort=new AbortController();
+    let timer;
+    const timeout=new Promise(resolve=>{
+      timer=setTimeout(()=>{abort.abort();resolve(null);},4000);
+      timer.unref();
+    });
+    pending = Promise.race([fetchAndExtractArticle(url,{signal:abort.signal}),timeout])
       .then(extracted => {
         if (extracted?.blocks?.length) {
           if (articleBlocksCache.size >= 200) articleBlocksCache.delete(articleBlocksCache.keys().next().value);
@@ -38,11 +45,23 @@ async function ensureArticleBlocks(article) {
         return extracted;
       })
       .catch(() => null)
-      .finally(() => articleExtractInFlight.delete(article.id));
+      .finally(() => {clearTimeout(timer);articleExtractInFlight.delete(article.id);});
     articleExtractInFlight.set(article.id, pending);
   }
   const extracted = await pending;
   return extracted?.blocks?.length ? { ...article, extracted: { ...article.extracted, ...extracted } } : article;
+}
+let warmQueue=[],warming=false;
+export function warmLatestNews(news){
+  warmQueue=news.filter(item=>item.published!==false).sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||'')).slice(0,8);
+  if(warming)return;
+  warming=true;
+  const step=async()=>{
+    if(!warmQueue.length){warming=false;return;}
+    try{await ensureArticleBlocks(warmQueue.shift());}catch{/* A failed preview does not block the next article. */}
+    setTimeout(step,100).unref();
+  };
+  setTimeout(step,250).unref();
 }
 const newsPresentation=JSON.parse(readFileSync(new URL('../../config/news-presentation.json',import.meta.url),'utf8'));
 import {createReadStream,existsSync} from 'node:fs';
@@ -139,7 +158,10 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/applications')return send(publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),q));
   if(path.startsWith('/api/public/applications/')){const id=decodePathParam(path.slice('/api/public/applications/'.length),'应用地址格式无效');const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
-  if(path==='/api/public/news'){let items=content.news.map(newsItem).filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,metadata()));}
+  if(path==='/api/public/news'){let items=content.news.map(newsItem).filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}const {revision,newsRefresh,generatedAt,newsCategories,readError}=metadata();
+   const page=paged(items,p,{revision,newsRefresh,generatedAt,newsCategories,readError});
+   return send({...page,items:page.items.map(newsListCard)});
+  }
   if(path.startsWith('/api/public/news/')){const id=decodePathParam(path.slice(17),'资讯编号无效'),article=content.news.find(x=>x.id===id&&x.published!==false);if(!article)throw invalid('资讯不存在或已下架',404);const enriched=await ensureArticleBlocks(article);return send({item:newsItem(enriched),meta:metadata()});}
   if(path==='/api/public/models/compare'){const ids=[...new Set(String(q.ids||'').split(',').filter(Boolean))];if(ids.length<2||ids.length>4)throw invalid('请选择2—4个模型');const matrix=buildComparisonMatrix(content,ids);return send({items:matrix.models,invalidIds:matrix.invalidIds,matrix,meta:metadata()});}
   if(path==='/api/public/models'){const result=selectModels(content.models,content.priceOffers,content.rankings,q);return send(paged(result.items.map(m=>({...m,entities:(content.productEntities||[]).filter(e=>e.id===m.entityId).map(e=>({id:e.id,name:e.name,logoUrl:content.mediaAssets?.find(a=>a.id===e.logoAssetId)?.src||null}))})),p,metadata()));}

@@ -39,7 +39,10 @@ import {clientId} from './client-id.js';
 import {renderExamples,handleExampleAction} from '../pages/examples.js';
 import {easyWriteTool} from './builtin-tools.js';
 import {parseRoute,routeUrl,isPublic} from './router.js';
-import {request,queryPath} from './api-client.js';
+import {request,queryPath,setReadOwner} from './api-client.js';
+import {communityQuery} from './community-data.js';
+import {loadInfoFeed} from './info-feed-data.js';
+import {loadInfoRankings} from './info-ranking-preview.js';
 import {readLocal,writeLocal,removeLocal} from './client-storage.js';
 import {createDraftFromContext,validateTaskDraft,restoreTaskDraft,mergeLoginTaskDraft,removeDraftSource,draftSourceReferences} from './task-drafts.js';
 import {h,link,button,empty,capabilityLabels} from './shared-ui.js';
@@ -81,7 +84,34 @@ export function createRedesign(bridge){
  const searchState=createApplicationSearchState();
  const communityState=createCommunityState();
  c.communityDrafts=createCommunityDraftStore();c.communityFormDrafts=new Map();c.replyDrafts=createReplyDraftStore();c.communitySelections=createCommunitySelectionStore();
- c.get=(path,query)=>request(query?queryPath(path,query):path,{signal:c.abort?.signal});
+ c.get=(path,query,options)=>request(query?queryPath(path,query):path,{...options,signal:c.abort?.signal});
+ let warmTimer,warmTarget;
+ const prefetch=(event)=>{
+  const target=event.target.closest?.('#global-nav a[data-view],.info-stream-card[data-card-reader],.community-card[data-post-id],.section-tabs a[data-route]');
+  if(!target||event.type==='pointerenter'&&target!==event.target||navigator.connection?.saveData)return;
+  if(target===warmTarget&&warmTimer)return;
+  clearTimeout(warmTimer);
+  warmTarget=target;
+  warmTimer=setTimeout(()=>{
+   warmTimer=null;
+   if(!target.isConnected)return;
+   setReadOwner(bridge.getUser());
+   const get=(path,query)=>request(query?queryPath(path,query):path);
+   const {cardReader,postId}=target.dataset;
+   if(cardReader){void get('/api/public/news/'+encodeURIComponent(cardReader)).catch(()=>{});return;}
+   if(postId){void get('/api/public/community/posts/'+encodeURIComponent(postId)+'/discussion',{limit:12,threaded:'1'}).catch(()=>{});return;}
+   const route=parseRoute(new URL(target.href,location.href).search);
+   const requests={
+    info:()=>[loadInfoFeed(route,get),loadInfoRankings(get)],
+    learn:()=>[get('/api/public/timeline'),get('/api/public/landscape'),get('/api/public/companies',{scope:'global'})],
+    community:()=>[get('/api/public/community/posts',communityQuery(route))],
+    works:()=>[get('/api/public/works?pageSize=50'),get('/api/public/applications'),get('/api/public/works/leaderboard?limit=10'),request('/api/easywrite',{publicAuthorOnly:true})]
+   };
+   if(Object.hasOwn(requests,route.view))void Promise.allSettled(requests[route.view]());
+  },100);
+ };
+ document.addEventListener('pointerenter',prefetch,{capture:true,passive:true});
+ document.addEventListener('pointerdown',prefetch,{capture:true,passive:true});
  c.workAuthenticate=()=>{setPending({kind:'navigate',route:c.route});bridge.showAuth();};
  c.communityAuthenticate=(route,ownerId)=>{setPending({kind:'community-auth',route,ownerId});bridge.showAuth();};
  c.mobileReaderAuthenticate=(input,ownerId)=>{
@@ -110,7 +140,7 @@ export function createRedesign(bridge){
  const globalSearchText=route=>applicationSearchReturn(route)?.q??route.q??'';
  function showDialog(title,html){$('#rd-dialog').innerHTML=`<header><h2>${h(title)}</h2>${button('关闭','close-dialog','','text-button')}</header><div class="modal-body">${html}</div>`;if(!$('#rd-dialog').open)$('#rd-dialog').showModal();}
  function shell(){
-  c.user=bridge.getUser();c.refreshDiscussionBadge?.();bridge.syncUnreadIndicator?.();document.body.classList.add('redesign-active');
+  c.user=bridge.getUser();setReadOwner(c.user);c.refreshDiscussionBadge?.();bridge.syncUnreadIndicator?.();document.body.classList.add('redesign-active');
   globalDock.update(c.user);
   document.querySelectorAll('#global-nav [data-view]').forEach(a=>{const active=a.dataset.view===sectionFor(c.route);a.classList.toggle('is-active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
   const section=sectionFor(c.route);
@@ -417,6 +447,7 @@ export function createRedesign(bridge){
   clearInterval(rankingTimer);unmountInfoFeed?.();unmountInfoFeed=null;unmountPublicProfile?.();unmountPublicProfile=null;unmountDiscussionPrivate?.();unmountDiscussionPrivate=null;unmountCommunityAuthor?.();unmountCommunityAuthor=null;unmountCommunity?.();unmountCommunity=null;unmountTasks?.();unmountTasks=null;unmountRankings?.();unmountRankings=null;unmountTimeline?.();unmountTimeline=null;unmountCompanies?.();unmountCompanies=null;unmountDirections?.();unmountDirections=null;if(!preservingNews){unmountNews?.();unmountNews=null;unmountApplications?.();unmountApplications=null;unmountSearch?.();unmountSearch=null;}
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
+  for(const attr of ['data-mobile-reading','data-community-reading','data-info-stream'])document.body.removeAttribute(attr);
   const activeRenderer=renderers[route.view];
   if(!activeRenderer){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
@@ -477,6 +508,9 @@ export function createRedesign(bridge){
     else content.innerHTML=html;
     if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='table'?'table':'chart');
 
+    document.body.toggleAttribute('data-mobile-reading',Boolean(content.querySelector(':scope > .mobile-reader')));
+    document.body.toggleAttribute('data-community-reading',Boolean(content.querySelector(':scope > .community-reading-layout')));
+    document.body.toggleAttribute('data-info-stream',Boolean(content.querySelector('.info-stream')));
     contentReplaced=true;renderedRoute=route;
     if(infoFeedPendingScroll!==null){content.getBoundingClientRect();if(window.scrollY!==infoFeedPendingScroll)window.scrollTo({top:infoFeedPendingScroll,behavior:'instant'});}
     if(preservingRankingDraft)for(const saved of rankingOpen){const node=content.querySelector('details.'+saved.name);if(node&&typeof saved.open==='boolean')node.open=saved.open;}

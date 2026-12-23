@@ -1,3 +1,4 @@
+import {likeIcon} from './like-button.js';
 import {communityAvatar,hideBrokenCommunityAvatar} from './community-avatar.js';
 import {creatorIdentity} from './creator-link.js';
 import {h} from './shared-ui.js';
@@ -39,7 +40,7 @@ export function mobileReaderQuick(user) {
 export function mobileReaderReaction(kind, count, active=false) {
   const labels={like:'点赞',bookmark:'收藏',comment:'查看评论',focus:'查看评论'};
   const icon={like:'heart',bookmark:'star',comment:'comment',focus:'comment'};
-  return `<button class="mobile-reader-reaction" type="button" data-article-action="${h(kind)}" data-reaction-kind="${h(kind)}" aria-label="${h(labels[kind]||'操作')}"${kind==='comment'||kind==='focus'?'':` aria-pressed="${h(active)}"`}>${readerIcon(icon[kind])}<span data-mobile-count>${h(count)}</span></button>`;
+  return `<button class="mobile-reader-reaction${kind==='like'?' like-button':''}" type="button" data-article-action="${h(kind)}" data-reaction-kind="${h(kind)}" aria-label="${h(labels[kind]||'操作')}"${kind==='comment'||kind==='focus'?'':` aria-pressed="${h(active)}"`}>${kind==='like'?likeIcon:readerIcon(icon[kind])}<span data-mobile-count${kind==='like'?' data-like-count':''}>${h(count)}</span></button>`;
 }
 
 export function mobileReaderFeedLine(identity, liked, count) {

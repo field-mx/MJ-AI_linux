@@ -288,6 +288,7 @@
     gap: 0;
     reading-flow: grid-rows;
     padding-block: max(6px, env(safe-area-inset-top, 0px)) 6px;
+    will-change: transform;
     transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
   }
   body[data-dock-immersive="1"] .global-dock-frame .global-header.global-dock {
@@ -343,14 +344,15 @@
     border: 0;
     border-radius: 999px;
     background: color-mix(in srgb, var(--dock-surface, #ffffff) 72%, transparent);
-    backdrop-filter: blur(18px) saturate(180%);
-    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dock-edge, #d8e0db) 70%, transparent), 0 8px 28px rgb(16 32 24 / 14%);
     pointer-events: auto;
     touch-action: pan-y pinch-zoom;
     -webkit-user-select: none;
     user-select: none;
-    transition: width 260ms cubic-bezier(.22, 1, .36, 1), height 260ms cubic-bezier(.22, 1, .36, 1), max-width 260ms cubic-bezier(.22, 1, .36, 1), border-radius 260ms, padding 260ms;
+    /* Keep the glass layer stable. Only the active indicator slides. */
+    will-change: transform;
   }
   body[data-dock-immersive="1"] .global-dock-frame > #global-nav {
     right: auto;
@@ -403,8 +405,8 @@
   }
   .global-dock-frame > #global-nav a.nav-item:is(.is-active, :hover) { background: transparent; }
   .global-dock-frame > #global-nav[data-dragging] a.nav-item { color: var(--dock-text); transition: none; }
-  body:is([data-view="rooms"], :has(#redesign-content > .mobile-reader), :has(.work-studio)) .global-dock-frame > #global-nav { display: none; }
-  body.redesign-active:not([data-view="rooms"], :has(#redesign-content > .mobile-reader), :has(.work-studio)) #main-content.main,
+  body:is([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) .global-dock-frame > #global-nav { display: none; }
+  body.redesign-active:not([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) #main-content.main,
   body.easywrite-theme:not(:has(.work-studio)) > .work-studio-host { padding-bottom: calc(var(--section-tabs-bottom) + 12px); }
   body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) { bottom: calc(var(--section-tabs-bottom) + 72px); right: 14px; }
   .mobile-fab-post {
@@ -424,7 +426,7 @@
     text-decoration: none;
   }
   .mobile-fab-post[hidden] { display: none; }
-  body:is([data-view="rooms"], [data-view="post-edit"], .community-reader-open, :has(#redesign-content > .mobile-reader), :has(.work-studio)) .mobile-fab-post { display: none; }
+  body:is([data-view="rooms"], [data-view="post-edit"], .community-reader-open, [data-mobile-reading], :has(.work-studio)) .mobile-fab-post { display: none; }
 }
 @media (width < 540px) {
   .global-dock-frame #global-search #search-scope {

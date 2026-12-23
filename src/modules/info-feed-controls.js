@@ -18,7 +18,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
  let rankingChartObserver=observeInfoRankingChart(preview,c.infoRankingDashboard,resetRankingChart);
  let active=true,busy=false,sourceBusy=false,deferred=false,resumeTimer,signature=c.infoFeedSnapshot?.payload&&!c.infoFeedSnapshot.payload.readFailure?infoFeedSignature(c.infoFeedSnapshot.payload):null;
  let loadingMore=false,loadFailed=false,loadTimer,observer;
- const feed=createInfoFeedStream(c.infoFeedSnapshot.payload,page=>loadInfoFeed({...route,page},(path,query)=>request(queryPath(path,query),{signal:abort.signal})));
+ const feed=createInfoFeedStream(c.infoFeedSnapshot.payload,page=>loadInfoFeed({...route,page},(path,query)=>request(queryPath(path,query),{signal:abort.signal,cache:busy?'reload':undefined})));
  let masonry=mountFeedMasonry(region,'info');
  const current=()=>active&&region.isConnected&&c.route===route,interacting=()=>Boolean(doc.activeElement?.matches('input,textarea,select')||doc.querySelector('dialog[open]')||stream.querySelector('.info-stream-filter[open]'));
  function message(text,quiet=false){notice.textContent=text;notice.classList.toggle('is-quiet',quiet);}
@@ -60,7 +60,7 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    // A stable original-URL group does not establish that its old primary record is still public.
    if(item&&before&&(item.id!==before.id||item.kind!==before.kind))item=null;
    if(!item&&!denied){if(!before){uncertain=true;return;}
-    try{const data=await request('/api/public/'+(before.kind==='news'?'news/':'applications/')+encodeURIComponent(before.id),{signal:abort.signal});if(!data?.item||data.item.id!==before.id||before.kind==='news'&&typeof data.item.cardEligible!=='boolean')throw Error('Unverified public item');if(before.kind==='news'&&!data.item.cardEligible)denied=true;else if(before.kind==='news')item={...before,infoMedia:data.item};else if(section)item=before;else{const original=before.infoMedia?.id;if(!original){denied=true;}else{const media=await request('/api/public/news/'+encodeURIComponent(original),{signal:abort.signal});if(!media.item?.cardEligible||!hasOriginalNewsImage(media.item))denied=true;else item={...before,infoMedia:media.item};}}}
+    try{const data=await request('/api/public/'+(before.kind==='news'?'news/':'applications/')+encodeURIComponent(before.id),{signal:abort.signal,cache:'no-store'});if(!data?.item||data.item.id!==before.id||before.kind==='news'&&typeof data.item.cardEligible!=='boolean')throw Error('Unverified public item');if(before.kind==='news'&&!data.item.cardEligible)denied=true;else if(before.kind==='news')item={...before,infoMedia:data.item};else if(section)item=before;else{const original=before.infoMedia?.id;if(!original){denied=true;}else{const media=await request('/api/public/news/'+encodeURIComponent(original),{signal:abort.signal,cache:'no-store'});if(!media.item?.cardEligible||!hasOriginalNewsImage(media.item))denied=true;else item={...before,infoMedia:media.item};}}}
     catch(error){if(error.status===404)denied=true;else if(error.name!=='AbortError')uncertain=true;}
    }
    if(!current())return;
@@ -75,14 +75,15 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
   }));
   return{changed,uncertain,mediaUncertain};
  }
- async function refresh(){
+ async function refresh(trigger){
   if(!current()||busy||loadingMore||doc.hidden)return;busy=true;
+  trigger?.setAttribute('aria-busy','true');
   try{
-   const get=(path,query)=>request(queryPath(path,query),{signal:abort.signal});
+   const get=(path,query)=>request(queryPath(path,query),{signal:abort.signal,cache:busy?'reload':undefined});
    const [payload,rankings]=await Promise.all([feed.refresh({commit:false}),loadInfoRankings(get)]);if(!current())return;const next=infoFeedSignature(payload);
    if(interacting()){
     const checked=await pruneDuringInteraction(payload);if(!current())return;if(checked.changed)signature=null;
-    deferred=next!==signature;if(deferred)message(checked.mediaUncertain?'部分配图暂未重新核验，保留此前可靠内容；输入保持。':checked.uncertain?'部分原入口暂未重新核验，保留此前内容；输入保持。':'内容有变化，当前输入保持；结束筛选后重新读取。');return;
+    deferred=next!==signature;if(deferred)message(checked.mediaUncertain?'部分配图暂未重新核验，保留此前可靠内容；输入保持。':checked.uncertain?'部分原入口暂未重新核验，保留此前内容；输入保持。':'结束筛选后自动更新。');return;
    }
    for(const [name,key,label]of [['industry','industries','全部行业'],['task','taskTypes','全部任务']]){const select=stream.querySelector('#info-feed-filters [name="'+name+'"]'),rows=payload.facets?.[key]?.map(({id,name})=>({id,name}));if(select&&Array.isArray(rows)&&select.dataset.directory!==JSON.stringify(rows)){const value=select.value;select.innerHTML=infoFeedOptions(rows,value,label);select.dataset.directory=JSON.stringify(rows);}}
    feed.replace(payload);if(next!==signature){paint(payload);signature=next;}deferred=false;c.infoFeedSnapshot={route,payload};loadFailed=false;loadingState();message(payload.meta?.hasError?'部分来源尚未完成核对，保留当前公开资料。':'',!payload.meta?.hasError);
@@ -94,8 +95,8 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
     rankingChartObserver=observeInfoRankingChart(preview,rankings,resetRankingChart);
     if(readingBelow)view.scrollBy({top:region.getBoundingClientRect().top-oldTop,behavior:'instant'});
    }
-  }catch(error){if(current()&&error.name!=='AbortError')message('本次读取未完成，已保留当前内容。可在收录范围处重新读取。');}
-  finally{busy=false;if(current())queueMore();}
+  }catch(error){if(current()&&error.name!=='AbortError')message('刷新失败，请稍后重试。');}
+  finally{trigger?.setAttribute('aria-busy','false');busy=false;if(current())queueMore();}
  }
  async function refreshSources(){
   if(!current()||sourceBusy)return;sourceBusy=true;const button=stream.querySelector('[data-info-source-refresh]');button.disabled=true;button.setAttribute('aria-busy','true');message('正在核对公开资讯来源…');
@@ -115,12 +116,12 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
    }
    return;
   }
-if(event.target.closest('[data-info-load-retry]')){event.preventDefault();loadMore(true);}if(event.target.closest('[data-info-top]')){event.preventDefault();stream.querySelector('h1')?.focus({preventScroll:true});view.scrollTo({top:0,behavior:view.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}if(event.target.closest('[data-info-retry]')){event.preventDefault();refresh();}if(event.target.closest('[data-info-source-refresh]')){event.preventDefault();refreshSources();}if(event.target.closest('a[data-route]'))save();}
+if(event.target.closest('[data-info-load-retry]')){event.preventDefault();loadMore(true);}if(event.target.closest('[data-info-top]')){event.preventDefault();stream.querySelector('h1')?.focus({preventScroll:true});view.scrollTo({top:0,behavior:view.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}const retry=event.target.closest('[data-info-retry]');if(retry){event.preventDefault();refresh(retry);}if(event.target.closest('[data-info-source-refresh]')){event.preventDefault();refreshSources();}if(event.target.closest('a[data-route]'))save();}
 
  function resume(){if(!current()||interacting())return;queueMore();if(!deferred)return;clearTimeout(resumeTimer);resumeTimer=setTimeout(refresh,0);}
- function toggle(event){if(!event.target.matches?.('.info-stream-filter,.info-stream-more'))return;if(event.target.open)for(const details of stream.querySelectorAll('.info-stream-tools>details'))if(details!==event.target)details.open=false;resume();}
+ function toggle(event){if(!event.target.matches?.('.info-stream-filter'))return;if(event.target.open)for(const details of stream.querySelectorAll('.info-stream-tools>details'))if(details!==event.target)details.open=false;resume();}
  const visible=()=>{if(!doc.hidden)refresh();};
- const scroll=()=>{if(topButton)topButton.hidden=view.scrollY<400;if(!observer)queueMore();};
+ const scroll=()=>{if(topButton&&topButton.hidden!==(view.scrollY<400))topButton.hidden=view.scrollY<400;if(!observer)queueMore();};
  if(typeof view.IntersectionObserver==='function'){observer=new view.IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))loadMore();},{rootMargin:'0px 0px 500px 0px'});watchEnd();}
  view.addEventListener('scroll',scroll,{passive:true});scroll();
  stream.addEventListener('click',click);stream.addEventListener('toggle',toggle,true);doc.addEventListener('focusout',resume);doc.addEventListener('visibilitychange',visible);view.addEventListener('focus',visible);

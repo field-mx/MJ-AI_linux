@@ -72,8 +72,7 @@
 }
 .community-feed-options { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
-html.reader-scroll-lock,
-html:has(.card-reader-dialog[open]) {
+html.reader-scroll-lock {
  overflow-y: hidden;
  padding-right: var(--reader-scrollbar-gap, 0px);
  box-sizing: border-box;
@@ -257,14 +256,21 @@ html:has(.card-reader-dialog[open]) {
  min-height: 64px;
  max-height: 140px;
  padding: 10px 14px;
- border: 0;
+ border: 1px solid transparent !important;
+ outline: none !important;
+ box-shadow: none !important;
  border-radius: 16px !important;
  background: var(--site-soft);
  color: var(--site-text);
  font: inherit;
  font-size: 14px;
  line-height: 1.5;
- resize: vertical;
+ resize: none !important;
+}
+.xhs-composer-field textarea:is(:focus,:focus-visible) {
+ outline: none !important;
+ border-color: var(--site-border) !important;
+ box-shadow: none !important;
 }
 .xhs-composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .xhs-composer-submit-group { display: flex; align-items: center; gap: 8px; }
@@ -274,7 +280,10 @@ html:has(.card-reader-dialog[open]) {
  width: 34px;
  height: 34px;
  padding: 0;
- border: 1px solid var(--site-border);
+ min-height: 0 !important;
+ aspect-ratio: 1;
+ flex: none;
+ border: 0;
  border-radius: 50% !important;
  background: transparent;
  color: var(--site-text);
@@ -357,12 +366,11 @@ html:has(.card-reader-dialog[open]) {
  border: 0;
  border-radius: inherit;
 }
-html:has(body[data-view=post] #redesign-content > .community-reading-layout),
-body[data-view=post]:has(#redesign-content > .community-reading-layout) { overflow: hidden; }
-body[data-view=post]:has(#redesign-content > .community-reading-layout) :is(.global-header,#section-navigation) {
+body[data-view=post][data-community-reading] { overflow: hidden; }
+body[data-view=post][data-community-reading] :is(.global-header,#section-navigation) {
  visibility: hidden;
 }
-body[data-view=post] #redesign-content:has(> .community-reading-layout) {
+body[data-view=post][data-community-reading] #redesign-content {
  position: fixed;
  inset: 0;
  z-index: 40;
@@ -1214,4 +1222,10 @@ body[data-view="community-notifications"] .toast:not(.error) {
 @media (width < 768px) {
   body[data-view="community-notifications"] .toast-stack { left: 12px; right: 12px; justify-items: center; }
   body[data-view="community-notifications"] .toast:not(:last-child) { display: none; }
+}
+
+.community-card,.work-card,.works-hub-card {
+ contain: layout style;
+ content-visibility: auto;
+ contain-intrinsic-size: auto 320px;
 }

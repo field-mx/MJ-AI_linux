@@ -15,8 +15,9 @@ test('v0.38 Bug 1: reader overlays preserve browse-shell width and compensate sc
   assert.match(redesign, /document\.documentElement\.classList\.add\('reader-scroll-lock'\)/);
   assert.match(redesign, /document\.documentElement\.classList\.remove\('reader-scroll-lock'\)/);
 
+  assert.match(redesign,/const readerLocked=Boolean\(communityOverlay\|\|cardReader\)/);
   const community = read('styles/community.css');
-  assert.match(community, /html\.reader-scroll-lock,\s*html:has\(\.card-reader-dialog\[open\]\)\s*\{\s*overflow-y:\s*hidden;\s*padding-right:\s*var\(--reader-scrollbar-gap,\s*0px\);\s*box-sizing:\s*border-box;\s*\}/);
+  assert.match(community, /html\.reader-scroll-lock\s*\{\s*overflow-y:\s*hidden;\s*padding-right:\s*var\(--reader-scrollbar-gap,\s*0px\);\s*box-sizing:\s*border-box;\s*\}/);
 
   const portal = read('styles/portal.css');
   assert.match(portal, /\[data-view="community"\],\[data-reader-source="community"\]/);
@@ -51,11 +52,11 @@ test('v0.38 Bug 3: learn, works, market, info, and community share one unified w
   const html = read('index.html');
   for (const asset of [
     './styles/portal.css?v=0.40.0',
-    './styles/discover.css?v=0.49.0',
+    './styles/discover.css?v=0.50.0',
     './styles/sections.css?v=0.40.0',
-    './styles/community.css?v=0.49.0',
-    './styles/portal-surfaces.css?v=0.49.0',
-    './app.js?v=0.49.0'
+    './styles/community.css?v=0.50.0',
+    './styles/portal-surfaces.css?v=0.50.0',
+    './app.js?v=0.50.0'
   ]) {
     assert.ok(html.includes(asset), `Expected ${asset} in src/index.html`);
   }

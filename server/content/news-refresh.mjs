@@ -6,7 +6,7 @@ import {contentHash,mergeSourceNews,sourceContentHash} from './source-sync.mjs';
 import {syncDailyTimeline} from './timeline-daily.mjs';
 import {isTemplateSummary} from './article-extract.mjs';
 import {isDeepSeekEnabled,generateNewsBriefWithDeepSeek} from './news-deepseek.mjs';
-export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=async news=>news,now=Date.now,setIntervalImpl=setInterval,clearIntervalImpl=clearInterval}){
+export function createNewsRefresh({onPublished,sources,outputPath,fetchImpl,collectImages=async news=>news,now=Date.now,setIntervalImpl=setInterval,clearIntervalImpl=clearInterval}){
  const configured=sources.filter(s=>s.kind==='news'&&s.adapter==='public-rss'&&s.enabled!==false&&s.permissionStatus==='approved');
  const read=()=>existsSync(outputPath)?validateContent(JSON.parse(readFileSync(outputPath,'utf8'))):emptyContent();
  let saved={};try{saved=read().newsRefresh||{};}catch{saved.lastError='资讯缓存暂时无法读取，已保留原文件。';}
@@ -53,7 +53,7 @@ export function createNewsRefresh({sources,outputPath,fetchImpl,collectImages=as
   if(changed){state.lastContentChangeAt=completedAt;next.lastContentChangeAt=completedAt;}
   state={...state,status:'idle',lastCompletedAt:completedAt,...(succeeded?{lastSuccessAt:completedAt}:{}),lastResult:result,lastError:null};
   next.newsRefresh={...state};next.generatedAt=completedAt;next.revision=current.revision+1;
-  publishContentSnapshot(next,{targetPath:outputPath,expectedRevision:current.revision});return status();
+  publishContentSnapshot(next,{targetPath:outputPath,expectedRevision:current.revision});onPublished?.(next.news);return status();
  });}
  function trigger({manual=true}={}){
   if(pending)return status();if(stopped)return{...status(),status:'stopped'};

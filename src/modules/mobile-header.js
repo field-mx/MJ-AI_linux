@@ -35,8 +35,10 @@ export function mountMobileHeader(header, mobile) {
   }
 
   function updateTopButton() {
-    topButton.hidden = !mobile.matches || !section || view.scrollY < topButtonOffset;
-    fabPost.hidden = !mobile.matches || !section;
+    const hideFab = !mobile.matches || !section;
+    const hideTop = hideFab || view.scrollY < topButtonOffset;
+    if (topButton.hidden !== hideTop) topButton.hidden = hideTop;
+    if (fabPost.hidden !== hideFab) fabPost.hidden = hideFab;
   }
 
   function onScroll() {
@@ -46,7 +48,7 @@ export function mountMobileHeader(header, mobile) {
     const deltaY = y - lastScrollY;
     lastScrollY = y;
     if (y <= 32 || deltaY < -6) delete doc.body.dataset.dockImmersive;
-    else if (deltaY > 8 && y > 64) doc.body.dataset.dockImmersive = '1';
+    else if (deltaY > 8 && y > 64 && doc.body.dataset.dockImmersive !== '1') doc.body.dataset.dockImmersive = '1';
   }
 
   function sync() {

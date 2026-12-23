@@ -1,8 +1,9 @@
+import {likeIcon,paintLike,playLike} from './like-button.js';
 import {request} from './api-client.js';
 import {articlePath,loadArticleInteractions,setArticleBookmark} from './article-bookmarks.js';
 import {clientId} from './client-id.js';
 import {communityAvatar} from './community-avatar.js';
-import {mobileReaderHeader,mobileReaderQuick,mobileReaderReaction,mountMobileReaderShell,readerIcon,revealReaderComments,sourceIdentity} from './mobile-reader-shell.js';
+import {mobileReaderHeader,mobileReaderQuick,mobileReaderReaction,mountMobileReaderShell,revealReaderComments,sourceIdentity} from './mobile-reader-shell.js';
 import {date,external,h} from './shared-ui.js';
 
 function commentRow(item,authorId){
@@ -13,7 +14,7 @@ function commentRow(item,authorId){
     <div class="community-body">${h(item.body)}</div>
     <p class="community-date"><time datetime="${h(item.createdAt)}">${h(date(item.createdAt))}</time></p>
     <div class="portal-actions">
-      <button type="button" class="text-button mobile-comment-like" data-article-action="comment-like" aria-pressed="${h(item.liked)}" aria-label="给评论点赞">${readerIcon('heart')}<span data-mobile-count>${h(item.likeCount)}</span></button>
+      <button type="button" class="text-button mobile-comment-like like-button" data-article-action="comment-like" aria-pressed="${h(item.liked)}" aria-label="给评论点赞">${likeIcon}<span data-mobile-count data-like-count>${h(item.likeCount)}</span></button>
       ${item.replyToId?'': '<button type="button" class="text-button" data-article-action="reply">回复</button>'}
       ${item.canDelete?'<button type="button" class="text-button" data-article-action="delete">删除</button>':''}
     </div>
@@ -119,9 +120,43 @@ export function mountArticleReader(root,c,route,signal){
     const targets=action==='like'||action==='bookmark'?findAll(action):[button];
     for(const target of targets){
       if(!target)continue;
+      if(action!=='bookmark'){paintLike(target,selected,count);continue;}
       target.setAttribute('aria-pressed',String(selected));
       const value=target.querySelector('[data-mobile-count]');
       if(value)value.textContent=count;
+    }
+  }
+  const isReaction=action=>['like','bookmark','comment-like'].includes(action);
+  const inflight=new Set();
+  // The serialized comment reload must not overwrite reactions started before or during it.
+  let preserve=null;
+  async function react(button,intent,selected,method){
+    const {action,id}=intent;
+    if(inflight.has(button))return;
+    const was=button.getAttribute('aria-pressed')==='true';
+    const count=Number(button.querySelector('[data-mobile-count]').textContent);
+    const bookmark=action==='bookmark';
+    inflight.add(button);
+    preserve?.add(button);
+    button.setAttribute('aria-busy','true');
+    paint(button,selected,Math.max(0,count+Number(selected)-Number(was)));
+    if(!bookmark&&was!==selected)playLike(button,selected);
+    try{
+      const result=bookmark?await setArticleBookmark(c.user,route.id,selected,signal)
+        :await request(path+(id?'/comments/'+encodeURIComponent(id):'')+'/like',{method,signal});
+      if(!active())return;
+      const state=bookmark?result.bookmarked:result.liked;
+      const total=bookmark?result.bookmarkCount:result.likeCount;
+      if(typeof state!=='boolean'||!Number.isSafeInteger(total)||total<0)throw Error('互动数据异常');
+      paint(button,state,total);
+    }catch(error){
+      if(!active())return;
+      paint(button,was,count);
+      if(error.status===401)c.mobileReaderAuthenticate(intent,c.user.id);
+      else c.toast('操作失败，请稍后重试');
+    }finally{
+      button.removeAttribute('aria-busy');
+      inflight.delete(button);
     }
   }
   function syncAspect(img){
@@ -157,17 +192,28 @@ export function mountArticleReader(root,c,route,signal){
     return true;
   }
   async function refresh({showComment=null,thread=null}={}){
+    preserve=new Set(inflight);
     try{
       const data=await loadArticleInteractions(route.id,c.user,signal);
       if(!active())return false;
       reader.dataset.articleAvailable='true';retry.hidden=true;
-      paint(find('like'),data.liked,data.likeCount);
-      paint(find('bookmark'),data.bookmarked,data.bookmarkCount);
+      const like=find('like'),bookmark=find('bookmark');
+      if(!preserve.has(like))paint(like,data.liked,data.likeCount);
+      if(!preserve.has(bookmark))paint(bookmark,data.bookmarked,data.bookmarkCount);
       reader.querySelector('[data-article-comment-total]').textContent=data.commentCount;
-      for(const btn of findAll('focus'))btn.querySelector('[data-mobile-count]').textContent=data.commentCount;
+      for(const btn of [...findAll('focus'),...findAll('comment')])btn.querySelector('[data-mobile-count]').textContent=data.commentCount;
       const open=new Set([...replies.querySelectorAll('details[open]')].map(node=>node.dataset.articleThread));
       if(thread)open.add(thread);
+      const retained=new Map();
+      for(const button of preserve){
+        const id=button.closest('[data-article-comment]')?.dataset.articleComment;
+        if(id)retained.set(id,button);
+      }
       replies.innerHTML=comments(data.comments,reader.dataset.articleAuthor);
+      for(const button of findAll('comment-like')){
+        const previous=retained.get(button.closest('[data-article-comment]').dataset.articleComment);
+        if(previous)button.replaceWith(previous);
+      }
       for(const node of replies.querySelectorAll('details'))node.open=open.has(node.dataset.articleThread);
       if(showComment){
         const posted=[...replies.querySelectorAll('[data-article-comment]')].find(node=>node.dataset.articleComment===showComment);
@@ -179,12 +225,12 @@ export function mountArticleReader(root,c,route,signal){
     }catch(error){
       if(active()){retry.hidden=false;setNotice('互动暂时无法读取。');}
       return false;
-    }
+    }finally{preserve=null;}
   }
   async function mutate(intent){
     const {action,id}=intent;
     const button=find(action,id);
-    if(busy||!active())return;
+    if(!active()||(busy&&!isReaction(action)))return;
     if(action==='retry'){busy=true;try{await refresh();}finally{busy=false;}return;}
     if(action==='reply'){selectReply(id);return;}
     if(action==='focus'){body.focus({preventScroll:true});return;}
@@ -198,6 +244,7 @@ export function mountArticleReader(root,c,route,signal){
     if(action!=='send'&&!button)return;
     const selected=intent.selected??button?.getAttribute('aria-pressed')!=='true';
     const method=selected?'POST':'DELETE';
+    if(isReaction(action))return react(button,intent,selected,method);
     busy=true;
     if(button)button.disabled=true;
     const send=form.querySelector('[type="submit"]');
@@ -213,15 +260,6 @@ export function mountArticleReader(root,c,route,signal){
         setExpanded(false);
         await refresh({showComment:item.id,thread});
         if(active())c.toast('评论已发布');
-      }else if(action==='like'){
-        const result=await request(path+'/like',{method,signal});
-        if(active())paint(button,result.liked,result.likeCount);
-      }else if(action==='bookmark'){
-        const result=await setArticleBookmark(c.user,route.id,selected,signal);
-        if(active()){paint(button,result.bookmarked,result.bookmarkCount);c.toast(result.bookmarked?'已收藏':'已取消收藏');}
-      }else if(action==='comment-like'){
-        const result=await request(path+'/comments/'+encodeURIComponent(id)+'/like',{method,signal});
-        if(active())paint(button,result.liked,result.likeCount);
       }else if(action==='delete'){
         await request(path+'/comments/'+encodeURIComponent(id),{method:'DELETE',signal});
         if(active()){await refresh();if(active())c.toast('评论已删除');}
@@ -256,7 +294,7 @@ export function mountArticleReader(root,c,route,signal){
       return;
     }
     const button=event.target.closest('[data-article-action]');
-    if(!button||busy)return;
+    if(!button||(busy&&!isReaction(button.dataset.articleAction)))return;
     const {articleAction:action}=button.dataset;
     const id=button.closest('[data-article-comment]')?.dataset.articleComment;
     if(action==='comment'){revealReaderComments(heading);if(realUser())setExpanded(true);return;}

@@ -27,7 +27,7 @@ import {createLandscapeRefresh} from './server/content/landscape.mjs';
 import {createCompanyRefresh} from './server/content/company-refresh.mjs';
 import {createDirectionsRefresh} from './server/content/directions-refresh.mjs';
 import {createApplicationsRefresh} from './server/content/applications-refresh.mjs';
-import { handleRedesign } from "./server/routes/redesign.mjs";
+import { handleRedesign,warmLatestNews } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleFriends} from './server/routes/friends.mjs';
@@ -68,6 +68,13 @@ const root = resolve(import.meta.dirname);
 const production = process.argv.includes("--production");
 const bindHost = process.env.HOST || (production ? "127.0.0.1" : "0.0.0.0");
 const publicRoot = production && process.env.STATIC_ROOT ? resolve(process.env.STATIC_ROOT) : join(root, production ? "dist" : "src");
+const buildId = (() => {
+  if(!production)return undefined;
+  try {
+    const {buildId:id}=JSON.parse(readFileSync(join(publicRoot,'build-manifest.json'),'utf8'));
+    return typeof id==='string'&&/^[a-zA-Z0-9._-]{1,128}$/.test(id)?id:null;
+  } catch {return null;}
+})();
 const storePath = process.env.DATA_PATH ? resolve(process.env.DATA_PATH) : join(root, "data", "store.json");
 const dataDir = dirname(storePath);
 const contentDataPath = process.env.CONTENT_DATA_PATH ? resolve(process.env.CONTENT_DATA_PATH) : join(dataDir, "content-store.json");
@@ -77,7 +84,7 @@ const agentMatrixPath=join(dirname(contentDataPath),'agent-model-matrix.json');
 const sourcesConfigPath=process.env.CONTENT_SOURCES_PATH?resolve(process.env.CONTENT_SOURCES_PATH):join(root,'config/content-sources.json');
 const newsSources=JSON.parse(readFileSync(sourcesConfigPath,'utf8'));
 const newsMediaDir=join(dirname(process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json')),'news-media');
-const newsRefresh = createNewsRefresh({collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
+const newsRefresh = createNewsRefresh({onPublished:warmLatestNews,collectImages:createSourceImageCollector({sources:newsSources,cacheDir:newsMediaDir}),outputPath:process.env.CONTENT_DATA_PATH || join(dataDir,'content-store.json'),sources:newsSources});
 const timelineConfig=JSON.parse(readFileSync(process.env.TIMELINE_CONFIG_PATH||join(root,'config/ai-timeline.json'),'utf8'));
 const timelineRefresh=createTimelineRefresh({config:timelineConfig,outputPath:process.env.CONTENT_DATA_PATH||join(dataDir,'content-store.json')});
 const companyConfig=JSON.parse(readFileSync(process.env.COMPANY_CONFIG_PATH||join(root,'config/ai-companies.json'),'utf8'));
@@ -1494,7 +1501,7 @@ function worksContext(url) {
 async function handleApi(req, res, url) {
   const path = url.pathname;
   if (req.method === "GET" && path === "/api/health") {
-    return sendJson(res, 200, { ok: true, mode: production ? "production" : "development" });
+    return sendJson(res, 200, { ok: true, mode: production ? "production" : "development", buildId });
   }
   if(path.startsWith('/api/admin/console/')){
     return handleAdminConsole(req,res,url,{readStore,requireAuth,readBody,sendJson,siteOrigin:siteOriginFor(url),
@@ -2211,6 +2218,7 @@ server.keepAliveTimeout = 65_000;
 server.headersTimeout = 66_000;
 
 server.listen(port, bindHost, () => {
+  setImmediate(()=>{try{warmLatestNews(readContent().news);}catch{/* Optional background work. */}});
   if((production||process.env.NEWS_REFRESH_ENABLED==='1')&&process.env.NEWS_REFRESH_ENABLED!=='0')newsRefresh.start();
   if((production||process.env.TIMELINE_REFRESH_ENABLED==='1')&&process.env.TIMELINE_REFRESH_ENABLED!=='0')timelineRefresh.start();
   if((production||process.env.COMPANY_REFRESH_ENABLED==='1')&&process.env.COMPANY_REFRESH_ENABLED!=='0')companyRefresh.start();

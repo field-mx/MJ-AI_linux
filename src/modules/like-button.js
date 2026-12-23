@@ -12,7 +12,7 @@ function clearMotion(button) {
   motions.delete(button);
 }
 
-function playLike(button, liked) {
+export function playLike(button, liked) {
   if (prefersReducedMotion() || !globalThis.matchMedia) return;
   const desktop = matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)').matches;
   const name = desktop ? (liked ? 'like-burst' : 'like-retract') : (liked ? 'like-ripple' : 'like-release');

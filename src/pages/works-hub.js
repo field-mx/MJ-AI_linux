@@ -231,7 +231,7 @@ export async function renderWorksHub(route={},c={}){
   c.get('/api/public/works?pageSize=50'),
   c.get('/api/public/applications'),
   c.get('/api/public/works/leaderboard?limit=10'),
-  c.get('/api/easywrite')
+  c.get('/api/easywrite',undefined,{publicAuthorOnly:true})
  ]);
  if(worksRes.status==='rejected'&&worksRes.reason?.name==='AbortError')throw worksRes.reason;
  if(appsRes.status==='rejected'&&appsRes.reason?.name==='AbortError')throw appsRes.reason;

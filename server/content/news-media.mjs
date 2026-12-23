@@ -36,3 +36,12 @@ export function presentNews(news,config={}){
   src:sourceCover.src,width:sourceCover.width,height:sourceCover.height,alt:sourceCover.alt||news.displayTitle,kind:sourceCover.kind,credit:sourceCover.rights.attribution,sourceUrl:sourceCover.rights.sourceUrl,license:sourceCover.rights.license,licenseUrl:sourceCover.rights.licenseUrl,noticePath:sourceCover.rights.noticePath
  }:editorCover)};
 }
+
+// Keep only data needed to display and attribute a list card. Details retain the full projection.
+export function newsListCard(item){
+ const {id,displayTitle,sourceId,sourceName,authorName,publishedAt,locale,dataMode,category,industryIds,entities,canonicalUrl,capabilityHeadline,cardEligible,cover}=item;
+ const {src,width,height,kind,generated,credit,license,licenseUrl,noticePath,sourceUrl}=cover||{};
+ return {id,displayTitle,sourceId,sourceName,authorName,publishedAt,locale,dataMode,category,industryIds,entities,canonicalUrl,capabilityHeadline,cardEligible,
+  summary:Array.from(item.summary||'').slice(0,100).join(''),
+  cover:{src,width,height,kind,generated,credit,license,licenseUrl,noticePath,sourceUrl:license?sourceUrl:undefined}};
+}
