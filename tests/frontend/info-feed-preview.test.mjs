@@ -1,7 +1,8 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderInfo} from '../../src/pages/info.js';
-import {selectModelPerformance,renderModelPerformanceContent} from '../../src/modules/info-model-performance.js';
+import {selectModelPerformance,renderModelPerformance,renderModelPerformanceContent} from '../../src/modules/info-model-performance.js';
 import {renderInfoFeedResults} from '../../src/pages/info-feed.js';
 
 const media={cover:{src:'assets/portal/source-images/chart.png',kind:'project_image',sourceUrl:'https://example.org/chart',credit:'Original author'}};
@@ -18,6 +19,16 @@ test('the news feed retains its linked ranking and shows a two-group model perfo
  assert.doesNotMatch(html,/data-info-ranking-chart="bars"/);
  assert.match(html,/data-info-model-group="frontier" aria-pressed="true"/);
  assert.match(html,/data-info-model-group="domestic" aria-pressed="false"/);
+ assert.match(html,/>全球模型<\/button>/);
+ assert.doesNotMatch(html,/御三家/);
+ assert.match(html,/data-info-model-panel="frontier"[^>]*aria-hidden="false"/);
+ assert.match(html,/data-info-model-panel="domestic"[^>]*aria-hidden="true" inert/);
+ for(const maker of ['Google','OpenAI','Anthropic','xAI','Meta','DeepSeek','Z AI','Kimi','Alibaba','MiniMax']){
+  assert.match(html,new RegExp('data-info-model-company="'+maker+'"'));
+ }
+ const css=readFileSync(new URL('../../src/styles/discover.css',import.meta.url),'utf8');
+ assert.match(css,/\.info-model-panels\{display:grid/);
+ assert.match(css,/\.info-model-panel\{grid-area:1\/1/);
  assert.equal((html.match(/data-info-model-id=/g)||[]).length,9);
  assert.match(html,/data-company-line/);
  assert.match(html,/data-company-logo/);

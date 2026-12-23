@@ -3,7 +3,7 @@ import {date,h,external} from './shared-ui.js';
 import {canonicalMaker,makerColor,makerLogo} from './ranking-identity.js';
 
 const cohorts={
- frontier:{label:'御三家',makers:[['Google','谷歌'],['OpenAI','GPT'],['Anthropic','Claude']],sources:['aa-public-page','epoch-eci']},
+ frontier:{label:'全球模型',makers:[['Google','谷歌'],['OpenAI','GPT'],['Anthropic','Claude'],['xAI','Grok'],['Meta','Llama']],sources:['epoch-eci','aa-public-page']},
  domestic:{label:'国模',makers:[['DeepSeek','DeepSeek'],['Z AI','智谱'],['Kimi','Kimi'],['Alibaba','千问'],['MiniMax','MiniMax']],sources:['epoch-eci','aa-public-page']}
 };
 const modelName=entry=>entry.sourceModelName||entry.modelId;
@@ -92,12 +92,16 @@ export function renderModelPerformanceContent(data,which='frontier'){
 }
 
 export function renderModelPerformance(data,which='frontier'){
+ const activeGroup=Object.hasOwn(cohorts,which)?which:'frontier';
  return `<section class="info-ranking-panel info-model-performance" aria-labelledby="info-model-performance-title">
   <header class="info-model-heading">
    <h3 id="info-model-performance-title">最新模型性能</h3>
    <div class="info-model-switch" role="group" aria-label="选择模型公司分组">${Object.entries(cohorts).map(([key,cohort])=>
-    `<button type="button" data-info-model-group="${key}" aria-pressed="${key===which}" aria-controls="info-model-performance-content">${cohort.label}</button>`).join('')}</div>
+    `<button type="button" data-info-model-group="${key}" aria-pressed="${key===activeGroup}" aria-controls="info-model-panel-${key}">${cohort.label}</button>`).join('')}</div>
   </header>
-  <div data-info-model-content id="info-model-performance-content">${renderModelPerformanceContent(data,which)}</div>
+  <div data-info-model-content id="info-model-performance-content" class="info-model-panels">${Object.keys(cohorts).map(key=>{
+   const active=key===activeGroup;
+   return `<div class="info-model-panel${active?' is-active':''}" id="info-model-panel-${key}" data-info-model-panel="${key}" aria-hidden="${String(!active)}"${active?'':' inert'}>${renderModelPerformanceContent(data,key)}</div>`;
+  }).join('')}</div>
  </section>`;
 }

@@ -7,7 +7,6 @@ import {captureInfoFeed,restoreInfoFeed} from './info-feed-state.js';
 import {newsRefreshMessage} from './news-feed-controls.js';
 import {hasOriginalNewsImage} from './news-card.js';
 import {loadInfoRankings,observeInfoRankingChart,renderInfoRankingPreview} from './info-ranking-preview.js';
-import {renderModelPerformanceContent} from './info-model-performance.js';
 import {mountInfoRankingInteraction} from './info-ranking-interaction.js';
 
 export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false,initialFocus}={}){
@@ -108,7 +107,12 @@ export function mountInfoFeed(root,route,c,{restore=false,preserveViewport=false
   if(group&&preview?.contains(group)){
    performanceGroup=group.dataset.infoModelGroup;
    for(const button of preview.querySelectorAll('[data-info-model-group]'))button.setAttribute('aria-pressed',String(button===group));
-   preview.querySelector('[data-info-model-content]').innerHTML=renderModelPerformanceContent(c.infoRankingDashboard,performanceGroup);
+   for(const panel of preview.querySelectorAll('[data-info-model-panel]')){
+    const active=panel.dataset.infoModelPanel===performanceGroup;
+    panel.classList.toggle('is-active',active);
+    panel.setAttribute('aria-hidden',String(!active));
+    panel.inert=!active;
+   }
    return;
   }
 if(event.target.closest('[data-info-load-retry]')){event.preventDefault();loadMore(true);}if(event.target.closest('[data-info-top]')){event.preventDefault();stream.querySelector('h1')?.focus({preventScroll:true});view.scrollTo({top:0,behavior:view.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}if(event.target.closest('[data-info-retry]')){event.preventDefault();refresh();}if(event.target.closest('[data-info-source-refresh]')){event.preventDefault();refreshSources();}if(event.target.closest('a[data-route]'))save();}
