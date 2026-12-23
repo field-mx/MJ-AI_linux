@@ -1,4 +1,14 @@
+import { lookup } from 'node:dns/promises';
+import { BlockList, isIP } from 'node:net';
+
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…' };
+const privateNet = new BlockList();
+for (const subnet of ['0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.254.0.0/16',
+  '172.16.0.0/12','192.0.0.0/24','192.0.2.0/24','192.88.99.0/24','192.168.0.0/16','198.18.0.0/15',
+  '198.51.100.0/24','203.0.113.0/24','224.0.0.0/3','168.63.129.16/32']) {
+  const [ip, bits] = subnet.split('/');
+  privateNet.addSubnet(ip, Number(bits));
+}
 
 function decodeHtml(value = '') {
   return String(value)
@@ -43,42 +53,126 @@ function scoreSentence(sentence) {
   return score;
 }
 
-export function extractArticleFromHtml(html, { maxSnippetChars = 750 } = {}) {
+function extractBalancedTag(html, openRegex, tagName) {
+  const match = openRegex.exec(html);
+  if (!match) return null;
+  const start = match.index + match[0].length;
+  const tagRe = new RegExp(`<(\\/?)${tagName}\\b[^>]*>`, 'gi');
+  tagRe.lastIndex = start;
+  let depth = 1;
+  let m;
+  while ((m = tagRe.exec(html)) !== null) {
+    if (m[1] === '/') {
+      depth--;
+      if (depth === 0) return html.slice(start, m.index);
+    } else if (!m[0].endsWith('/>')) {
+      depth++;
+    }
+  }
+  return html.slice(start);
+}
+
+function extractJsonLdBody(html) {
+  const bodies = [];
+  for (const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const data = JSON.parse(m[1]);
+      const items = Array.isArray(data) ? data : (Array.isArray(data?.['@graph']) ? data['@graph'] : [data]);
+      for (const item of items) {
+        if (typeof item?.articleBody === 'string' && item.articleBody.trim().length >= 40) {
+          bodies.push(item.articleBody.trim());
+        }
+      }
+    } catch { /* Ignore invalid JSON-LD */ }
+  }
+  return bodies.join('\n\n');
+}
+
+function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
+  const blocks = [];
+  const seenText = new Set();
+  const seenImgs = new Set();
+  let totalChars = 0;
+  const blockRe = /<(h2|h3|h4|p|blockquote|ul|ol)\b[^>]*>([\s\S]*?)<\/\1>|<img\b([^>]*)>/gi;
+  for (const match of fragment.matchAll(blockRe)) {
+    if (blocks.length >= maxBlocks || totalChars >= maxTotalChars) break;
+    const tag = match[1]?.toLowerCase();
+    if (!tag) {
+      const attrs = match[3] || '';
+      const src = attrs.match(/\bsrc=["']([^"']+)["']/i)?.[1]?.trim();
+      const alt = decodeHtml(attrs.match(/\balt=["']([^"']*)["']/i)?.[1] || '').trim();
+      if (src && /^https:\/\//i.test(src) && !/(?:1x1|pixel|spacer|avatar|icon|logo|badge)\b/i.test(src) && !seenImgs.has(src)) {
+        seenImgs.add(src);
+        blocks.push({ type: 'img', src, alt: alt.slice(0, 140) });
+      }
+      continue;
+    }
+    if (tag === 'ul' || tag === 'ol') {
+      const items = [...match[2].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+        .map(m => stripTags(m[1]))
+        .filter(t => t.length >= 4 && !BOILERPLATE_RE.test(t));
+      if (items.length) {
+        blocks.push({ type: 'ul', items: items.slice(0, 30) });
+        totalChars += items.join(' ').length;
+      }
+      continue;
+    }
+    const text = stripTags(match[2]);
+    if (tag === 'h2' || tag === 'h3' || tag === 'h4') {
+      if (text.length >= 2 && text.length <= 120 && !BOILERPLATE_RE.test(text) && !seenText.has(text)) {
+        seenText.add(text);
+        blocks.push({ type: tag === 'h2' ? 'h2' : 'h3', text });
+        totalChars += text.length;
+      }
+      continue;
+    }
+    if (text.length >= 8 && !BOILERPLATE_RE.test(text) && !seenText.has(text)) {
+      seenText.add(text);
+      blocks.push({ type: tag === 'blockquote' ? 'blockquote' : 'p', text });
+      totalChars += text.length;
+    }
+  }
+  return { blocks, totalChars };
+}
+
+export function extractArticleFromHtml(html, { maxSnippetChars = 750, maxBlocks = 120, maxTotalChars = 30000 } = {}) {
   const extractedAt = new Date().toISOString();
   if (typeof html !== 'string' || !html.trim()) {
-    return { lead: '', headings: [], highlights: [], rawSnippet: '', charCount: 0, extractedAt, version: 1 };
+    return { lead: '', headings: [], highlights: [], blocks: [], rawSnippet: '', charCount: 0, extractedAt, version: 2 };
   }
+  const jsonLdBody = extractJsonLdBody(html);
   const cleaned = html
     .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ');
 
   const container =
-    cleaned.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] ||
-    cleaned.match(/<div\b[^>]*class=["'][^"']*(?:article[-_]?content|article[-_]?body|post[-_]?content|entry[-_]?content|article)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ||
-    cleaned.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ||
+    extractBalancedTag(cleaned, /<article\b[^>]*>/i, 'article') ||
+    extractBalancedTag(cleaned, /<div\b[^>]*class=["'][^"']*(?:article[-_]?content|article[-_]?body|post[-_]?content|entry[-_]?content|rich_media_content|article)[^"']*["'][^>]*>/i, 'div') ||
+    extractBalancedTag(cleaned, /<main\b[^>]*>/i, 'main') ||
     cleaned;
 
-  const headings = [];
-  const seenHeadings = new Set();
-  for (const match of container.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)) {
-    const hText = stripTags(match[1]);
-    if (hText.length >= 4 && hText.length <= 60 && !BOILERPLATE_RE.test(hText) && !seenHeadings.has(hText)) {
-      seenHeadings.add(hText);
-      headings.push(hText);
-      if (headings.length >= 6) break;
+  let { blocks, totalChars } = extractBlocksFromFragment(container, maxBlocks, maxTotalChars);
+  let paraCount = blocks.filter(b => b.type === 'p' || b.type === 'blockquote').length;
+  if (container !== cleaned && (paraCount < 2 || totalChars < 300)) {
+    const fallback = extractBlocksFromFragment(cleaned, maxBlocks, maxTotalChars);
+    const fallbackParas = fallback.blocks.filter(b => b.type === 'p' || b.type === 'blockquote').length;
+    if (fallback.totalChars > totalChars || fallbackParas > paraCount) {
+      blocks = fallback.blocks;
+      totalChars = fallback.totalChars;
+      paraCount = fallbackParas;
+    }
+  }
+  if (paraCount < 2 && jsonLdBody) {
+    const ldBlocks = jsonLdBody.split(/\r?\n+/).map(s => s.trim()).filter(s => s.length >= 8 && !BOILERPLATE_RE.test(s))
+      .slice(0, maxBlocks).map(text => ({ type: 'p', text }));
+    if (ldBlocks.length > paraCount) {
+      blocks = ldBlocks;
+      totalChars = ldBlocks.reduce((sum, b) => sum + b.text.length, 0);
     }
   }
 
-  const paragraphs = [];
-  const seenPara = new Set();
-  for (const match of container.matchAll(/<(?:p|li|blockquote)\b[^>]*>([\s\S]*?)<\/(?:p|li|blockquote)>/gi)) {
-    const text = stripTags(match[1]);
-    if (text.length < 25 || BOILERPLATE_RE.test(text) || seenPara.has(text)) continue;
-    seenPara.add(text);
-    paragraphs.push(text);
-    if (paragraphs.length >= 20) break;
-  }
-
+  const headings = blocks.filter(b => b.type === 'h2' || b.type === 'h3').map(b => b.text).slice(0, 6);
+  const paragraphs = blocks.filter(b => b.type === 'p' || b.type === 'blockquote').map(b => b.text);
   const lead = (paragraphs[0] || '').slice(0, 240);
 
   const sentences = paragraphs
@@ -100,27 +194,52 @@ export function extractArticleFromHtml(html, { maxSnippetChars = 750 } = {}) {
     lead,
     headings,
     highlights,
+    blocks,
     rawSnippet,
-    charCount: rawSnippet.length,
+    charCount: totalChars || rawSnippet.length,
     extractedAt,
-    version: 1
+    version: 2
   };
 }
 
-export async function fetchAndExtractArticle(url, { fetchImpl = fetch, signal, maxBytes = 4 * 1024 * 1024 } = {}) {
+async function assertPublicHttpsUrl(url, skipDns = false) {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
     throw new Error('Rejected article URL');
   }
-  const timeoutSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000);
-  const response = await fetchImpl(parsed.href, {
-    redirect: 'manual',
-    signal: timeoutSignal,
-    headers: {
-      accept: 'text/html,application/xhtml+xml',
-      'user-agent': 'MijieAI-Content/1.2 (article extractor)'
+  if (!skipDns) {
+    if (isIP(parsed.hostname)) {
+      if (parsed.hostname.includes(':') || privateNet.check(parsed.hostname)) throw new Error('Rejected article host');
+    } else {
+      const { address } = await lookup(parsed.hostname, { family: 4 });
+      if (privateNet.check(address)) throw new Error('Rejected article host');
     }
-  });
+  }
+  return parsed.href;
+}
+
+export async function fetchAndExtractArticle(url, { fetchImpl = fetch, signal, maxBytes = 4 * 1024 * 1024 } = {}) {
+  const timeoutSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000);
+  let currentUrl = await assertPublicHttpsUrl(url, fetchImpl !== fetch);
+  let response;
+  for (let hop = 0; hop <= 3; hop++) {
+    response = await fetchImpl(currentUrl, {
+      redirect: 'manual',
+      signal: timeoutSignal,
+      headers: {
+        accept: 'text/html,application/xhtml+xml',
+        'user-agent': 'MijieAI-Content/1.2 (article extractor)'
+      }
+    });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      const loc = response.headers.get('location');
+      if (!loc || hop >= 3) throw new Error(`Article HTTP ${response.status}`);
+      currentUrl = await assertPublicHttpsUrl(new URL(loc, currentUrl).href, fetchImpl !== fetch);
+      continue;
+    }
+    break;
+  }
   if (!response.ok || response.status >= 300) {
     throw new Error(`Article HTTP ${response.status}`);
   }

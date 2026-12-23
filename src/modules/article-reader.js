@@ -31,44 +31,69 @@ function comments(items,authorId) {
   </div>`).join('');
 }
 
-export function renderArticleMobile(article,{identity,content,media,interactions,user,closed=false}){
+function articleRepostButton(){
+  return `<button type="button" class="text-button mobile-reader-reaction" data-article-action="repost" aria-label="转发"><svg class="community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+}
+
+export function renderArticleReader(article,{identity,content,media,interactions,user,closed=false,backControl=''}){
   const author=identity?.creator, title=article.displayTitle;
   const follow=author&&author.id!==user?.id?`<button class="community-follow-button" type="button" data-article-action="follow" data-follow-id="${h(author.id)}" aria-pressed="${h(identity.following)}">${identity.following?'已关注':'关注'}</button>`:'';
   const state=interactions||{likeCount:0,bookmarkCount:0,commentCount:0,comments:[]};
   const source=article.sourceName||article.authorName||'AI 资讯';
-  const {category,publishedAt}=article;
-  return `<div class="mobile-reader mobile-article-reader" data-mobile-reader data-article-reader data-article-author="${h(author?.id||'')}" data-article-available="${h(Boolean(interactions))}">
-    <header class="mobile-reader-header">${mobileReaderHeader(sourceIdentity(source,author),follow)}</header>
-    ${media?'<div class="mobile-reader-media">'+media+'</div>':''}
-    <article class="mobile-reader-content">
-      <h1>${h(title)}</h1>
-      ${content}
-      ${article.canonicalUrl?`<p class="mobile-reader-original">${external(article.canonicalUrl,'阅读原文')}</p>`:''}
-      <p class="mobile-reader-meta">${publishedAt?`<time datetime="${h(publishedAt)}">${h(date(publishedAt))}</time>`:''}${category?`<span>${h(category)}</span>`:''}</p>
-    </article>
-    ${closed?'':`<section class="mobile-reader-comments" aria-labelledby="article-comments-heading">
-      <h2 id="article-comments-heading" tabindex="-1">共 <span data-article-comment-total>${h(state.commentCount)}</span> 条评论</h2>
-      ${mobileReaderQuick(user)}
-      <p class="mobile-reader-notice" data-article-notice role="status">${interactions?'':'互动暂时无法读取。'}</p>
-      <button class="text-button" type="button" data-article-action="retry"${interactions?' hidden':''}>重新读取</button>
-      <div data-article-comments>${interactions?comments(state.comments,author?.id):''}</div>
-    </section>
-    <footer class="mobile-reader-footer">
-      <form class="mobile-reader-compose" data-article-comment-form>
-        <p class="mobile-reader-reply-target" data-article-reply-target hidden><span></span><button type="button" data-article-action="clear-reply" aria-label="取消回复对象">×</button></p>
-        <div class="mobile-reader-input-row">
-          <label><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="1" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
-          <button class="primary-button" type="submit" aria-label="发送公开评论">发送</button>
+  const {publishedAt}=article;
+  const aspect=article.cover?.width&&article.cover?.height&&article.cover.width>article.cover.height*1.08?'landscape':'portrait';
+  const originalUrl=article.canonicalUrl&&/^https:\/\//i.test(article.canonicalUrl)?article.canonicalUrl:'';
+  const publishedText=publishedAt?(article.selection?h(publishedAt):h(date(publishedAt))):'';
+  return `<div class="article-reader-shell" data-mobile-reader data-article-reader data-reader-aspect="${aspect}" data-article-closed="${h(closed)}" data-article-author="${h(author?.id||'')}" data-article-available="${h(Boolean(interactions))}">
+    <div class="article-reader-main">
+      ${backControl?`<div class="article-reader-back">${backControl}</div>`:''}
+      <header class="article-reader-header">
+        <h1>${h(title)}</h1>
+        <div class="article-reader-byline">
+          <span class="article-reprint">转载 · ${h(source)}</span>
+          ${publishedText?`<time datetime="${h(publishedAt)}">${publishedText}</time>`:''}
+          ${originalUrl?`<a class="article-original-link" href="${h(originalUrl)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`:''}
+          ${follow}
         </div>
-      </form>
-      <div class="mobile-reader-reactions">
+      </header>
+      ${media?`<div class="article-reader-media">${media}</div>`:''}
+      <article class="article-prose">${content}</article>
+      ${closed?'':`<div class="article-left-reactions">
+        ${mobileReaderReaction('focus',state.commentCount)}
         ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
         ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
-        ${mobileReaderReaction('comment',state.commentCount)}
+        ${articleRepostButton()}
+      </div>`}
+    </div>
+    ${closed?'':`<aside class="article-reader-comments" aria-labelledby="article-comments-heading">
+      <header class="article-comments-head">
+        <h2 id="article-comments-heading" tabindex="-1">共 <span data-article-comment-total>${h(state.commentCount)}</span> 条评论</h2>
+      </header>
+      <div class="article-comments-scroll">
+        ${mobileReaderQuick(user)}
+        <p class="mobile-reader-notice" data-article-notice role="status">${interactions?'':'互动暂时无法读取。'}</p>
+        <button class="text-button" type="button" data-article-action="retry"${interactions?' hidden':''}>重新读取</button>
+        <div data-article-comments>${interactions?comments(state.comments,author?.id):''}</div>
       </div>
-    </footer>`}
+      <footer class="article-comments-footer">
+        <form class="mobile-reader-compose" data-article-comment-form>
+          <p class="mobile-reader-reply-target" data-article-reply-target hidden><span></span><button type="button" data-article-action="clear-reply" aria-label="取消回复对象">×</button></p>
+          <div class="mobile-reader-input-row">
+            <label><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="1" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
+            <button class="primary-button" type="submit" aria-label="发送公开评论">发送</button>
+          </div>
+        </form>
+        <div class="mobile-reader-reactions">
+          ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
+          ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
+          ${articleRepostButton()}
+        </div>
+      </footer>
+    </aside>`}
   </div>`;
 }
+
+export const renderArticleMobile = renderArticleReader;
 
 export function mountArticleReader(root,c,route,signal){
   const reader=root.querySelector('[data-article-reader]');
@@ -79,6 +104,7 @@ export function mountArticleReader(root,c,route,signal){
   const body=form.elements.body,notice=reader.querySelector('[data-article-notice]');
   const replies=reader.querySelector('[data-article-comments]'),retry=reader.querySelector('[data-article-action="retry"]');
   const heading=reader.querySelector('#article-comments-heading'),path=articlePath(route.id);
+  const findAll=action=>[...reader.querySelectorAll(`[data-article-action="${action}"]`)];
   const find=(action,id)=>[...reader.querySelectorAll('[data-article-action]')].find(button=>
     button.dataset.articleAction===action&&(!id||button.closest('[data-article-comment]')?.dataset.articleComment===id));
   let busy=false,replyToId=null,lastSubmission=null;
@@ -88,10 +114,27 @@ export function mountArticleReader(root,c,route,signal){
   const currentIntention=(action,fields={})=>({action,route,...fields});
   const realUser=()=>Boolean(c.user&&!c.user.isDemo);
   function paint(button,selected,count){
-    button.setAttribute('aria-pressed',String(selected));
-    const value=button.querySelector('[data-mobile-count]');
-    if(value)value.textContent=count;
+    const action=button?.dataset?.articleAction;
+    const targets=action==='like'||action==='bookmark'?findAll(action):[button];
+    for(const target of targets){
+      if(!target)continue;
+      target.setAttribute('aria-pressed',String(selected));
+      const value=target.querySelector('[data-mobile-count]');
+      if(value)value.textContent=count;
+    }
   }
+  function syncAspect(img){
+    if(img?.naturalWidth>0&&img?.naturalHeight>0){
+      reader.dataset.readerAspect=img.naturalWidth>img.naturalHeight*1.08?'landscape':'portrait';
+    }
+    const dialog=reader.closest('.card-reader-dialog');
+    if(dialog&&reader.dataset.readerAspect)dialog.dataset.readerAspect=reader.dataset.readerAspect;
+  }
+  const coverImg=reader.querySelector('.article-reader-media img');
+  syncAspect(coverImg?.complete&&coverImg.naturalWidth?coverImg:null);
+  reader.addEventListener('load',event=>{
+    if(event.target.matches?.('.article-reader-media img'))syncAspect(event.target);
+  },{signal,capture:true});
   function selectReply(id){
     const target=form.querySelector('[data-article-reply-target]');
     const author=id&&find('reply',id)?.closest('[data-article-comment]')?.querySelector('strong');
@@ -110,7 +153,7 @@ export function mountArticleReader(root,c,route,signal){
       paint(find('like'),data.liked,data.likeCount);
       paint(find('bookmark'),data.bookmarked,data.bookmarkCount);
       reader.querySelector('[data-article-comment-total]').textContent=data.commentCount;
-      find('comment').querySelector('[data-mobile-count]').textContent=data.commentCount;
+      for(const btn of findAll('focus'))btn.querySelector('[data-mobile-count]').textContent=data.commentCount;
       const open=new Set([...replies.querySelectorAll('details[open]')].map(node=>node.dataset.articleThread));
       if(thread)open.add(thread);
       replies.innerHTML=comments(data.comments,reader.dataset.articleAuthor);
@@ -190,6 +233,13 @@ export function mountArticleReader(root,c,route,signal){
     const {articleAction:action}=button.dataset;
     const id=button.closest('[data-article-comment]')?.dataset.articleComment;
     if(action==='comment'){revealReaderComments(heading);return;}
+    if(action==='repost'){
+      const url=new URL(location.href);url.search='';url.searchParams.set('view','article');url.searchParams.set('id',route.id);url.hash='';
+      if(navigator.share)navigator.share({title:reader.querySelector('h1')?.textContent||'觅解 AI 资讯',url:url.href}).catch(()=>{});
+      else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url.href).then(()=>c.toast('已复制资讯链接')).catch(()=>c.toast('请复制地址栏链接分享'));
+      else c.toast('请复制地址栏链接分享');
+      return;
+    }
     if(action==='clear-reply'){selectReply(null);return;}
     if(action==='delete'&&!window.confirm('确认删除这条评论吗？'))return;
     const intent=currentIntention(action,{id,selected:button.getAttribute('aria-pressed')!=='true'});

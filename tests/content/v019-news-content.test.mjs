@@ -32,7 +32,28 @@ test('extractArticleFromHtml extracts lead, headings, highlights, and caps rawSn
   assert.ok(result.highlights.length >= 1);
   assert.ok(result.rawSnippet.length <= 800);
   assert.ok(!result.rawSnippet.includes('关注我们') && !result.rawSnippet.includes('版权所有') && !result.rawSnippet.includes('导航栏'));
-  assert.equal(result.version, 1);
+  assert.equal(result.version, 2);
+});
+
+test('extractArticleFromHtml handles nested divs without truncating and fetchAndExtractArticle follows https redirects', async () => {
+  const nestedHtml = `<html><body><div class="article-content"><div class="author-bar">作者：测试</div><p>第一段完整正文内容，不会被作者栏 div 截断。</p><div class="img-wrap"><img src="https://example.org/p.png" alt="配图"></div><p>第二段完整正文内容，紧随配图包装 div 之后正常保留。</p></div></body></html>`;
+  const res = extractArticleFromHtml(nestedHtml);
+  const paras = res.blocks.filter(b => b.type === 'p').map(b => b.text);
+  assert.equal(paras.length, 2);
+  assert.match(paras[1], /第二段完整正文内容/);
+
+  const { fetchAndExtractArticle } = await import('../../server/content/article-extract.mjs');
+  let hops = 0;
+  const redirected = await fetchAndExtractArticle('https://example.org/old', {
+    fetchImpl: async target => {
+      hops++;
+      if (hops === 1) return new Response('', { status: 301, headers: { location: 'https://example.org/new' } });
+      assert.equal(target, 'https://example.org/new');
+      return new Response('<article><p>重定向后的完整正文第一段。</p><p>重定向后的完整正文第二段。</p></article>', { status: 200 });
+    }
+  });
+  assert.equal(hops, 2);
+  assert.equal(redirected.blocks.filter(b => b.type === 'p').length, 2);
 });
 
 test('isTemplateSummary and cleanRssSummary identify canned summaries and strip boilerplate', () => {

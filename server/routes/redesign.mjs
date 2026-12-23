@@ -13,7 +13,35 @@ import {normalizeJourneyContext,normalizeTaskSourceContext,validateJourneyContex
 import {rejectExampleReferences} from '../domain/portal-examples.mjs';
 import {readFileSync} from 'node:fs';
 import {presentNews} from '../content/news-media.mjs';
+import {fetchAndExtractArticle} from '../content/article-extract.mjs';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
+
+const articleBlocksCache = new Map();
+const articleExtractInFlight = new Map();
+
+async function ensureArticleBlocks(article) {
+  if (!article || Array.isArray(article.body) && article.body.length || article.extracted?.blocks?.length) return article;
+  const cached = articleBlocksCache.get(article.id);
+  if (cached) return { ...article, extracted: { ...article.extracted, ...cached } };
+  const url = String(article.canonicalUrl || '');
+  if (!/^https:\/\//i.test(url)) return article;
+  let pending = articleExtractInFlight.get(article.id);
+  if (!pending) {
+    pending = fetchAndExtractArticle(url, { signal: AbortSignal.timeout(4000) })
+      .then(extracted => {
+        if (extracted?.blocks?.length) {
+          if (articleBlocksCache.size >= 200) articleBlocksCache.delete(articleBlocksCache.keys().next().value);
+          articleBlocksCache.set(article.id, extracted);
+        }
+        return extracted;
+      })
+      .catch(() => null)
+      .finally(() => articleExtractInFlight.delete(article.id));
+    articleExtractInFlight.set(article.id, pending);
+  }
+  const extracted = await pending;
+  return extracted?.blocks?.length ? { ...article, extracted: { ...article.extracted, ...extracted } } : article;
+}
 const newsPresentation=JSON.parse(readFileSync(new URL('../../config/news-presentation.json',import.meta.url),'utf8'));
 import {createReadStream,existsSync} from 'node:fs';
 import {join} from 'node:path';
@@ -109,7 +137,7 @@ export async function handleRedesign(req,res,url,c){
   if(path.startsWith('/api/public/applications/')){const id=decodePathParam(path.slice('/api/public/applications/'.length),'应用地址格式无效');const data=publicApplications(rawContent,applicationConfig,c.applicationsRefresh?.status(),{id});if(!data.items.length)throw invalid('应用资料不存在或已撤回',404);return send({item:data.items[0],meta:data.meta,industries:data.industries,taskTypes:data.taskTypes});}
   if(path==='/api/public/config'){const downloads=Object.fromEntries([['ios',process.env.APP_IOS_URL],['android',process.env.APP_ANDROID_URL]].filter(([,u])=>{try{return new URL(u).protocol==='https:';}catch{return false;}}).map(([k,url])=>[k,{url,qrImageUrl:null}]));return send({appAvailable:Object.keys(downloads).length>0,downloads,siteUrl:process.env.PUBLIC_SITE_URL||null});}
   if(path==='/api/public/news'){let items=content.news.map(newsItem).filter(x=>x.published!==false&&x.cardEligible&&(!q.q||`${x.displayTitle} ${x.summary}`.toLowerCase().includes(q.q.toLowerCase()))&&(!q.category||x.category===q.category)&&(!q.industry||(x.industryIds||[]).includes(q.industry)));items.sort((a,b)=>String(b.publishedAt||'').localeCompare(a.publishedAt||''));if(q.sort==='recommended'){const fresh=items.filter(n=>n.contentKind==='source_excerpt'),curated=items.filter(n=>n.featuredOrder!==undefined).sort((a,b)=>a.featuredOrder-b.featuredOrder),seen=new Set();items=[...fresh.slice(0,2),...curated.slice(0,3),...items].filter(n=>!seen.has(n.id)&&seen.add(n.id));}return send(paged(items,p,metadata()));}
-  if(path.startsWith('/api/public/news/')){const id=decodePathParam(path.slice(17),'资讯编号无效'),article=content.news.find(x=>x.id===id&&x.published!==false);if(!article)throw invalid('资讯不存在或已下架',404);return send({item:newsItem(article),meta:metadata()});}
+  if(path.startsWith('/api/public/news/')){const id=decodePathParam(path.slice(17),'资讯编号无效'),article=content.news.find(x=>x.id===id&&x.published!==false);if(!article)throw invalid('资讯不存在或已下架',404);const enriched=await ensureArticleBlocks(article);return send({item:newsItem(enriched),meta:metadata()});}
   if(path==='/api/public/models/compare'){const ids=[...new Set(String(q.ids||'').split(',').filter(Boolean))];if(ids.length<2||ids.length>4)throw invalid('请选择2—4个模型');const matrix=buildComparisonMatrix(content,ids);return send({items:matrix.models,invalidIds:matrix.invalidIds,matrix,meta:metadata()});}
   if(path==='/api/public/models'){const result=selectModels(content.models,content.priceOffers,content.rankings,q);return send(paged(result.items.map(m=>({...m,entities:(content.productEntities||[]).filter(e=>e.id===m.entityId).map(e=>({id:e.id,name:e.name,logoUrl:content.mediaAssets?.find(a=>a.id===e.logoAssetId)?.src||null}))})),p,metadata()));}
   if(path.startsWith('/api/public/models/')){const item=content.models.find(x=>x.id===decodePathParam(path.slice(19),'模型编号无效'));if(!item)throw invalid('模型不存在',404);return send({item:{...item,offers:content.priceOffers.filter(o=>o.modelId===item.id),rankings:content.rankings.filter(r=>r.entries.some(e=>e.modelId===item.id))},meta:metadata()});}

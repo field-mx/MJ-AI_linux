@@ -183,6 +183,22 @@ export function mountCommunityReader(root, c, route, signal) {
     if (likeBtn) { toggleReaction(likeBtn, 'like', event); return; }
     const bookmarkBtn = event.target.closest('[data-community-bookmark]');
     if (bookmarkBtn) { toggleReaction(bookmarkBtn, 'bookmark'); return; }
+    const repostBtn = event.target.closest('[data-community-repost]');
+    if (repostBtn) {
+      const item = c.discussionSnapshot?.payload?.item || c.communitySnapshot?.payload?.item;
+      const id = repostBtn.dataset.communityRepost || item?.id;
+      if (id) {
+        const url = new URL(location.href); url.search = ''; url.searchParams.set('view', 'post'); url.searchParams.set('id', id); url.hash = '';
+        if (navigator.share) {
+          navigator.share({ title: item?.title || '觅解 AI 社区', url: url.href }).catch(() => {});
+        } else if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url.href).then(() => c.toast('已复制帖子链接')).catch(() => c.toast('请复制地址栏链接分享'));
+        } else {
+          c.toast('请复制地址栏链接分享');
+        }
+      }
+      return;
+    }
     const shareBtn = event.target.closest('[data-community-share]');
     if (shareBtn) {
       const item = c.discussionSnapshot?.payload?.item || c.communitySnapshot?.payload?.item;
@@ -222,11 +238,26 @@ export function mountCommunityReader(root, c, route, signal) {
   }, { signal });
   root.addEventListener('error', hideBrokenCommunityAvatar, { signal, capture:true });
 
+  function syncAspect(img) {
+    const layout = root.querySelector('.community-reading-layout');
+    if (!layout) return;
+    if (img?.naturalWidth > 0 && img?.naturalHeight > 0) {
+      layout.dataset.readerAspect = img.naturalWidth > img.naturalHeight * 1.08 ? 'landscape' : 'portrait';
+    }
+    const dialog = layout.closest('.community-reader-dialog');
+    if (dialog && layout.dataset.readerAspect) dialog.dataset.readerAspect = layout.dataset.readerAspect;
+  }
+  root.addEventListener('load', event => {
+    if (event.target.matches?.('.community-xhs-media img')) syncAspect(event.target);
+  }, { signal, capture: true });
+
   function sync() {
     const gallery = root.querySelector('[data-community-gallery]');
     if (gallery) showSlide(gallery);
     for (const image of root.querySelectorAll('[data-community-avatar]'))
       if (image.complete && !image.naturalWidth) image.hidden = true;
+    const firstImg = root.querySelector('.community-xhs-media img');
+    syncAspect(firstImg?.complete && firstImg.naturalWidth ? firstImg : null);
     for(const current of followButtons())current.disabled=followBusy;
   }
   sync();

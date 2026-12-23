@@ -350,7 +350,7 @@ test('AI-tone cleanup & B3: article detail hides boilerplate insight and company
     }),
     isFavorite: () => false
   });
-  assert.ok(html.includes('内容摘要'));
+  assert.ok(html.includes('这是一段真实摘要。'));
   assert.ok(!html.includes('对你的工作有什么启发？'));
   assert.ok(!html.includes('平台编辑解读，具体效果需要结合你的资料验证'));
   assert.ok(!html.includes('你可以结束阅读'));

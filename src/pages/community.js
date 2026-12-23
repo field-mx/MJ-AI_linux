@@ -95,12 +95,15 @@ function renderPostReactions(item){
  if(!item)return '';
  return `${communityLikeButton(item,'post')}
  <button type="button" class="community-action-btn${item.bookmarked?' is-active':''}" data-community-bookmark="${h(item.id)}" aria-label="收藏" aria-pressed="${Boolean(item.bookmarked)}"><span data-reaction-icon aria-hidden="true">${item.bookmarked?'★':'☆'}</span><span data-bookmark-count>${h(item.bookmarkCount??0)}</span></button>
- <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><span class="community-comment-icon" aria-hidden="true"></span><span data-comment-count>${h(item.commentCount??0)}</span></button>`;
+ <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><span class="community-comment-icon" aria-hidden="true"></span><span data-comment-count>${h(item.commentCount??0)}</span></button>
+ <button type="button" class="community-action-btn" data-community-repost="${h(item.id)}" aria-label="转发"><svg class="community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 }
 export function renderCommunityPost(item,references=[],{route={view:'post',id:item?.id},c={},replies=null,missing=false,error=false}={}){
  const sort=route.replySort||'oldest';
  const onlyAuthor=route.onlyAuthor==='1'||route.onlyAuthor===true;
- return `<div class="community-reading-layout mobile-reader" data-mobile-reader>
+ const firstImg=item?.images?.[0];
+ const initialAspect=firstImg?.width&&firstImg?.height&&firstImg.width>firstImg.height*1.08?'landscape':'portrait';
+ return `<div class="community-reading-layout mobile-reader" data-mobile-reader data-reader-aspect="${initialAspect}">
   <div class="community-xhs-surface">
    <div class="community-xhs-media" data-community-media data-community-part>${renderPostMedia(item)}</div>
    <header class="community-xhs-header" data-community-author data-community-part>${renderPostHeader(item,route,c)}</header>
