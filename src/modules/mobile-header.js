@@ -35,10 +35,20 @@ export function mountMobileHeader(header, mobile) {
   }
 
   function updateTopButton() {
-    const hideFab = !mobile.matches || !section;
-    const hideTop = hideFab || view.scrollY < topButtonOffset;
-    if (topButton.hidden !== hideTop) topButton.hidden = hideTop;
-    if (fabPost.hidden !== hideFab) fabPost.hidden = hideFab;
+    if (!mobile.matches || !section) {
+      if (!topButton.hidden) topButton.hidden = true;
+      if (!fabPost.hidden) fabPost.hidden = true;
+      return;
+    }
+    const currentView = doc.body.dataset.view || '';
+    const isCommunity = currentView === 'community';
+    const isInfo = currentView === 'info';
+    const isWorks = section === 'works';
+    // learn: neither; works: only back-to-top; info: only [data-info-top]; community: only + FAB
+    const showFab = isCommunity;
+    const showTop = isWorks && !isInfo && (view.scrollY >= topButtonOffset);
+    if (topButton.hidden !== !showTop) topButton.hidden = !showTop;
+    if (fabPost.hidden !== !showFab) fabPost.hidden = !showFab;
   }
 
   function onScroll() {
@@ -69,11 +79,15 @@ export function mountMobileHeader(header, mobile) {
   });
   mobile.addEventListener('change', sync);
   new ResizeObserver(measure).observe(header);
+  if (view.MutationObserver) new view.MutationObserver(updateTopButton).observe(doc.body, { attributes: true, attributeFilter: ['data-view'] });
 
   return {
     setSection(nextSection) {
       const normalized = portalSections.has(nextSection) ? nextSection : null;
-      if (normalized === section) return;
+      if (normalized === section) {
+        updateTopButton();
+        return;
+      }
       section = normalized;
       header.dataset.portalSection = normalized || '';
       sync();

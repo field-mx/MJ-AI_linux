@@ -317,6 +317,7 @@ html.reader-scroll-lock {
 .xhs-composer-footer[data-composer-empty="true"] .xhs-send-btn { opacity: .45; }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+ .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
  .card-reader-dialog:has(.article-reader-shell) {
@@ -755,6 +756,7 @@ body[data-view=post][data-community-reading] #redesign-content {
 .mobile-reader-reaction[aria-pressed=true] svg { fill: currentColor; }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+ .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
  .community-reader-dialog, .community-reading-layout {
@@ -924,6 +926,7 @@ body[data-view=post][data-community-reading] #redesign-content {
 }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+ .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
  .community-toolbar{gap:5px;align-items:start;padding:0 0 4px}

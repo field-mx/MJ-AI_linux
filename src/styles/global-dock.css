@@ -268,7 +268,7 @@
 }
 .global-dock-frame #global-search :is(input, select, button):focus-visible { outline-offset: -3px; }
 .dock-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dock-nav-icon { display: none; flex: none; }
+.dock-nav-icon, .dock-home-icon { display: none; flex: none; }
 .mobile-fab-post { display: none; }
 
 @media (width < 1200px) {
@@ -333,17 +333,18 @@
   /* Leave the transformed header so fixed positioning stays viewport-relative. */
   .global-dock-frame > #global-nav {
     position: fixed;
-    inset: auto max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    inset: auto 14px calc(12px + env(safe-area-inset-bottom, 0px)) 14px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     width: auto;
+    height: 52px;
     max-width: 540px;
     margin: 0 auto;
     padding: 4px;
     border: 0;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--dock-surface, #ffffff) 72%, transparent);
+    background: color-mix(in srgb, var(--dock-surface, #ffffff) 78%, transparent);
     backdrop-filter: blur(12px) saturate(180%);
     -webkit-backdrop-filter: blur(12px) saturate(180%);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dock-edge, #d8e0db) 70%, transparent), 0 8px 28px rgb(16 32 24 / 14%);
@@ -351,14 +352,26 @@
     touch-action: pan-y pinch-zoom;
     -webkit-user-select: none;
     user-select: none;
-    /* Keep the glass layer stable. Only the active indicator slides. */
-    will-change: transform;
+    will-change: transform, width;
+    transition: width 300ms cubic-bezier(0.32, 0.72, 0, 1), max-width 300ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 300ms cubic-bezier(0.32, 0.72, 0, 1), padding 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .global-dock-frame > #global-nav .dock-home-icon {
+    display: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: #111815;
+  }
+  :root[data-theme="dark"] .global-dock-frame > #global-nav .dock-home-icon {
+    color: #f4f7f5;
   }
   body[data-dock-immersive="1"] .global-dock-frame > #global-nav {
+    left: 14px;
     right: auto;
-    width: 50px;
-    height: 50px;
-    max-width: 50px;
+    width: 52px;
+    height: 52px;
+    max-width: 52px;
+    aspect-ratio: 1;
     margin: 0;
     padding: 0;
     grid-template-columns: 1fr;
@@ -367,18 +380,8 @@
     cursor: pointer;
   }
   body[data-dock-immersive="1"] .global-dock-frame > #global-nav::before { opacity: 0; }
-  body[data-dock-immersive="1"] .global-dock-frame > #global-nav a.nav-item:not(.is-active) { display: none; }
-  body[data-dock-immersive="1"] .global-dock-frame > #global-nav a.nav-item.is-active {
-    width: 50px;
-    height: 50px;
-    min-width: 50px;
-    min-height: 50px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-  }
-  body[data-dock-immersive="1"] .global-dock-frame > #global-nav .dock-nav-label { display: none; }
-  body[data-dock-immersive="1"] .global-dock-frame > #global-nav .dock-nav-icon { display: block; }
+  body[data-dock-immersive="1"] .global-dock-frame > #global-nav a.nav-item { display: none; }
+  body[data-dock-immersive="1"] .global-dock-frame > #global-nav .dock-home-icon { display: grid; }
   .global-dock-frame > #global-nav:has([data-view="works"].is-active) { --dock-position: 1; }
   .global-dock-frame > #global-nav:has([data-view="community"].is-active) { --dock-position: 2; }
   .global-dock-frame > #global-nav::before {
@@ -408,7 +411,7 @@
   body:is([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) .global-dock-frame > #global-nav { display: none; }
   body.redesign-active:not([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) #main-content.main,
   body.easywrite-theme:not(:has(.work-studio)) > .work-studio-host { padding-bottom: calc(var(--section-tabs-bottom) + 12px); }
-  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) { bottom: calc(var(--section-tabs-bottom) + 72px); right: 14px; }
+  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top),
   .mobile-fab-post {
     position: fixed;
     right: 14px;
@@ -418,14 +421,27 @@
     place-items: center;
     width: 52px;
     height: 52px;
+    min-width: 52px;
+    min-height: 52px;
     aspect-ratio: 1;
+    padding: 0;
     border-radius: 50%;
+    transform: translate3d(0, 0, 0);
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top) { bottom: calc(var(--section-tabs-bottom) + 8px); }
+  body[data-dock-immersive="1"] button.info-back-to-top:is([data-info-top], .mobile-back-to-top),
+  body[data-dock-immersive="1"] .mobile-fab-post {
+    transform: translate3d(0, 64px, 0);
+  }
+  .mobile-fab-post {
     background: var(--site-accent);
     color: #fff;
     box-shadow: 0 6px 20px rgb(18 35 25 / 24%);
     text-decoration: none;
   }
-  .mobile-fab-post[hidden] { display: none; }
+  .mobile-fab-post[hidden],
+  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top)[hidden] { display: none; }
   body:is([data-view="rooms"], [data-view="post-edit"], .community-reader-open, [data-mobile-reading], :has(.work-studio)) .mobile-fab-post { display: none; }
 }
 @media (width < 540px) {
@@ -465,7 +481,10 @@
 @media (prefers-reduced-motion: reduce) {
   .global-dock-frame .global-dock-height,
   .global-dock-frame .global-header.global-dock,
+  .global-dock-frame > #global-nav,
   .global-dock-frame > #global-nav::before,
   .global-dock-frame > #global-nav a.nav-item,
+  .mobile-fab-post,
+  body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top),
   .global-dock-frame :is(a, button, input, select) { transition: none; }
 }

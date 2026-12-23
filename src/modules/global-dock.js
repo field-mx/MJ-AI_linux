@@ -69,6 +69,11 @@ function mountSectionTabs(frame,nav,view) {
     link.innerHTML = navIcons[i];
     link.append(text);
   });
+  const homeIcon = doc.createElement('span');
+  homeIcon.className = 'dock-home-icon';
+  homeIcon.setAttribute('aria-hidden', 'true');
+  homeIcon.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>';
+  nav.append(homeIcon);
   let gesture;
   let ignoreClick = false;
   function release() {
