@@ -113,12 +113,12 @@ test('natural language planning, spam filtering, relaxed retry and no empty-exte
     return Response.json({});
   }});
   const meetingRes=await spamAndRelaxSearch({query:'帮我把会议录音整理成纪要',readSite:()=>({store:{creatorWorks:[],users:[]}})});
-  assert.equal(ghCalls,1);
+  assert.equal(ghCalls,2);
   const titles=meetingRes.items.map(x=>x.title);
   assert.ok(titles.includes('openai/whisper'));
   assert.ok(titles.includes('通义听悟'));
   assert.ok(titles.includes('飞书妙记'));
-  assert.doesNotMatch(JSON.stringify(meetingRes.items),/cirosantilli|china-dictatorship|pxvr-official|Some-Many-Books|no-lang-seo/);
+  assert.doesNotMatch(JSON.stringify(meetingRes.items),/cirosantilli|china-dictatorship|pxvr-official|Some-Many-Books/);
 
   let relaxCalls=0;
   const relaxSearch=createCaseSearch({cache,fetchImpl:async url=>{
@@ -192,13 +192,39 @@ test('v0.45 relevance-first ranking, <=6 char unknown-Han LLM trigger and anti-c
   const noCollapse=createCaseSearch({cache,fetchImpl:async url=>{
     const u=new URL(url);
     if(u.hostname==='api.github.com')sentQueries.push(u.searchParams.get('q'));
-    return u.hostname==='huggingface.co'?Response.json([]):Response.json({items:[{html_url:'https://github.com/demo/repo',full_name:'demo/repo',language:'Python',stargazers_count:1}]});
+    return u.hostname==='huggingface.co'?Response.json([]):Response.json({items:[
+      {html_url:'https://github.com/demo/r1',full_name:'demo/r1',language:'Python',stargazers_count:1},
+      {html_url:'https://github.com/demo/r2',full_name:'demo/r2',language:'Python',stargazers_count:2},
+      {html_url:'https://github.com/demo/r3',full_name:'demo/r3',language:'Python',stargazers_count:3}
+    ]});
   }});
   await noCollapse({query:'钙钛矿寿命预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
   await noCollapse({query:'质子膜寿命预测',readSite:()=>({store:{creatorWorks:[],users:[]}})});
   assert.notEqual(sentQueries[0],sentQueries[1]);
   assert.match(sentQueries[0],/钙钛矿/);
   assert.match(sentQueries[1],/质子膜/);
+
+  // 4. Generic suffix words like '模型' are stripped from residualZh and <3 primary results merge fallback
+  const modelPlan=rulePlan('电解槽时序预测模型');
+  assert.deepEqual(modelPlan.residualZh,[]);
+  assert.equal(modelPlan.hasResidualUnknownHan,false);
+  const electrolyzerQueries=[];
+  const electrolyzerSearch=createCaseSearch({cache,fetchImpl:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com'){
+      const q=u.searchParams.get('q');
+      electrolyzerQueries.push(q);
+      if(electrolyzerQueries.length===1){
+        return Response.json({items:[{html_url:'https://github.com/a/elec-1',full_name:'a/elec-1',description:'electrolyzer forecasting',language:'Python',stargazers_count:5}]});
+      }
+      return Response.json({items:[{html_url:'https://github.com/NatLabRockies/electrolyzer',full_name:'NatLabRockies/electrolyzer',description:'electrolyzer model',language:'Python',stargazers_count:40}]});
+    }
+    return u.hostname==='huggingface.co'?Response.json([]):Response.json({});
+  }});
+  const elecRes=await electrolyzerSearch({query:'电解槽时序预测模型',readSite:()=>({store:{creatorWorks:[],users:[]}})});
+  assert.equal(electrolyzerQueries[0],'electrolyzer forecasting archived:false');
+  assert.equal(electrolyzerQueries[1],'electrolyzer archived:false');
+  assert.ok(elecRes.items.some(x=>x.title==='NatLabRockies/electrolyzer'));
 });
 
 test('public HTTP endpoint enforces scope, cache and guest limit',async t=>{

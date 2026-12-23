@@ -274,7 +274,7 @@ export function normalizeQuery(raw) {
 const workCode = /^MJ:\d{4}\.\d{5}$/i;
 const intent = /想|希望|需要|帮|寻找|找|如何|怎么|可以|推荐|能否|有没有/;
 const unique = arr => [...new Set(arr)];
-const stopPhrases = /帮我|我想|我想要|想要|需要|希望|寻找|找一个|找一下|做一个|写一个|开发一个|一个|把|将|里的|中的|里面的|整理成|转化成|转换成|提取出来|生成|制作|实现|用于|用来|支持|可以|能够|怎么|如何|有没有|推荐|工具|软件|应用|案例|系统|平台|助手|功能|人工智能/g;
+const stopPhrases = /帮我|我想|我想要|想要|需要|希望|寻找|找一个|找一下|做一个|写一个|开发一个|一个|把|将|里的|中的|里面的|整理成|转化成|转换成|提取出来|生成|制作|实现|用于|用来|支持|可以|能够|怎么|如何|有没有|推荐|工具|软件|应用|案例|系统|平台|助手|功能|模型|程序|代码|方案|框架|效果|人工智能/g;
 
 export function segmentChineseTerms(query) {
   const cleaned = query

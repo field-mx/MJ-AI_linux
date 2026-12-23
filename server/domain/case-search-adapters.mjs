@@ -136,10 +136,12 @@ export async function githubResults(q,config,fetchImpl,{fallbackQuery,requireLan
   };
   let scored = await runSearch(cleanQ);
   const cleanFallback = String(fallbackQuery || '').trim();
-  if (scored.length === 0 && cleanFallback && cleanFallback.toLowerCase() !== cleanQ.toLowerCase() && /[\p{Script=Han}a-z0-9]/u.test(cleanFallback)) {
+  if (scored.length < 3 && cleanFallback && cleanFallback.toLowerCase() !== cleanQ.toLowerCase() && /[\p{Script=Han}a-z0-9]/u.test(cleanFallback)) {
     try {
-      scored = await runSearch(cleanFallback);
-    } catch { /* Keep empty if fallback fails. */ }
+      const extra = await runSearch(cleanFallback);
+      const seen = new Set(scored.map(x=>x.item.url));
+      for (const entry of extra) if (!seen.has(entry.item.url)) { seen.add(entry.item.url); scored.push(entry); }
+    } catch { /* Keep primary results if fallback fails. */ }
   }
   return scored.sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.item);
 }
