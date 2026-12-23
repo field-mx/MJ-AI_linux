@@ -23,16 +23,22 @@ export async function renderInfo(route,c){
 function articleSourceHost(value){
  try{return new URL(value).hostname;}catch{return '';}
 }
+function renderBlockSegments(b){
+ if(Array.isArray(b?.segments)&&b.segments.length){
+  return b.segments.map(s=>s?.bold?`<strong>${h(s.text||'')}</strong>`:h(s?.text||'')).join('');
+ }
+ return h(b?.text||'');
+}
 function renderFullArticleBlocks(n){
  const blocks=n.extracted?.blocks;
  if(Array.isArray(blocks)&&blocks.length){
   return blocks.map(b=>{
    if(b.type==='h2')return `<h2>${h(b.text)}</h2>`;
    if(b.type==='h3')return `<h3>${h(b.text)}</h3>`;
-   if(b.type==='blockquote')return `<blockquote>${h(b.text)}</blockquote>`;
+   if(b.type==='blockquote')return `<blockquote>${renderBlockSegments(b)}</blockquote>`;
    if(b.type==='ul'&&Array.isArray(b.items))return `<ul>${b.items.map(item=>`<li>${h(item)}</li>`).join('')}</ul>`;
-   if(b.type==='img'&&/^https:\/\//i.test(b.src||''))return `<figure class="article-inline-figure"><img src="${h(b.src)}" alt="${h(b.alt||'')}" loading="lazy" decoding="async"></figure>`;
-   return `<p class="rd-prose">${h(b.text||'')}</p>`;
+   if(b.type==='img'&&/^https:\/\//i.test(b.src||''))return `<figure class="article-inline-figure"><img src="${h(b.src)}" alt="${h(b.alt||'')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></figure>`;
+   return `<p class="rd-prose">${renderBlockSegments(b)}</p>`;
   }).join('');
  }
  if(Array.isArray(n.body)&&n.body.length)return renderNewsBody(n.body);
@@ -67,7 +73,10 @@ export async function renderArticle(route,c){
  const contentHtml=selection?bodyHtml+renderRelatedSource(n.related):bodyHtml;
  const sourceName=n.sourceName||meta?.sourceStates?.find(source=>source.id===n.sourceId)?.name||n.authorName||articleSourceHost(n.canonicalUrl)||'AI 资讯';
  const backControl=selection?link('返回现在',{view:'learn',section:'present'},'text-button'):applicationSearchReturn(route)?link('返回检索结果',applicationSearchReturn(route),'text-button'):button('返回资讯','back','','text-button');
- return renderArticleReader({...n,sourceName,selection:Boolean(selection)},{
+ const rawHighlights=Array.isArray(n.extracted?.highlights)?n.extracted.highlights.map(s=>String(s||'').trim()).filter(Boolean).slice(0,3):[];
+ const highlights=rawHighlights.length>=2?rawHighlights:[];
+ const charCount=Number(n.extracted?.charCount||0);
+ return renderArticleReader({...n,sourceName,highlights,charCount,selection:Boolean(selection)},{
   identity,content:contentHtml,media:newsImage(n,{detail:true,showCaption:false,showCredit:false}),
   interactions,user:c.user,closed:Boolean(selection),backControl
  });

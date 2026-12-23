@@ -45,6 +45,9 @@ export function renderArticleReader(article,{identity,content,media,interactions
   const aspect=article.cover?.width&&article.cover?.height&&article.cover.width>article.cover.height*1.08?'landscape':'portrait';
   const originalUrl=article.canonicalUrl&&/^https:\/\//i.test(article.canonicalUrl)?article.canonicalUrl:'';
   const publishedText=publishedAt?(article.selection?h(publishedAt):h(date(publishedAt))):'';
+  const readingMinutes=Number(article.charCount)>0?Math.max(1,Math.round(Number(article.charCount)/450)):0;
+  const points=Array.isArray(article.highlights)?article.highlights.map(s=>String(s||'').trim()).filter(Boolean).slice(0,3):[];
+  const keypointsHtml=points.length>=2?`<section class="article-keypoints" aria-label="要点"><h2 class="article-keypoints-title">要点</h2><ul class="article-keypoints-list">${points.map(p=>`<li>${h(p)}</li>`).join('')}</ul></section>`:'';
   return `<div class="article-reader-shell" data-mobile-reader data-article-reader data-reader-aspect="${aspect}" data-article-closed="${h(closed)}" data-article-author="${h(author?.id||'')}" data-article-available="${h(Boolean(interactions))}">
     <div class="article-reader-main">
       ${backControl?`<div class="article-reader-back">${backControl}</div>`:''}
@@ -53,11 +56,13 @@ export function renderArticleReader(article,{identity,content,media,interactions
         <div class="article-reader-byline">
           <span class="article-reprint">转载 · ${h(source)}</span>
           ${publishedText?`<time datetime="${h(publishedAt)}">${publishedText}</time>`:''}
+          ${readingMinutes?`<span class="article-reading-time">约 ${readingMinutes} 分钟</span>`:''}
           ${originalUrl?`<a class="article-original-link" href="${h(originalUrl)}" target="_blank" rel="noopener noreferrer">原文 ↗</a>`:''}
           ${follow}
         </div>
       </header>
       ${media?`<div class="article-reader-media">${media}</div>`:''}
+      ${keypointsHtml}
       <article class="article-prose">${content}</article>
     </div>
     ${closed?'':`<aside class="article-reader-comments" aria-labelledby="article-comments-heading">
@@ -100,6 +105,14 @@ export const renderArticleMobile = renderArticleReader;
 export function mountArticleReader(root,c,route,signal){
   const reader=root.querySelector('[data-article-reader]');
   if(!reader)return;
+  reader.addEventListener('error',e=>{
+    const img=e.target;
+    if(img?.tagName==='IMG'){
+      img.hidden=true;
+      const figure=img.closest('.article-inline-figure,.article-reader-media');
+      if(figure)figure.hidden=true;
+    }
+  },{capture:true,signal});
   mountMobileReaderShell(reader,c,route,signal);
   const form=reader.querySelector('[data-article-comment-form]');
   if(!form)return;

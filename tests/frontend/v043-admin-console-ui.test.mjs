@@ -7,7 +7,8 @@ import {renderAdminConsole,mountAdminConsole,presets} from '../../src/pages/admi
 const owner={canAccessAdminConsole:true};
 test('updated portal assets use v0.45/v0.49 cache parameters',()=>{
  const html=readFileSync(new URL('../../src/index.html',import.meta.url),'utf8');
- for(const asset of ['app.js','styles/discover.css','styles/community.css','styles/learn-market.css','styles/portal-surfaces.css','styles/global-dock.css','styles/mobile-reader.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.50.0"'));
+ for(const asset of ['app.js','styles/community.css'])assert.ok(html.includes(asset+'?v=0.51.0"'));
+ for(const asset of ['styles/discover.css','styles/learn-market.css','styles/portal-surfaces.css','styles/global-dock.css','styles/mobile-reader.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.50.0"'));
  for(const asset of ['styles/works-hub.css','styles/admin-console.css'])assert.ok(html.includes(asset+'?v=0.45.0"'));
 });
 test('console is private and non-owners never request protected data',async()=>{

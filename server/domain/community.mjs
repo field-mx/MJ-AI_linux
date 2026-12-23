@@ -141,6 +141,8 @@ export function publicCommunityPosts(store,query={},viewerId=null,{includeEngage
   const searchable=(post.title+' '+post.subtitle+' '+post.body+' '+post.tags.join(' ')).normalize('NFKC').toLowerCase();
   return words.every(word=>searchable.includes(word));
  }).sort((a,b)=>{
+  const realA=Number(!a.editorial&&!a.automation),realB=Number(!b.editorial&&!b.automation);
+  if(realB!==realA)return realB-realA;
   if(sort==='hot'){
    const scoreA=a.likeCount*2+a.commentCount*3+a.bookmarkCount*2;
    const scoreB=b.likeCount*2+b.commentCount*3+b.bookmarkCount*2;

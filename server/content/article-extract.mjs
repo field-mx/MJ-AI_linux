@@ -55,8 +55,72 @@ function scoreSentence(sentence) {
   let score = 0;
   if (/\d+(?:\.\d+)?%|\d{2,}|倍|亿|万|MB|GB|TB|token|ms|fps/i.test(sentence)) score += 3;
   if (/OpenAI|Anthropic|Claude|GPT|Gemini|DeepSeek|Qwen|Llama|Mistral|开源|发布|支持|提升|降低|基准|评测|API/i.test(sentence)) score += 2;
-  if (sentence.length >= 30 && sentence.length <= 160) score += 1;
+  if (sentence.length >= 24 && sentence.length <= 95) score += 1;
   return score;
+}
+
+const HIGHLIGHT_FLUFF_RE = /^(?:点击|关注|欢迎|本文|以上|总结|综上|总的来说|其实|当然|不得不说|众所周知|写在最后|参考资料|相关阅读)/;
+
+function detectImplicitHeading(innerHtml, text) {
+  if (!text || text.length < 4 || text.length > 44 || isNoiseText(text)) return null;
+  const endsWithPeriod = /[。\.]$/.test(text);
+  const isQuestionHeading = /[？?]$/.test(text) && text.length <= 36;
+  if (endsWithPeriod && !isQuestionHeading) return null;
+
+  let boldLen = 0;
+  for (const m of innerHtml.matchAll(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    boldLen += stripTags(m[2]).length;
+  }
+  const boldRatio = text.length ? boldLen / text.length : 0;
+  const isNumberedHeader = /^(?:0\d|[1-9]\d?(?:\.\d)?[、.．\s]|[一二三四五六七八九十]+[、.．]|Part\s+\d+\b)/i.test(text) && !/[。\.；;]$/.test(text);
+  if (boldRatio < 0.8 && !isNumberedHeader) return null;
+  return /^\d+\.\d+/.test(text) ? 'h3' : 'h2';
+}
+
+function extractTextSegments(innerHtml) {
+  const boldRe = /<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  if (!boldRe.test(innerHtml)) return null;
+  boldRe.lastIndex = 0;
+  const cleanChunk = (raw) => decodeHtml(String(raw || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ');
+  const rawSegs = [];
+  let lastIdx = 0;
+  for (const m of innerHtml.matchAll(boldRe)) {
+    if (m.index > lastIdx) {
+      const plain = cleanChunk(innerHtml.slice(lastIdx, m.index));
+      if (plain.trim()) rawSegs.push({ text: plain });
+    }
+    const bold = cleanChunk(m[2]);
+    if (bold.trim()) rawSegs.push({ text: bold, bold: true });
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < innerHtml.length) {
+    const tail = cleanChunk(innerHtml.slice(lastIdx));
+    if (tail.trim()) rawSegs.push({ text: tail });
+  }
+  if (!rawSegs.length) return null;
+  rawSegs[0].text = rawSegs[0].text.replace(/^\s+/, '');
+  rawSegs[rawSegs.length - 1].text = rawSegs[rawSegs.length - 1].text.replace(/\s+$/, '');
+  const merged = [];
+  for (const seg of rawSegs) {
+    if (!seg.text) continue;
+    const prev = merged[merged.length - 1];
+    if (prev && Boolean(prev.bold) === Boolean(seg.bold)) {
+      prev.text += seg.text;
+    } else {
+      merged.push(seg.bold ? { text: seg.text, bold: true } : { text: seg.text });
+    }
+  }
+  return merged.some(s => s.bold) ? merged : null;
+}
+
+function pickImgSrc(attrs) {
+  const attrSrc = attrs.match(/\bsrc=["']([^"']+)["']/i)?.[1]?.trim() || '';
+  const dataSrc = attrs.match(/\bdata-src=["']([^"']+)["']/i)?.[1]?.trim() || '';
+  const dataOrig = attrs.match(/\bdata-original=["']([^"']+)["']/i)?.[1]?.trim() || '';
+  const candidates = (/^https:\/\//i.test(attrSrc) && !/(?:placeholder|blank|loading|1x1|spacer)/i.test(attrSrc))
+    ? [attrSrc, dataSrc, dataOrig]
+    : [dataSrc, dataOrig, attrSrc];
+  return candidates.find(u => /^https:\/\//i.test(u)) || '';
 }
 
 function extractBalancedTag(html, openRegex, tagName) {
@@ -105,9 +169,9 @@ function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
     const tag = match[1]?.toLowerCase();
     if (!tag) {
       const attrs = match[3] || '';
-      const src = attrs.match(/\bsrc=["']([^"']+)["']/i)?.[1]?.trim();
+      const src = pickImgSrc(attrs);
       const alt = decodeHtml(attrs.match(/\balt=["']([^"']*)["']/i)?.[1] || '').trim();
-      if (src && /^https:\/\//i.test(src) && !/(?:1x1|pixel|spacer|avatar|icon|logo|badge)\b/i.test(src) && !seenImgs.has(src)) {
+      if (src && /^https:\/\//i.test(src) && !/(?:1x1|pixel|spacer|avatar|icon|logo|badge|qrcode|qr[-_]?code|erweima)\b/i.test(src) && !/qrcode|qr[-_]?code/i.test(alt) && !seenImgs.has(src)) {
         seenImgs.add(src);
         blocks.push({ type: 'img', src, alt: alt.slice(0, 140) });
       }
@@ -132,9 +196,21 @@ function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
       }
       continue;
     }
+    if (tag === 'p') {
+      const implicit = detectImplicitHeading(match[2], text);
+      if (implicit && !seenText.has(text)) {
+        seenText.add(text);
+        blocks.push({ type: implicit, text });
+        totalChars += text.length;
+        continue;
+      }
+    }
     if (text.length >= 8 && !isNoiseText(text) && !seenText.has(text)) {
       seenText.add(text);
-      blocks.push({ type: tag === 'blockquote' ? 'blockquote' : 'p', text });
+      const segments = extractTextSegments(match[2]);
+      const block = { type: tag === 'blockquote' ? 'blockquote' : 'p', text };
+      if (segments) block.segments = segments;
+      blocks.push(block);
       totalChars += text.length;
     }
   }
@@ -144,7 +220,7 @@ function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
 export function extractArticleFromHtml(html, { maxSnippetChars = 750, maxBlocks = 120, maxTotalChars = 30000 } = {}) {
   const extractedAt = new Date().toISOString();
   if (typeof html !== 'string' || !html.trim()) {
-    return { lead: '', headings: [], highlights: [], blocks: [], rawSnippet: '', charCount: 0, extractedAt, version: 2 };
+    return { lead: '', headings: [], highlights: [], blocks: [], rawSnippet: '', charCount: 0, extractedAt, version: 3 };
   }
   const jsonLdBody = extractJsonLdBody(html);
   const cleaned = html
@@ -184,16 +260,28 @@ export function extractArticleFromHtml(html, { maxSnippetChars = 750, maxBlocks 
   const sentences = paragraphs
     .flatMap((p) => p.split(/(?<=[。！？.!?])\s*/))
     .map((s) => s.trim())
-    .filter((s) => s.length >= 20 && s.length <= 180 && !BOILERPLATE_RE.test(s));
+    .filter((s) => s.length >= 16 && s.length <= 95 && !BOILERPLATE_RE.test(s) && !MEDIA_BYLINE_RE.test(s) && !HIGHLIGHT_FLUFF_RE.test(s));
 
-  const ranked = [...new Set(sentences)]
+  const dedupedSentences = [];
+  for (const s of sentences) {
+    const norm = s.toLowerCase().replace(/[\s，。、“”"'.:;!?！？]/g, '');
+    if (dedupedSentences.some(prev => {
+      const pNorm = prev.toLowerCase().replace(/[\s，。、“”"'.:;!?！？]/g, '');
+      return pNorm.includes(norm) || norm.includes(pNorm) || (norm.length >= 12 && pNorm.slice(0, 12) === norm.slice(0, 12));
+    })) continue;
+    dedupedSentences.push(s);
+  }
+
+  const ranked = dedupedSentences
     .map((s, idx) => ({ s, idx, score: scoreSentence(s) }))
     .sort((a, b) => b.score - a.score || a.idx - b.idx)
-    .slice(0, 5)
+    .slice(0, 3)
     .sort((a, b) => a.idx - b.idx)
     .map((x) => x.s);
 
-  const highlights = ranked.length ? ranked : paragraphs.slice(0, 3).map((p) => p.slice(0, 160));
+  const highlights = ranked.length >= 2
+    ? ranked
+    : (ranked.length ? ranked : paragraphs.filter(p => !BOILERPLATE_RE.test(p) && !HIGHLIGHT_FLUFF_RE.test(p)).slice(0, 3).map((p) => p.slice(0, 95)));
   const rawSnippet = paragraphs.join(' ').slice(0, Math.min(800, Math.max(400, maxSnippetChars))).trim();
 
   return {
@@ -204,7 +292,7 @@ export function extractArticleFromHtml(html, { maxSnippetChars = 750, maxBlocks 
     rawSnippet,
     charCount: totalChars || rawSnippet.length,
     extractedAt,
-    version: 2
+    version: 3
   };
 }
 

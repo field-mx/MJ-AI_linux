@@ -30,7 +30,7 @@ test('v0.47 community post reader adapts landscape/portrait aspect and includes 
 test('v0.47 article extractor preserves full structured blocks and reader removes AI-slop',async()=>{
  const sampleHtml=`<article><h2>背景介绍</h2><p>第一段完整正文内容，介绍最新研究突破与实验数据。</p><blockquote>核心引述：该模型在长文本推理上提升了 35%。</blockquote><ul><li>支持 128K 上下文窗口</li><li>开源权重可商用</li></ul><p>第二段完整正文内容，详细说明部署方式与性能评测。</p></article>`;
  const ext=extractArticleFromHtml(sampleHtml);
- assert.equal(ext.version,2);
+ assert.equal(ext.version,3);
  assert.ok(ext.blocks.length>=5);
  assert.equal(ext.blocks[0].type,'h2');
  assert.equal(ext.blocks[2].type,'blockquote');

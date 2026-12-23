@@ -22,7 +22,7 @@ const articleBlocksCache = new Map();
 const articleExtractInFlight = new Map();
 
 async function ensureArticleBlocks(article) {
-  if (!article || Array.isArray(article.body) && article.body.length || article.extracted?.blocks?.length) return article;
+  if (!article || Array.isArray(article.body) && article.body.length || (article.extracted?.blocks?.length && (article.extracted?.version || 0) >= 3)) return article;
   const cached = articleBlocksCache.get(article.id);
   if (cached) return { ...article, extracted: { ...article.extracted, ...cached } };
   const url = String(article.canonicalUrl || '');

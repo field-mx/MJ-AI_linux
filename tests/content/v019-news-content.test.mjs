@@ -32,7 +32,7 @@ test('extractArticleFromHtml extracts lead, headings, highlights, and caps rawSn
   assert.ok(result.highlights.length >= 1);
   assert.ok(result.rawSnippet.length <= 800);
   assert.ok(!result.rawSnippet.includes('关注我们') && !result.rawSnippet.includes('版权所有') && !result.rawSnippet.includes('导航栏'));
-  assert.equal(result.version, 2);
+  assert.equal(result.version, 3);
 });
 
 test('extractArticleFromHtml handles nested divs without truncating and fetchAndExtractArticle follows https redirects', async () => {
