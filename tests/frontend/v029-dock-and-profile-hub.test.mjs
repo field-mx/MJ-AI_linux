@@ -20,7 +20,7 @@ test('the shared Dock has three account controls and the search stays in the mid
   const css=source('src/styles/global-dock.css');
   assert.match(css,/grid-template-columns: minmax\(0, 1fr\) minmax\(280px,[^;]+minmax\(0, 1fr\);/);
   assert.match(css,/#global-search \{\s*grid-area: 1 \/ 2;/);
-  assert.match(css,/@media \(width < 900px\)[\s\S]+#global-search \{ grid-area: 1 \/ 3;[^}]*\}[\s\S]+> #global-nav \{\s*position: fixed;/);
+  assert.match(css,/@media \(width <= 1024px\)[\s\S]+#global-search \{ grid-area: 1 \/ 3;[^}]*\}[\s\S]+> #global-nav \{\s*position: fixed;/);
   assert.doesNotMatch(source('src/styles/news-feed.css'),/#global-search|1439px/);
 });
 

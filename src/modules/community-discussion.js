@@ -122,8 +122,21 @@ export function mountCommunityDiscussion(c){
   }catch(e){if(!writerCurrent()||e.name==='AbortError')return;error(e.message+' 当前输入保持。');if(e.status===409){w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}if(e.status===401)c.communityAuthenticate(route,owner);if(e.status===403)error('当前账号或记录不允许发布，请核对状态。输入保持。');}
   finally{if(writerCurrent()){w.busy=false;writeState();if(deferred&&!interacting())resume();}}
  }
+ const footer=root.querySelector('[data-composer-footer]');
+ const setExpanded=expanded=>{if(footer){footer.dataset.composerExpanded=String(expanded);if(expanded)form?.elements.body?.focus({preventScroll:true});}};
+ const syncEmpty=()=>{if(footer&&form)footer.dataset.composerEmpty=String(!form.elements.body.value.trim());};
+ syncEmpty();
  async function click(event){const target=event.target;
   if(target.closest('[data-community-retry]')){event.preventDefault();read();}
+  if(target.closest('[data-composer-trigger]')){event.preventDefault();setExpanded(true);return;}
+  if(target.closest('[data-composer-cancel]')){event.preventDefault();if(writerCurrent()&&!w.busy&&w.draft.replyTo){w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();}setExpanded(false);form?.elements.body?.blur();return;}
+  if(target.closest('[data-composer-at]')&&form?.elements.body){
+   event.preventDefault();
+   const b=form.elements.body,pos=typeof b.selectionStart==='number'?b.selectionStart:b.value.length,end=typeof b.selectionEnd==='number'?b.selectionEnd:pos;
+   b.value=b.value.slice(0,pos)+'@'+b.value.slice(end);
+   b.focus({preventScroll:true});b.setSelectionRange?.(pos+1,pos+1);
+   captureReplyDraft(c,root);syncEmpty();return;
+  }
   if(target.closest('[data-mobile-comment-entry]')||target.closest('[data-reply-login]')){
    event.preventDefault();
    if(mobile){if(writerCurrent())form.elements.body.focus({preventScroll:true});else if(parentAvailable)authenticate('post-focus');}
@@ -151,16 +164,19 @@ export function mountCommunityDiscussion(c){
    return;
   }
   if(target.closest('[data-reply-clear-target]')&&writerCurrent()&&!w.busy){event.preventDefault();w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:true});return;}
-  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){if(mobile)authenticate('post-reply',{id:replyTo.dataset.replyTo});else c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:mobile});}
+  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){if(mobile)authenticate('post-reply',{id:replyTo.dataset.replyTo});else c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();setExpanded(true);form.elements.body.focus({preventScroll:mobile});}
   if(target.closest('[data-reply-save]'))captureReplyDraft(c,root);
   if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
   if(target.closest('[data-reply-latest]')&&!w?.busy)try{await latest();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}
   if(target.closest('[data-reply-rebase]')&&writerCurrent()&&!w.busy){try{const item=await latest();if(!item||!writerCurrent())return;if(!view.confirm('保留当前输入，基于刚读取的版本继续？下一次发布会明确替换该版本正文。'))return;w.draft.baseVersion=item.version;w.conflict=false;form.querySelector('[data-reply-conflict]').hidden=true;captureReplyDraft(c,root);writeState();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}}
-  if(target.closest('[data-community-discussion-link]')){event.preventDefault();const heading=root.querySelector('#community-discussion-heading');heading.focus({preventScroll:true});showComment(heading);}
+  if(target.closest('[data-community-discussion-link]')){event.preventDefault();const heading=root.querySelector('#community-discussion-heading');heading.focus({preventScroll:true});showComment(heading);if(writerCurrent())setExpanded(true);}
  }
  function resume(){if(current()&&deferred&&!interacting()){clearTimeout(resumeTimer);resumeTimer=setTimeout(read,0);}}
- function input(event){if(event.target.closest('#community-reply-form'))captureReplyDraft(c,root);}
- function keydown(event){if(event.target===form?.elements.body&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();form?.requestSubmit();}}
+ function input(event){if(event.target.closest('#community-reply-form')){captureReplyDraft(c,root);syncEmpty();}}
+ function keydown(event){
+  if(event.key==='Escape'&&footer?.dataset.composerExpanded==='true'){event.preventDefault();event.stopPropagation();setExpanded(false);form?.elements.body?.blur();return;}
+  if(event.target===form?.elements.body&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();form?.requestSubmit();}
+ }
  function beforeUnload(event){captureReplyDraft(c,root);if(w?.storageFailed){event.preventDefault();event.returnValue='';}}
  function focus(){const pending=read();if(w?.draft.baseVersion)latest().catch(e=>{if(writerCurrent()&&[401,403,404].includes(e.status)){w.error='本人回复目前无法管理，请核对账号与记录。输入仍保持。';error(w.error);writeState();}});return pending;}
  root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('keydown',keydown);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',focus);view.addEventListener('focus',focus);view.addEventListener('beforeunload',beforeUnload);

@@ -53,7 +53,7 @@ test('shared gallery shell caps at four equal columns and only the visual has a 
  assert.doesNotMatch(css,/--feed-columns:\s*[5-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- const versions={portal:'0.40.0','portal-surfaces':'0.48.0','task-plaza':'0.33.0',community:'0.48.0',discover:'0.48.0','works-hub':'0.45.0'};
+ const versions={portal:'0.40.0','portal-surfaces':'0.49.0','task-plaza':'0.33.0',community:'0.49.0',discover:'0.49.0','works-hub':'0.45.0'};
  for(const [name,version] of Object.entries(versions))assert.ok(read('index.html').includes('styles/'+name+'.css?v='+version+'"'),name);
  const badgeCss=read('styles/creator-profile.css');
  assert.match(badgeCss,/\.school-badge\{[^}]*align-items:center;justify-content:center/);
@@ -99,7 +99,7 @@ test('legacy case cards show available counts only',()=>{
 
 test('mobile Dock shares three links on both surfaces, slides locally and clears fixed controls',()=>{
  const js=read('modules/global-dock.js'),css=read('styles/global-dock.css');
- assert.match(js,/view.matchMedia\('\(width < 900px\)'\)/);
+ assert.match(js,/view.matchMedia\('\(width <= 1024px\)'\)/);
  assert.match(js,/\(mobile.matches \? frame : desktopSlot\).append\(nav\)/);
  assert.match(js,/\['AI 是什么', 'AI 能够做什么', 'AI 社区'\]/);
  for(const name of ['pointerdown','pointermove','pointerup','pointercancel'])assert.ok(js.includes("nav.addEventListener('"+name+"'"));
@@ -107,7 +107,7 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(read('tools/easywrite/easywrite.js'),/dock\.nav\.querySelector\('\[data-view="works"\]'\)/);
  assert.match(css,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
  assert.match(css,/grid-template-columns: repeat\(2, var\(--dock-hit\)\) minmax\(0, 1fr\) repeat\(2, var\(--dock-hit\)\)/);
- assert.match(css,/identity-button, \.dock-login\) \{ grid-area: 1 \/ 1;/);
+ assert.match(css,/identity-button, \.dock-login\) \{\s*grid-area: 1 \/ 1;/);
  assert.match(css,/button\.dock-theme \{\s*grid-area: 1 \/ 2;/);
  assert.match(css,/#global-search \{ grid-area: 1 \/ 3;/);
  assert.match(css,/dock-icon-link\[data-dock-messages\] \{ grid-area: 1 \/ 4;/);
@@ -117,5 +117,6 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/rooms[^]*mobile-reader[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
  assert.doesNotMatch(read('styles/portal-surfaces.css'),/#learn-era-nav|--era-dock-height/);
- for(const file of ['index.html','tools/easywrite/index.html'])assert.ok(read(file).includes('global-dock.css?v=0.40.0'));
+ assert.ok(read('index.html').includes('global-dock.css?v=0.49.0'));
+ assert.ok(read('tools/easywrite/index.html').includes('global-dock.css?v=0.40.0'));
 });

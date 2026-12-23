@@ -52,9 +52,9 @@ export function renderReplyTarget(name){
 }
 export function renderReplyComposer(route,c){
  const writer=c.replyWriter;
- if(!c.user||c.user.isDemo)return '<button type="button" class="community-reply-login" data-reply-login>说点什么…</button>';
+ if(!c.user||c.user.isDemo)return '';
  if(!writer)return '';
- return `<form id="community-reply-form" class="community-reply-composer" data-owner-id="${h(writer.ownerId)}">
+ return `<form id="community-reply-form" class="community-reply-composer xhs-composer-expanded" data-owner-id="${h(writer.ownerId)}">
   <p data-reply-target ${writer.draft.replyTo?'':'hidden'}>${writer.draft.replyTo?renderReplyTarget(writer.draft.replyToName):''}</p>
   <p data-reply-draft-status class="${writer.storageFailed?'has-error':'sr-only'}" role="status">${writer.storageFailed?'浏览器未能保存回复稿，请复制备份。':''}</p>
   <p data-reply-error role="alert">${h(writer.error||'')}</p>
@@ -63,13 +63,17 @@ export function renderReplyComposer(route,c){
    <button type="button" class="text-button" data-reply-latest>查看最新版本</button><pre data-reply-latest-content></pre>
    <button type="button" class="text-button" data-reply-rebase>保留输入并继续</button>
   </div>
-  <div class="community-reply-input-row">
-   <label><span class="sr-only">公开评论</span><textarea name="body" maxlength="5000" rows="1" required enterkeyhint="send" placeholder="说点什么…">${h(writer.draft.body)}</textarea></label>
-   <button type="submit" class="primary-button" data-reply-publish aria-label="${writer.draft.baseVersion?'保存修改':'发送公开评论'}" ${writer.error?'disabled':''}>${writer.draft.baseVersion?'保存':'发送'}</button>
-   <details class="community-reply-options">
-    <summary aria-label="评论草稿选项">···</summary>
-    <div><button type="button" class="text-button" data-reply-save>存草稿</button><button type="button" class="text-button" data-reply-new>写新评论</button></div>
-   </details>
+  <label class="xhs-composer-field"><span class="sr-only">公开评论</span><textarea name="body" maxlength="5000" rows="2" required enterkeyhint="send" placeholder="说点什么…">${h(writer.draft.body)}</textarea></label>
+  <div class="xhs-composer-actions">
+   <button type="button" class="xhs-at-btn" data-composer-at aria-label="提及用户">@</button>
+   <div class="xhs-composer-submit-group">
+    <details class="community-reply-options">
+     <summary aria-label="评论草稿选项">···</summary>
+     <div><button type="button" class="text-button" data-reply-save>存草稿</button><button type="button" class="text-button" data-reply-new>写新评论</button></div>
+    </details>
+    <button type="button" class="xhs-cancel-btn" data-composer-cancel>取消</button>
+    <button type="submit" class="primary-button xhs-send-btn" data-reply-publish aria-label="${writer.draft.baseVersion?'保存修改':'发送公开评论'}" ${writer.error?'disabled':''}>${writer.draft.baseVersion?'保存':'发送'}</button>
+   </div>
   </div>
  </form>`;
 }

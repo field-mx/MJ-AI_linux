@@ -1,6 +1,7 @@
 import {renderCommunitySidebar,communityFilterHref} from './community-sidebar.js';
 import {communityLikeButton} from '../modules/community-likes.js';
-import {mobileReaderHeader,mobileReaderQuick,sourceIdentity} from '../modules/mobile-reader-shell.js';
+import {mobileReaderHeader,sourceIdentity} from '../modules/mobile-reader-shell.js';
+import {communityAvatar} from '../modules/community-avatar.js';
 import {creatorIdentity} from '../modules/creator-link.js';
 import {h,link,date,external} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
@@ -119,12 +120,17 @@ export function renderCommunityPost(item,references=[],{route={view:'post',id:it
        ${link('只看作者',{...route,reply:undefined,thread:undefined,threadPage:undefined,onlyAuthor:onlyAuthor?undefined:'1',replyPage:1},`text-button${onlyAuthor?' is-active':''}`)}
       </nav>
      </div>
-     ${item?mobileReaderQuick(c.user):''}
      <div data-discussion-replies tabindex="-1">${replies?renderReplies(replies,route,c.user?.id,item?.author.id,{mobile:c.mobileReaderEnabled}):missing?'<p>父帖不可公开，回复暂不可查看。</p>':''}</div>
     </section>
    </div>
   </div>
-  <footer class="community-xhs-footer">${renderReplyComposer(route,c)}<div class="community-post-reactions" data-community-reactions data-community-part>${renderPostReactions(item)}</div></footer>
+  <footer class="community-xhs-footer xhs-composer-footer" data-composer-footer data-composer-expanded="${c.replyWriter?.draft?.body||c.replyWriter?.draft?.replyTo?'true':'false'}" data-composer-empty="${c.replyWriter?.draft?.body?.trim()?'false':'true'}">
+   <div class="xhs-composer-collapsed">
+    <button type="button" class="xhs-composer-pill" ${!c.user||c.user.isDemo?'data-reply-login':'data-composer-trigger'}>${communityAvatar({...c.user,name:c.user?.name||'我'})}<span>说点什么…</span></button>
+    <div class="community-post-reactions xhs-composer-reactions" data-community-reactions data-community-part>${renderPostReactions(item)}</div>
+   </div>
+   ${renderReplyComposer(route,c)}
+  </footer>
  </div>`;
 }
 export function communityUnavailable(){return '<div class="rd-empty"><strong>这篇帖子暂时无法查看</strong><p>它可能尚未公开、已撤回或地址不存在。这里不会保留之前的正文和图片。</p></div>';}

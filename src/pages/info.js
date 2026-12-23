@@ -68,7 +68,7 @@ export async function renderArticle(route,c){
  const sourceName=n.sourceName||meta?.sourceStates?.find(source=>source.id===n.sourceId)?.name||n.authorName||articleSourceHost(n.canonicalUrl)||'AI 资讯';
  const backControl=selection?link('返回现在',{view:'learn',section:'present'},'text-button'):applicationSearchReturn(route)?link('返回检索结果',applicationSearchReturn(route),'text-button'):button('返回资讯','back','','text-button');
  return renderArticleReader({...n,sourceName,selection:Boolean(selection)},{
-  identity,content:contentHtml,media:newsImage(n,{detail:true,showCaption:false}),
+  identity,content:contentHtml,media:newsImage(n,{detail:true,showCaption:false,showCredit:false}),
   interactions,user:c.user,closed:Boolean(selection),backControl
  });
 }

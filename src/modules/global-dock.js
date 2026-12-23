@@ -51,11 +51,24 @@ function avatar(node, user, fallback, doc) {
 
 // Keep one set of route links and their selected state across both layouts.
 function mountSectionTabs(frame,nav,view) {
+  const doc = frame.ownerDocument;
   const desktopSlot = nav.parentElement;
-  const mobile = view.matchMedia('(width < 900px)');
+  const mobile = view.matchMedia('(width <= 1024px)');
   const links = [...nav.querySelectorAll('a[data-view]')];
   const original = links.map(link => link.textContent);
   const labels = ['AI 是什么', 'AI 能够做什么', 'AI 社区'];
+  const navIcons = [
+    '<svg class="dock-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9 4.9-2.1Z"/></svg>',
+    '<svg class="dock-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    '<svg class="dock-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/></svg>'
+  ];
+  links.forEach((link, i) => {
+    const text = doc.createElement('span');
+    text.className = 'dock-nav-label';
+    text.textContent = original[i];
+    link.innerHTML = navIcons[i];
+    link.append(text);
+  });
   let gesture;
   let ignoreClick = false;
   function release() {
@@ -66,7 +79,10 @@ function mountSectionTabs(frame,nav,view) {
   function arrange() {
     release();
     (mobile.matches ? frame : desktopSlot).append(nav);
-    links.forEach((link, i) => { link.textContent = mobile.matches ? labels[i] : original[i]; });
+    links.forEach((link, i) => {
+      const labelEl = link.querySelector('.dock-nav-label');
+      if (labelEl) labelEl.textContent = mobile.matches ? labels[i] : original[i];
+    });
   }
   arrange();
   mobile.addEventListener('change', arrange);
@@ -109,6 +125,11 @@ function mountSectionTabs(frame,nav,view) {
     if (event.target === nav) release();
   });
   nav.addEventListener('click',event=>{
+    if (doc.body.dataset.dockImmersive === '1') {
+      event.preventDefault(); event.stopPropagation();
+      delete doc.body.dataset.dockImmersive;
+      return;
+    }
     if (ignoreClick && event.detail>0) {
       event.preventDefault(); event.stopPropagation(); ignoreClick = false;
     }

@@ -116,7 +116,7 @@ test('帖子列表、详情和讨论只附带校徽数据与访问者关注状�
 test('帖子路由复用双栏阅读，含轮播、关注、校徽和底部计数', async () => {
   const payload = {item, replies, revision: 'fixture'};
   const html = await renderPost(route, {get: async () => payload});
-  for (const name of ['media','header','scroll','footer']) assert.match(html,new RegExp('class="community-xhs-'+name+'"'));
+  for (const name of ['media','header','scroll','footer']) assert.match(html,new RegExp('class="community-xhs-'+name+'[\\s"]'));
   assert.equal((html.match(/data-gallery-index="[0-9]+"/g) || []).length, 3);
   assert.match(html, /aria-pressed="true"><\/button>/);
   assert.match(html, /data-gallery-count[^>]*>1 \/ 3/);

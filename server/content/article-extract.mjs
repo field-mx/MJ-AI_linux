@@ -29,6 +29,12 @@ function stripTags(html = '') {
 }
 
 const BOILERPLATE_RE = /^(?:关注我们|扫码关注|长按识别|微信号|版权所有|未经授权|转载请联系|点击查看原文|阅读原文|原文链接|推荐阅读|相关阅读|延伸阅读|责任编辑|编辑：|作者：|来源：|本文来自|免责声明|Copyright|All rights reserved)/i;
+const MEDIA_BYLINE_RE = /(?:发自\s+\S+|公众号\s*[A-Za-z0-9_\u4e00-\u9fa5-]+|(?:量子位|机器之心|新智元|36氪|InfoQ|极客公园|品玩|钛媒体|澎湃新闻)\s*[|｜]|(?:作者|编辑|整理|题图来自|封面来自|出品)\s*[|｜：:])/;
+function isNoiseText(text) {
+  if (BOILERPLATE_RE.test(text)) return true;
+  if (text.length <= 160 && MEDIA_BYLINE_RE.test(text)) return true;
+  return false;
+}
 
 export function isTemplateSummary(text = '') {
   const s = String(text || '').trim();
@@ -110,7 +116,7 @@ function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
     if (tag === 'ul' || tag === 'ol') {
       const items = [...match[2].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
         .map(m => stripTags(m[1]))
-        .filter(t => t.length >= 4 && !BOILERPLATE_RE.test(t));
+        .filter(t => t.length >= 4 && !isNoiseText(t));
       if (items.length) {
         blocks.push({ type: 'ul', items: items.slice(0, 30) });
         totalChars += items.join(' ').length;
@@ -119,14 +125,14 @@ function extractBlocksFromFragment(fragment, maxBlocks, maxTotalChars) {
     }
     const text = stripTags(match[2]);
     if (tag === 'h2' || tag === 'h3' || tag === 'h4') {
-      if (text.length >= 2 && text.length <= 120 && !BOILERPLATE_RE.test(text) && !seenText.has(text)) {
+      if (text.length >= 2 && text.length <= 120 && !isNoiseText(text) && !seenText.has(text)) {
         seenText.add(text);
         blocks.push({ type: tag === 'h2' ? 'h2' : 'h3', text });
         totalChars += text.length;
       }
       continue;
     }
-    if (text.length >= 8 && !BOILERPLATE_RE.test(text) && !seenText.has(text)) {
+    if (text.length >= 8 && !isNoiseText(text) && !seenText.has(text)) {
       seenText.add(text);
       blocks.push({ type: tag === 'blockquote' ? 'blockquote' : 'p', text });
       totalChars += text.length;

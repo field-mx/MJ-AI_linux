@@ -32,7 +32,7 @@ function comments(items,authorId) {
 }
 
 function articleRepostButton(){
-  return `<button type="button" class="text-button mobile-reader-reaction" data-article-action="repost" aria-label="转发"><svg class="community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  return `<button type="button" class="text-button mobile-reader-reaction" data-article-action="repost" data-reaction-kind="repost" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>`;
 }
 
 export function renderArticleReader(article,{identity,content,media,interactions,user,closed=false,backControl=''}){
@@ -58,36 +58,37 @@ export function renderArticleReader(article,{identity,content,media,interactions
       </header>
       ${media?`<div class="article-reader-media">${media}</div>`:''}
       <article class="article-prose">${content}</article>
-      ${closed?'':`<div class="article-left-reactions">
-        ${mobileReaderReaction('focus',state.commentCount)}
-        ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
-        ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
-        ${articleRepostButton()}
-      </div>`}
     </div>
     ${closed?'':`<aside class="article-reader-comments" aria-labelledby="article-comments-heading">
       <header class="article-comments-head">
         <h2 id="article-comments-heading" tabindex="-1">共 <span data-article-comment-total>${h(state.commentCount)}</span> 条评论</h2>
       </header>
       <div class="article-comments-scroll">
-        ${mobileReaderQuick(user)}
         <p class="mobile-reader-notice" data-article-notice role="status">${interactions?'':'互动暂时无法读取。'}</p>
         <button class="text-button" type="button" data-article-action="retry"${interactions?' hidden':''}>重新读取</button>
         <div data-article-comments>${interactions?comments(state.comments,author?.id):''}</div>
       </div>
-      <footer class="article-comments-footer">
-        <form class="mobile-reader-compose" data-article-comment-form>
+      <footer class="article-comments-footer xhs-composer-footer" data-composer-footer data-composer-expanded="false" data-composer-empty="true">
+        <div class="xhs-composer-collapsed">
+          <button type="button" class="xhs-composer-pill" data-composer-trigger>${communityAvatar({...user,name:user?.name||'我'})}<span>说点什么…</span></button>
+          <div class="xhs-composer-reactions">
+            ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
+            ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
+            ${mobileReaderReaction('comment',state.commentCount)}
+            ${articleRepostButton()}
+          </div>
+        </div>
+        <form class="mobile-reader-compose xhs-composer-expanded" data-article-comment-form>
           <p class="mobile-reader-reply-target" data-article-reply-target hidden><span></span><button type="button" data-article-action="clear-reply" aria-label="取消回复对象">×</button></p>
-          <div class="mobile-reader-input-row">
-            <label><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="1" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
-            <button class="primary-button" type="submit" aria-label="发送公开评论">发送</button>
+          <label class="xhs-composer-field"><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="2" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
+          <div class="xhs-composer-actions">
+            <button type="button" class="xhs-at-btn" data-composer-at aria-label="提及用户">@</button>
+            <div class="xhs-composer-submit-group">
+              <button type="button" class="xhs-cancel-btn" data-composer-cancel>取消</button>
+              <button class="primary-button xhs-send-btn" type="submit" aria-label="发送公开评论">发送</button>
+            </div>
           </div>
         </form>
-        <div class="mobile-reader-reactions">
-          ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
-          ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}
-          ${articleRepostButton()}
-        </div>
       </footer>
     </aside>`}
   </div>`;
@@ -135,6 +136,15 @@ export function mountArticleReader(root,c,route,signal){
   reader.addEventListener('load',event=>{
     if(event.target.matches?.('.article-reader-media img'))syncAspect(event.target);
   },{signal,capture:true});
+  const footer=reader.querySelector('[data-composer-footer]');
+  const setExpanded=(expanded)=>{
+    if(!footer)return;
+    footer.dataset.composerExpanded=String(expanded);
+    if(expanded)body.focus({preventScroll:true});
+  };
+  const syncEmpty=()=>{if(footer)footer.dataset.composerEmpty=String(!body.value.trim());};
+  syncEmpty();
+  body.addEventListener('input',syncEmpty,{signal});
   function selectReply(id){
     const target=form.querySelector('[data-article-reply-target]');
     const author=id&&find('reply',id)?.closest('[data-article-comment]')?.querySelector('strong');
@@ -142,7 +152,8 @@ export function mountArticleReader(root,c,route,signal){
     replyToId=id||null;
     target.hidden=!id;
     target.querySelector('span').textContent=id?'回复 @'+author.textContent:'';
-    body.focus({preventScroll:true});
+    if(id)setExpanded(true);
+    else body.focus({preventScroll:true});
     return true;
   }
   async function refresh({showComment=null,thread=null}={}){
@@ -196,9 +207,10 @@ export function mountArticleReader(root,c,route,signal){
         const {item}=await request(path+'/comments',{method:'POST',headers:{'Idempotency-Key':intent.requestId},
           body:JSON.stringify({body:intent.body,...(intent.replyToId?{replyToId:intent.replyToId}:{})}),signal});
         if(!active())return;
-        body.value='';lastSubmission=null;
+        body.value='';lastSubmission=null;syncEmpty();
         const thread=replyToId;
         selectReply(null);
+        setExpanded(false);
         await refresh({showComment:item.id,thread});
         if(active())c.toast('评论已发布');
       }else if(action==='like'){
@@ -227,12 +239,27 @@ export function mountArticleReader(root,c,route,signal){
     }
   }
   reader.addEventListener('click',event=>{
-    if(event.target.closest('[data-mobile-comment-entry]')){body.focus({preventScroll:true});return;}
+    if(event.target.closest('[data-composer-trigger]')||event.target.closest('[data-mobile-comment-entry]')){
+      if(!realUser()){c.mobileReaderAuthenticate(currentIntention('focus'));return;}
+      setExpanded(true);return;
+    }
+    if(event.target.closest('[data-composer-cancel]')){
+      selectReply(null);setExpanded(false);body.blur();return;
+    }
+    if(event.target.closest('[data-composer-at]')){
+      const pos=typeof body.selectionStart==='number'?body.selectionStart:body.value.length;
+      const end=typeof body.selectionEnd==='number'?body.selectionEnd:pos;
+      body.value=body.value.slice(0,pos)+'@'+body.value.slice(end);
+      body.focus({preventScroll:true});
+      body.setSelectionRange?.(pos+1,pos+1);
+      syncEmpty();
+      return;
+    }
     const button=event.target.closest('[data-article-action]');
     if(!button||busy)return;
     const {articleAction:action}=button.dataset;
     const id=button.closest('[data-article-comment]')?.dataset.articleComment;
-    if(action==='comment'){revealReaderComments(heading);return;}
+    if(action==='comment'){revealReaderComments(heading);if(realUser())setExpanded(true);return;}
     if(action==='repost'){
       const url=new URL(location.href);url.search='';url.searchParams.set('view','article');url.searchParams.set('id',route.id);url.hash='';
       if(navigator.share)navigator.share({title:reader.querySelector('h1')?.textContent||'觅解 AI 资讯',url:url.href}).catch(()=>{});
@@ -255,6 +282,9 @@ export function mountArticleReader(root,c,route,signal){
     void mutate(lastSubmission);
   },{signal});
   body.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&footer?.dataset.composerExpanded==='true'){
+      event.preventDefault();event.stopPropagation();setExpanded(false);body.blur();return;
+    }
     if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){
       event.preventDefault();form.requestSubmit();
     }

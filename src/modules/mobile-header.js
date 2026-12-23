@@ -3,7 +3,7 @@ const topButtonOffset = 400;
 // The three top-level portal sections; anything else leaves the header unbranded.
 const portalSections = new Set(['learn', 'works', 'community']);
 
-export const mobilePortalQuery = '(max-width: 767px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse)';
+export const mobilePortalQuery = '(max-width: 1024px)';
 
 export function mountMobileHeader(header, mobile) {
   const doc = header.ownerDocument;
@@ -17,8 +17,18 @@ export function mountMobileHeader(header, mobile) {
   topButton.hidden = true;
   doc.body.append(topButton);
 
+  const fabPost = doc.createElement('a');
+  fabPost.className = 'mobile-fab-post';
+  fabPost.setAttribute('data-route', '');
+  fabPost.href = '?view=post-edit';
+  fabPost.setAttribute('aria-label', '发布帖子');
+  fabPost.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
+  fabPost.hidden = true;
+  doc.body.append(fabPost);
+
   let section;
   let listening = false;
+  let lastScrollY = view.scrollY || 0;
 
   function measure() {
     doc.body.style.setProperty('--portal-header-size', header.offsetHeight + 'px');
@@ -26,15 +36,27 @@ export function mountMobileHeader(header, mobile) {
 
   function updateTopButton() {
     topButton.hidden = !mobile.matches || !section || view.scrollY < topButtonOffset;
+    fabPost.hidden = !mobile.matches || !section;
+  }
+
+  function onScroll() {
+    updateTopButton();
+    if (!mobile.matches) return;
+    const y = view.scrollY || 0;
+    const deltaY = y - lastScrollY;
+    lastScrollY = y;
+    if (y <= 32 || deltaY < -6) delete doc.body.dataset.dockImmersive;
+    else if (deltaY > 8 && y > 64) doc.body.dataset.dockImmersive = '1';
   }
 
   function sync() {
     measure();
     updateTopButton();
+    if (!mobile.matches) delete doc.body.dataset.dockImmersive;
     if (mobile.matches === listening) return;
     listening = mobile.matches;
-    if (listening) view.addEventListener('scroll', updateTopButton, {passive: true});
-    else view.removeEventListener('scroll', updateTopButton);
+    if (listening) view.addEventListener('scroll', onScroll, {passive: true});
+    else view.removeEventListener('scroll', onScroll);
   }
 
   topButton.addEventListener('click', () => {
@@ -54,6 +76,10 @@ export function mountMobileHeader(header, mobile) {
       header.dataset.portalSection = normalized || '';
       sync();
     },
-    resetPosition: updateTopButton
+    resetPosition() {
+      delete doc.body.dataset.dockImmersive;
+      lastScrollY = view.scrollY || 0;
+      updateTopButton();
+    }
   };
 }
