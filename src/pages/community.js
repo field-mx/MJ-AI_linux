@@ -94,9 +94,9 @@ function renderPostCopy(item,references,missing){
 function renderPostReactions(item){
  if(!item)return '';
  return `${communityLikeButton(item,'post')}
- <button type="button" class="community-action-btn${item.bookmarked?' is-active':''}" data-community-bookmark="${h(item.id)}" aria-label="收藏" aria-pressed="${Boolean(item.bookmarked)}"><span data-reaction-icon aria-hidden="true">${item.bookmarked?'★':'☆'}</span><span data-bookmark-count>${h(item.bookmarkCount??0)}</span></button>
- <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><span class="community-comment-icon" aria-hidden="true"></span><span data-comment-count>${h(item.commentCount??0)}</span></button>
- <button type="button" class="community-action-btn" data-community-repost="${h(item.id)}" aria-label="转发"><svg class="community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="17" height="17"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+ <button type="button" class="community-action-btn${item.bookmarked?' is-active':''}" data-community-bookmark="${h(item.id)}" aria-label="收藏" aria-pressed="${Boolean(item.bookmarked)}"><svg class="xhs-icon xhs-star" data-reaction-icon viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 3.2 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9L12 3.2Z"/></svg><span data-bookmark-count>${h(item.bookmarkCount??0)}</span></button>
+ <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><svg class="xhs-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/></svg><span data-comment-count>${h(item.commentCount??0)}</span></button>
+ <button type="button" class="community-action-btn" data-community-repost="${h(item.id)}" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>`;
 }
 export function renderCommunityPost(item,references=[],{route={view:'post',id:item?.id},c={},replies=null,missing=false,error=false}={}){
  const sort=route.replySort||'oldest';

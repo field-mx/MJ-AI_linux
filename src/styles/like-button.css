@@ -1,7 +1,7 @@
 /* The same heart is used in feed cards, the reader, the inbox and work comments. */
 :where(button.like-button) { position: relative; }
 html[data-theme] body button.like-button {
-  --like-pink: #f91880;
+  --like-pink: #ff2442;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -30,7 +30,7 @@ html[data-theme] body button.like-button {
   height: 30px;
   border-radius: 999px;
   transform: translateY(-50%);
-  background: rgba(249, 24, 128, 0.12);
+  background: rgba(255, 36, 66, 0.1);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--motion-fast) var(--ease-out-expo);
@@ -56,7 +56,6 @@ html[data-theme] body button.like-button {
 }
 .like-button [data-like-count] { min-width: 1ch; }
 html[data-theme] body button.like-button[aria-pressed=true] { color: var(--like-pink); transition-duration: 0s; }
-.like-button[aria-pressed=true]::before { opacity: 1; }
 .like-button[aria-pressed=true] .like-heart { fill: currentColor; }
 .like-button.notification-like { padding: 0 8px; min-height: 40px; font-size: 13px; }
 .community-card-footer .like-button .like-icon { width: 17px; height: 17px; }

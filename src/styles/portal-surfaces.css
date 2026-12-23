@@ -21,7 +21,7 @@ html, body.redesign-active { overflow-x: clip; }
   border-radius: var(--portal-radius-control);
 }
 .redesign-active #global-search button { border-radius: 0 11px 11px 0; }
-.redesign-active :is(button:not(.atlas-marker):not(.atlas-zoom button):not(.learn-banner-nav), .primary-button, .secondary-button, .text-button),
+.redesign-active :is(button:not(.atlas-marker):not(.atlas-zoom button):not(.learn-banner-nav):not(.info-back-to-top):not(.mobile-back-to-top), .primary-button, .secondary-button, .text-button),
 .redesign-active :is(input:not([type=radio]):not([type=checkbox]), select, textarea):not(#global-search :is(input,select)) {
   border-radius: var(--portal-radius-control);
 }

@@ -107,7 +107,6 @@ export function mountCommunityReader(root, c, route, signal) {
     const paint = (active, count) => {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.querySelector('[data-reaction-icon]').textContent = active ? '★' : '☆';
       if (countEl) countEl.textContent = count;
     };
     paint(next, Math.max(0, prevCount + (next ? 1 : -1)));

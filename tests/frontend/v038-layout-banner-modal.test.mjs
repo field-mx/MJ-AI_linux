@@ -51,11 +51,11 @@ test('v0.38 Bug 3: learn, works, market, info, and community share one unified w
   const html = read('index.html');
   for (const asset of [
     './styles/portal.css?v=0.40.0',
-    './styles/discover.css?v=0.47.0',
+    './styles/discover.css?v=0.48.0',
     './styles/sections.css?v=0.40.0',
-    './styles/community.css?v=0.47.0',
-    './styles/portal-surfaces.css?v=0.40.0',
-    './app.js?v=0.47.0'
+    './styles/community.css?v=0.48.0',
+    './styles/portal-surfaces.css?v=0.48.0',
+    './app.js?v=0.48.0'
   ]) {
     assert.ok(html.includes(asset), `Expected ${asset} in src/index.html`);
   }

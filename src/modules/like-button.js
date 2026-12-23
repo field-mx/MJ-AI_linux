@@ -1,7 +1,7 @@
 import {prefersReducedMotion} from './motion-primitives.js';
 
 // Static SVG only. Each caller escapes the count or sets it via textContent.
-export const likeIcon = '<span class="like-icon" data-reaction-icon aria-hidden="true"><svg class="like-heart" viewBox="0 0 24 24" width="20" height="20"><path d="M12 20.7C10.1 19.4 2 14.5 2 8.3a5.45 5.45 0 0 1 10-3 5.45 5.45 0 0 1 10 3c0 6.2-8.1 11.1-10 12.4Z"/></svg></span>';
+export const likeIcon = '<span class="like-icon" data-reaction-icon aria-hidden="true"><svg class="like-heart" viewBox="0 0 24 24" width="20" height="20"><path d="M12 20.6C9.6 18.8 2.5 13.8 2.5 8.4a5.2 5.2 0 0 1 9.5-3 5.2 5.2 0 0 1 9.5 3c0 5.4-7.1 10.4-9.5 12.2Z"/></svg></span>';
 
 const motions = new WeakMap();
 function clearMotion(button) {

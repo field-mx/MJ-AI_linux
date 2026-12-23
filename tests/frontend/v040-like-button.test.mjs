@@ -103,8 +103,8 @@ test('hydration, synthetic clicks and reduced motion keep working silently', asy
 
 test('only a desktop burst can create sparks and touch has a separate press state', () => {
   const css = readFileSync(new URL('../../src/styles/like-button.css',import.meta.url),'utf8');
-  assert.match(css, /--like-pink: #f91880/);
-  assert.match(css, /rgba\(249, 24, 128, 0\.12\)/);
+  assert.match(css, /--like-pink: #ff2442/);
+  assert.match(css, /rgba\(255, 36, 66, 0\.1\)/);
   assert.match(css, /\(min-width: 768px\) and \(hover: hover\) and \(pointer: fine\)/);
   assert.match(css, /:active \.like-heart \{ transform: scale\(\.84\)/);
   assert.match(css, /\.like-burst \.like-icon::after \{[^}]*box-shadow:[^}]+like-sparks/);

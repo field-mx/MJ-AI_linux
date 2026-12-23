@@ -14,6 +14,8 @@ import {rejectExampleReferences} from '../domain/portal-examples.mjs';
 import {readFileSync} from 'node:fs';
 import {presentNews} from '../content/news-media.mjs';
 import {fetchAndExtractArticle} from '../content/article-extract.mjs';
+import {fetchMarketChart} from '../content/market-quotes.mjs';
+import {loadCapitalConfig} from '../content/learn-capital.mjs';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
 
 const articleBlocksCache = new Map();
@@ -130,6 +132,7 @@ export async function handleRedesign(req,res,url,c){
   if(path==='/api/public/content/status')return send(publicContentStatus(rawContent));
   if(path==='/api/public/timeline')return send(publicTimeline(rawContent,c.timelineConfig,c.timelineRefresh?.status(),Date.now(),c.newsSources));
   if(path==='/api/public/landscape'){if(c.landscapeRefresh?.status().scheduled)c.landscapeRefresh.trigger();return send(publicLandscape(rawContent,c.landscapeConfig,publicCompanies(rawContent,companyConfig,c.companyRefresh?.status()),c.landscapeRefresh?.status(),newsPresentation));}
+  if(path==='/api/public/learn-capital/chart'){const symbolId=String(q.symbol||'').trim(),range=String(q.range||'month').trim();if(!['day','month','year','all'].includes(range))throw invalid('不支持的图表周期');const capitalConfig=loadCapitalConfig(),row=capitalConfig.symbols.find(s=>s.id===symbolId);if(!row)throw invalid('标的不存在',404);try{const chart=await fetchMarketChart(row,range);return send({symbol:row.id,range,currency:row.currency,...chart});}catch{return send({symbol:row.id,range,currency:row.currency,status:'unavailable',history:[]});}}
   if(path==='/api/public/companies')return send(publicCompanies(rawContent,companyConfig,c.companyRefresh?.status(),q));
   if(path==='/api/public/companies/directions')return send(publicCompanyDirections(rawContent,companyConfig,c.directionsRefresh?.status(),q));
   if(path==='/api/public/application-search')return send(withNewsLikes(searchApplications(rawContent,{applicationConfig,newsConfig:{...newsPresentation,localizations:rawContent.newsLocalizations||[]},sources:c.newsSources||[],searchConfig:c.applicationSearchConfig,applicationsStatus:c.applicationsRefresh?.status(),newsStatus:c.newsRefresh?.status(rawContent)},q),rawContent,req,c));

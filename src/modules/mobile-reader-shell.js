@@ -12,7 +12,7 @@ const icons = {
   star: '<path d="m12 3 2.7 5.4 6 .9-4.3 4.2 1 6L12 16.7l-5.4 2.8 1-6-4.3-4.2 6-.9L12 3Z"/>',
 };
 export function readerIcon(name) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 }
 
 export function sourceIdentity(name, person) {
@@ -37,9 +37,9 @@ export function mobileReaderQuick(user) {
 }
 
 export function mobileReaderReaction(kind, count, active=false) {
-  const labels={like:'点赞',bookmark:'收藏',comment:'查看评论'};
-  const icon={like:'heart',bookmark:'star',comment:'comment'};
-  return `<button class="mobile-reader-reaction" type="button" data-article-action="${h(kind)}" aria-label="${h(labels[kind])}"${kind==='comment'?'':` aria-pressed="${h(active)}"`}>${readerIcon(icon[kind])}<span data-mobile-count>${h(count)}</span></button>`;
+  const labels={like:'点赞',bookmark:'收藏',comment:'查看评论',focus:'查看评论'};
+  const icon={like:'heart',bookmark:'star',comment:'comment',focus:'comment'};
+  return `<button class="mobile-reader-reaction" type="button" data-article-action="${h(kind)}" data-reaction-kind="${h(kind)}" aria-label="${h(labels[kind]||'操作')}"${kind==='comment'||kind==='focus'?'':` aria-pressed="${h(active)}"`}>${readerIcon(icon[kind])}<span data-mobile-count>${h(count)}</span></button>`;
 }
 
 export function mobileReaderFeedLine(identity, liked, count) {

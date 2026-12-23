@@ -8,11 +8,11 @@ const markets={all:'全部精选',us:'美股 AI',hk:'港股 AI',cn:'A 股 AI'};
 const indicators=['NVDA','MSFT','00700.HK','688256.SH'];
 const defaultRowCount=8;
 const favoritesKey='mijie.learn-capital.favorites';
-const ranges={week:'近 5 个交易日',month:'近 1 月'};
+const ranges={day:'单日',month:'月',year:'年度',all:'全部'};
 const modeNames={real_time:'实时',delayed:'延迟',eod:'日终'};
 const validText=(v,max=100)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9:_-]{1,100}$/.test(v);
-const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(v)&&Number.isFinite(Date.parse(v));
+const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?$/.test(v)&&Number.isFinite(Date.parse(v.replace(' ','T')));
 const safeLink=value=>{try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url.href:null;}catch{return null;}};
 const formatPrice=v=>Number.isFinite(v)?v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:4}):'—';
 const changeLabel=v=>Number.isFinite(v)?(v>0?'+':'')+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
@@ -46,9 +46,10 @@ export function readLearnCapital(payload){
 }
 
 export function learnCapitalPoints(history,range){
- const byDay=new Map(history.map(point=>[dateOnly(point.date),{...point,date:dateOnly(point.date)}]));
+ if(range==='day')return (Array.isArray(history)?history:[]).filter(p=>p&&validDate(p.date)).slice(-400);
+ const byDay=new Map((Array.isArray(history)?history:[]).map(point=>[dateOnly(point.date),{...point,date:dateOnly(point.date)}]));
  const days=[...byDay.values()];
- if(!days.length)return days;
+ if(!days.length||range==='year'||range==='all')return days.slice(-400);
  if(range==='week')return days.slice(-5);
  const end=new Date(days.at(-1).date+'T00:00:00Z'),offset=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth(),0)).getUTCDate();
  const cutoff=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-1,Math.min(end.getUTCDate(),offset))).toISOString().slice(0,10);
@@ -67,9 +68,23 @@ export function renderLearnCapital(){
  </section>`;
 }
 
-function renderChart(row,range){
- const data=learnCapitalPoints(row.quote.history,range);
- const selected=data.at(-1);
+function chartTicks(data,range){
+ if(!data.length)return [];
+ const count=Math.min(data.length,5);
+ const labels=[];
+ const seen=new Set();
+ for(let i=0;i<count;i++){
+  const idx=count===1?0:Math.round((i*(data.length-1))/(count-1));
+  const raw=data[idx].date;
+  const label=range==='day'&&raw.length>10?raw.slice(11,16):raw.slice(0,10);
+  if(!seen.has(label)){seen.add(label);labels.push({raw,label});}
+ }
+ return labels;
+}
+
+function renderChart(row,range,chartOverride=null){
+ const sourceHistory=chartOverride?.history?.length?chartOverride.history:row.quote?.history||[];
+ const data=learnCapitalPoints(sourceHistory,range);
  if(data.length<2)return '<p class="learn-market-empty">这个周期暂没有足够的历史报价。</p>';
  const positive=v=>Number.isFinite(v)&&v>0;
  const candles=data.map(p=>{
@@ -78,28 +93,30 @@ function renderChart(row,range){
   const low=positive(p.low)?Math.min(p.low,open,close):Math.min(open,close);
   return {date:p.date,price:p.price,open,high,low,close};
  });
- const min=Math.min(...candles.map(d=>d.low)),max=Math.max(...candles.map(d=>d.high)),height=132,left=16,width=268;
- const yAt=v=>height-12-(min===max?.5:(v-min)/(max-min))*(height-24);
- const step=width/candles.length,bodyW=Math.max(3,Math.min(14,step*.56));
+ const min=Math.min(...candles.map(d=>d.low)),max=Math.max(...candles.map(d=>d.high)),mid=(min+max)/2;
+ const svgW=640,svgH=220,left=12,width=svgW-24;
+ const yAt=v=>svgH-14-(min===max?.5:(v-min)/(max-min))*(svgH-28);
+ const step=width/candles.length,bodyW=Math.max(2,Math.min(14,step*.62));
  const coords=candles.map((c,i)=>{
   const cx=left+(i+.5)*step,yHigh=yAt(c.high),yLow=yAt(c.low),yOpen=yAt(c.open),yClose=yAt(c.close);
   const rectY=Math.min(yOpen,yClose),rectH=Math.max(1.5,Math.abs(yClose-yOpen));
-  return {...c,cx,yHigh,yLow,rectY,rectH,dir:c.close>=c.open?'rise':'fall'};
+  const pct=c.open>0?((c.close-c.open)/c.open)*100:null;
+  return {...c,cx,yHigh,yLow,rectY,rectH,pct,dir:c.close>=c.open?'rise':'fall'};
  });
  const last=coords.at(-1);
- const formatOhlc=c=>`收 ${formatPrice(c.close)}（开 ${formatPrice(c.open)} · 高 ${formatPrice(c.high)} · 低 ${formatPrice(c.low)}）`;
- return `<div class="learn-market-chart" data-capital-chart>
-  <div class="learn-market-chart-scale"><span>${h(formatPrice(max))}</span><span>${h(formatPrice(min))}</span></div>
-  <svg viewBox="0 0 300 ${height}" role="img" aria-label="${h(row.name+' '+ranges[range]+'K线走势，单位 '+row.currency)}">
-   <path class="learn-market-guide" d="M16 12H284 M16 66H284 M16 120H284" />
-   <line class="learn-market-cursor" data-capital-cursor x1="${last.cx.toFixed(2)}" x2="${last.cx.toFixed(2)}" y1="10" y2="${height-10}" />
-   ${coords.map((c,i)=>`<g class="learn-market-candle" data-candle="${c.dir}" data-candle-index="${i}"${i===coords.length-1?' data-selected="true"':''}><line class="learn-market-candle-wick" x1="${c.cx.toFixed(2)}" x2="${c.cx.toFixed(2)}" y1="${c.yHigh.toFixed(2)}" y2="${c.yLow.toFixed(2)}" /><rect class="learn-market-candle-body" x="${(c.cx-bodyW/2).toFixed(2)}" y="${c.rectY.toFixed(2)}" width="${bodyW.toFixed(2)}" height="${c.rectH.toFixed(2)}" rx="0.8" /></g>`).join('')}
-  </svg>
-  <div class="learn-market-chart-dates"><time datetime="${h(data[0].date)}">${h(data[0].date)}</time><time datetime="${h(selected.date)}">${h(selected.date)}</time></div>
-  <div class="learn-market-observation">
-   <label>查看某天<select data-capital-observation>${coords.map((entry,index)=>`<option value="${index}" data-x="${entry.cx.toFixed(2)}" data-ohlc="${h(formatOhlc(entry))}"${index===coords.length-1?' selected':''}>${h(entry.date)}</option>`).join('')}</select></label>
-   <output data-capital-value>${h(formatOhlc(last)+' '+row.currency)}</output>
+ const formatOhlc=c=>`${c.date} · 开 ${formatPrice(c.open)} · 高 ${formatPrice(c.high)} · 低 ${formatPrice(c.low)} · 收 ${formatPrice(c.close)}${Number.isFinite(c.pct)?` (${changeLabel(c.pct)})`:''} ${row.currency}`;
+ const ticks=chartTicks(data,range);
+ return `<div class="learn-market-chart" data-capital-chart data-currency="${h(row.currency)}">
+  <output class="learn-market-ohlc" data-capital-value data-default-ohlc="${h(formatOhlc(last))}" data-default-x="${last.cx.toFixed(2)}" data-default-index="${coords.length-1}">${h(formatOhlc(last))}</output>
+  <div class="learn-market-chart-body">
+   <div class="learn-market-chart-scale"><span>${h(formatPrice(max))}</span><span>${h(formatPrice(mid))}</span><span>${h(formatPrice(min))}</span></div>
+   <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${h(row.name+' '+ranges[range]+'K线走势，单位 '+row.currency)}">
+    <path class="learn-market-guide" d="M${left} 14H${svgW-left} M${left} ${svgH/2}H${svgW-left} M${left} ${svgH-14}H${svgW-left}" />
+    <line class="learn-market-cursor" data-capital-cursor x1="${last.cx.toFixed(2)}" x2="${last.cx.toFixed(2)}" y1="10" y2="${svgH-10}" />
+    ${coords.map((c,i)=>`<g class="learn-market-candle" data-candle="${c.dir}" data-candle-index="${i}" data-x="${c.cx.toFixed(2)}" data-ohlc="${h(formatOhlc(c))}"${i===coords.length-1?' data-selected="true"':''}><line class="learn-market-candle-wick" x1="${c.cx.toFixed(2)}" x2="${c.cx.toFixed(2)}" y1="${c.yHigh.toFixed(2)}" y2="${c.yLow.toFixed(2)}" /><rect class="learn-market-candle-body" x="${(c.cx-bodyW/2).toFixed(2)}" y="${c.rectY.toFixed(2)}" width="${bodyW.toFixed(2)}" height="${c.rectH.toFixed(2)}" rx="0.8" /></g>`).join('')}
+   </svg>
   </div>
+  <div class="learn-market-chart-dates">${ticks.map(t=>`<time datetime="${h(t.raw)}">${h(t.label)}</time>`).join('')}</div>
  </div>`;
 }
 
@@ -130,7 +147,7 @@ function renderQuoteRow(row,selected,favorite){
  </button><button type="button" class="learn-market-favorite" data-capital-favorite="${h(row.id)}" aria-pressed="${favorite}" aria-label="${h(row.name+' '+row.symbol+' 自选')}">${favorite?'★':'☆'}</button></li>`;
 }
 
-function renderQuoteDetail(row,range,status){
+function renderQuoteDetail(row,range,status,chartOverride=null){
  const {quote}=row,marketStatus=quote?.marketStatus||row.marketStatus;
  const quoteMode=quote?.mode==='delayed'&&Number.isFinite(quote.delayMinutes)&&quote.delayMinutes>0?`延迟 ${quote.delayMinutes} 分钟`:modeNames[quote?.mode];
  const session=marketStatus==='closed'?'休市':marketStatus==='open'?'交易中':'';
@@ -139,7 +156,7 @@ function renderQuoteDetail(row,range,status){
   <div class="learn-market-chart-title"><h3 data-capital-heading tabindex="-1">${h(row.name)} · ${h(row.symbol)}</h3>${quoteMode?`<span class="learn-market-badge">${h(quoteMode+(session?' · '+session:''))}</span>`:''}</div>
   ${quote?`<p class="learn-market-timestamp">${stale?'暂未同步，显示上次有效行情 · ':''}报价时间：<time datetime="${h(quote.asOf)}">${h(date(quote.asOf))}</time>（北京时间）</p>
   <div class="learn-market-range" role="group" aria-label="股价图区间">${Object.entries(ranges).map(([id,label])=>`<button type="button" data-capital-range="${id}" aria-pressed="${range===id}">${label}</button>`).join('')}</div>
-  ${renderChart(row,range)}`:'<p class="learn-market-empty">暂无站内报价，可查看交易所行情。</p>'}
+  ${renderChart(row,range,chartOverride)}`:'<p class="learn-market-empty">暂无站内报价，可查看交易所行情。</p>'}
   <div class="learn-market-news"><h4>相关 AI 资讯</h4>${row.relatedNews.length?`<ul>${row.relatedNews.map(item=>`<li>${link(item.title,{view:'article',id:item.id})}<small>${h(item.sourceName)} · <time datetime="${h(item.publishedAt)}">${h(dateOnly(item.publishedAt))}</time></small></li>`).join('')}</ul>`:'<p class="learn-market-empty">暂无关联资讯。</p>'}</div>
   <div class="learn-market-detail-links">${row.companyId?link('公司档案',{view:'learn',section:'present',scope:'global',company:row.companyId}):''}${external(safeLink(row.url),'交易所行情')}</div>
  </div>`;
@@ -149,14 +166,15 @@ function sortedSymbols(symbols,state){
  return symbols.filter(row=>state.market==='all'||row.market===state.market).sort((a,b)=>Number(state.favorites.has(b.id))-Number(state.favorites.has(a.id)));
 }
 
-function renderQuotes(quotes,state){
+function renderQuotes(quotes,state,chartCache){
  const symbols=sortedSymbols(quotes.symbols,state),shown=state.quotesExpanded?symbols:symbols.slice(0,defaultRowCount);
  const selected=symbols.find(row=>row.id===state.selected)||shown.find(row=>row.quote)||shown[0];
+ const chartOverride=selected?chartCache?.get(`${selected.id}:${state.range}`):null;
  return `<div class="learn-market-filters" role="group" aria-label="按市场筛选">${Object.entries(markets).map(([id,label])=>`<button type="button" data-capital-market="${id}" aria-pressed="${id===state.market}">${label}</button>`).join('')}</div>
  ${selected?`<div class="learn-market-quotes"><div>
   <ul class="learn-market-quotes-rows">${shown.map(row=>renderQuoteRow(row,row===selected,state.favorites.has(row.id))).join('')}</ul>
   ${symbols.length>defaultRowCount?`<button class="learn-market-more" type="button" data-capital-quotes-more aria-expanded="${state.quotesExpanded}">${state.quotesExpanded?'收起行情':'展开全部 '+h(symbols.length)+' 只'}</button>`:''}
- </div>${renderQuoteDetail(selected,state.range,quotes.status)}</div>`:'<p class="learn-market-empty">该市场暂无收录标的。</p>'}`;
+ </div>${renderQuoteDetail(selected,state.range,quotes.status,chartOverride)}</div>`:'<p class="learn-market-empty">该市场暂无收录标的。</p>'}`;
 }
 
 function renderIpos(ipos,expanded,loaded){
@@ -173,9 +191,9 @@ function renderIpos(ipos,expanded,loaded){
  ${ipos.items.length>4?`<button class="learn-market-more" type="button" data-capital-more aria-expanded="${expanded}">${expanded?'收起':'查看更多动态'}</button>`:''}`;
 }
 
-function capitalizeSelection(root,state,payload,{interaction=false}={}){
+function capitalizeSelection(root,state,payload,{interaction=false,chartCache}={}){
  const panel=root.querySelector('[data-capital-panel]');
- const doc=root.ownerDocument,focused=doc.activeElement,tracks=['capitalSymbol','capitalRange','capitalMore','capitalRetry','capitalObservation','capitalFavorite','capitalMarket','capitalQuotesMore','capitalHeading'];
+ const doc=root.ownerDocument,focused=doc.activeElement,tracks=['capitalSymbol','capitalRange','capitalMore','capitalRetry','capitalFavorite','capitalMarket','capitalQuotesMore','capitalHeading'];
  const canKeepFocus=!interaction&&panel.contains(focused)&&focused!==panel;
  const focusKey=canKeepFocus?tracks.find(key=>key in focused.dataset):null;
  const focusValue=focusKey?focused.dataset[focusKey]:null;
@@ -184,7 +202,6 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  const scrollTarget=!interaction?closeToMap(root):null,oldPosition=scrollTarget?.getBoundingClientRect().top;
  const wasAbove=oldPosition!=null&&root.getBoundingClientRect().bottom<=0;
  const opened=new Set([...panel.querySelectorAll('[data-capital-note][open]')].map(node=>node.dataset.capitalNote));
- const observation=panel.querySelector('[data-capital-observation]')?.selectedOptions[0]?.textContent;
  const temperature=root.querySelector('[data-capital-indicators]'),indicators=renderIndicators(payload?.quotes.symbols||[]);
  if(indicators!==state.indicatorMarkup){
   const activeIndicator=focused?.dataset.capitalIndicator,offset=temperature.scrollLeft;
@@ -200,16 +217,12 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  panel.setAttribute('aria-busy',String(!payload&&!state.failed));
  if(!payload)panel.innerHTML=state.failed?`<p class="learn-market-empty">暂时无法读取市场资料。<button type="button" class="learn-market-more" data-capital-retry>重试</button></p>`:'<p class="learn-market-empty">正在读取市场资料…</p>';
  else {
-  const content=state.tab==='ipos'?renderIpos(payload.ipos,state.expanded,true):renderQuotes(payload.quotes,state);
+  const content=state.tab==='ipos'?renderIpos(payload.ipos,state.expanded,true):renderQuotes(payload.quotes,state,chartCache);
   panel.innerHTML=content+(state.failed?'<p class="learn-market-timestamp">暂时未能刷新，保留已读资料。 <button class="learn-market-more" type="button" data-capital-retry>重试</button></p>':'');
  }
  for(const node of panel.querySelectorAll('[data-capital-note]'))if(opened.has(node.dataset.capitalNote))node.open=true;
- if(observation&&!interaction){
-  const select=panel.querySelector('[data-capital-observation]'),same=Array.from(select?.options||[]).find(option=>option.textContent===observation);
-  if(same){select.value=same.value;placeObservation(select);}
- }
  if(canKeepFocus){
-  const node=focusKey?[...panel.querySelectorAll('button,select,[data-capital-heading]')].find(node=>node.dataset[focusKey]===focusValue):focusHref?[...panel.querySelectorAll('a[href]')].find(link=>link.getAttribute('href')===focusHref):focusNote?[...panel.querySelectorAll('[data-capital-note]')].find(note=>note.dataset.capitalNote===focusNote)?.querySelector('summary'):null;
+  const node=focusKey?[...panel.querySelectorAll('button,[data-capital-heading]')].find(node=>node.dataset[focusKey]===focusValue):focusHref?[...panel.querySelectorAll('a[href]')].find(link=>link.getAttribute('href')===focusHref):focusNote?[...panel.querySelectorAll('[data-capital-note]')].find(note=>note.dataset.capitalNote===focusNote)?.querySelector('summary'):null;
   (node||panel).focus({preventScroll:true});
  }
  if(wasAbove&&scrollTarget.isConnected){
@@ -218,20 +231,27 @@ function capitalizeSelection(root,state,payload,{interaction=false}={}){
  }
 }
 
-function placeObservation(select){
- const option=select.selectedOptions[0],chart=select.closest('[data-capital-chart]');
- if(!option||!chart)return;
+function selectCandle(chart,candle){
+ if(!chart||!candle)return;
  const cursor=chart.querySelector('[data-capital-cursor]');
- if(cursor&&option.dataset.x){
-  cursor.setAttribute('x1',option.dataset.x);
-  cursor.setAttribute('x2',option.dataset.x);
+ if(cursor&&candle.dataset.x){
+  cursor.setAttribute('x1',candle.dataset.x);
+  cursor.setAttribute('x2',candle.dataset.x);
  }
  for(const node of chart.querySelectorAll('[data-candle-index]')){
-  if(node.dataset.candleIndex===option.value)node.setAttribute('data-selected','true');
+  if(node===candle)node.setAttribute('data-selected','true');
   else node.removeAttribute('data-selected');
  }
  const output=chart.querySelector('[data-capital-value]');
- if(output&&option.dataset.ohlc)output.textContent=option.dataset.ohlc+' '+output.textContent.split(' ').at(-1);
+ if(output&&candle.dataset.ohlc)output.textContent=candle.dataset.ohlc;
+}
+
+function resetCandle(chart){
+ const output=chart?.querySelector('[data-capital-value]');
+ if(!output)return;
+ const defIdx=output.dataset.defaultIndex;
+ const defCandle=chart.querySelector(`[data-candle-index="${defIdx}"]`);
+ if(defCandle)selectCandle(chart,defCandle);
 }
 
 function readFavorites(win){
@@ -247,8 +267,31 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
  const doc=root.ownerDocument,win=doc.defaultView,controller=new AbortController();
  const state={tab:'quotes',selected:'',market:'all',range:'month',expanded:false,quotesExpanded:false,failed:false,favorites:readFavorites(win),indicatorMarkup:''};
  const {signal}=controller;
+ const chartCache=new Map();
+ let chartAbort=null;
  let data=null,signature='',visible=false,last=0,busy=false,pending=false;
- const paint=options=>capitalizeSelection(root,state,data,options);
+ const paint=options=>capitalizeSelection(root,state,data,{...options,chartCache});
+ async function loadChartForCurrent(){
+  if(!data)return;
+  const symbols=sortedSymbols(data.quotes.symbols,state),shown=state.quotesExpanded?symbols:symbols.slice(0,defaultRowCount);
+  const selected=symbols.find(row=>row.id===state.selected)||shown.find(row=>row.quote)||shown[0];
+  if(!selected||state.range==='month')return;
+  const key=`${selected.id}:${state.range}`;
+  if(chartCache.has(key))return;
+  chartAbort?.abort();
+  chartAbort=new AbortController();
+  const stop=()=>chartAbort?.abort();
+  signal.addEventListener('abort',stop,{once:true});
+  try{
+   const res=await request(`/api/public/learn-capital/chart?symbol=${encodeURIComponent(selected.id)}&range=${encodeURIComponent(state.range)}`,{signal:chartAbort.signal});
+   if(signal.aborted||!root.isConnected)return;
+   if(Array.isArray(res?.history)&&res.history.length){
+    chartCache.set(key,res);
+    paint({interaction:true});
+   }
+  }catch{/* Keep fallback or existing chart */}
+  finally{signal.removeEventListener('abort',stop);}
+ }
  function flush(){
   if(!pending||signal.aborted||isMapBusy()||doc.hidden||!root.isConnected)return;
   pending=false;paint();
@@ -277,8 +320,7 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
   if(!button){
    const candle=event.target.closest('[data-candle-index]');
    const chart=candle?.closest('[data-capital-chart]');
-   const select=chart?.querySelector('[data-capital-observation]');
-   if(candle&&select){select.value=candle.dataset.candleIndex;placeObservation(select);}
+   if(candle&&chart)selectCandle(chart,candle);
    return;
   }
   if(button.dataset.capitalTab){activate(button.dataset.capitalTab);return;}
@@ -300,13 +342,30 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
    if(!state.favorites.delete(capitalFavorite))state.favorites.add(capitalFavorite);
    try{win.localStorage.setItem(favoritesKey,JSON.stringify([...state.favorites]));}catch{/* Keep the in-memory selection. */}
   }
-  else if(capitalRange)state.range=capitalRange;
+  else if(capitalRange){state.range=capitalRange;paint();void loadChartForCurrent();return;}
   else if(button.hasAttribute('data-capital-quotes-more'))state.quotesExpanded=!state.quotesExpanded;
   else if(button.hasAttribute('data-capital-more'))state.expanded=!state.expanded;
   else return;
   // Preserve focus when replacing a control by its corresponding selected state.
   paint();
+  if(capitalSymbol&&state.range!=='month')void loadChartForCurrent();
  },{signal});
+ root.addEventListener('pointermove',event=>{
+  const svg=event.target.closest?.('[data-capital-chart] svg');
+  if(!svg)return;
+  const chart=svg.closest('[data-capital-chart]');
+  const candles=[...chart.querySelectorAll('[data-candle-index]')];
+  if(!candles.length)return;
+  const rect=svg.getBoundingClientRect();
+  if(!rect.width)return;
+  const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+  const idx=Math.min(candles.length-1,Math.max(0,Math.floor(ratio*candles.length)));
+  selectCandle(chart,candles[idx]);
+ },{signal});
+ root.addEventListener('pointerleave',event=>{
+  const svg=event.target.closest?.('[data-capital-chart] svg');
+  if(svg)resetCandle(svg.closest('[data-capital-chart]'));
+ },{signal,capture:true});
  root.addEventListener('keydown',event=>{
   if(!event.target.matches('[data-capital-tab]')||!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
   event.preventDefault();
@@ -314,7 +373,6 @@ export function mountLearnCapital(root,{canUpdate=()=>true,isMapBusy=()=>false}=
   const tab=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(index+step+tabs.length)%tabs.length];
   activate(tab,true);
  },{signal});
- root.addEventListener('change',event=>{if(event.target.matches('[data-capital-observation]'))placeObservation(event.target);},{signal});
  const observer=new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);if(visible){flush();void update();}},{rootMargin:'240px 0px'});
  observer.observe(root);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){flush();void update();}},{signal});

@@ -424,7 +424,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .mobile-reader :is(.mobile-reader-reaction, .community-action-btn)[aria-pressed=true] { color: var(--site-alert); }
+  .mobile-reader :is(.mobile-reader-reaction, .community-action-btn)[aria-pressed=true] { color: #ff2442; }
+  .mobile-reader :is(.mobile-reader-reaction[data-reaction-kind="bookmark"], .community-action-btn[data-community-bookmark])[aria-pressed=true] { color: #ffb800; }
   .mobile-reader-reaction[aria-pressed=true] svg { fill: currentColor; }
 
   .mobile-reader :is(button, a, summary, textarea):focus-visible {

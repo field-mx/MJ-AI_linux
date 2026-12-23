@@ -5,9 +5,9 @@ import {parseRoute,isPublic} from '../../src/modules/router.js';
 import {renderAdminConsole,mountAdminConsole,presets} from '../../src/pages/admin-console.js';
 
 const owner={canAccessAdminConsole:true};
-test('updated portal assets use v0.45/v0.47 cache parameters',()=>{
+test('updated portal assets use v0.45/v0.48 cache parameters',()=>{
  const html=readFileSync(new URL('../../src/index.html',import.meta.url),'utf8');
- for(const asset of ['app.js','styles/discover.css','styles/community.css'])assert.ok(html.includes(asset+'?v=0.47.0"'));
+ for(const asset of ['app.js','styles/discover.css','styles/community.css','styles/learn-market.css','styles/portal-surfaces.css','styles/mobile-reader.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.48.0"'));
  for(const asset of ['styles/works-hub.css','styles/admin-console.css'])assert.ok(html.includes(asset+'?v=0.45.0"'));
 });
 test('console is private and non-owners never request protected data',async()=>{
