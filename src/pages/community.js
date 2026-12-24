@@ -97,7 +97,7 @@ function renderPostReactions(item){
  return `${communityLikeButton(item,'post')}
  <button type="button" class="community-action-btn${item.bookmarked?' is-active':''}" data-community-bookmark="${h(item.id)}" aria-label="收藏" aria-pressed="${Boolean(item.bookmarked)}"><svg class="xhs-icon xhs-star" data-reaction-icon viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 3.2 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9L12 3.2Z"/></svg><span data-bookmark-count>${h(item.bookmarkCount??0)}</span></button>
  <button type="button" class="community-action-btn" data-community-discussion-link aria-label="查看评论"><svg class="xhs-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/></svg><span data-comment-count>${h(item.commentCount??0)}</span></button>
- <button type="button" class="community-action-btn" data-community-repost="${h(item.id)}" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>`;
+ <button type="button" class="community-action-btn" data-community-repost="${h(item.id)}" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 5l7 6.5-7 6.5v-4C8.5 14 5.2 15.8 3 19c.8-5.5 4.2-9.5 11-10V5Z"/></svg></button>`;
 }
 export function renderCommunityPost(item,references=[],{route={view:'post',id:item?.id},c={},replies=null,missing=false,error=false}={}){
  const sort=route.replySort||'oldest';
@@ -120,13 +120,14 @@ export function renderCommunityPost(item,references=[],{route={view:'post',id:it
        ${link('只看作者',{...route,reply:undefined,thread:undefined,threadPage:undefined,onlyAuthor:onlyAuthor?undefined:'1',replyPage:1},`text-button${onlyAuthor?' is-active':''}`)}
       </nav>
      </div>
+     <button type="button" class="xhs-comment-quick" ${!c.user||c.user.isDemo?'data-reply-login':'data-composer-trigger'}>${communityAvatar({...c.user,name:c.user?.name||'我'})}<span>有话要说，快来评论</span></button>
      <div data-discussion-replies tabindex="-1">${replies?renderReplies(replies,route,c.user?.id,item?.author.id,{mobile:c.mobileReaderEnabled}):missing?'<p>父帖不可公开，回复暂不可查看。</p>':''}</div>
     </section>
    </div>
   </div>
   <footer class="community-xhs-footer xhs-composer-footer" data-composer-footer data-composer-expanded="${c.replyWriter?.draft?.body||c.replyWriter?.draft?.replyTo?'true':'false'}" data-composer-empty="${c.replyWriter?.draft?.body?.trim()?'false':'true'}">
    <div class="xhs-composer-collapsed">
-    <button type="button" class="xhs-composer-pill" ${!c.user||c.user.isDemo?'data-reply-login':'data-composer-trigger'}>${communityAvatar({...c.user,name:c.user?.name||'我'})}<span>说点什么…</span></button>
+    <button type="button" class="xhs-composer-pill" ${!c.user||c.user.isDemo?'data-reply-login':'data-composer-trigger'} aria-label="写评论">${communityAvatar({...c.user,name:c.user?.name||'我'})}<svg class="xhs-pencil-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="xhs-composer-pill-label">说点什么…</span></button>
     <div class="community-post-reactions xhs-composer-reactions" data-community-reactions data-community-part>${renderPostReactions(item)}</div>
    </div>
    ${renderReplyComposer(route,c)}

@@ -33,7 +33,7 @@ function comments(items,authorId) {
 }
 
 function articleRepostButton(){
-  return `<button type="button" class="text-button mobile-reader-reaction" data-article-action="repost" data-reaction-kind="repost" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>`;
+  return `<button type="button" class="text-button mobile-reader-reaction" data-article-action="repost" data-reaction-kind="repost" aria-label="转发"><svg class="xhs-icon community-repost-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 5l7 6.5-7 6.5v-4C8.5 14 5.2 15.8 3 19c.8-5.5 4.2-9.5 11-10V5Z"/></svg></button>`;
 }
 
 export function renderArticleReader(article,{identity,content,media,interactions,user,closed=false,backControl=''}){
@@ -49,6 +49,7 @@ export function renderArticleReader(article,{identity,content,media,interactions
   const points=Array.isArray(article.highlights)?article.highlights.map(s=>String(s||'').trim()).filter(Boolean).slice(0,3):[];
   const keypointsHtml=points.length>=2?`<section class="article-keypoints" aria-label="要点"><h2 class="article-keypoints-title">要点</h2><ul class="article-keypoints-list">${points.map(p=>`<li>${h(p)}</li>`).join('')}</ul></section>`:'';
   return `<div class="article-reader-shell" data-mobile-reader data-article-reader data-reader-aspect="${aspect}" data-article-closed="${h(closed)}" data-article-author="${h(author?.id||'')}" data-article-available="${h(Boolean(interactions))}">
+    <header class="mobile-reader-header">${mobileReaderHeader(sourceIdentity(source,author),follow)}</header>
     <div class="article-reader-main">
       ${backControl?`<div class="article-reader-back">${backControl}</div>`:''}
       <header class="article-reader-header">
@@ -70,13 +71,14 @@ export function renderArticleReader(article,{identity,content,media,interactions
         <h2 id="article-comments-heading" tabindex="-1">共 <span data-article-comment-total>${h(state.commentCount)}</span> 条评论</h2>
       </header>
       <div class="article-comments-scroll">
+        <button type="button" class="xhs-comment-quick" data-composer-trigger>${communityAvatar({...user,name:user?.name||'我'})}<span>有话要说，快来评论</span></button>
         <p class="mobile-reader-notice" data-article-notice role="status">${interactions?'':'互动暂时无法读取。'}</p>
         <button class="text-button" type="button" data-article-action="retry"${interactions?' hidden':''}>重新读取</button>
         <div data-article-comments>${interactions?comments(state.comments,author?.id):''}</div>
       </div>
       <footer class="article-comments-footer xhs-composer-footer" data-composer-footer data-composer-expanded="false" data-composer-empty="true">
         <div class="xhs-composer-collapsed">
-          <button type="button" class="xhs-composer-pill" data-composer-trigger>${communityAvatar({...user,name:user?.name||'我'})}<span>说点什么…</span></button>
+          <button type="button" class="xhs-composer-pill" data-composer-trigger aria-label="写评论">${communityAvatar({...user,name:user?.name||'我'})}<svg class="xhs-pencil-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="xhs-composer-pill-label">说点什么…</span></button>
           <div class="xhs-composer-reactions">
             ${mobileReaderReaction('like',state.likeCount,Boolean(state.liked))}
             ${mobileReaderReaction('bookmark',state.bookmarkCount,Boolean(state.bookmarked))}

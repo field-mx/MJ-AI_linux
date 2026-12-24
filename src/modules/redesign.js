@@ -448,6 +448,7 @@ export function createRedesign(bridge){
   if(route.view==='compare'){const ids=[...new Set(String(route.ids||'').split(',').filter(Boolean))];if(ids.length<=4){c.comparison=ids;writeLocal('mijie.compare.v1',ids,true);}}
   bridge.stopPolling();document.body.classList.remove('auth-pending');shell();if(preservingNews)restoreNewsInputs(newsInputs);else if(preservingGlobal)restoreNewsInputs(globalInputs);
   for(const attr of ['data-mobile-reading','data-community-reading','data-info-stream'])document.body.removeAttribute(attr);
+  if(isMobileReader)document.body.dataset.mobileReading='1';
   const activeRenderer=renderers[route.view];
   if(!activeRenderer){if(c.user){$('#redesign-content').classList.add('is-hidden');try{await bridge.renderLegacy(route,()=>seq===c.sequence);if(seq===c.sequence){renderedRoute=route;shell();}}catch(error){if(seq!==c.sequence)return;$('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('#redesign-content').classList.remove('is-hidden');$('#redesign-content').innerHTML=empty(error.message);$('#redesign-content').dataset.ready='true';if(error.status===401){setPending({kind:'navigate',route});bridge.showAuth();}}}return;}
   $('#workspace').classList.add('is-hidden');$('#profile-view').classList.add('is-hidden');$('.topbar').classList.add('is-hidden');$('#market-summary').classList.add('is-hidden');$('#mobile-pipeline').classList.add('is-hidden');
@@ -508,7 +509,7 @@ export function createRedesign(bridge){
     else content.innerHTML=html;
     if(route.view==='rankings')paintRankingView(content.querySelector('[data-overview-source]'),c.route.rankingView==='table'?'table':'chart');
 
-    document.body.toggleAttribute('data-mobile-reading',Boolean(content.querySelector(':scope > .mobile-reader')));
+    document.body.toggleAttribute('data-mobile-reading',Boolean(isMobileReader||content.querySelector(':scope > .mobile-reader, :scope > [data-mobile-reader]')));
     document.body.toggleAttribute('data-community-reading',Boolean(content.querySelector(':scope > .community-reading-layout')));
     document.body.toggleAttribute('data-info-stream',Boolean(content.querySelector('.info-stream')));
     contentReplaced=true;renderedRoute=route;

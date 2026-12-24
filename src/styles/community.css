@@ -252,6 +252,7 @@ html.reader-scroll-lock {
  text-align: start;
  cursor: pointer;
 }
+.xhs-pencil-icon { display: none; flex: none; }
 .xhs-composer-pill:hover { color: var(--site-text); }
 .xhs-composer-pill .community-avatar { width: 28px; height: 28px; font-size: 12px; flex: none; }
 .xhs-composer-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -317,6 +318,9 @@ html.reader-scroll-lock {
 .xhs-composer-footer[data-composer-empty="true"] .xhs-send-btn { opacity: .45; }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+}
+@media (width <= 1024px) {
+ .community-sidebar { position: static; padding: 0; }
  .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
@@ -756,6 +760,9 @@ body[data-view=post][data-community-reading] #redesign-content {
 .mobile-reader-reaction[aria-pressed=true] svg { fill: currentColor; }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+}
+@media (width <= 1024px) {
+ .community-sidebar { position: static; padding: 0; }
  .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
@@ -926,6 +933,9 @@ body[data-view=post][data-community-reading] #redesign-content {
 }
 @media (width <= 1024px) {
  .community-stream-write { display: none; }
+}
+@media (width <= 1024px) {
+ .community-sidebar { position: static; padding: 0; }
  .community-stream .community-stream-write { display: none; }
 }
 @media (width < 900px) {
