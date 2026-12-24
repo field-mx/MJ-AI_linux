@@ -30,7 +30,7 @@ test('the conversation shows centered time groups and distinct avatar-led messag
   assert.match(rows[2][1], /class="message chat-message is-me"[\s\S]*community-avatar[\s\S]*class="bubble">五分钟整/);
   assert.doesNotMatch(rows[1][1], /datetime=|message-meta/);
   const style = source('styles/collaboration.css');
-  assert.match(style, /--chat-green:\s*#28543d/);
+  assert.match(style, /--chat-green:\s*#1d9bf0/);
   assert.match(style, /\.chat-message\.is-me\s*\{\s*flex-direction:\s*row-reverse/);
   assert.match(style, /\.chat-message\.is-me \.bubble\s*\{[^}]*background:\s*var\(--chat-green\)/);
   assert.match(style, /\.chat-time-group\s*\{\s*align-self:\s*center/);

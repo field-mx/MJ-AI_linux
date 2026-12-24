@@ -10,7 +10,7 @@ html, body.redesign-active { overflow-x: clip; }
 
 /* A stationary header and navigation frame surround the moving page content. */
 .redesign-active .global-header {
-  background: #f9faf8;
+  background: #ffffff;
   backdrop-filter: none;
   border-bottom-color: var(--portal-edge);
 }
@@ -119,4 +119,11 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
  #redesign-content .community-reading-layout .community-gallery img,
  #redesign-content .article-main .news-cover.is-detail img {max-width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
  .community-original-image {margin-inline:8px}
+}
+.rd-skeleton{display:grid;gap:12px;padding:24px 0}
+.rd-skel-line{display:block;height:14px;border-radius:7px;background:var(--site-soft)}
+.rd-skel-line.is-title{width:46%;height:24px}
+.rd-skel-line.is-short{width:68%}
+@media (max-width:1024px){
+ body.redesign-active :is(.rd-card,.work-card,.community-card,.news-tile,.info-stream-card){box-shadow:none}
 }

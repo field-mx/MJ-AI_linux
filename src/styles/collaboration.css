@@ -37,7 +37,7 @@
 .auth-modal .auth-story-steps span { color: var(--portal-muted); font-size: 13px; }
 .auth-modal .auth-story-steps span::before { display: none; }
 .auth-modal .auth-story-steps b { background: var(--site-soft); color: var(--site-text); }
-.auth-modal .auth-panel { width: 100%; max-height: none; padding: 28px; background: var(--site-surface); color: var(--portal-text); border: 1px solid var(--portal-border); border-radius: 12px; box-shadow: 0 12px 40px #25292508; backdrop-filter: none; overflow: visible; }
+.auth-modal .auth-panel { width: 100%; max-height: none; padding: 28px; background: var(--site-surface); color: var(--portal-text); border: 1px solid var(--portal-border); border-radius: 12px; box-shadow: 0 12px 40px #0f1419; backdrop-filter: none; overflow: visible; }
 .auth-modal .auth-brand { padding: 0 0 24px; background: transparent; border: 0; }
 .auth-modal .auth-brand p { color: var(--portal-muted); }
 .auth-modal .auth-brand h2 { color: var(--portal-text); font-size: 24px; font-weight: 600; }
@@ -52,7 +52,7 @@
 .auth-modal .auth-form label > span { color: var(--site-text); font-size: 14px; }
 .auth-modal .auth-form input { color: var(--portal-text); background: var(--site-surface); border: 1px solid var(--portal-control-border); border-radius: 7px; font-size: 16px; padding: 11px 12px; min-width: 0; width: 100%; }
 .auth-modal .auth-form input::placeholder { color: var(--site-muted); }
-.auth-modal .auth-form input:focus { background: var(--site-surface); border-color: var(--portal-accent); box-shadow: 0 0 0 3px #40534b15; }
+.auth-modal .auth-form input:focus { background: var(--site-surface); border-color: var(--portal-accent); box-shadow: 0 0 0 3px rgb(29 155 240 / 0.10); }
 .auth-modal .auth-form input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; accent-color: var(--portal-accent); padding: 0; flex: 0 0 18px; }
 .auth-modal .auth-form .remember-row { display: flex; gap: 9px; align-items: center; }
 .auth-modal .auth-form .remember-row span { font-size: 12px; line-height: 1.6; }
@@ -100,7 +100,7 @@ body[data-view=rooms] .app-shell > .main {
 }
 body[data-view=rooms] :is(.topbar, .mobile-back-to-top, #section-navigation) { display: none !important; }
 body[data-view=rooms] #workspace {
-  --chat-green: #28543d;
+  --chat-green: #1d9bf0;
   --chat-divider: var(--site-border);
   display: grid;
   grid-template-columns: 310px minmax(0, 1fr);
@@ -543,8 +543,8 @@ body[data-view=rooms] :is(.composer button, .room-header-actions button):enabled
 .portal-journey > a,
 .usecase-links > a { transition: transform var(--motion-base) var(--ease-spring-smooth); }
 @media (hover:hover) and (pointer:fine) {
-  .news-tile:hover,.rd-card:has(a[href],button):hover { transform: translateY(-3px); border-color: var(--site-strong); box-shadow: 0 9px 24px #2529250c; }
-  .portal-journey > a:hover,.usecase-links > a:hover { transform: translateY(-2px); box-shadow: 0 5px 16px #25292508; }
+  .news-tile:hover,.rd-card:has(a[href],button):hover { transform: translateY(-3px); border-color: var(--site-strong); box-shadow: 0 9px 24px #0f1419; }
+  .portal-journey > a:hover,.usecase-links > a:hover { transform: translateY(-2px); box-shadow: 0 5px 16px #0f1419; }
   body[data-view=rooms] .contact-item:hover { background: var(--site-hover); }
   body[data-view=rooms] .contact-item.is-active:hover { background: var(--site-hover); }
   body[data-view=rooms] .chat-room-identity a:hover h2 { color: var(--site-highlight); text-decoration: underline; text-underline-offset: 3px; }

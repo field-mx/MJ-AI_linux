@@ -9,7 +9,7 @@ const scopeLabels = {
   works: '应用案例', applications: '检索资料', news: '资讯', community: '社区帖子', users: '用户名',
   tasks: '任务', models: '模型', rankings: '榜单'
 };
-const dockVariables = Object.keys(deriveDockTheme('#ffffff', '#28543d'));
+const dockVariables = Object.keys(deriveDockTheme('#ffffff', '#1d9bf0'));
 
 export function searchPlaceholderForScope(scope) {
   if (scope === 'works') return '描述你想解决的问题，支持自然语言搜全网案例…';
@@ -309,7 +309,12 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
     else view.location.assign('/?' + new URLSearchParams(dockSearchRoute(scope.value, q)));
   });
   if (!onSearch) {
-    void refreshSession();
+    const scheduleSession = () => {
+      if (typeof view.requestIdleCallback === 'function') view.requestIdleCallback(() => void refreshSession(), {timeout: 600});
+      else view.setTimeout(() => void refreshSession(), 120);
+    };
+    if (doc.readyState === 'complete') scheduleSession();
+    else view.setTimeout(scheduleSession, 120);
     view.addEventListener('focus', refreshSession);
     doc.addEventListener('visibilitychange', refreshSession);
     view.addEventListener('storage', () => { if (latestSession) applyUnread(latestSession); });

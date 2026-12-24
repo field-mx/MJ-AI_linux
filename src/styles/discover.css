@@ -88,7 +88,7 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .info-stream-refresh[aria-busy="true"] svg{animation:info-refresh-spin .85s linear infinite}
 @keyframes info-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.info-stream-tools :is(summary,.info-stream-refresh,svg){transition:none}.info-stream-refresh[aria-busy="true"] svg{animation:none}}
-.info-stream-filter form{position:absolute;right:0;top:50px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 6px 20px #2529250a}
+.info-stream-filter form{position:absolute;right:0;top:50px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 6px 20px #0f1419}
 .info-stream-filter form{width:440px;max-width:calc(100vw - 36px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .info-stream-filter label{display:grid;gap:7px;min-width:0;font-size:14px;color:var(--portal-text)}
 .info-stream-filter label:first-child,.info-stream-filter form>div,.info-stream-filter form>p{grid-column:1/-1}
@@ -237,7 +237,7 @@ body[data-view=info]:has(.discover-news-heading) .rd-section { margin-top: 18px;
 .info-stream .info-stream-grid{margin-bottom:0}
 .info-stream .rd-pagination{margin:16px 0 0;gap:14px;flex-wrap:wrap}
 body:is([data-view="info"],[data-reader-source="info"])[data-info-stream] .main{padding-bottom:24px;min-height:0}
-.info-back-to-top{position:fixed;right:18px;bottom:24px;z-index:28;display:grid;place-items:center;width:60px;height:60px;aspect-ratio:1;padding:0;border:1px solid var(--portal-border);border-radius:50%;background:var(--portal-surface);color:var(--portal-text);box-shadow:0 3px 14px #2529250b;cursor:pointer}
+.info-back-to-top{position:fixed;right:18px;bottom:24px;z-index:28;display:grid;place-items:center;width:60px;height:60px;aspect-ratio:1;padding:0;border:1px solid var(--portal-border);border-radius:50%;background:var(--portal-surface);color:var(--portal-text);box-shadow:0 3px 14px #0f1419;cursor:pointer}
 .info-back-to-top:hover{border-color:var(--portal-control-border);background:var(--portal-soft)}
 .info-back-to-top:focus-visible{outline:3px solid var(--portal-focus);outline-offset:3px}
 .info-back-to-top[hidden]{display:none}

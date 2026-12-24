@@ -1,13 +1,13 @@
 /* Hyperknow study: nested radii, quiet surfaces and short, local motion.
    Measurements and product-specific decisions: design-system/hyperknow/DESIGN.md. */
 :root {
-  --portal-bg: #fafbf9;
+  --portal-bg: #ffffff;
   --portal-surface: #ffffff;
   --portal-radius-card: 20px;
   --portal-radius-control: 12px;
   --portal-heading-font: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --surface-line: #e1e7df;
-  --surface-shadow: 0 2px 4px #25382c03, 0 10px 28px #25382c06;
+  --surface-line: #eff3f4;
+  --surface-shadow: 0 2px 4px #0f1419, 0 10px 28px #0f1419;
 }
 
 html, body { background: var(--portal-bg); }
@@ -15,8 +15,8 @@ html, body { background: var(--portal-bg); }
   background: #ffffffed;
   border-bottom-color: var(--surface-line);
 }
-#global-search { border-radius: 12px; border-color: #d7dfd5; }
-#global-search:focus-within { border-color: #60796b; box-shadow: 0 0 0 3px #40534b12; }
+#global-search { border-radius: 12px; border-color: #eff3f4; }
+#global-search:focus-within { border-color: #60796b; box-shadow: 0 0 0 3px #1d9bf012; }
 #global-search button { border-radius: 0 11px 11px 0; }
 
 .primary-button, .secondary-button, .auth-modal .auth-form .primary-button {
@@ -33,9 +33,9 @@ html, body { background: var(--portal-bg); }
 body[data-view=info] .pitch-hero {
   padding: 38px 36px;
   gap: 36px;
-  border: 1px solid #dce5db;
+  border: 1px solid #eff3f4;
   border-radius: 28px;
-  background: #f0f4ef;
+  background: #f7f9f9;
   box-shadow: inset 0 0 0 6px #ffffffb3;
 }
 .pitch-hero h1 {
@@ -57,7 +57,7 @@ body[data-view=info] .pitch-journey > a {
   border-radius: 20px;
   border-color: #dfe6dc;
   background: #ffffffeb;
-  box-shadow: 0 2px 5px #25382c03;
+  box-shadow: 0 2px 5px #0f1419;
   transition: transform var(--motion-base) var(--ease-spring-smooth);
 }
 .pitch-journey .pitch-step { border-radius: 10px; background: #f0f4ed; }
@@ -112,17 +112,17 @@ body .discover-feed .news-tile {
 .ranking-chart-panel { border-radius: 14px; }
 .rd-publish-strip { padding: 28px 32px; }
 .comparison-bar { border-radius: 18px; }
-.auth-modal .auth-panel { border-radius: 24px; box-shadow: 0 12px 40px #25382c08; }
+.auth-modal .auth-panel { border-radius: 24px; box-shadow: 0 12px 40px #0f1419; }
 .portal-dialog, #rd-dialog { border-radius: 24px; overscroll-behavior: contain; }
 
 @media (hover: hover) and (pointer: fine) {
-  .primary-button:hover:not(:disabled) { box-shadow: 0 5px 14px #25382c18; transform: translateY(-1px); }
+  .primary-button:hover:not(:disabled) { box-shadow: 0 5px 14px #0f1419; transform: translateY(-1px); }
   .secondary-button:hover:not(:disabled) { border-color: #60796b; background: #f3f6f0; }
   body[data-view=info] .pitch-journey > a:hover,
   .discover-feed .news-tile:hover, .model-card:hover, .task-card:hover {
     transform: translateY(-3px);
     border-color: #b9c9b7;
-    box-shadow: 0 4px 8px #25382c06, 0 14px 30px #25382c0b;
+    box-shadow: 0 4px 8px #0f1419, 0 14px 30px #0f1419;
   }
   body[data-view=info] .pitch-journey > a:hover b { transform: translate(2px, -2px); }
   .discover-feed .news-tile:hover .news-cover img { transform: scale(1.025); }
@@ -162,7 +162,7 @@ body .discover-feed .news-tile {
   .leaderboard-hero, .leaderboard-feature, .rd-publish-strip { border-radius: 22px; }
   .rd-publish-strip { padding: 24px 20px; }
   .portal-dialog, #rd-dialog { border-radius: 20px; }
-  #global-nav { border-top-color: #e1e7df; box-shadow: 0 -5px 24px #25382c06; }
+  #global-nav { border-top-color: #eff3f4; box-shadow: 0 -5px 24px #0f1419; }
 }
 @media (prefers-reduced-motion: reduce) {
   .discover-feed .news-tile, .discover-feed .news-cover img,
