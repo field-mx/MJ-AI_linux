@@ -103,10 +103,10 @@ test('v0.54 scroll hysteresis requires >=130px downward & >=90px upward with 260
 
 test('v0.54 CSS uses 58px/600px wide pill, 500ms spring curve, and 70px synchronized circle sink', () => {
   const dockCss = readFileSync(new URL('../../src/styles/global-dock.css', import.meta.url), 'utf8');
-  assert.match(dockCss, /--section-tabs-bottom:\s*calc\(74px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-  assert.match(dockCss, /width:\s*min\(calc\(100vw - 16px\),\s*600px\);[\s\S]*height:\s*58px;[\s\S]*border-radius:\s*29px;/);
+  assert.match(dockCss, /--section-tabs-bottom:\s*calc\(var\(--dock-bottom\) \+ 56px\)/);
+  assert.match(dockCss, /width:\s*min\(calc\(100vw - 16px\),\s*600px\);[\s\S]*height:\s*48px;[\s\S]*border-radius:\s*24px;/);
   assert.match(dockCss, /500ms cubic-bezier\(0\.34, 1\.22, 0\.64, 1\)/);
   assert.match(dockCss, /500ms cubic-bezier\(0\.34, 1\.24, 0\.64, 1\)/);
   assert.match(dockCss, /420ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
-  assert.match(dockCss, /translate3d\(0,\s*70px,\s*0\)/);
+  assert.match(dockCss, /translate3d\(0,\s*58px,\s*0\)/);
 });

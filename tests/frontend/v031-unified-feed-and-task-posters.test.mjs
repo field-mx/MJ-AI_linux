@@ -118,6 +118,6 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/rooms[^]*data-mobile-reading[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
  assert.doesNotMatch(read('styles/portal-surfaces.css'),/#learn-era-nav|--era-dock-height/);
- assert.ok(read('index.html').includes('global-dock.css?v=0.58.0'));
+ assert.ok(read('index.html').includes('global-dock.css?v=0.59.0'));
  assert.ok(read('tools/easywrite/index.html').includes('global-dock.css?v=0.40.0'));
 });

@@ -116,10 +116,8 @@ test('renderWorksHub renders the two-level tree, the search box and the mapped c
  const c={get:async path=>path.startsWith('/api/public/works')?{items:[]}:(assert.equal(path,'/api/public/applications'),{items:applicationItems})};
  const html=await renderWorksHub({view:'works'},c);
  assert.match(html,/data-works-hub/);
- assert.match(html,/<h1>AI 应用案例<\/h1>/);
- assert.doesNotMatch(html,/id="works-hub-q"|data-case-example/);
- assert.match(html,/去任务广场公开招募/);
- assert.match(html,/上传我的工具/);
+ assert.match(html,/<h1 class="sr-only">AI 应用案例<\/h1>/);
+ assert.doesNotMatch(html,/id="works-hub-q"|data-case-example|去任务广场公开招募|我的作品/);
  assert.match(html,/works-hub-categories/);
  assert.match(html,/works-hub-types/);
  for(const name of ['科研辅助','内容创作','美术设计','数据处理','编程开发','办公效率'])assert.ok(html.includes(name),name);
@@ -218,7 +216,7 @@ test('the legacy info, rankings, market and guide routes still parse and render'
  assert.match(market,/任务广场/);
  assert.match(market,/data-guide-entry/);
  assert.match(market,/view=guide/);
- assert.match(market,/data-action="publish"/);
+ assert.match(market,/plaza-shell/);
 
  const guide=await renderGuide(parseRoute('?view=guide'),{user:null});
  assert.match(guide,/从一件想做的事开始/);

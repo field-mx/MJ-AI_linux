@@ -87,10 +87,10 @@ test('v0.52 CSS and dock implement 52x52 circles, high-contrast Home icon, align
   assert.match(dockJs, /M3 10\.5 12 3l9 7\.5V20a1 1 0 0 1-1 1h-5\.5v-6\.5h-5V21H4a1 1 0 0 1-1-1v-9\.5Z/);
 
   const dockCss = readFileSync(new URL('../../src/styles/global-dock.css', import.meta.url), 'utf8');
-  assert.match(dockCss, /body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav[\s\S]*width:\s*52px;[\s\S]*height:\s*52px/);
+  assert.match(dockCss, /body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav[\s\S]*width:\s*48px;[\s\S]*height:\s*48px/);
   assert.match(dockCss, /\.dock-home-icon[\s\S]*color:\s*#111815/);
   assert.match(dockCss, /:root\[data-theme="dark"\] \.global-dock-frame > #global-nav \.dock-home-icon[\s\S]*color:\s*#f4f7f5/);
-  assert.match(dockCss, /translate3d\(0,\s*70px,\s*0\)/);
+  assert.match(dockCss, /translate3d\(0,\s*58px,\s*0\)/);
 
   const communityCss = readFileSync(new URL('../../src/styles/community.css', import.meta.url), 'utf8');
   assert.match(communityCss, /@media \(width <= 1024px\) \{[\s\S]*?\.community-stream \.community-stream-write \{ display: none; \}/);

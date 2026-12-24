@@ -270,10 +270,7 @@ export async function renderWorksHub(route={},c={}){
  const typePills=workTypes.map(type=>pill(type.name,{...typeBase,type:type.id},query.type===type.id,type.id==='all'?searched.filter(row=>(!query.category||row.category===query.category)&&(!query.sub||row.sub===query.sub)).length:typeCounts.get(type.id)||0)).join('');
  const scope=[query.category?workCategoryName(query.category):'',query.sub?workSubName(query.category,query.sub):'',query.type!=='all'?workTypeName(query.type):''].filter(Boolean).join(' · ');
  return `<section class="works-hub" data-works-hub>
-  <header class="works-hub-head">
-   <div class="works-hub-head-copy"><h1>AI 应用案例</h1></div>
-   <div class="works-hub-actions">${link('上传我的工具',{view:'work-edit'},'primary-button')}${link('去任务广场公开招募',{view:'market'},'secondary-button')}${c.user?link('我的作品',{view:'my-works'},'text-button'):''}</div>
-  </header>
+  <h1 class="sr-only">AI 应用案例</h1>
   ${query.q?link('清除搜索',clearSearch,'text-button'):''}
   ${renderTopWorks(top5)}
   <nav class="works-hub-categories" aria-label="AI 应用场景">${categoryPills}</nav>
