@@ -6,9 +6,9 @@ import {h} from './shared-ui.js';
 export const mobileReaderQuery = '(max-width: 899px)';
 
 const icons = {
-  back: '<path d="m14 6-6 6 6 6M8 12h12"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
   share: '<path d="M14 5l7 6.5-7 6.5v-4C8.5 14 5.2 15.8 3 19c.8-5.5 4.2-9.5 11-10V5Z"/>',
-  comment: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/>',
+  comment: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5.5l1.6-3.2A8.5 8.5 0 1 1 21 11.5Z"/><circle cx="9.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>',
   heart: '<path d="M20.8 8.5c0 4.5-8.8 9.8-8.8 9.8S3.2 13 3.2 8.5a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/>',
   star: '<path d="m12 3 2.7 5.4 6 .9-4.3 4.2 1 6L12 16.7l-5.4 2.8 1-6-4.3-4.2 6-.9L12 3Z"/>',
 };
