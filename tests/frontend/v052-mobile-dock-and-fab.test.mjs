@@ -92,7 +92,7 @@ test('v0.52 CSS and dock implement 52x52 circles, high-contrast Home icon, align
   assert.match(dockCss, /body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav[\s\S]*width:\s*52px;[\s\S]*height:\s*52px/);
   assert.match(dockCss, /\.dock-home-icon[\s\S]*color:\s*#111815/);
   assert.match(dockCss, /:root\[data-theme="dark"\] \.global-dock-frame > #global-nav \.dock-home-icon[\s\S]*color:\s*#f4f7f5/);
-  assert.match(dockCss, /translate3d\(0,\s*64px,\s*0\)/);
+  assert.match(dockCss, /translate3d\(0,\s*70px,\s*0\)/);
 
   const communityCss = readFileSync(new URL('../../src/styles/community.css', import.meta.url), 'utf8');
   assert.match(communityCss, /@media \(width <= 1024px\) \{[\s\S]*?\.community-stream \.community-stream-write \{ display: none; \}/);

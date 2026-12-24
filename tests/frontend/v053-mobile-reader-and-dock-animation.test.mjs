@@ -59,8 +59,8 @@ test('v0.53 CSS hides global dock on mobile reading, fixes sticky header, and an
 
   const dockCss = readFileSync(new URL('../../src/styles/global-dock.css', import.meta.url), 'utf8');
   assert.match(dockCss, /overflow:\s*clip;/);
-  assert.match(dockCss, /width:\s*min\(calc\(100vw - 28px\),\s*540px\)/);
-  assert.match(dockCss, /transition:\s*width 340ms cubic-bezier\(0\.32, 0\.72, 0, 1\)/);
+  assert.match(dockCss, /width:\s*min\(calc\(100vw - 16px\),\s*600px\)/);
+  assert.match(dockCss, /transition:\s*width 500ms cubic-bezier\(0\.34, 1\.22, 0\.64, 1\)/);
   assert.doesNotMatch(dockCss, /body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav a\.nav-item[^}]*display:\s*none/);
 
   const redesignJs = readFileSync(new URL('../../src/modules/redesign.js', import.meta.url), 'utf8');

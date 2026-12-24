@@ -28,7 +28,9 @@ export function mountMobileHeader(header, mobile) {
 
   let section;
   let listening = false;
-  let lastScrollY = view.scrollY || 0;
+  let lastScrollY = Math.max(0, view.scrollY || 0);
+  let accumScroll = 0;
+  let lastToggleAt = 0;
 
   function measure() {
     doc.body.style.setProperty('--portal-header-size', header.offsetHeight + 'px');
@@ -54,11 +56,38 @@ export function mountMobileHeader(header, mobile) {
   function onScroll() {
     updateTopButton();
     if (!mobile.matches) return;
-    const y = view.scrollY || 0;
+    const rawY = Math.max(0, view.scrollY || 0);
+    const maxScroll = Math.max(0, (doc.documentElement?.scrollHeight || 0) - (view.innerHeight || 0));
+    const y = maxScroll > 0 ? Math.min(rawY, maxScroll) : rawY;
     const deltaY = y - lastScrollY;
     lastScrollY = y;
-    if (y <= 32 || deltaY < -6) delete doc.body.dataset.dockImmersive;
-    else if (deltaY > 8 && y > 64 && doc.body.dataset.dockImmersive !== '1') doc.body.dataset.dockImmersive = '1';
+    const now = Date.now();
+
+    if (y <= 40) {
+      accumScroll = 0;
+      if (doc.body.dataset.dockImmersive === '1') {
+        delete doc.body.dataset.dockImmersive;
+        lastToggleAt = now;
+      }
+      return;
+    }
+
+    if (deltaY === 0) return;
+    if ((deltaY > 0 && accumScroll < 0) || (deltaY < 0 && accumScroll > 0)) {
+      accumScroll = 0;
+    }
+    accumScroll += deltaY;
+
+    const immersed = doc.body.dataset.dockImmersive === '1';
+    if (!immersed && accumScroll >= 130 && y >= 120 && (now - lastToggleAt) >= 260) {
+      doc.body.dataset.dockImmersive = '1';
+      accumScroll = 0;
+      lastToggleAt = now;
+    } else if (immersed && accumScroll <= -90 && (now - lastToggleAt) >= 260) {
+      delete doc.body.dataset.dockImmersive;
+      accumScroll = 0;
+      lastToggleAt = now;
+    }
   }
 
   function sync() {
@@ -79,7 +108,18 @@ export function mountMobileHeader(header, mobile) {
   });
   mobile.addEventListener('change', sync);
   new ResizeObserver(measure).observe(header);
-  if (view.MutationObserver) new view.MutationObserver(updateTopButton).observe(doc.body, { attributes: true, attributeFilter: ['data-view'] });
+  if (view.MutationObserver) {
+    new view.MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.attributeName === 'data-view') updateTopButton();
+        if (m.attributeName === 'data-dock-immersive' && doc.body.dataset.dockImmersive !== '1') {
+          accumScroll = 0;
+          lastScrollY = Math.max(0, view.scrollY || 0);
+          lastToggleAt = Date.now();
+        }
+      }
+    }).observe(doc.body, { attributes: true, attributeFilter: ['data-view', 'data-dock-immersive'] });
+  }
 
   return {
     setSection(nextSection) {
@@ -94,7 +134,9 @@ export function mountMobileHeader(header, mobile) {
     },
     resetPosition() {
       delete doc.body.dataset.dockImmersive;
-      lastScrollY = view.scrollY || 0;
+      accumScroll = 0;
+      lastScrollY = Math.max(0, view.scrollY || 0);
+      lastToggleAt = 0;
       updateTopButton();
     }
   };
