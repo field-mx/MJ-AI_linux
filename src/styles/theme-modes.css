@@ -3,42 +3,38 @@
   color-scheme: light;
   --site-bg: #ffffff;
   --site-surface: #ffffff;
-  --site-soft: #f7f9f9;
-  --site-hover: #eff3f4;
-  --site-border: #eff3f4;
-  --site-strong: #cfd9de;
-  --site-text: #0f1419;
-  --site-muted: #536471;
-  --site-alert: #f4212e;
-  --site-warning: #d97706;
-  --site-accent: #1d9bf0;
-  --site-accent-hover: #1a8cd8;
-  --site-highlight: #1d9bf0;
-  --follow-bg: #0f1419;
-  --follow-ink: #ffffff;
+  --site-soft: #f5f5f5;
+  --site-hover: #efefef;
+  --site-border: #e6e6e6;
+  --site-strong: #cccccc;
+  --site-text: #111412;
+  --site-muted: #5c6360;
+  --site-alert: #a62c38;
+  --site-warning: #81501c;
+  --site-accent: #1f513b;
+  --site-accent-hover: #173e2d;
+  --site-highlight: #1f513b;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --site-bg: #000000;
-  --site-surface: #000000;
-  --site-soft: #16181c;
-  --site-hover: #1d1f23;
-  --site-border: #2f3336;
-  --site-strong: #3e4144;
-  --site-text: #e7e9ea;
-  --site-muted: #71767b;
-  --site-alert: #f4212e;
-  --site-warning: #f59e0b;
-  --site-accent: #1d9bf0;
-  --site-accent-hover: #1a8cd8;
-  --site-highlight: #1d9bf0;
-  --follow-bg: #eff3f4;
-  --follow-ink: #0f1419;
-  --danger: #f4212e;
+  --site-surface: #121212;
+  --site-soft: #1a1a1a;
+  --site-hover: #202020;
+  --site-border: #262626;
+  --site-strong: #383838;
+  --site-text: #f2f4f3;
+  --site-muted: #9aa39e;
+  --site-alert: #ff8792;
+  --site-warning: #efbd80;
+  --site-accent: #2c7a57;
+  --site-accent-hover: #276c4d;
+  --site-highlight: #4ade9b;
+  --danger: #ff958f;
   --danger-soft: #39191b;
-  --chart-1: #1d9bf0;
+  --chart-1: #70c49b;
   --chart-2: #d6b996;
-  --chart-3: #8ecdf8;
+  --chart-3: #afbfd0;
   --chart-4: #d9b9d4;
 }
 html[data-theme], html[data-theme] body {
@@ -72,19 +68,6 @@ html[data-theme] :where(.secondary-button, .tag, .skill):not(:where(.work-theme-
   color: var(--site-text);
   border-color: var(--site-border);
 }
-.community-follow-button,
-.mobile-reader-header-content .community-follow-button {
-  background: var(--follow-bg);
-  color: var(--follow-ink);
-  border: 1px solid var(--follow-bg);
-}
-.community-follow-button[aria-pressed="true"],
-.mobile-reader-header-content .community-follow-button[aria-pressed="true"] {
-  background: transparent;
-  color: var(--site-text);
-  border-color: var(--site-strong);
-}
-a, button, summary, label, input, select { touch-action: manipulation; }
 
 /* A saved Studio design owns its canvas colours. Uncustomised surfaces
    inherit these values even before the module has mounted. */
@@ -126,3 +109,4 @@ body.easywrite-theme {
   background-color: #ffffff;
   background-image: radial-gradient(#c7c7c7 .8px, transparent .9px);
 }
+a, button, summary, label, input, select { touch-action: manipulation; }

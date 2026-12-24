@@ -53,7 +53,7 @@ test('shared gallery shell caps at four equal columns and only the visual has a 
  assert.doesNotMatch(css,/--feed-columns:\s*[5-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- const versions={portal:'0.40.0','portal-surfaces':'0.56.0','task-plaza':'0.33.0',community:'0.56.0',discover:'0.56.0','works-hub':'0.56.0'};
+ const versions={portal:'0.40.0','portal-surfaces':'0.57.0','task-plaza':'0.33.0',community:'0.57.0',discover:'0.57.0','works-hub':'0.57.0'};
  for(const [name,version] of Object.entries(versions))assert.ok(read('index.html').includes('styles/'+name+'.css?v='+version+'"'),name);
  const badgeCss=read('styles/creator-profile.css');
  assert.match(badgeCss,/\.school-badge\{[^}]*align-items:center;justify-content:center/);
@@ -118,6 +118,6 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/rooms[^]*data-mobile-reading[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
  assert.doesNotMatch(read('styles/portal-surfaces.css'),/#learn-era-nav|--era-dock-height/);
- assert.ok(read('index.html').includes('global-dock.css?v=0.56.0'));
+ assert.ok(read('index.html').includes('global-dock.css?v=0.57.0'));
  assert.ok(read('tools/easywrite/index.html').includes('global-dock.css?v=0.40.0'));
 });

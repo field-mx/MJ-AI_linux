@@ -18,7 +18,7 @@ test('site theme boots synchronously from an external script in both heads, befo
     assert.ok(head.includes(script));
     assert.ok(head.indexOf(script) < head.indexOf('rel="stylesheet"'));
     assert.ok(html.indexOf(script) < html.indexOf('type="module"'));
-    assert.match(head.slice(head.lastIndexOf('rel="stylesheet"')), /theme-modes\.css\?v=0\.(?:33|56)\.0/);
+    assert.match(head.slice(head.lastIndexOf('rel="stylesheet"')), /theme-modes\.css\?v=0\.(?:33|57)\.0/);
     assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)|\sonclick\s*=/i);
   }
 });
@@ -83,11 +83,9 @@ test('theme tokens give readable labels and ensure the drawing surface and custo
     const color = name => part.match(new RegExp('--site-' + name + ': (#[0-9a-f]{6});'))[1];
     assert.equal(color('bg'), i ? '#000000' : '#ffffff');
     for (const bg of ['bg','surface','soft','hover']) {
-      assert.ok(contrastRatio(color('text'),color(bg)) >= 4.5);
-      assert.ok(contrastRatio(color('muted'),color(bg)) >= (bg === 'soft' || bg === 'hover' ? 3.5 : 4.5));
-      assert.ok(contrastRatio(color('highlight'),color(bg)) >= 2.6);
+      for (const text of ['text','muted','highlight']) assert.ok(contrastRatio(color(text),color(bg)) >= 4.5);
     }
-    for (const bg of ['accent','accent-hover']) assert.ok(contrastRatio('#ffffff',color(bg)) >= 2.9);
+    for (const bg of ['accent','accent-hover']) assert.ok(contrastRatio('#ffffff',color(bg)) >= 4.5);
   });
   assert.match(css,/#drawing\s*\{[^}]*background-color: #ffffff;/);
   assert.match(css,/--wt-page-bg: var\(--site-bg\)/);

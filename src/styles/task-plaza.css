@@ -32,7 +32,7 @@
 /* The green panel is the first-level task filter; task type is the second level. */
 .portal-usecases .plaza-guide-link { text-decoration:none; }
 .portal-usecases .plaza-guide-link:hover,.portal-usecases .plaza-guide-link:focus-visible { text-decoration:none; }
-.usecase-links .is-active { background:var(--site-accent); border-color:var(--site-highlight); color:#fff; box-shadow:0 2px 5px #0f1419; }
+.usecase-links .is-active { background:var(--site-accent); border-color:var(--site-highlight); color:#fff; box-shadow:0 2px 5px #25382c12; }
 .usecase-links a:focus-visible { outline:2px solid var(--site-highlight); outline-offset:3px; }
 
 .demo-task-badge { display:inline-flex; padding:4px 8px; border-radius:5px; border:1px solid var(--site-border); background:var(--site-soft); color:var(--site-muted); font-size:11px; white-space:nowrap; }

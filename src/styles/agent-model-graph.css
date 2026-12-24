@@ -1,6 +1,6 @@
 .agent-model-graph {
   min-width:0; margin:14px 0; padding:14px 16px;
-  border:1px solid var(--portal-edge,#eff3f4); border-radius:16px;
+  border:1px solid var(--portal-edge,#dce5db); border-radius:16px;
   background:var(--site-surface); color:var(--portal-text,#26372c);
 }
 .amg-header { display:flex; min-height:32px; align-items:center; gap:12px; margin-bottom:8px }

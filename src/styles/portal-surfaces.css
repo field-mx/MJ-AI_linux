@@ -10,7 +10,7 @@ html, body.redesign-active { overflow-x: clip; }
 
 /* A stationary header and navigation frame surround the moving page content. */
 .redesign-active .global-header {
-  background: #ffffff;
+  background: #f9faf8;
   backdrop-filter: none;
   border-bottom-color: var(--portal-edge);
 }
