@@ -36,21 +36,30 @@ export function mountMobileHeader(header, mobile) {
     doc.body.style.setProperty('--portal-header-size', header.offsetHeight + 'px');
   }
 
+  const fabMap = {
+    works: { href: '?view=work-edit', label: '发布案例' },
+    market: { href: '?view=publish', label: '发布任务' },
+    community: { href: '?view=post-edit', label: '发布帖子' }
+  };
+
   function updateTopButton() {
+    if (!topButton.hidden) topButton.hidden = true;
     if (!mobile.matches || !section) {
-      if (!topButton.hidden) topButton.hidden = true;
       if (!fabPost.hidden) fabPost.hidden = true;
       return;
     }
     const currentView = doc.body.dataset.view || '';
-    const isCommunity = currentView === 'community';
-    const isInfo = currentView === 'info';
-    const isWorks = section === 'works';
-    // learn: neither; works: only back-to-top; info: only [data-info-top]; community: only + FAB
-    const showFab = isCommunity;
-    const showTop = isWorks && !isInfo && (view.scrollY >= topButtonOffset);
-    if (topButton.hidden !== !showTop) topButton.hidden = !showTop;
-    if (fabPost.hidden !== !showFab) fabPost.hidden = !showFab;
+    const fabSpec = Object.hasOwn(fabMap, currentView) ? fabMap[currentView] : null;
+    if (fabSpec) {
+      if (fabPost.getAttribute('href') !== fabSpec.href) {
+        fabPost.href = fabSpec.href;
+        fabPost.setAttribute('href', fabSpec.href);
+      }
+      if (fabPost.getAttribute('aria-label') !== fabSpec.label) fabPost.setAttribute('aria-label', fabSpec.label);
+      if (fabPost.hidden) fabPost.hidden = false;
+    } else if (!fabPost.hidden) {
+      fabPost.hidden = true;
+    }
   }
 
   function onScroll() {

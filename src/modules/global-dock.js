@@ -133,6 +133,8 @@ function mountSectionTabs(frame,nav,view) {
     if (doc.body.dataset.dockImmersive === '1') {
       event.preventDefault(); event.stopPropagation();
       delete doc.body.dataset.dockImmersive;
+      const reduced = view.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      view.scrollTo?.({top: 0, behavior: reduced ? 'instant' : 'smooth'});
       return;
     }
     if (ignoreClick && event.detail>0) {

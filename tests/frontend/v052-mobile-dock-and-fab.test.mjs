@@ -51,8 +51,8 @@ function makeMobileHeaderEnv(scrollY = 0) {
   }
 }
 
-test('v0.52 mobile/tablet FAB and back-to-top strictly follow 4-section rules', () => {
-  const { doc, view, ctrl, topButton, fabPost } = makeMobileHeaderEnv(600);
+test('v0.52 mobile/tablet FAB and back-to-top follow section rules (updated in v0.58)', () => {
+  const { doc, ctrl, topButton, fabPost } = makeMobileHeaderEnv(600);
 
   // 1. learn -> neither + nor back-to-top
   doc.body.dataset.view = 'learn';
@@ -60,26 +60,24 @@ test('v0.52 mobile/tablet FAB and back-to-top strictly follow 4-section rules', 
   assert.equal(fabPost.hidden, true);
   assert.equal(topButton.hidden, true);
 
-  // 2. works -> only back-to-top when scrolled >= 400
+  // 2. works -> + FAB (?view=work-edit), no back-to-top
   doc.body.dataset.view = 'works';
   ctrl.setSection('works');
-  assert.equal(fabPost.hidden, true);
-  assert.equal(topButton.hidden, false);
-  view.scrollY = 100;
-  ctrl.resetPosition();
+  assert.equal(fabPost.hidden, false);
+  assert.equal(fabPost.getAttribute('href'), '?view=work-edit');
   assert.equal(topButton.hidden, true);
 
-  // 3. info -> neither .mobile-back-to-top nor + ([data-info-top] handles back-to-top)
-  view.scrollY = 600;
+  // 3. info -> neither
   doc.body.dataset.view = 'info';
   ctrl.setSection('community');
   assert.equal(fabPost.hidden, true);
   assert.equal(topButton.hidden, true);
 
-  // 4. community -> only + FAB, no back-to-top
+  // 4. community -> + FAB (?view=post-edit), no back-to-top
   doc.body.dataset.view = 'community';
   ctrl.setSection('community');
   assert.equal(fabPost.hidden, false);
+  assert.equal(fabPost.getAttribute('href'), '?view=post-edit');
   assert.equal(topButton.hidden, true);
 });
 

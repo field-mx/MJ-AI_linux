@@ -437,6 +437,7 @@
   body:is([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) .global-dock-frame > #global-nav { display: none; }
   body.redesign-active:not([data-view="rooms"], [data-mobile-reading], :has(.work-studio)) #main-content.main,
   body.easywrite-theme:not(:has(.work-studio)) > .work-studio-host { padding-bottom: calc(var(--section-tabs-bottom) + 12px); }
+  body.redesign-active :is(.info-back-to-top, [data-info-top], .mobile-back-to-top) { display: none !important; }
   body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to-top),
   .mobile-fab-post {
     position: fixed;
