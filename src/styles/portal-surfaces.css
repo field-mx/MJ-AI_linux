@@ -126,4 +126,29 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
 .rd-skel-line.is-short{width:68%}
 @media (max-width:1024px){
  body.redesign-active :is(.rd-card,.work-card,.community-card,.news-tile,.info-stream-card){box-shadow:none}
+
+ /* v0.61: Flatten non-masonry mobile surfaces (<= 1024px) to full-width X-style rows */
+ body.redesign-active :is(
+  .task-card, .demo-task-card, .plaza-filters, .plaza-intro, .plaza-results,
+  .creator-profile, .creator-work-card, .creator-content-card, .creator-settings-group, .creator-editor form,
+  .rd-card, .rd-detail, .model-card, .community-owned-card, .community-editor,
+  .notification-card, .notification-row, .friend-row,
+  .learn-history-card, .learn-capital-card, .learn-now-panel, .learn-direction-card, .learn-story article, .learn-market-chart-card,
+  .lb-panel, .ranking-source-card, .leaderboard-hero, .ranking-compare,
+  .work-detail-card, .task-detail-card
+ ):not(.work-studio):not(.work-studio *):not(.info-stream-card):not(.community-card):not(.works-hub-card) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-inline: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--site-border);
+  margin-inline: 0;
+ }
+ body.redesign-active .creator-banner { border-radius: 0 !important; }
+ body.redesign-active .creator-work-cover { border-radius: 10px !important; }
+ body.redesign-active .creator-tabs { padding-inline: 0; }
+ body.redesign-active :is(.creator-work-card, .creator-content-card, .task-card, .demo-task-card, .rd-card, .notification-card, .lb-panel) {
+  background: transparent;
+  padding-inline: 12px;
+ }
 }

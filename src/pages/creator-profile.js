@@ -9,6 +9,8 @@ import {workTypeName} from '../modules/work-categories.js';
 import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 import {easyWriteTool,renderBuiltinToolExample} from '../modules/builtin-tools.js';
 import {renderWorkThemeEntry} from '../modules/work-theme-entry.js';
+import {listArticleBookmarks} from '../modules/article-bookmarks.js';
+import {renderFriendRequestsPanel} from './users.js';
 import {renderFriendControls} from './users.js';
 
 const bannerPresets=[['emerald','翡翠'],['midnight','午夜'],['sunset','落日'],['ink','墨色'],['ocean','深海']];
@@ -46,7 +48,7 @@ function renderWorkCard(item,own=false){
      ${renderWorkModelLogos(easyWriteTool.usedModels)}
     </div>
    </a>
-   ${own?renderWorkThemeEntry(item):''}
+   ${own?'':''}
   </article>`;
  }
  const title=item.title||item.name||'公开作品';
@@ -61,7 +63,7 @@ function renderWorkCard(item,own=false){
    <div class="creator-work-stats"><span>${h(count(item.usesCount))} 人用过</span><span><span aria-label="Star">★</span> ${h(count(item.starsCount))}</span>${item.hostedEligible?'<span class="creator-top-work">Top 10</span>':''}</div>
    ${renderWorkModelLogos(item.usedModels)}
   </div>
- </a>${own?renderWorkThemeEntry(item):''}</article>`;
+ </a></article>`;
 }
 
 function contentCard(item,kind){
@@ -73,47 +75,83 @@ function contentCard(item,kind){
  return `<article class="creator-content-card">${caseMeta}<h3>${target?link(title,target):h(title)}</h3>${summary?`<p>${h(summary)}</p>`:''}${inlineDetails}${time?`<time>${h(date(time))}</time>`:''}</article>`;
 }
 
-function renderTabs(payload,own){
- const {works,posts,cases,tasks}=payload;
+function renderDemandRow(item){
+ const title=item.title||'未命名任务',summary=item.description||item.summary||'';
+ const status=item.status==='matching'?'匹配中':'已关闭';
+ return `<article class="creator-content-card"><p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-type">${h(status)}</span>${item.deadline?`<span class="works-hub-tag">${h(item.deadline)}</span>`:''}</p><h3>${link(title,{view:'task',id:item.id})}</h3>${summary?`<p>${h(summary)}</p>`:''}</article>`;
+}
+
+function renderFavoriteRow(item){
+ const target=item.kind==='article'?{view:'article',id:item.id}:item.kind==='model'?{view:'model',id:item.id}:{view:'task',id:item.id};
+ const label=item.kind==='article'?'资讯':item.kind==='model'?'模型':'任务';
+ return `<article class="creator-content-card"><p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(label)}</span></p><h3>${link(item.title||item.id,target)}</h3></article>`;
+}
+
+function renderTabs(payload,own,{activeTab='works',ownData={}}={}){
+ const {works,posts,tasks}=payload;
  const showMore=rows(works).length>0&&count(payload.creator.stats?.worksCount)>works.length;
  const uploadCount=rows(works).filter(item=>item.builtinTool!==true).length;
  const more=showMore?`<div class="creator-work-pagination">
   ${button('加载更多作品','creator-load-works',`data-page="2" data-page-size="${h(uploadCount)}"`,'secondary-button')}
   <p data-creator-work-status role="status"></p>
  </div>`:'';
- const groups=[
-  ['works','作品',rows(works).length?`<div class="creator-work-grid">${works.map(item=>renderWorkCard(item,own)).join('')}</div>${more}`:
-   `<p class="creator-empty">${own?link('立即上架你的第一个 AI 作品',{view:'work-edit'},'text-button'):'还没有公开作品。'}</p>`],
-  ['posts','帖子',rows(posts).length?`<div class="creator-content-grid">${posts.map(item=>contentCard(item,'post')).join('')}</div>`:
-   '<p class="creator-empty">还没有公开帖子。</p>']
- ];
- if(rows(cases).length||rows(tasks).length){
-  const group=(items,kind,title)=>rows(items).length?`<h2>${h(title)}</h2><div class="creator-content-grid">${items.map(item=>contentCard(item,kind)).join('')}</div>`:'';
-  groups.push(['history','履历/任务',group(cases,'case','解决案例')+group(tasks,'task','发布的任务')]);
+ const worksHtml=rows(works).length?`<div class="creator-work-grid">${works.map(item=>renderWorkCard(item,own)).join('')}</div>${more}`:`<p class="creator-empty">${own?link('立即上架你的第一个 AI 作品',{view:'work-edit'},'text-button'):'还没有公开作品。'}</p>`;
+ const postsHtml=rows(posts).length?`<div class="creator-content-grid">${posts.map(item=>contentCard(item,'post')).join('')}</div>`:'<p class="creator-empty">还没有公开帖子。</p>';
+ const groups=[['works','作品',worksHtml],['posts','帖子',postsHtml]];
+ if(own){
+  const published=rows(ownData.published?.length?ownData.published:tasks);
+  const accepted=rows(ownData.accepted);
+  const favorites=rows(ownData.favorites);
+  groups.push(['published','发布的任务',published.length?`<div class="creator-content-grid">${published.map(item=>item.buyerId?renderDemandRow(item):contentCard(item,'task')).join('')}</div>`:'<p class="creator-empty">还没有发布的任务。</p>']);
+  groups.push(['accepted','接单的任务',accepted.length?`<div class="creator-content-grid">${accepted.map(renderDemandRow).join('')}</div>`:'<p class="creator-empty">还没有接单的任务。</p>']);
+  groups.push(['favorites','收藏',favorites.length?`<div class="creator-content-grid">${favorites.map(renderFavoriteRow).join('')}</div>`:'<p class="creator-empty">还没有收藏内容。</p>']);
+ }else{
+  groups.push(['tasks','发布的任务',rows(tasks).length?`<div class="creator-content-grid">${tasks.map(item=>contentCard(item,'task')).join('')}</div>`:'<p class="creator-empty">还没有公开任务。</p>']);
  }
+ const selectedId=groups.some(([id])=>id===activeTab)?activeTab:'works';
  return `<div class="creator-tabs">
   <div class="creator-tablist" role="tablist" aria-label="个人主页内容">
-   ${groups.map(([id,title],index)=>button(title,'creator-tab',`role="tab" id="creator-tab-${h(id)}" aria-controls="creator-${h(id)}" aria-selected="${index===0}" tabindex="${index===0?0:-1}"`,id==='history'?'creator-tab creator-tab-secondary':'creator-tab')).join('')}
+   ${groups.map(([id,title])=>button(title,'creator-tab',`role="tab" id="creator-tab-${h(id)}" aria-controls="creator-${h(id)}" aria-selected="${id===selectedId}" tabindex="${id===selectedId?0:-1}"`,'creator-tab')).join('')}
   </div>
-  ${groups.map(([id,,html],index)=>`<section class="creator-section" id="creator-${h(id)}" role="tabpanel" tabindex="0" aria-labelledby="creator-tab-${h(id)}"${index?' hidden':''}>${html}</section>`).join('')}
+  ${groups.map(([id,,html])=>`<section class="creator-section" id="creator-${h(id)}" role="tabpanel" tabindex="0" aria-labelledby="creator-tab-${h(id)}"${id===selectedId?'':' hidden'}>${html}</section>`).join('')}
  </div>`;
 }
 
 function followLabel(following){return following?'已关注':'+ 关注';}
 
-function renderProfileActions(p,own,following,fromWork,viewerState={}){
+const settingsIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
+
+function renderAdminLinks(user){
+ if(!(user?.isAdmin===true&&!user.isDemo))return '';
+ return (user.canAccessAdminConsole?link('站长控制台',{view:'admin-console'},'creator-menu-item'):'')+
+  link('作品审核',{view:'work-admin'},'creator-menu-item')+
+  (user.emailVerified?link('内容管理',{view:'editorial'},'creator-menu-item')+link('交易协调',{view:'trade-admin'},'creator-menu-item')+link('社区举报管理',{view:'community-admin'},'creator-menu-item'):'');
+}
+
+function renderProfileActions(p,own,following,fromWork,viewerState={},user=null){
  const attrs='data-id="'+h(p.id)+'"';
- if(own)return link('编辑个人资料',{view:'provider-edit'},'primary-button')+
-  link('上架作品',{view:'work-edit'},'secondary-button')+
-  button('复制主页链接','creator-copy',attrs,'secondary-button');
+ if(own)return link('编辑资料',{view:'provider-edit'},'secondary-button creator-edit-btn')+
+  `<details class="creator-settings-menu">
+   <summary class="secondary-button creator-settings-btn" aria-label="设置与管理" title="设置与管理">${settingsIcon}</summary>
+   <div class="creator-settings-popover" role="menu">
+    ${link('账号与安全设置',{view:'profile',section:'settings'},'creator-menu-item')}
+    ${link('上架作品',{view:'work-edit'},'creator-menu-item')}
+    ${link('发布帖子',{view:'post-edit'},'creator-menu-item')}
+    ${link('好友与关注',{view:'friends'},'creator-menu-item')}
+    <button type="button" class="creator-menu-item" data-action="creator-copy" ${attrs}>复制主页链接</button>
+    ${renderAdminLinks(user)}
+    <button type="button" class="creator-menu-item creator-menu-danger" data-action="creator-logout">退出登录</button>
+   </div>
+  </details>`;
  return button(followLabel(following),'creator-follow',attrs+` data-following="${following}" aria-pressed="${following}"`,'primary-button creator-follow')+
   renderFriendControls({userId:p.id,userName:p.name||'',friendStatus:viewerState?.friendStatus||'none',friendRequestId:viewerState?.friendRequestId||null})+
   `<button type="button" class="secondary-button creator-message" data-action="creator-message" ${attrs} aria-label="私信" title="私信">${messageIcon}</button>`+
   link('约单',{view:'direct-help',target:p.id,...(fromWork?{work:fromWork}:{})},'secondary-button').replace('<a ','<a data-help="true" ');
 }
 
-export function renderCreatorProfileBody(payload,{viewerId,fromWork}={}){
+export function renderCreatorProfileBody(payload,{viewerId,fromWork,tab='works',ownData={},user=null}={}){
  const p=payload.creator,own=p.id===viewerId,following=Boolean(payload.viewerState?.following);
+ const handle=p.handle||p.id;
  const school=[findSchool(p.schoolId)?.name||p.schoolName,p.major].filter(Boolean).join(' · ');
  const labels=tags([...new Set([...rows(p.skills),...rows(p.domains)])].slice(0,8));
  const links=rows(p.links).flatMap(row=>{const url=validHttps(row?.url);return url?[external(url,row.label||'个人网站')]:[];}).join('');
@@ -125,9 +163,10 @@ export function renderCreatorProfileBody(payload,{viewerId,fromWork}={}){
    ${banner(p.bannerImageUrl)}
    <div class="creator-profile-summary">
     <div class="creator-profile-avatar">${communityAvatar({...p,name:p.name||'用户'})}${renderSchoolBadge(p,{size:'md',overlay:true})}</div>
-    <div class="creator-profile-actions">${renderProfileActions(p,own,following,fromWork,payload.viewerState)}</div>
+    <div class="creator-profile-actions">${renderProfileActions(p,own,following,fromWork,payload.viewerState,user)}</div>
     <div class="creator-profile-intro">
      <h1>${h(p.name||'用户')}</h1>
+     <p class="creator-handle">@${h(handle)}</p>
      ${p.company?`<p class="creator-company">${h(p.company)}</p>`:''}
      ${p.headline?`<p class="creator-headline">${h(p.headline)}</p>`:''}
      ${p.signature?`<p class="creator-signature">${h(p.signature)}</p>`:''}
@@ -142,14 +181,68 @@ export function renderCreatorProfileBody(payload,{viewerId,fromWork}={}){
     </div>
    </div>
   </header>
-  ${renderTabs(payload,own)}
+  ${renderTabs(payload,own,{activeTab:tab,ownData})}
  </section>`;
+}
+
+function renderProfileSettings(user){
+ const admin=renderAdminLinks(user);
+ return `<section class="creator-editor creator-settings-page">
+  <header>
+   <p class="creator-eyebrow">账号与安全</p>
+   <h1>账号与设置</h1>
+  </header>
+  <div class="creator-settings-group">
+   <h2>个人资料与账号安全</h2>
+   <p class="muted">${h(user.name||'用户')} · ${h(user.isDemo?'体验账号':user.emailVerified?'电子邮箱已验证':'电子邮箱待验证')}</p>
+   <div class="creator-profile-actions">
+    ${button('编辑账号与修改密码','creator-account-modal','','primary-button')}
+    ${link('编辑个人主页资料',{view:'provider-edit'},'secondary-button')}
+    ${link('返回个人主页',{view:'profile'},'secondary-button')}
+    ${button('退出登录','creator-logout','','text-button')}
+   </div>
+  </div>
+  ${admin?`<div class="creator-settings-group" id="profile-admin"><h2>管理后台</h2><div class="creator-settings-links">${admin}</div></div>`:''}
+ </section>`;
+}
+
+export async function renderUnifiedProfile(route,c){
+ const user=c.user;
+ if(!user)return '<section class="rd-empty"><h1>请先登录</h1>'+link('返回首页',{view:'learn'},'secondary-button')+'</section>';
+ if(route.section==='settings')return renderProfileSettings(user);
+ const tab=route.tab||route.section||'works';
+ try{
+  const payload=await c.get('/api/public/creators/'+encodeURIComponent(user.id));
+  const ownData={};
+  if(['published','accepted','favorites'].includes(tab)){
+   await c.loadData?.().catch(()=>{});
+   const st=c.getState?.();
+   if(st?.data?.demands){
+    ownData.published=st.data.demands.filter(d=>d.buyerId===user.id);
+   }
+   ownData.accepted=c.getAcceptedDemands?.()||[];
+   if(tab==='favorites'){
+    const favTasks=[...(st?.favorites||[])].map(id=>{
+     const d=st?.data?.demands?.find(x=>x.id===id);
+     return {kind:'task',id,title:d?.title||id};
+    });
+    const favModels=(c.favoritesList?.('model')||[]).map(id=>({kind:'model',id,title:id}));
+    const articles=await listArticleBookmarks(user,{all:false,signal:c.abort?.signal}).catch(()=>({ids:[]}));
+    const favArticles=(articles.ids||[]).map(id=>({kind:'article',id,title:id}));
+    ownData.favorites=[...favTasks,...favArticles,...favModels];
+   }
+  }
+  return renderCreatorProfileBody(payload,{viewerId:user.id,fromWork:route.fromWork,tab,ownData,user});
+ }catch(error){
+  if(error.name==='AbortError')throw error;
+  return '<section class="rd-empty" role="status"><h1>个人主页读取失败</h1>'+link('账号与设置',{view:'profile',section:'settings'},'secondary-button')+button('重新读取','retry','','text-button')+'</section>';
+ }
 }
 
 export async function renderCreatorProfile(route,c){
  const id=route.id||c.user?.id;
  if(!id)return '<section class="rd-empty"><h1>个人主页地址缺少用户编号</h1>'+link('返回社区',{view:'community'},'secondary-button')+'</section>';
- try{return renderCreatorProfileBody(await c.get('/api/public/creators/'+encodeURIComponent(id)),{viewerId:c.user?.id,fromWork:route.fromWork});}
+ try{return renderCreatorProfileBody(await c.get('/api/public/creators/'+encodeURIComponent(id)),{viewerId:c.user?.id,fromWork:route.fromWork,tab:route.tab||'works',user:c.user});}
  catch(error){if(error.name==='AbortError')throw error;return '<section class="rd-empty" role="status"><h1>'+(error.status===404?'个人主页暂不可用':'个人主页读取失败')+'</h1>'+link('返回社区',{view:'community'},'secondary-button')+(error.status===404?'':button('重新读取','retry','','text-button'))+'</section>';}
 }
 function renderBannerEditor(value){
@@ -421,6 +514,8 @@ export async function openCreatorMessage(id,c,{help=false}={}){
 }
 export async function handleCreatorAction(a,c){
  if(a.dataset.action==='creator-tab'){activateTab(a);return true;}
+ if(a.dataset.action==='creator-account-modal'){c.openAccountModal?.();return true;}
+ if(a.dataset.action==='creator-logout'){c.logout?.();return true;}
  if(a.dataset.action==='creator-follow'){await toggleFollow(a,c);return true;}
  if(a.dataset.action==='creator-load-works'){await loadCreatorWorks(a,c);return true;}
  if(a.dataset.action==='creator-message'){if(a.disabled)return true;const help=a.dataset.help==='true';a.disabled=true;try{await openCreatorMessage(a.dataset.id,c,{help});}catch(error){if(error.status===401)c.creatorAuthenticate(a.dataset.id,help);else throw error;}finally{a.disabled=false;}return true;}

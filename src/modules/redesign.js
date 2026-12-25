@@ -127,6 +127,7 @@ export function createRedesign(bridge){
   examples:(r,ctx)=>lazyExamples().then(m=>m.renderExamples(r,ctx)),
   creator:(r,ctx)=>lazyCreatorProfile().then(m=>m.renderCreatorProfile(r,ctx)),
   expert:(r,ctx)=>lazyCreatorProfile().then(m=>m.renderCreatorProfile(r,ctx)),
+  profile:(r,ctx)=>lazyCreatorProfile().then(m=>m.renderUnifiedProfile(r,ctx)),
   case:(r,ctx)=>lazyProviders().then(m=>m.renderCase(r,ctx)),
   'provider-edit':(r,ctx)=>lazyCreatorProfile().then(m=>m.renderCreatorEdit(r,ctx))
  };
@@ -185,6 +186,10 @@ export function createRedesign(bridge){
  };
  c.creatorEditAuthenticate=()=>{setPending({kind:'navigate',route:{view:'provider-edit'}});bridge.showAuth();};
  c.navigate=navigate;c.publish=publish;c.toast=bridge.toast;c.storeDraft=storeDraft;c.showDialog=showDialog;
+ c.getState=bridge.getState;c.getAcceptedDemands=bridge.getAcceptedDemands;c.loadData=bridge.loadData;
+ c.openAccountModal=bridge.openAccountModal;c.logout=bridge.logout;
+ c.favoritesList=kind=>readLocal(favKey(kind),[]);
+ c.removeFavorite=(kind,id)=>favorite(kind,id,false);
  c.isFavorite=(kind,id)=>c.user&&readLocal(favKey(kind),[]).includes(id);
  const favKey=kind=>kind==='task'?`mijie.favorites.${c.user?.id}`:`mijie.${kind}Favorites.${c.user?.id}.v1`;
  function setPending(value){pending=value;value?writeLocal('mijie.pendingIntent.v1',value,true):removeLocal('mijie.pendingIntent.v1',true);}
@@ -586,7 +591,7 @@ export function createRedesign(bridge){
    const newSearchInteraction=postInteraction||infoFeedInteraction||((resumeSearch||fromHistory)&&route.view==='info'&&route.mode==='search'||(resumeCommunity||fromHistory)&&route.view==='community')&&(document.activeElement?.matches('input,textarea,select')||document.querySelector('dialog[open]')||document.activeElement!==document.body&&document.activeElement!==focused);
    if(!activeCard&&!restoreCardList&&!communityOverlay&&!newSearchInteraction)window.scrollTo({top:preserveScroll?scrollBefore:fromHistory?(history.state?.scrollY||0):0,behavior:'instant'});
    if(resumeSearch||fromHistory)searchState.restore(content,route,{initialFocus:focused});
-   if(['creator','expert','provider-edit'].includes(route.view))void lazyCreatorProfile().then(m=>seq===c.sequence&&m.mountCreatorControls(content,c));
+   if(['profile','creator','expert','provider-edit'].includes(route.view))void lazyCreatorProfile().then(m=>seq===c.sequence&&m.mountCreatorControls(content,c));
    if(route.view==='admin-console')void lazyAdminConsole().then(m=>seq===c.sequence&&m.mountAdminConsole(content,c.abort.signal));
    if(route.view==='works')mountWorksHub(content,c.abort.signal);
    if(route.view==='work'){

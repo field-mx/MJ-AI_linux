@@ -1,5 +1,6 @@
 import {syncThemeButtons, toggleSiteTheme} from './site-theme.js';
 import {deriveDockTheme} from './theme-contrast.js';
+import {mountMobileDrawer} from './mobile-drawer.js';
 
 const baseRoutes = {
   works: 'works', applications: 'info', news: 'info', community: 'community', users: 'users',
@@ -205,6 +206,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   const nav = pick('#global-nav');
   mountSectionTabs(frame,nav,view);
   const identity = pick('#identity-button');
+  const drawer = mountMobileDrawer(frame, identity, {prefix});
   const login = pick('.dock-login');
   const hide = pick('.global-dock-hide');
   const show = pick('.global-dock-show');
@@ -248,6 +250,7 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   function updateUser(user) {
     identity.hidden = !user;
     login.hidden = Boolean(user);
+    drawer.update(user);
     if (!user) {
       messageCount.textContent = '';
       discussionCount.textContent = '';

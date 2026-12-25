@@ -32,9 +32,9 @@ test('owners and visitors see their corresponding actions, with the work context
  assert.match(visitor,/data-action="creator-follow"[^>]*data-following="true" aria-pressed="true">已关注/);
  assert.match(visitor,/data-action="creator-message"[^>]+aria-label="私信" title="私信"><svg/);
  assert.match(visitor,/\?view=direct-help&amp;target=author&amp;work=MJ%3A2612\.00001">约单/);
- assert.doesNotMatch(visitor,/编辑个人资料|上架作品|复制主页链接/);
+ assert.doesNotMatch(visitor,/编辑资料|编辑个人资料|上架作品|复制主页链接/);
  const own=render({},{viewerId:'author'});
- assert.match(own,/\?view=provider-edit">编辑个人资料/);
+ assert.match(own,/\?view=provider-edit">编辑资料/);
  assert.match(own,/\?view=work-edit">上架作品/);
  assert.match(own,/data-action="creator-copy"[^>]*>复制主页链接/);
  assert.match(own,/立即上架你的第一个 AI 作品/);
@@ -52,14 +52,12 @@ test('works are the default tab, and the full cards link by work code or interna
  assert.match(html,/id="creator-posts"[^>]+ hidden>[\s\S]*?\?view=post&amp;id=post1/);
 });
 
-test('history panel and tab exist only when cases or tasks exist',()=>{
+test('tasks tab is shown for visitor profile and renders published tasks',()=>{
  assert.doesNotMatch(render(),/履历\/任务|creator-(?:tab-)?history/);
- for(const patch of [{cases:[{id:'case1',title:'案例',problem:'问题',outcome:'结果',detailAvailable:false}]},{tasks:[{id:'task1',title:'需求'}]}]){
-  const html=render(patch);
-  assert.match(html,/creator-tab creator-tab-secondary[^>]+aria-controls="creator-history"[^>]*>履历\/任务/);
-  assert.match(html,/id="creator-history"[^>]+ hidden>/);
- }
- assert.match(render({tasks:[{id:'task1',title:'需求'}]}),/\?view=task&amp;id=task1/);
+ const html=render({tasks:[{id:'task1',title:'需求'}]});
+ assert.match(html,/creator-tab[^>]+aria-controls="creator-tasks"[^>]*>发布的任务/);
+ assert.match(html,/id="creator-tasks"[^>]+ hidden>/);
+ assert.match(html,/\?view=task&amp;id=task1/);
 });
 
 test('profile user input is escaped and user-managed links require HTTPS without credentials',()=>{

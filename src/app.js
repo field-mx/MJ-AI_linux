@@ -2921,7 +2921,8 @@ document.querySelectorAll("[data-close-chat-dialog]").forEach(button => button.a
 
 async function init() {
   redesign = createRedesign({
-    getUser: currentUser, getState: () => state, showAuth, toast,
+    getUser: currentUser, getState: () => state, getAcceptedDemands: acceptedDemands, loadData, openAccountModal,
+    logout: () => $("#logout-button").click(), showAuth, toast,
     dismissAuth: () => { elements.authModal.close(); document.body.classList.remove('auth-pending'); },
     stopPolling: stopChatPolling,
     syncUnreadIndicator: renderUnreadIndicator,

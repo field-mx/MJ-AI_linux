@@ -106,8 +106,9 @@ test('public work pages and contributor profiles gate all author controls', () =
   assert.match(renderWorkDetailBody(payload, {viewerId: 'owner'}), /data-studio-owner/);
   assert.match(renderWorkDetailBody(payload, {viewerId: 'owner'}), /&lt;b&gt;标题&lt;\/b&gt;/);
   const owned = renderCreatorProfileBody(profile, {viewerId: 'owner'});
-  assert.match(owned, /\?view=work&amp;id=fixture&amp;customize=1/);
-  assert.match(owned, /\/tools\/easywrite\/\?customize=1/);
+  assert.doesNotMatch(owned, /\?view=work&amp;id=fixture&amp;customize=1/);
+  assert.doesNotMatch(owned, /\/tools\/easywrite\/\?customize=1/);
+  assert.match(owned, /\?view=work&amp;id=fixture/);
   assert.equal(ownedEasyWrite({canConfigure: true, viewerId: 'visitor', author: creator}, 'visitor'), null);
   assert.equal(ownedEasyWrite({canConfigure: true, viewerId: 'owner', author: creator}, 'owner').id, 'easywrite');
 });
