@@ -329,37 +329,39 @@
   .mobile-comment-row .community-reply-author .community-avatar {
     position: absolute;
     inset: 12px auto auto 0;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 
-  .mobile-comment-row .community-body { margin: 0; font-size: 15.5px; line-height: 1.55; }
-  .mobile-comment-row .community-date { margin: 4px 0 0; color: var(--reader-muted); font-size: 12.5px; }
-  .mobile-comment-row .portal-actions { margin: 0; gap: 5px 9px; flex-wrap: wrap; }
+  .mobile-comment-row .community-body { margin: 0; font-size: 14.5px; line-height: 1.55; }
+  .mobile-comment-row .comment-meta-row { margin: 6px 0 0; gap: 4px 12px; }
+  .mobile-comment-row .community-date { margin: 0; color: var(--reader-muted); font-size: 12px; }
+  .mobile-comment-row .portal-actions { margin: 0; gap: 10px; flex-wrap: wrap; }
 
   .mobile-comment-row .portal-actions :is(button, a) {
-    min-height: 32px;
-    padding: 3px 0;
+    min-height: 24px;
+    padding: 2px 0;
     color: var(--reader-muted);
     font-size: 12px;
   }
 
   .mobile-comment-row .mobile-comment-like {
     position: absolute;
-    top: 4px;
+    top: 10px;
     inset-inline-end: 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 3px;
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 17px;
+    min-width: 36px;
+    min-height: 28px;
+    padding: 2px 4px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
-  .mobile-comment-like svg { width: 19px; height: 19px; }
-  .mobile-comment-like span { font-size: 11px; }
+  .mobile-comment-like svg { width: 17px; height: 17px; }
+  .mobile-comment-like span { font-size: 12px; }
   .mobile-comment-row .mobile-comment-like[aria-pressed=true] { color: var(--site-alert); }
   .mobile-comment-like[aria-pressed=true] svg { fill: currentColor; }
 

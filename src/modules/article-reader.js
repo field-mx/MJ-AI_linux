@@ -12,12 +12,14 @@ function commentRow(item,authorId){
   return `<article class="mobile-comment-row" data-article-comment="${h(item.id)}" tabindex="-1">
     <p class="community-reply-author">${communityAvatar(item.author)}<strong>${h(item.author.name)}</strong>${label}</p>
     <div class="community-body">${h(item.body)}</div>
-    <p class="community-date"><time datetime="${h(item.createdAt)}">${h(date(item.createdAt))}</time></p>
-    <div class="portal-actions">
-      <button type="button" class="text-button mobile-comment-like like-button" data-article-action="comment-like" aria-pressed="${h(item.liked)}" aria-label="给评论点赞">${likeIcon}<span data-mobile-count data-like-count>${h(item.likeCount)}</span></button>
-      ${item.replyToId?'': '<button type="button" class="text-button" data-article-action="reply">回复</button>'}
-      ${item.canDelete?'<button type="button" class="text-button" data-article-action="delete">删除</button>':''}
+    <div class="comment-meta-row">
+      <p class="community-date"><time datetime="${h(item.createdAt)}">${h(date(item.createdAt))}</time></p>
+      <div class="portal-actions">
+        ${item.replyToId?'': '<button type="button" class="text-button" data-article-action="reply">回复</button>'}
+        ${item.canDelete?'<button type="button" class="text-button" data-article-action="delete">删除</button>':''}
+      </div>
     </div>
+    <button type="button" class="text-button mobile-comment-like like-button" data-article-action="comment-like" aria-pressed="${h(item.liked)}" aria-label="给评论点赞">${likeIcon}<span data-mobile-count data-like-count>${h(item.likeCount)}</span></button>
   </article>`;
 }
 
@@ -203,7 +205,7 @@ export function mountArticleReader(root,c,route,signal){
     target.hidden=!id;
     target.querySelector('span').textContent=id?'回复 @'+author.textContent:'';
     if(id)setExpanded(true);
-    else body.focus({preventScroll:true});
+    else if(footer?.dataset.composerExpanded==='true')body.focus({preventScroll:true});
     return true;
   }
   async function refresh({showComment=null,thread=null}={}){
@@ -233,7 +235,7 @@ export function mountArticleReader(root,c,route,signal){
       if(showComment){
         const posted=[...replies.querySelectorAll('[data-article-comment]')].find(node=>node.dataset.articleComment===showComment);
         body.blur();
-        revealReaderComments(posted||heading);
+        (posted||heading)?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       }
       setNotice('');
       return true;
@@ -260,22 +262,92 @@ export function mountArticleReader(root,c,route,signal){
     const selected=intent.selected??button?.getAttribute('aria-pressed')!=='true';
     const method=selected?'POST':'DELETE';
     if(isReaction(action))return react(button,intent,selected,method);
+    if(action==='send'){
+      const doc=reader.ownerDocument;
+      const prevBody=body.value,prevReplyToId=intent.replyToId||null;
+      const tempId='temp-'+intent.requestId;
+      const optItem={
+        id:tempId,
+        author:{id:c.user.id,name:c.user.name||'我',avatarUrl:c.user.avatarUrl||''},
+        body:intent.body,
+        createdAt:new Date().toISOString(),
+        liked:false,
+        likeCount:0,
+        replyToId:prevReplyToId,
+        canDelete:true,
+      };
+      const tpl=doc.createElement('template');
+      tpl.innerHTML=commentRow(optItem,reader.dataset.articleAuthor);
+      const optNode=tpl.content.firstElementChild;
+      optNode.classList.add('is-just-posted');
+      let insertedGroup=null,createdThread=null,emptyNode=null;
+      if(prevReplyToId){
+        const parentRow=[...replies.querySelectorAll('[data-article-comment]')].find(n=>n.dataset.articleComment===prevReplyToId);
+        const parentGroup=parentRow?.closest('.mobile-comment-group');
+        if(parentGroup){
+          let threadEl=parentGroup.querySelector('.mobile-comment-thread');
+          if(!threadEl){
+            threadEl=doc.createElement('details');
+            threadEl.className='mobile-comment-thread';
+            threadEl.dataset.articleThread=prevReplyToId;
+            threadEl.innerHTML='<summary>展开 1 条回复</summary>';
+            parentGroup.append(threadEl);
+            createdThread=threadEl;
+          }
+          threadEl.open=true;
+          threadEl.append(optNode);
+        }else{
+          replies.prepend(optNode);
+        }
+      }else{
+        emptyNode=replies.querySelector('.mobile-reader-empty');
+        if(emptyNode)emptyNode.remove();
+        insertedGroup=doc.createElement('div');
+        insertedGroup.className='mobile-comment-group';
+        insertedGroup.append(optNode);
+        replies.prepend(insertedGroup);
+      }
+      const totalEl=reader.querySelector('[data-article-comment-total]');
+      const deltaCount=d=>{
+        if(totalEl)totalEl.textContent=String(Math.max(0,(Number(totalEl.textContent)||0)+d));
+        for(const btn of [...findAll('focus'),...findAll('comment')]){
+          const n=btn.querySelector('[data-mobile-count]');
+          if(n)n.textContent=String(Math.max(0,(Number(n.textContent)||0)+d));
+        }
+      };
+      deltaCount(1);
+      body.value='';lastSubmission=null;syncEmpty();
+      selectReply(null);
+      setExpanded(false);
+      body.blur();
+      optNode.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      try{
+        const {item}=await request(path+'/comments',{method:'POST',headers:{'Idempotency-Key':intent.requestId},
+          body:JSON.stringify({body:intent.body,...(prevReplyToId?{replyToId:prevReplyToId}:{})}),signal});
+        if(!active())return;
+        if(optNode.isConnected)optNode.dataset.articleComment=item.id;
+        c.toast('评论已发布');
+      }catch(error){
+        if(!active())return;
+        if(insertedGroup)insertedGroup.remove();
+        else optNode.remove();
+        if(createdThread&&!createdThread.querySelector('[data-article-comment]'))createdThread.remove();
+        if(emptyNode&&!replies.querySelector('.mobile-comment-group'))replies.append(emptyNode);
+        deltaCount(-1);
+        body.value=prevBody;syncEmpty();
+        if(prevReplyToId)selectReply(prevReplyToId);
+        setExpanded(true);
+        if(error.status===401)c.mobileReaderAuthenticate(intent,c.user.id);
+        else say(error.message||'评论发布失败，内容已恢复');
+      }
+      return;
+    }
     busy=true;
     if(button)button.disabled=true;
     const send=form.querySelector('[type="submit"]');
     send.disabled=true;body.readOnly=true;
     try{
-      if(action==='send'){
-        const {item}=await request(path+'/comments',{method:'POST',headers:{'Idempotency-Key':intent.requestId},
-          body:JSON.stringify({body:intent.body,...(intent.replyToId?{replyToId:intent.replyToId}:{})}),signal});
-        if(!active())return;
-        body.value='';lastSubmission=null;syncEmpty();
-        const thread=replyToId;
-        selectReply(null);
-        setExpanded(false);
-        await refresh({showComment:item.id,thread});
-        if(active())c.toast('评论已发布');
-      }else if(action==='delete'){
+      if(action==='delete'){
         await request(path+'/comments/'+encodeURIComponent(id),{method:'DELETE',signal});
         if(active()){await refresh();if(active())c.toast('评论已删除');}
       }else if(action==='follow'){
