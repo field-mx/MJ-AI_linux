@@ -13,7 +13,12 @@ test('production legacy-host requests redirect before serving UI while the HTTPS
  const gateway=await get(server.baseUrl+'/?view=info',{host:'mijie.work','x-forwarded-proto':'https','x-real-ip':'203.0.113.1'});
  assert.equal(gateway.status,200);assert.equal(gateway.headers.get('cache-control'),'no-cache, must-revalidate');assert.ok(gateway.headers.get('etag'));
  const html=await gateway.text();const version=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url))).version;assert.ok(html.includes('v='+version));
- const code=await fetch(server.baseUrl+'/modules/info-feed-controls.js');assert.equal(code.headers.get('cache-control'),'no-cache, must-revalidate');assert.equal(code.headers.get('cloudflare-cdn-cache-control'),null);
+ const code=await fetch(server.baseUrl+'/modules/info-feed-controls.js');assert.equal(code.headers.get('cache-control'),'no-cache, must-revalidate');
+ for(const response of [gateway,code]){
+  assert.equal(response.headers.get('cloudflare-cdn-cache-control'),'no-store');
+  assert.equal(response.headers.get('cdn-cache-control'),'no-store');
+  assert.doesNotMatch(response.headers.get('cache-control'),/\bno-transform\b/i);
+ }
  assert.equal((await fetch(server.baseUrl+'/api/health')).status,200);
  assert.equal((await fetch(server.baseUrl+'/api/server/status',{headers:{'x-real-ip':'203.0.113.1','x-forwarded-proto':'https'}})).status,403);
 });

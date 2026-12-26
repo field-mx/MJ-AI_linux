@@ -2212,6 +2212,11 @@ async function serveStatic(req, res, url) {
     const versioned = url.searchParams.has('v') || /(?:^|[.-])[a-f\d]{8,64}\.[a-z0-9]+$/i.test(basename(file));
     const immutable = versioned && immutableTypes.has(extension) && !res.hasHeader('set-cookie');
     headers['cache-control'] = immutable ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate';
+    if (!immutable) {
+      // Keep browser validators while preventing a CDN from assigning its default asset TTL.
+      headers['cloudflare-cdn-cache-control'] = 'no-store';
+      headers['cdn-cache-control'] = 'no-store';
+    }
     const {etag, size, body} = variants[encoding];
     headers.etag = etag;
     if (matchesETag(req.headers['if-none-match'], etag)) {

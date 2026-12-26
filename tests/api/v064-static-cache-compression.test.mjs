@@ -76,6 +76,37 @@ test('static responses negotiate representations without changing application ro
     assert.equal((await get('/', 'br', {'if-none-match':'*'})).status, 304);
   });
 
+  await t.test('revalidated static files bypass CDN storage on GET, HEAD and 304 without disabling compression', async () => {
+    for (const [path, encoding, decode, source] of [
+      ['/main.js','br',brotliDecompressSync,code],
+      ['/main.css','gzip',gunzipSync,style],
+      ['/?view=profile','br',brotliDecompressSync,index],
+      ['/index.html?v=1','gzip',gunzipSync,index],
+      ['/missing.css?v=1','br',brotliDecompressSync,index]
+    ]) {
+      const first = await get(path, encoding);
+      assert.equal(decode(first.body).toString(), source);
+      const etag = first.headers.etag;
+      assert.match(etag, /^"[^"]+"$/);
+      for (const method of ['GET','HEAD']) {
+        const response = method === 'GET' ? first : await get(path, encoding, {}, method);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers['content-encoding'], encoding);
+        assert.equal(response.headers['content-length'], String(first.body.length));
+        const hit = await get(path, encoding, {'if-none-match':'W/' + etag}, method);
+        assert.equal(hit.status, 304);
+        assert.equal(hit.body.length, 0);
+        for (const {headers} of [response, hit]) {
+          assert.equal(headers['cache-control'], revalidate, path);
+          assert.equal(headers['cloudflare-cdn-cache-control'], 'no-store', path);
+          assert.equal(headers['cdn-cache-control'], 'no-store', path);
+          assert.equal(headers.etag, etag);
+          assert.equal(headers.vary, 'Accept-Encoding');
+        }
+      }
+    }
+  });
+
   await t.test('JS and CSS have distinct strong validators per representation and exact HEAD lengths', async () => {
     for (const [path, source] of [['/main.js?v=1',code],['/main.css?v=2',style],['/entry-f17395e11e613c58.css',style]]) {
       const etags = new Set();
@@ -101,6 +132,11 @@ test('static responses negotiate representations without changing application ro
         const hit = await get(path, accept, {'if-none-match':headers.etag}, 'HEAD');
         assert.equal(hit.status, 304);
         assert.equal(hit.headers.etag, headers.etag);
+        for (const result of [response, head, hit]) {
+          assert.equal(result.headers['cache-control'], immutable);
+          assert.equal(result.headers['cloudflare-cdn-cache-control'], undefined);
+          assert.equal(result.headers['cdn-cache-control'], undefined);
+        }
         assert.equal(hit.body.length, 0);
       }
       assert.equal(etags.size, 3);
@@ -217,6 +253,10 @@ test('static responses negotiate representations without changing application ro
     assert.equal(JSON.parse(api.body).ok, true);
     const tool = await get('/tools/easywrite/?v=1', 'br');
     assert.equal(tool.headers['cross-origin-embedder-policy'], 'require-corp');
+    for (const result of [api, tool]) {
+      assert.equal(result.headers['cloudflare-cdn-cache-control'], undefined);
+      assert.equal(result.headers['cdn-cache-control'], undefined);
+    }
     assert.match(tool.headers['content-security-policy'], /worker-src 'self'/);
     assert.match(tool.headers['cache-control'], /no-store/);
     for (const alias of ['/tools%2Feasywrite%2Findex.html?v=1', '/TOOLS/EasyWrite/index.html?v=2', '/tools/easy%77rite/index.html']) {
