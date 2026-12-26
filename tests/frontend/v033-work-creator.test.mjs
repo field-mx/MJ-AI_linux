@@ -31,7 +31,7 @@ test('the work and EasyWrite entries link back to the gallery and introduction a
   }
   assert.doesNotMatch(renderWorkDetailBody({author,work},{privatePreview:true}),/data-work-comments/);
   for (const html of [read('index.html'), easy]) {
-    assert.match(html,/work-creator\.css\?v=0\.33\.0/);
+    assert.match(html,/work-creator\.css\?v=0\.63\.0/);
     assert.match(html,/work-comments\.css\?v=0\.40\.0/);
   }
 });

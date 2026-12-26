@@ -14,7 +14,34 @@ export function renderWriterVideo(draft){
  const poster=draft.images[0]?.id;
  return `<video controls playsinline preload="metadata" aria-label="短视频预览" src="/api/me/community/media/${h(draft.video.id)}"${poster?` poster="/api/me/community/media/${h(poster)}"`:''}></video>`;
 }
-export function renderWriterImages(draft){return draft.images.map((image,i)=>`<figure data-writer-image="${h(image.id)}">${i===0?'<span class="community-cover-badge">封面</span>':''}<img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'本人配图')}" width="${h(image.width||200)}" height="${h(image.height||150)}"><figcaption><span class="community-writer-image-actions">${i>0?button('设为封面','community-cover-image',`data-id="${h(image.id)}"`,'text-button'):''}${i>0?button('←','community-move-image',`data-id="${h(image.id)}" data-dir="-1"`,'text-button'):''}${i<draft.images.length-1?button('→','community-move-image',`data-id="${h(image.id)}" data-dir="1"`,'text-button'):''}${button('移除','community-remove-image',`data-id="${h(image.id)}"`,'text-button')}</span><span data-writer-image-error hidden>图片暂时无法读取，文字仍在。</span></figcaption></figure>`).join('');}
+export function renderWriterImages(draft){
+ return draft.images.map((image,index)=>`<figure data-writer-image="${h(image.id)}">
+  <img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'配图 '+(index+1))}" width="${h(image.width||200)}" height="${h(image.height||150)}" draggable="false">
+  <figcaption data-writer-image-error hidden>图片暂不可用</figcaption>
+  ${index===0?'<span class="compose-cover" data-sort-cover>封面</span>':''}
+  <button type="button" class="compose-remove" data-sort-remove aria-label="删除第 ${index+1} 张图片">×</button>
+ </figure>`).join('');
+}
+
+export function renderWriterPreview(draft){
+ const slides=draft.video?[renderWriterVideo(draft)]:draft.images.map((image,i)=>
+  `<img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'配图 '+(i+1))}">`);
+ const title=draft.title.trim()||(draft.video?'视频分享':'未填写标题');
+ const topic=communityTopics.find(item=>item.id===draft.topic);
+ return `<article class="community-post-preview">
+  ${slides.length?`<div class="post-preview-slider" tabindex="0" role="region" aria-label="媒体预览">
+   ${slides.map((html,i)=>`<figure role="group" aria-label="第 ${i+1} 项，共 ${slides.length} 项">${html}</figure>`).join('')}
+  </div>`:''}
+  ${slides.length>1?`<div class="post-preview-dots" role="group" aria-label="切换图片">
+   ${slides.map((_,i)=>`<button type="button" data-slide-index="${i}" aria-label="查看第 ${i+1} 张图片" aria-pressed="${i===0}"></button>`).join('')}
+  </div>`:''}
+  <h3>${h(title)}</h3>
+  ${draft.subtitle?`<p class="muted">${h(draft.subtitle)}</p>`:''}
+  <div class="community-body">${h(draft.body.trim())}</div>
+  <p class="community-post-tags">${h(topic?.name)} ${(draft.tags||[]).map(t=>`<span class="community-tag">#${h(t)}</span>`).join(' ')}</p>
+ </article>`;
+}
+
 export function renderSelectedCommunityReferences(references=[]){
  if(!references.length)return '';
  return `<ul class="community-selected-references" aria-label="已带入的公开资料">${references.map(ref=>`<li class="community-tag-chip">
@@ -38,47 +65,66 @@ export async function renderPostEditor(route,c,freshPostId){
  const conflict=Boolean(item&&draft.baseVersion!==item.version||missing&&draft.baseVersion>0);
  c.communityWriter={ownerId:owner,id:draft.id,draft,item,conflict,latest:item,missing:missing&&draft.baseVersion>0,busy:false,uploading:false,sequence:0,storageFailed:!save.persisted};
  return `<section class="community-compose" aria-labelledby="community-compose-heading">
-  <header class="community-compose-heading"><div>${link('返回社区',{view:'community'},'text-button community-compose-back')}<h1 id="community-compose-heading">${item?'编辑帖子':'发布帖子'}</h1></div>${link('我的帖子与草稿',{view:'my-posts'},'secondary-button')}</header>
+  <header class="community-compose-heading">
+   ${link('返回社区',{view:'community'},'text-button community-compose-back')}
+   <h1 id="community-compose-heading">${item?'编辑帖子':'发布帖子'}</h1>
+  </header>
   ${c.communityComposeNotice?.ownerId===owner&&c.communityComposeNotice.id===draft.id?'<p class="section-note" role="status">'+h(c.communityComposeNotice.text)+'</p>':''}
   <form id="community-editor" class="community-editor portal-form" data-post-id="${h(draft.id)}">
-   <div class="community-compose-state"><p data-community-writer-status role="status">${!save.persisted?'浏览器未能保存草稿，当前仅本页内存可用，请复制正文备份。':conflict?'远端状态已有变化，当前输入已保留；发布前请核对最新版本。':'草稿自动保存在本设备。'}</p><p data-community-server-state>${item?h(labels[item.status]||'未公开')+(item.moderationHidden?' · 管理隐藏，不能重新发布':''):'尚未发布'}</p></div>
-   <div data-community-conflict ${conflict?'':'hidden'}><p>先查看最新记录，再明确决定使用哪份内容。不会自动覆盖服务器的新版本。</p>${button('查看最新版本','community-view-latest')}${button('保留本地内容，基于最新版本继续','community-rebase')}${button('载入最新内容替换本地稿','community-load-latest')}</div>
-   <div class="community-compose-fields">
-    <section class="community-editor-media" aria-labelledby="community-compose-images">
-     <h2 id="community-compose-images">图片或短视频 <small>可选</small></h2>
-     <label class="community-video-drop" data-video-drop>
-      <strong>添加短视频</strong><span>拖入或选择 1 个 MP4、WebM 文件，最大 25 MB</span>
-      <input type="file" id="community-video-input" accept="video/mp4,video/webm,.mp4,.webm">
-     </label>
-     <div class="community-video-preview" data-video-preview>${renderWriterVideo(draft)}</div>
-     <p role="status" data-video-status></p>
-     <button type="button" class="secondary-button" data-video-remove hidden>移除视频</button>
-     <label class="community-upload-zone" for="community-image-input"><span class="community-upload-icon" aria-hidden="true">+</span><strong data-image-prompt>添加图片</strong><span data-image-limit>最多 9 张，支持 JPG、PNG 和 WebP</span><input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp" multiple></label>
-     <p class="community-upload-hint">视频可搭配一张封面图。发布前仅自己可见，请上传你有权公开的内容。</p>
-     <div data-community-writer-images>${renderWriterImages(draft)}</div><p data-community-upload-status role="status"></p>
-    </section>
-    <div class="community-compose-copy">
-     <label>标题 <span class="community-char-count" data-char-count="title">${draft.title.length}/200</span><input name="title" maxlength="200" required value="${h(draft.title)}" placeholder="填写一个清晰有吸引力的标题"></label>
-     <label>小标题（可选）<input name="subtitle" maxlength="60" value="${h(draft.subtitle||'')}" placeholder="一句话补充亮点"></label>
-     <label>正文 <span class="community-char-count" data-char-count="body">${draft.body.length}/20000</span><textarea name="body" maxlength="20000" rows="8" required placeholder="分享你的真实经验、踩坑过程或想讨论的问题…">${h(draft.body)}</textarea></label>
-     <label>频道分类<select name="topic">${communityTopics.map(topic=>`<option value="${topic.id}" ${draft.topic===topic.id?'selected':''}>${topic.name}</option>`).join('')}</select></label>
-     <div class="community-tags-editor" data-community-tags-editor>
-      <label>话题标签（最多 5 个）
-       <div class="community-tag-input-row">
-        <input type="text" data-community-tag-input maxlength="20" placeholder="输入标签后回车，或点击下方推荐">
-        <button type="button" class="secondary-button" data-community-tag-add>添加</button>
-       </div>
-      </label>
-      <div class="community-selected-tags" data-community-selected-tags>${(draft.tags||[]).map(t=>`<span class="community-tag-chip">#${h(t)} <button type="button" data-community-tag-remove="${h(t)}" aria-label="移除标签 ${h(t)}">×</button></span>`).join('')}</div>
-      <div class="community-suggested-tags"><span class="muted small">热门标签：</span>${popularCommunityTags.map(t=>`<button type="button" class="community-tag-suggest${(draft.tags||[]).includes(t)?' is-selected':''}" data-community-tag-pick="${h(t)}">#${h(t)}</button>`).join('')}</div>
-     </div>
-     <div data-community-selected-references>${renderSelectedCommunityReferences(draft.selectedReferences)}</div>
-    </div>
+   <div data-community-conflict ${conflict?'':'hidden'}>
+    <p>${missing?'原帖已不可用，已保留本地草稿。':'原帖有新版本，请选择要保留的内容。'}</p>
+    ${button('查看新版本','community-view-latest') }${button('保留本地稿','community-rebase')}${button('载入新版本','community-load-latest')}
    </div>
+   <p data-community-moderated role="alert" ${item?.moderationHidden?'':'hidden'}>帖子已被隐藏，暂时无法发布。</p>
+   <section class="community-editor-media" aria-label="图片和短视频">
+    <div class="post-drop-shell">
+     <div class="post-drop" data-video-drop>
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 4-5 6 6"/></svg>
+      <strong data-image-prompt>添加图片或短视频</strong>
+      <span><span class="post-drop-hint">拖入文件或粘贴图片 · </span><span data-image-limit>最多 9 张图片或 1 段视频（25 MB 内）</span></span>
+      <input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm" multiple hidden>
+     </div>
+     <button type="button" data-pick-video aria-label="选择 MP4 或 WebM 短视频" title="添加短视频">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>
+     </button>
+     <input type="file" id="community-video-input" accept="video/mp4,video/webm,.mp4,.webm" hidden>
+    </div>
+    <div class="post-video-player">
+     <div class="community-video-preview" data-video-preview>${renderWriterVideo(draft)}</div>
+     <button type="button" class="compose-remove" data-video-remove aria-label="删除视频" hidden>×</button>
+    </div>
+    <div data-community-writer-images>${renderWriterImages(draft)}</div>
+    <p role="status" data-community-upload-status></p>
+   </section>
+   <div class="post-writing">
+    <label class="post-title"><span class="sr-only">标题</span>
+     <input name="title" maxlength="200" ${draft.video?'':'required'} value="${h(draft.title)}" placeholder="添加标题" aria-describedby="post-title-left">
+     <span id="post-title-left" data-char-count="title" hidden></span>
+    </label>
+    <label class="post-body"><span class="sr-only">正文</span>
+     <textarea name="body" maxlength="20000" rows="4" ${draft.video?'':'required'} placeholder="分享你的想法…">${h(draft.body)}</textarea>
+    </label>
+   </div>
+   <fieldset class="post-channels">
+    <legend class="sr-only">选择频道</legend>
+    <div class="post-channel-strip">${communityTopics.map(t=>`<label><input type="radio" name="topic" value="${h(t.id)}" ${draft.topic===t.id?'checked':''}><span>${h(t.name)}</span></label>`).join('')}</div>
+   </fieldset>
+   <div class="community-tags-editor" data-community-tags-editor>
+    <div class="post-tag-line">
+     <div data-community-selected-tags>${(draft.tags||[]).map(t=>`<span class="community-tag-chip">#${h(t)} <button type="button" data-community-tag-remove="${h(t)}" aria-label="移除标签 ${h(t)}">×</button></span>`).join('')}</div>
+     <input type="text" data-community-tag-input maxlength="20" placeholder="# 添加话题，回车确认" aria-label="添加话题，按回车确认，最多 5 个">
+    </div>
+    <div class="community-suggested-tags" aria-label="热门话题">${popularCommunityTags.map(t=>`<button type="button" class="community-tag-suggest" data-community-tag-pick="${h(t)}" aria-pressed="${(draft.tags||[]).includes(t)}">#${h(t)}</button>`).join('')}</div>
+   </div>
+   <div data-community-selected-references>${renderSelectedCommunityReferences(draft.selectedReferences)}</div>
    <div class="community-compose-footer">
-    <p data-community-writer-error role="alert"></p>
-    <label class="community-public-confirm"><input type="checkbox" name="confirmPublic" checked><span>我已核对内容，确认公开发布到社区。</span></label>
-    <div class="portal-actions"><button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布本次修改':'发布笔记'}</button>${button('预览效果','community-preview','','secondary-button')}${button('存草稿','community-save-draft')}${item?.status==='published'?button('撤回当前公开版本','community-withdraw',`data-id="${h(item.id)}"`):''}</div>
+    <span data-community-writer-status>${save.persisted&&(local||!item)?'已保存':''}</span>
+    <div class="portal-actions">
+     ${button('存草稿','community-save-draft','','text-button')}
+     ${button('预览','community-preview','','secondary-button')}
+     <button type="submit" class="primary-button" data-community-publish ${item?.moderationHidden||c.communityWriter.missing?'disabled':''}>${item?.status==='published'?'发布修改':'发布'}</button>
+     ${item?.status==='published'?button('撤回帖子','community-withdraw',`data-id="${h(item.id)}"`,'text-button'):''}
+    </div>
    </div>
   </form>
  </section>`;

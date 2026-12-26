@@ -186,8 +186,8 @@ test('求助帖频道紧随 AI提问，新草稿预选求助帖并保留已有�
   const editor = {user:viewer,communityDrafts:{
     get:() => localDraft,save:(owner,draft) => ({draft,persisted:true})
   },get:missingPost};
-  assert.match(await renderPostEditor(route,editor),/<option value="help" selected>求助帖<\/option>/);
-  assert.match(await renderPostEditor({...route,topic:undefined},editor),/<option value="general" selected>/);
+  assert.match(await renderPostEditor(route,editor),/<input type="radio" name="topic" value="help" checked><span>求助帖<\/span>/);
+  assert.match(await renderPostEditor({...route,topic:undefined},editor),/<input type="radio" name="topic" value="general" checked>/);
 
   localDraft = {...newCommunityDraft(viewer.id,route.id),topic:'practice'};
   await renderPostEditor(route,editor);

@@ -34,29 +34,46 @@ function selectedChips(models){
  }).join('');
 }
 
-function modelOptions(group,models){
- return group.models.map(name=>`<button type="button" class="work-model-chip" data-work-model-option="${h(name)}" aria-pressed="${selectedIndex(models,group.company,name)>=0}">${h(name)}</button>`).join('');
+const catalog=groups.flatMap(group=>group.models.map(model=>({company:group.company,label:group.label,logoUrl:group.logoUrl,model})));
+const quickNames=['GPT-5','Claude 4.5 Sonnet','DeepSeek-R1','GPT-6.2 Astra','o3'];
+const quick=quickNames.map(name=>catalog.find(entry=>entry.model===name)).filter(Boolean);
+const compact=text=>text.toLowerCase().replace(/[\s._/-]+/gu,'');
+export function searchWorkModels(query,provider=''){
+ const needle=compact(query);
+ return catalog.filter(item=>(!provider||item.company===provider)&&compact(item.label+' '+item.model).includes(needle));
 }
-
+function quickOptions(models){
+ return quick.map(item=>`<button type="button" class="work-model-chip" data-work-model-option="${h(item.model)}"
+  aria-pressed="${selectedIndex(models,item.company,item.model)>=0}">${logo(item,true)}${h(item.model)}</button>`).join('');
+}
 export function renderWorkModelsPicker(work){
  const models=work?normalizeUsedModels(work.usedModels?.length?work.usedModels:LEGACY_DEFAULT_USED_MODELS):[];
- const active=groups.find(entry=>entry.company===models[0]?.company)||groups[0];
- return `<fieldset class="work-model-picker" data-work-models-picker data-models="${h(JSON.stringify(models))}" tabindex="-1" aria-describedby="work-model-error">
+ return `<fieldset class="work-model-picker" data-work-models-picker data-models="${h(JSON.stringify(models))}" aria-describedby="work-model-error">
   <legend>所用 AI 模型（必填，可多选）</legend>
+  <div class="work-model-row work-model-quick" role="group" aria-label="常用模型">${quickOptions(models)}</div>
+  <div class="work-model-command">
+   <input data-work-model-search role="combobox" aria-label="搜索模型或公司" aria-expanded="false" aria-autocomplete="list"
+    aria-controls="work-model-results" autocomplete="off" spellcheck="false" placeholder="搜索模型或公司">
+   <div class="work-model-menu" hidden>
+    <div class="work-model-filters" role="group" aria-label="按模型公司筛选">
+     <button type="button" data-work-model-all aria-current="true">全部</button>
+     ${groups.map(group=>`<button type="button" data-work-model-tab="${h(group.company)}" aria-current="false">${h(group.label)}</button>`).join('')}
+    </div>
+    <div id="work-model-results" role="listbox" aria-label="匹配模型" aria-multiselectable="true"></div>
+    <p role="status" data-model-empty hidden>无匹配模型，可在下方补充</p>
+   </div>
+  </div>
   <div class="work-model-row" data-work-model-selected aria-label="已选模型" aria-live="polite">${selectedChips(models)}</div>
   <p id="work-model-error" role="alert" data-work-model-error></p>
-  <div class="work-model-tabs" role="tablist" aria-label="模型公司">${groups.map((group,i)=>`<button type="button" role="tab"
-    id="work-model-tab-${h(i)}" data-work-model-tab="${h(group.company)}" aria-controls="work-model-options" aria-selected="${group===active}" tabindex="${group===active?'0':'-1'}">
-    ${logo(group,true)}${h(group.label)}
-   </button>`).join('')}</div>
-  <div class="work-model-row" id="work-model-options" role="tabpanel" aria-labelledby="work-model-tab-${h(groups.indexOf(active))}">${modelOptions(active,models)}</div>
-  <div class="work-model-custom">
-   <label for="work-model-name">其他/新模型补充</label>
-   <select aria-label="自定义模型公司" data-work-model-company>${WORK_MODEL_CATALOG.map(group=>
-    `<option value="${h(group.company)}"${group.company==='Local'?' selected':''}>${h(group.label)}</option>`).join('')}</select>
-   <input id="work-model-name" data-work-model-name maxlength="80" autocomplete="off" placeholder="输入模型名称">
-   <button type="button" data-work-model-add class="secondary-button">添加</button>
-  </div>
+  <details class="work-model-other">
+   <summary>补充其他模型</summary>
+   <div class="work-model-custom">
+    <select aria-label="自定义模型公司" data-work-model-company>${WORK_MODEL_CATALOG.map(group=>
+     `<option value="${h(group.company)}"${group.company==='Local'?' selected':''}>${h(group.label)}</option>`).join('')}</select>
+    <input id="work-model-name" aria-label="自定义模型名称" data-work-model-name maxlength="80" autocomplete="off" placeholder="输入模型名称">
+    <button type="button" data-work-model-add class="secondary-button">添加</button>
+   </div>
+  </details>
  </fieldset>`;
 }
 
@@ -65,87 +82,122 @@ export function mountWorkModelsPicker(container,signal){
  if(!root)return;
  const models=JSON.parse(root.dataset.models);
  root.removeAttribute('data-models');
- const tabs=[...root.querySelectorAll('[data-work-model-tab]')];
- const panel=root.querySelector('[role="tabpanel"]');
  const selected=root.querySelector('[data-work-model-selected]');
  const error=root.querySelector('[data-work-model-error]');
  const company=root.querySelector('[data-work-model-company]');
  const input=root.querySelector('[data-work-model-name]');
- let active=groups[tabs.findIndex(tab=>tab.getAttribute('aria-selected')==='true')];
-
- function selectTab(tab){
-  active=groups[tabs.indexOf(tab)];
-  for(const item of tabs){
-   item.tabIndex=item===tab?0:-1;
-   item.setAttribute('aria-selected',String(item===tab));
-  }
-  panel.setAttribute('aria-labelledby',tab.id);
-  panel.innerHTML=modelOptions(active,models);
-  if(!input.value.trim())company.value=active.company;
-  tab.focus({preventScroll:true});
-  tab.scrollIntoView({block:'nearest',inline:'nearest'});
+ const search=root.querySelector('[data-work-model-search]');
+ const command=root.querySelector('.work-model-command');
+ const menu=root.querySelector('.work-model-menu');
+ const list=root.querySelector('[role=listbox]');
+ const empty=root.querySelector('[data-model-empty]');
+ const quickButtons=[...root.querySelectorAll('[data-work-model-option]')];
+ const filters=[...root.querySelectorAll('.work-model-filters button')];
+ let provider='',items=[],active=-1;
+ const chosen=item=>selectedIndex(models,item.company,item.model)>=0;
+ function highlight(index){
+  list.children[active]?.removeAttribute('data-active');
+  active=index;
+  const row=list.children[index];
+  if(!row){search.removeAttribute('aria-activedescendant');return;}
+  row.dataset.active='';
+  search.setAttribute('aria-activedescendant',row.id);
+  const rect=row.getBoundingClientRect(),box=list.getBoundingClientRect();
+  if(rect.bottom>box.bottom)list.scrollTop+=rect.bottom-box.bottom;
+  else if(rect.top<box.top)list.scrollTop-=box.top-rect.top;
+ }
+ function open(){
+  menu.hidden=false;
+  search.setAttribute('aria-expanded','true');
+  items=searchWorkModels(search.value,provider);
+  list.innerHTML=items.map((item,i)=>`<div role="option" id="work-model-result-${i}" data-model-index="${i}"
+   aria-selected="${chosen(item)}">${logo(item,true)}<span>${h(item.model)}</span><small>${h(item.label)}</small></div>`).join('');
+  empty.hidden=items.length>0;
+  list.scrollTop=0;
+  highlight(-1);
+ }
+ function close(){
+  menu.hidden=true;
+  search.setAttribute('aria-expanded','false');
+  search.removeAttribute('aria-activedescendant');
  }
  function refresh(){
   error.textContent='';
   root.removeAttribute('aria-invalid');
   selected.innerHTML=selectedChips(models);
-  for(const option of panel.querySelectorAll('[data-work-model-option]')){
-   option.setAttribute('aria-pressed',String(selectedIndex(models,active.company,option.dataset.workModelOption)>=0));
-  }
+  quickButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(chosen(quick[i]))));
+  items.forEach((item,i)=>list.children[i].setAttribute('aria-selected',String(chosen(item))));
+  root.dispatchEvent(new Event('input',{bubbles:true}));
  }
- function add(item){
-  if(models.length>=WORK_MODEL_LIMIT){
+ function toggle({company,model}){
+  const index=selectedIndex(models,company,model);
+  if(index>=0)models.splice(index,1);
+  else if(models.length>=WORK_MODEL_LIMIT){
    error.textContent='最多选择 '+WORK_MODEL_LIMIT+' 个模型';
    return false;
-  }
-  models.push(item);
+  }else models.push({company,model});
   refresh();
   return true;
  }
  function addCustom(){
   const [item]=normalizeUsedModels([{company:company.value,model:input.value}]);
   if(!item)error.textContent='请输入模型名称';
-  else if(selectedIndex(models,item.company,item.model)>=0)error.textContent='已选择该模型';
-  else if(add(item))input.value='';
+  else if(chosen(item))error.textContent='已选择该模型';
+  else if(toggle(item))input.value='';
   input.focus();
  }
  function validate(){
   if(models.length)return true;
   root.setAttribute('aria-invalid','true');
   error.textContent='请至少选择一个本案例使用的模型';
-  root.focus({preventScroll:true});
+  search.focus({preventScroll:true});
   root.scrollIntoView({block:'center'});
   return false;
  }
+ search.addEventListener('focus',open,{signal});
+ search.addEventListener('click',()=>{if(menu.hidden)open();},{signal});
+ search.addEventListener('input',open,{signal});
+ command.addEventListener('focusout',event=>{if(!command.contains(event.relatedTarget))close();},{signal});
+ menu.addEventListener('mousedown',event=>{if(event.target.closest('[role=option],button'))event.preventDefault();},{signal});
  root.addEventListener('click',event=>{
+  const row=event.target.closest('[data-model-index]');
+  if(row){
+   const index=Number(row.dataset.modelIndex);
+   toggle(items[index]);highlight(index);
+   return;
+  }
   const button=event.target.closest('button');
   if(!button)return;
-  const {workModelTab,workModelOption,workModelRemove}=button.dataset;
-  if(workModelTab)selectTab(button);
-  else if(workModelOption){
-   const index=selectedIndex(models,active.company,workModelOption);
-   if(index<0)add({company:active.company,model:workModelOption});
-   else{models.splice(index,1);refresh();}
-  }else if(workModelRemove!==undefined){
-   const index=Number(workModelRemove);
-   models.splice(index,1);
-   refresh();
-   (selected.querySelectorAll('button')[Math.min(index,models.length-1)]||tabs[groups.indexOf(active)]).focus();
+  if(filters.includes(button)){
+   provider=button.dataset.workModelTab||'';
+   filters.forEach(item=>item.setAttribute('aria-current',String(item===button)));
+   search.focus({preventScroll:true});open();
+  }else if(quickButtons.includes(button))toggle(quick[quickButtons.indexOf(button)]);
+  else if(button.hasAttribute('data-work-model-remove')){
+   const index=Number(button.dataset.workModelRemove);
+   toggle(models[index]);
+   (selected.querySelectorAll('button')[Math.min(index,models.length-1)]||search).focus();
   }else if(button.hasAttribute('data-work-model-add'))addCustom();
  },{signal});
  root.addEventListener('keydown',event=>{
-  if(event.isComposing)return;
+  if(event.isComposing||event.keyCode===229)return;
   if(event.target===input&&event.key==='Enter'){
-   event.preventDefault();
-   addCustom();
-   return;
+   event.preventDefault();addCustom();return;
   }
-  const index=tabs.indexOf(event.target);
-  if(index<0)return;
-  const next={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1};
-  if(!Object.hasOwn(next,event.key))return;
+  if(event.target!==search)return;
+  if(event.key==='Escape'&&!menu.hidden){
+   event.preventDefault();event.stopPropagation();close();return;
+  }
+  if(!['ArrowDown','ArrowUp','Enter'].includes(event.key))return;
   event.preventDefault();
-  selectTab(tabs[next[event.key]]);
+  if(menu.hidden)open();
+  const size=items.length;
+  if(!size)return;
+  if(event.key==='Enter'){
+   if(active<0)highlight(0);
+   toggle(items[active]);
+  }else if(event.key==='ArrowDown')highlight((active+1)%size);
+  else highlight(active<=0?size-1:active-1);
  },{signal});
  root.form.addEventListener('click',event=>{
   if(event.target.closest('[data-submit-mode]')&&!validate())event.preventDefault();

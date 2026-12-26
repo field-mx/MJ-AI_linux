@@ -18,6 +18,7 @@ import {applicationSearchRoute,applicationSearchReturn} from './application-sear
 import {createApplicationSearchState} from './application-search-state.js';
 import {renderCommunity,renderPost} from '../pages/community.js';
 import {mountCommunity} from './community-controls.js';
+import {isComposeView,mountComposeFrame} from './compose-primitives.js';
 import {createReplyDraftStore} from './community-reply-drafts.js';
 import {captureReplyDraft,replyMayLeave,mountDiscussionPrivate,mountDiscussionBadge} from './community-discussion.js';
 import {createCommunitySelectionStore,prepareCommunityQuestion,renderCommunitySelectionBanner,referencesFromContext} from './community-context.js';
@@ -88,6 +89,18 @@ const lazyPublicProfiles = () => lazy('./public-profile-controls.js', () => impo
 export function createRedesign(bridge){
  const $=s=>document.querySelector(s);
  const readerViewport=window.matchMedia(mobileReaderQuery);
+ const composeViewport=window.matchMedia(mobilePortalQuery);
+ function syncComposeViewport(){
+  if(composeViewport.matches&&isComposeView(c.route.view))document.body.dataset.mobileCompose='1';
+  else delete document.body.dataset.mobileCompose;
+ }
+ function mountComposer(content,route){
+  if(!isComposeView(route.view))return;
+  mountComposeFrame(content,route.view,{
+   signal:c.abort.signal,
+   cancel:()=>navigate(route.view==='publish'?{view:'market',mode:'publish'}:{view:route.view==='work-edit'?'my-works':'community'})
+  });
+ }
  const readerView=route=>route.view==='post'||route.view==='article';
  const renderers={
   learn:renderLearn,
@@ -198,6 +211,7 @@ export function createRedesign(bridge){
  const globalSearchText=route=>applicationSearchReturn(route)?.q??route.q??'';
  function showDialog(title,html){$('#rd-dialog').innerHTML=`<header><h2>${h(title)}</h2>${button('关闭','close-dialog','','text-button')}</header><div class="modal-body">${html}</div>`;if(!$('#rd-dialog').open)$('#rd-dialog').showModal();}
  function shell(){
+  syncComposeViewport();
   c.user=bridge.getUser();setReadOwner(c.user);c.refreshDiscussionBadge?.();bridge.syncUnreadIndicator?.();document.body.classList.add('redesign-active');
   globalDock.update(c.user);
   document.querySelectorAll('#global-nav [data-view]').forEach(a=>{const active=a.dataset.view===sectionFor(c.route);a.classList.toggle('is-active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
@@ -233,7 +247,18 @@ export function createRedesign(bridge){
   $('#comparison-bar').innerHTML=c.comparison.length?`<span>已选 ${c.comparison.length}/4 个模型</span>${button('去对比','compare-open',c.comparison.length<2?'disabled':'','primary-button')}${button('清空','compare-clear')}`:'';
   $('#comparison-bar').classList.toggle('is-hidden',!c.comparison.length||!['rankings','models','model','compare'].includes(c.route.view));
  }
- function storeDraft(){if(!c.draft)return false;c.draft.updatedAt=new Date().toISOString();if(c.user)c.draft.ownerId=c.user.id;const saved=writeLocal(c.user?`mijie.taskDrafts.${c.user.id}.v1`:'mijie.guestDraft.v1',c.draft,!c.user);c.draftSaveFailed=!saved;if(!saved){if(!c.warnedStorage)bridge.toast('浏览器不允许保存草稿，当前内容仅在本次页面中保留，请先复制备份');c.warnedStorage=true;if($('#draft-save-status'))$('#draft-save-status').textContent='浏览器未能保存草稿，刷新可能丢失，请复制备份。';}else{c.warnedStorage=false;if($('#draft-save-status'))$('#draft-save-status').textContent='草稿按账号保存在当前设备，有效期7天；不会自动发布。';}return saved;}
+ function storeDraft(){
+  if(!c.draft)return false;
+  c.draft.updatedAt=new Date().toISOString();
+  if(c.user)c.draft.ownerId=c.user.id;
+  const saved=writeLocal(c.user?`mijie.taskDrafts.${c.user.id}.v1`:'mijie.guestDraft.v1',c.draft,!c.user);
+  c.draftSaveFailed=!saved;
+  const badge=$('#draft-save-status');
+  if(badge)badge.textContent=saved?'已保存':'未保存';
+  if(!saved&&!c.warnedStorage)bridge.toast('草稿未能保存到设备，请先备份正文。','warning');
+  c.warnedStorage=!saved;
+  return saved;
+ }
  function currentTaskDraft(ownerId=c.user?.id||null){const key=ownerId?`mijie.taskDrafts.${ownerId}.v1`:'mijie.guestDraft.v1',stored=readLocal(key,null,!ownerId),anonymous=ownerId?restoreTaskDraft(c.draft):null;if(anonymous){if(restoreTaskDraft(stored,{ownerId}))c.draftNotice='已保留账号草稿文字，并合并本次选择的资料背景。';return mergeLoginTaskDraft(stored,anonymous,ownerId);}const current=!ownerId||c.draft?.ownerId===ownerId?restoreTaskDraft(c.draft,{ownerId}):null,valid=current||restoreTaskDraft(stored,{ownerId});if(valid)return valid;if(stored){removeLocal(key,!ownerId);c.draftNotice='原草稿已过期或无法恢复，已新建草稿。不会自动发布。';}return createDraftFromContext();}
  function draftFromForm(){const form=$('#publish-form');if(!form||!c.draft)return;const f=new FormData(form);Object.assign(c.draft,{title:String(f.get('title')||''),description:String(f.get('description')||''),budget:f.get('budget'),category:f.get('category'),industryId:f.get('industryId')||null,deadline:f.get('deadline'),tags:String(f.get('tags')||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});if(c.draft.journeyContext){c.draft.journeyContext.goal=String(f.get('journeyGoal')||'');c.draft.journeyContext.deliverables=String(f.get('journeyDeliverables')||'').split('\n').map(s=>s.trim()).filter(Boolean);c.draft.journeyContext.constraints={...c.draft.journeyContext.constraints,budgetNote:String(f.get('journeyBudgetNote')||'')};}c.dirty=true;storeDraft();}
  async function publish(context=c.context){
@@ -387,7 +412,7 @@ export function createRedesign(bridge){
   let newsInputs=preservingNews?newsInputSnapshot(preserveApplicationDraft,preserveGlobalInputs):[],contentReplaced=false;
   if(route.view==='compare'){c.comparison=[...new Set(String(route.ids||'').split(',').filter(Boolean))].slice(0,4);writeLocal('mijie.compare.v1',c.comparison,true);}
   if(route.view==='orders')ordersRoute={...route};
-  if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>草稿已保存在当前设备。你可以继续编辑，或保存草稿并离开。</p>${button('继续编辑','close-dialog')}${button('保存并离开','leave-publish','','primary-button')}`);return;}
+  if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>${c.draftSaveFailed?'设备未能保存草稿，离开后可能丢失内容。':'草稿已保存在当前设备。'}</p>${button('继续编辑','close-dialog')}${button(c.draftSaveFailed?'仍要离开':'保存并离开','leave-publish','','primary-button')}`);return;}
   if((!isPublic(route)||route.view==='creator'&&!route.id)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
   // Only this navigation knows which ID it allocated. URL parameters cannot supply this signal.
   const freshPostId=route.view==='post-edit'&&!route.id?clientId():undefined;
@@ -582,6 +607,7 @@ export function createRedesign(bridge){
    if(seq!==c.sequence)return;
    content.dataset.ready='true';content.setAttribute('aria-busy','false');
    if(deferred)return;
+   mountComposer(content,route);
    if(preserveScroll&&(focusName||focusId||applicationFocus)&&(document.activeElement===document.body||document.activeElement===focused)){
     const el=(focusId?document.getElementById(focusId):null)||(focusName?content.querySelector('[name="'+CSS.escape(focusName)+'"]'):null)||applicationFocusTarget(applicationFocus,content);
     el?.focus({preventScroll:true});if(selection!==null&&el?.setSelectionRange)try{el.setSelectionRange(selection,selection);}catch{}
@@ -613,6 +639,7 @@ export function createRedesign(bridge){
      }});
     if(route.customize&&(!workStudio||route.customize!=='1')){delete route.customize;history.replaceState(history.state,'',routeUrl(route));}
    }
+   if(route.view==='publish')void lazyPublish().then(m=>{if(seq===c.sequence)m.mountPublish(content,c);});
    if(route.view==='work-edit')void lazyWorkEditor().then(m=>seq===c.sequence&&m.mountWorkEditor(content,c));
    if(route.view==='info'&&route.mode!=='search')unmountInfoFeed=mountInfoFeed(content,route,c,{restore:restoringInfoFeed,preserveViewport:Boolean(infoFeedInteraction),initialFocus:focused});
    if(route.view==='info')unmountNews=mountNewsFeedControls(content,{onNotice:text=>c.newsNotice=text,onUpdated:()=>navigate(c.route,{replace:true,preserveScroll:true,force:true})});
@@ -662,6 +689,7 @@ export function createRedesign(bridge){
    }
    if(communityOverlay){communityOverlay.resize?.abort();postDialog?.close();communityOverlay.motion.reset();c.communityOverlay=null;document.body.classList.remove('community-reader-open');delete document.body.dataset.readerSource;document.documentElement.classList.remove('reader-scroll-lock');document.documentElement.style.removeProperty('--reader-scrollbar-gap');}
    content.innerHTML=empty(error.message)+(route.view==='post'?link('返回社区内容流',communityReturnRoute(route),'secondary-button community-return'):'');
+   mountComposer(content,route);
   }
  }
  function syncLegacy(method='replaceState'){
@@ -874,7 +902,12 @@ export function createRedesign(bridge){
    case 'duplicate-task':c.draft=createDraftFromContext({existingDraft:{...c.task,id:undefined,requestId:undefined}});c.draft.requestId=clientId();c.draft.context=null;await publish(null);break;
    case 'task-rooms':await requireLogin({kind:'navigate',route:{view:'rooms'}},()=>bridge.taskRooms(a.dataset.taskId));break;
    case 'close-task':if(confirm('关闭招募后不再建立新的任务会话，已有会话和订单仍会保留。确定关闭？')){await request(`/api/demands/${encodeURIComponent(a.dataset.taskId)}/status`,{method:'PATCH',body:JSON.stringify({status:'closed'})});await navigate(c.route,{replace:true});}break;
-   case 'save-draft':draftFromForm();bridge.toast(c.draftSaveFailed?'当前草稿仅在本次页面中保留，请复制备份。':'草稿已保存到当前设备');break;
+   case 'save-draft':{
+    const warned=c.warnedStorage;draftFromForm();
+    if(!c.draftSaveFailed){c.dirty=false;bridge.toast('草稿已保存');}
+    else if(warned)bridge.toast('草稿未能保存到设备，请先备份正文。','warning');
+    break;
+   }
    case 'remove-journey-refs':case 'remove-context':case 'remove-draft-source':draftFromForm();c.draft=removeDraftSource(c.draft,a.dataset.action==='remove-draft-source'?a.dataset.sourceKind:undefined,a.dataset.sourceId);c.draftNotice='已移除所选引用，手工需求文字和任务分类保持。';storeDraft();await navigate(c.route,{replace:true,force:true});break;
    case 'recheck-draft-sources':draftFromForm();await navigate(c.route,{replace:true,force:true});break;
    case 'cancel-publish':await navigate({view:'market',mode:'publish'});break;
@@ -909,8 +942,9 @@ export function createRedesign(bridge){
   const sectionNav=document.createElement('div');sectionNav.id='section-navigation';$('.main').prepend(sectionNav);
   const content=document.createElement('section');content.id='redesign-content';$('.main').append(content);
   request('/api/public/config').then(cfg=>{const appBtn=document.querySelector('[data-app-download-button]');if(appBtn)appBtn.hidden=!cfg?.appAvailable;}).catch(()=>{});
-  const mobile=matchMedia(mobilePortalQuery);
+  const mobile=composeViewport;
   mobileHeader=mountMobileHeader(globalDock.header,mobile);
+  mobile.addEventListener('change',syncComposeViewport);
   const bar=document.createElement('div');bar.id='comparison-bar';bar.className='comparison-bar is-hidden';document.body.append(bar);
   const dialog=document.createElement('dialog');dialog.id='rd-dialog';dialog.className='modal rules-modal';document.body.append(dialog);
   const close=document.createElement('button');close.id='auth-dismiss';close.className='auth-dismiss';close.type='button';close.textContent='返回浏览 ×';close.addEventListener('click',closeAuth);$('#auth-modal').append(close);
@@ -939,7 +973,33 @@ export function createRedesign(bridge){
     if(form.id==='purpose-ranking-filters'){await updatePurposeRankingFilters(form);return;}
     if(form.id==='leaderboard-filters'){await updateLeaderboardFilters(form);return;}
     if(form.id==='ranking-filters'){await updateRankingFilters(form);return;}
-    if(form.id==='publish-form'){draftFromForm();const check=validateTaskDraft(c.draft);if(!check.valid){$('#publish-errors').textContent=Object.values(check.fieldErrors).join('；');return;}const submit=$('#publish-submit');submit.disabled=true;try{const task=await request('/api/demands',{method:'POST',body:JSON.stringify(c.draft)});removeLocal(`mijie.taskDrafts.${c.user.id}.v1`);removeLocal('mijie.guestDraft.v1',true);c.inviteAfterPublish={taskId:task.id,profileId:c.draft?.journeyContext?.preferredExpertId};c.dirty=false;c.draft=null;await navigate({view:'task',id:task.id},{force:true});bridge.toast('任务已发布');}catch(e){$('#publish-errors').textContent=e.message;submit.disabled=false;if(e.status===401){setPending({kind:'publish'});bridge.showAuth();}}return;}
+    if(form.id==='publish-form'){
+     const submit=form.querySelector('#publish-submit');
+     if(submit.disabled||!c.draft||!c.user)return;
+     draftFromForm();
+     const check=validateTaskDraft(c.draft);
+     if(!check.valid){
+      const page=await lazyPublish();
+      if(form.isConnected)page.showPublishError(form,check.fieldErrors);
+      return;
+     }
+     const sent=c.draft,ownerId=c.user.id;
+     submit.disabled=true;form.inert=true;
+     try{
+      const task=await request('/api/demands',{method:'POST',body:JSON.stringify(sent)});
+      if(c.draft!==sent||c.user?.id!==ownerId||!form.isConnected)return;
+      removeLocal(`mijie.taskDrafts.${ownerId}.v1`);removeLocal('mijie.guestDraft.v1',true);
+      c.inviteAfterPublish={taskId:task.id,profileId:sent.journeyContext?.preferredExpertId};
+      c.dirty=false;c.draft=null;
+      await navigate({view:'task',id:task.id},{force:true});
+      bridge.toast('任务已发布');
+     }catch(e){
+      if(!form.isConnected||c.user?.id!==ownerId)return;
+      bridge.toast(e.message||'任务发布失败，请重试','warning');
+      if(e.status===401){setPending({kind:'publish'});bridge.showAuth();}
+     }finally{submit.disabled=false;form.inert=false;}
+     return;
+    }
     if(form.id==='community-filters'){const fields=new FormData(form);await navigate({view:'community',q:fields.get('q').trim(),topic:c.route.topic,format:c.route.format,sort:c.route.sort,tag:c.route.tag,limit:c.route.limit,page:1},{replace:true});return;}
     if(form.id==='application-search-filters'){const f=new FormData(form),query=Object.fromEntries(f);query.q=String(f.get('q')||'').trim();query.sort=form.querySelector('[name=sort]').value;await navigate(applicationSearchRoute({}, {...query,page:1,...(c.route.limit?{limit:c.route.limit}:{})}),{replace:true,preserveScroll:true,deferForInput:false,syncAppliedGlobal:true});return;}
     if(form.id==='application-filters'){const f=new FormData(form);await navigate({view:'works'},{replace:true,preserveScroll:false,deferForInput:false});return;}const f=new FormData(form),query=Object.fromEntries(f);if(form.id==='model-filters'){query.capability=f.getAll('capability').join(',');query.currency=query.currency||'USD';}await navigate({view:form.id==='order-filters'?'orders':c.route.view,...(c.route.mode?{mode:c.route.mode,category:c.route.category}:{}),...(form.id==='news-filters'?{scope:c.route.scope,category:c.route.category,task:c.route.task}:{}),...query,page:1},{replace:true});

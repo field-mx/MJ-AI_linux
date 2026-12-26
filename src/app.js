@@ -1,3 +1,4 @@
+import { showToast } from './modules/compose-primitives.js';
 import { createRedesign } from './modules/redesign.js';
 import { selectOrderPage } from './modules/order-list.js';
 import {prepareMessageIntent,finishMessageIntent} from './modules/message-send-intents.js';
@@ -168,12 +169,8 @@ function formatFileSize(value) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function toast(message, type = "") {
-  const item = document.createElement("div");
-  item.className = `toast ${type}`;
-  item.textContent = message;
-  $("#toast-stack").appendChild(item);
-  setTimeout(() => item.remove(), 3200);
+function toast(message, type = "", options = {}) {
+  return showToast(message, typeof type === "string" ? {...options, type} : type);
 }
 
 function setButtonLabel(button, label) {

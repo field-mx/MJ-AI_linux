@@ -1,3 +1,4 @@
+import {validTaskDeadline} from '../../src/modules/task-deadline.js';
 import {taskIndustryIds} from './task-industry.mjs';
 export function invalid(message,status=400){return Object.assign(new Error(message),{status});}
 const lanes={quick:'quick',project:'expert',qa:'qa'};
@@ -23,7 +24,7 @@ export function validateTask(body){
   if(!title||title.length>80)throw invalid('标题需为 1—80 字');
   if(!description||description.length>2000)throw invalid('需求说明需为 1—2000 字');
   if(!Number.isFinite(budget)||budget<1||budget>1e6||Math.abs(budget*100-Math.round(budget*100))>1e-6)throw invalid('预算须为 1—1,000,000 元，最多两位小数');
-  if(!['今天','3 天内','一周内','一个月内'].includes(body.deadline))throw invalid('请选择交付时间');
+  if(!validTaskDeadline(body.deadline))throw invalid('请选择有效的交付时间，指定日期不能早于北京时间今天');
   if(body.tags!==undefined&&!Array.isArray(body.tags))throw invalid('技能标签格式无效');
   const tags=[...new Set((body.tags||[]).map(x=>String(x).trim()).filter(Boolean))];
   if(tags.length>8||tags.some(x=>x.length>30))throw invalid('最多8项技能，每项不超过30字');
