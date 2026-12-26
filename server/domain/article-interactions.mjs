@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {communityAvatarUrl} from './community.mjs';
+import {commentImageFields,checkedCommentImageIds,communityAvatarUrl} from './community.mjs';
 import {communityCanModerate,communityError} from './community-authoring.mjs';
 import {communityReplyNameValid,discussionPage} from './community-discussion-public.mjs';
 import {communityPlatformRole} from './community-editorial-identity.mjs';
@@ -132,10 +132,10 @@ export function hasPublicArticleAuthorAvatar(store,content,userId){
   });
 }
 
-function commentDto(row,author,viewerId,canModerate,stats){
+function commentDto(store,row,author,viewerId,canModerate,stats){
   const {count,selected}=stats(row.id);
   return {id:row.id,articleId:row.articleId,replyToId:row.replyToId,createdAt:row.createdAt,
-    body:row.body,author,deleted:false,canDelete:Boolean(viewerId&&(viewerId===row.authorId||canModerate)),
+    body:row.body,...commentImageFields(store,row),author,deleted:false,canDelete:Boolean(viewerId&&(viewerId===row.authorId||canModerate)),
     likeCount:count,liked:selected};
 }
 
@@ -153,8 +153,8 @@ export function publicArticleInteractions(store,articleId,viewerId){
   const ordered=rows(store,'articleComments').filter(row=>row.articleId===articleId).sort(byOldest);
   const roots=new Map();
   const project=row=>{
-    const author=!row.deleted&&publicAuthor(byUser.get(row.authorId));
-    return author?commentDto(row,author,viewerId,canModerate,stats):null;
+    const author=!row.deleted&&!row.deletedAt&&!row.moderationHidden&&publicAuthor(byUser.get(row.authorId));
+    return author?commentDto(store,row,author,viewerId,canModerate,stats):null;
   };
   for(const row of ordered){
     if(!row.replyToId)roots.set(row.id,{...(project(row)??removedCommentDto(row)),replies:[]});
@@ -185,11 +185,12 @@ function requireLiveComment(store,articleId,commentId){
 }
 
 export function createArticleComment(store,articleId,actor,input,idempotencyKey,at){
-  if(Object.keys(input).some(key=>!['body','replyToId'].includes(key))||typeof input.body!=='string'){
+  if(Object.keys(input).some(key=>!['body','imageIds','replyToId'].includes(key))||input.body!==undefined&&typeof input.body!=='string'){
     throw communityError('资讯评论字段无效。');
   }
-  const body=input.body.trim();
-  if(!/[^\p{White_Space}\p{Cf}]/u.test(body)||Array.from(input.body).length>2000){
+  const imageIds=checkedCommentImageIds(store,actor.id,input.imageIds===undefined?[]:input.imageIds);
+  const body=(input.body||'').trim();
+  if(!imageIds.length&&!/[^\p{White_Space}\p{Cf}]/u.test(body)||Array.from(input.body||'').length>2000){
     throw communityError('请输入 1–2000 字的评论。');
   }
   const replyToId=input.replyToId??null;
@@ -205,10 +206,10 @@ export function createArticleComment(store,articleId,actor,input,idempotencyKey,
   const existing=comments.find(row=>row.id===id);
   const stats=reactionStats(rows(store,'articleCommentLikes'),'commentId',actor.id);
   if(existing){
-    if(existing.deleted||existing.body!==body||existing.replyToId!==replyToId){
+    if(existing.deleted||existing.body!==body||existing.replyToId!==replyToId||JSON.stringify(existing.imageIds||[])!==JSON.stringify(imageIds)){
       throw communityError('评论已删除或请求标识对应的内容已变化。',409);
     }
-    return {item:commentDto(existing,author,actor.id,false,stats),replayed:true};
+    return {item:commentDto(store,existing,author,actor.id,false,stats),replayed:true};
   }
   if(replyToId){
     const parent=requireLiveComment(store,articleId,replyToId);
@@ -217,9 +218,9 @@ export function createArticleComment(store,articleId,actor,input,idempotencyKey,
   const since=Date.parse(at)-600_000;
   const recent=comments.filter(row=>row.authorId===actor.id&&Date.parse(row.createdAt)>since);
   if(recent.length>=20)throw communityError('评论过于频繁，请稍后再试。',429);
-  const row={id,articleId,authorId:actor.id,body,replyToId,createdAt:at,deleted:false};
+  const row={id,articleId,authorId:actor.id,body,...(imageIds.length?{imageIds}:{}),replyToId,createdAt:at,deleted:false};
   store.articleComments=[...comments,row];
-  return {item:commentDto(row,author,actor.id,false,stats),replayed:false};
+  return {item:commentDto(store,row,author,actor.id,false,stats),replayed:false};
 }
 
 export function deleteArticleComment(store,articleId,commentId,actorId){

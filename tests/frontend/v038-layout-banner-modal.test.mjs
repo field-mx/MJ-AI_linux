@@ -54,9 +54,9 @@ test('v0.38 Bug 3: learn, works, market, info, and community share one unified w
     './styles/portal.css?v=0.40.0',
     './styles/discover.css?v=0.57.0',
     './styles/sections.css?v=0.59.0',
-    './styles/community.css?v=0.60.0',
+    './styles/community.css?v=0.62.0',
     './styles/portal-surfaces.css?v=0.61.0',
-    './app.js?v=0.61.0'
+    './app.js?v=0.62.0'
   ]) {
     assert.ok(html.includes(asset), `Expected ${asset} in src/index.html`);
   }

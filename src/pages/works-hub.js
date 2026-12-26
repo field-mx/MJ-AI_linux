@@ -23,7 +23,7 @@ const normalizeCode=q=>{const m=/^\s*mj\s*:?\s*(\d{4})\s*\.?\s*(\d{5})\s*$/i.exe
 const searchTextOf=(item,mapped)=>[item.id,item.workCode,item.title,summaryOf(item),natureOf(item),item.classificationNote,...(Array.isArray(item.tags)?item.tags:[]),workCategoryName(mapped.category),workSubName(mapped.category,mapped.sub),workTypeName(mapped.type)].filter(Boolean).join(' ').toLowerCase();
 
 function workMetrics(item){
- return `<span class="works-metrics"><span>★ ${h(workCount(item.starsCount))}</span><span>使用人数 ${h(workCount(item.usesCount))}</span></span>`;
+ return `<span class="works-metrics">${Number.isFinite(item.points)?`<span>${h(workCount(item.points))} 积分</span>`:''}<span>★ ${h(workCount(item.starsCount))}</span><span>使用人数 ${h(workCount(item.usesCount))}</span></span>`;
 }
 
 function showcaseMedia(item,context,index){
@@ -38,6 +38,7 @@ function showcaseMedia(item,context,index){
 }
 
 function capability(item,type){
+ if(item.canTryOnPlatform&&item.hostedEligible)return item.deploymentMode==='pinned'?'站长精选 · 服务器直接运行':'Top 10 服务器直接运行';
  if(item.canTryOnPlatform===true&&(item.kind==='work'||workLocalSandbox(item)||workExternalEmbed(item)))return '平台在线体验';
  if(workHttps(item.demoUrl))return '在线体验';
  if(workHttps(item.repoUrl)||item.packageFile)return '可下载源码';
@@ -61,6 +62,7 @@ function worksHubCard({item,category,sub,type,isCreatorWork,isBuiltinTool}){
   ${attrs?`<a class="works-hub-card-media" ${attrs} aria-label="查看详情：${h(title)}" data-works-preview>${content}</a>`:`<div class="works-hub-card-media">${content}</div>`}
   <div class="works-hub-card-body">
    <h3>${detail?link(title,detail,'works-hub-card-title'):h(title)}</h3>
+   ${isCreatorWork&&Number.isFinite(item.points)?`<div class="pt-card-score"><strong>${h(workCount(item.points))} 积分</strong><span>使用 ${h(workCount(item.usesCount))}</span></div>`:''}
    <footer class="works-hub-card-footer">
     ${isCreatorWork||isBuiltinTool||item.usedModels?.length?renderWorkModelLogos(item.usedModels):''}
     ${creatorIdentity(author,{schoolBadge:isBuiltinTool})}
@@ -110,7 +112,7 @@ function renderTopWorks(top5){
     <div class="works-banner-dots" aria-label="选择热门作品">${top5.map((item,index)=>`<button type="button" data-banner-select="${h(index)}" aria-label="第 ${h(index+1)} 名 · ${h(item.title)}" aria-pressed="${index===0}"></button>`).join('')}</div>`:''}
   </div>
   <div class="works-top5-strip">
-   <header><h2>Star 实时排行</h2><p>冲进 Top 10 解锁平台免费在线托管</p></header>
+   <header><h2>案例积分实时排行</h2><p>Top 10 服务器直接运行，需具备可运行版本</p></header>
    <ol>${top5.map(topWork).join('')}</ol>
   </div>
  </section>`;
@@ -228,9 +230,9 @@ export async function renderWorksHub(route={},c={}){
  }
  let appItems=[],workItems=[],readFailure=false;
  const [worksRes,appsRes,leaderboardRes,easyWriteRes]=await Promise.allSettled([
-  c.get('/api/public/works?pageSize=50'),
+  c.get('/api/public/works?pageSize=50',undefined,{cache:'no-store'}),
   c.get('/api/public/applications'),
-  c.get('/api/public/works/leaderboard?limit=10'),
+  c.get('/api/public/works/leaderboard?limit=10',undefined,{cache:'no-store'}),
   c.get('/api/easywrite',undefined,{publicAuthorOnly:true})
  ]);
  if(worksRes.status==='rejected'&&worksRes.reason?.name==='AbortError')throw worksRes.reason;

@@ -14,7 +14,7 @@ const user=(id,options={})=>({
 });
 const users=['author','alice','bob','carol'].map(id=>user(id));
 const fillerIds=Array.from({length:12},(_,index)=>'other-'+String(index).padStart(2,'0'));
-const expectedRanking=['z-stars','z-uses','z-newer','a-tie','b-tie','c-older',...fillerIds];
+const expectedRanking=['z-uses','a-tie','b-tie','c-older','z-stars','z-newer',...fillerIds];
 const post=(id,options={})=>({
  id,authorId:'author',title:'Post '+id,body:'A public AI workflow.',topic:'general',status:'published',
  visibility:'public',version:1,publishedAt:date,updatedAt:date,imageIds:[],...options
@@ -44,8 +44,8 @@ function fixture(){
  return {users:[...users,user('disabled',{disabledAt:date}),user('inactive',{active:false})],
   sellers:[],demands:[{id:'secret-demand',buyerId:'author',status:'matching',visibility:'private',description:'private demand'}],
   rooms:[],messages:[],orders:[],portfolios:[],creatorWorks,communityPosts,
-  workStars:[...expectedRanking.slice(0,6).flatMap((id,i)=>
-   (i===0?['alice','bob','carol']:['bob','carol']).map(actor=>star(actor,id))),star('alice','draft'),star('alice','deleted-work')],
+  workStars:[...expectedRanking.slice(0,6).flatMap(id=>
+   (id==='z-stars'?['alice','bob','carol']:['bob','carol']).map(actor=>star(actor,id))),star('alice','draft'),star('alice','deleted-work')],
   providerPublicProfiles:[{id:'legacy-author',ownerId:'author',published:true,displayName:'Legacy author'}],
   communityFollows:[{id:'bob:author',actorId:'bob',targetId:'author'}],
   communityLikes:[
@@ -155,20 +155,21 @@ test('stars resolve ID and work code with same-origin authentication and persist
  assert.deepEqual(writes,Array(2).fill({starred:true,starsCount:3}));
  assert.deepEqual(disk(server).workStars.filter(row=>row.userId==='alice'&&row.workId===id).map(row=>row.id),['alice:z-stars']);
  const detail=(await json(server,'/api/public/works/'+encodeURIComponent(code),{cookie:alice})).work;
- assert.deepEqual(workFields(detail),{starsCount:3,usesCount:1,viewerStarred:true,starRank:1,hostedEligible:true});
+ assert.deepEqual(workFields(detail),{starsCount:3,usesCount:1,viewerStarred:true,starRank:5,hostedEligible:true});
  assert.equal((await json(server,'/api/public/works/'+id)).work.viewerStarred,false);
  const mine=(await json(server,'/api/public/works?q='+encodeURIComponent(code),{cookie:alice})).items[0];
  assert.deepEqual(workFields(mine),workFields(detail));
 });
 
-test('leaderboard sorts published works by stars, uses, date and ID, and all public surfaces share the ranks',async t=>{
+test('leaderboard sorts published works by points, stars, uses, date and ID, and all public surfaces share the ranks',async t=>{
  const server=await serverWithFixture(t),alice=await login(server,'alice');
  const rank=await json(server,rankPath+'?limit=50',{cookie:alice});
  assert.deepEqual(rank.items.map(row=>row.id),expectedRanking);
  assert.deepEqual(rank.items.map(row=>row.starRank),expectedRanking.map((_,i)=>i+1));
  assert.deepEqual(rank.items.map(row=>row.hostedEligible),expectedRanking.map((_,i)=>i<10));
- assert.deepEqual(rank.items.slice(0,6).map(row=>row.usesCount),[1,60,10,10,10,10]);
- assert.deepEqual(rank.items.slice(0,6).map(row=>row.starsCount),[3,2,2,2,2,2]);
+ assert.deepEqual(rank.items.slice(0,6).map(row=>row.usesCount),[60,10,10,10,1,10]);
+ assert.deepEqual(rank.items.slice(0,6).map(row=>row.starsCount),[2,2,2,2,3,2]);
+ assert.deepEqual(rank.items.slice(0,6).map(row=>row.points),[119,76,76,76,59,57]);
  assert.deepEqual(rank.items.filter(row=>row.viewerStarred).map(row=>row.id),['z-stars']);
  assert.deepEqual(rank.top5,rank.items.slice(0,5));
  assert.deepEqual(rank.top10Ids,expectedRanking.slice(0,10));

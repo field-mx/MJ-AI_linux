@@ -1,3 +1,4 @@
+import {mountCommentImages,mountCommentLightbox,pendingImages} from './comment-images.js';
 import {revealReaderComments} from './mobile-reader-shell.js';
 import {mountCommunityReader} from './community-reader.js';
 import {openCommunityShareDialog} from './community-share.js';
@@ -14,8 +15,8 @@ import {renderReplyTarget,renderOwnedReplies,renderNotificationResults,replyRow}
 import {newReplyDraft,prepareReplyPublication,canFinalizeReply} from './community-reply-drafts.js';
 
 export function captureReplyDraft(c,root=globalThis.document?.querySelector('#redesign-content')){
- const form=root?.querySelector('#community-reply-form'),w=c.replyWriter;if(!w||!form||form.dataset.ownerId!==w.ownerId||c.user?.id!==w.ownerId)return;
- w.draft={...w.draft,body:form.elements.body.value};if(w.item&&w.draft.baseVersion===w.item.version&&w.draft.body===w.item.body&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;if(!w.draft.body&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;
+ const form=root?.querySelector('#community-reply-form'),w=c.replyWriter;if(!w||!form||form.inert||form.dataset.ownerId!==w.ownerId||c.user?.id!==w.ownerId)return;
+ w.draft={...w.draft,body:form.elements.body.value};if(w.item&&w.draft.baseVersion===w.item.version&&w.draft.body===w.item.body&&JSON.stringify(w.draft.imageIds||[])===JSON.stringify(w.item.imageIds||[])&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;if(!w.draft.body&&!w.draft.imageIds?.length&&!c.replyDrafts.get(w.ownerId,w.draft.postId))return;
  try{const saved=c.replyDrafts.save(w.ownerId,w.draft);w.draft=saved.draft;w.storageFailed=!saved.persisted;const node=form.querySelector('[data-reply-draft-status]');if(node){node.classList.toggle('sr-only',saved.persisted);node.textContent=saved.persisted?'回复稿已保存到本设备，未发布本次修改。':'浏览器未能保存回复稿，当前只有本页内存，请复制正文备份。';}}
  catch(error){w.storageFailed=true;const node=form.querySelector('[data-reply-draft-status]');if(node){node.classList.remove('sr-only');node.textContent=error.message;}}
 }
@@ -52,6 +53,7 @@ export function mountCommunityDiscussion(c){
  const postParts=[...root.querySelectorAll('[data-community-part]')];
  let replyMarkup=replies.innerHTML;
  const partMarkup=new Map(postParts.map(node=>[node,node.innerHTML]));
+ mountCommentLightbox(root,controller.signal);
  const syncReader=mountCommunityReader(root,c,route,controller.signal);
  function refreshPost(item,currentReferences,replyData,missing=false){
   const template=doc.createElement('template');
@@ -75,7 +77,7 @@ export function mountCommunityDiscussion(c){
  function writeState(){
   if(!writerCurrent())return;
   const publish=form.querySelector('[data-reply-publish]');
-  publish.disabled=Boolean(w.busy||w.error||w.conflict||!parentAvailable||w.item?.moderationHidden);
+  publish.disabled=Boolean(pictures.uploading||w.busy||w.error||w.conflict||!parentAvailable||w.item?.moderationHidden);
   const target=known&&discussionReplies(known.replies).find(x=>x.id===w.draft.replyTo);
   const reference=w.item?.replyTo;
   const targetEl=form.querySelector('[data-reply-target]');
@@ -115,8 +117,11 @@ export function mountCommunityDiscussion(c){
  }
  async function latest(){if(!writerCurrent()||!w.draft.baseVersion)return null;const data=await request('/api/me/community/replies/'+encodeURIComponent(w.draft.id),{signal:controller.signal});if(!writerCurrent())return null;const item=validateReply(data.item,{ownerId:owner,postId:route.id,replyId:w.draft.id,owned:true});if(w.latest&&w.latest.version>item.version)return w.latest;w.latest=item;w.item=item;form.querySelector('[data-reply-latest-content]').textContent=item.body+'\n'+(item.status==='withdrawn'?'已撤回':item.isPublic?'当前公开':'当前不公开')+(item.moderationHidden?' · 管理隐藏':'');if(item.version!==w.draft.baseVersion){w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}writeState();return item;}
  async function submit(event){if(event.target!==form)return;event.preventDefault();if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.error||w.conflict||!parentAvailable){error('请先核对当前帖子与回复状态。输入已保留。');return;}
+  if(pictures.uploading||!w.draft.body.trim()&&!pictures.ids.length){error(pictures.uploading?'请等待图片上传完成。':'请填写评论或添加图片。');return;}
   const prepared=prepareReplyPublication(w.draft),sent=structuredClone(w.draft);
+  sent.requestId=prepared.payload.requestId;sent.requestFingerprint=prepared.fingerprint;
   if(!sent.baseVersion){
+   w.draft=sent;captureReplyDraft(c,root);
    const prevBody=form.elements.body.value;
    const target=known&&discussionReplies(known.replies).find(x=>x.id===sent.replyTo);
    const targetName=target?.author?.name||sent.replyToName||'';
@@ -124,7 +129,7 @@ export function mountCommunityDiscussion(c){
     id:sent.id,
     postId:route.id,
     author:{id:owner,name:c.user?.name||'我',avatarUrl:c.user?.avatarUrl||''},
-    body:prepared.payload.body,
+    body:prepared.payload.body,images:pendingImages(sent.imageIds),
     publishedAt:new Date().toISOString(),
     updatedAt:new Date().toISOString(),
     liked:false,
@@ -165,6 +170,8 @@ export function mountCommunityDiscussion(c){
    }
    const deltaCount=d=>{for(const n of root.querySelectorAll('[data-comment-count]'))n.textContent=String(Math.max(0,(Number(n.textContent)||0)+d));};
    deltaCount(1);
+   w.busy=true;form.inert=true;
+   pictures.replace([]);
    w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;
    form.elements.body.value='';
    const statusEl=form.querySelector('[data-reply-draft-status]');
@@ -179,6 +186,8 @@ export function mountCommunityDiscussion(c){
     c.replyDrafts.remove(owner,route.id);
     if(optNode.isConnected){optNode.dataset.replyId=item.id;optNode.id='reply-'+item.id;}
     replyMarkup=replies.innerHTML;
+    // Optimistic rows are newer than the last server snapshot.
+    signature=null;
     c.refreshDiscussionBadge?.();c.toast('回复已发布');
    }catch(e){
     if(!current()||e.name==='AbortError')return;
@@ -188,12 +197,14 @@ export function mountCommunityDiscussion(c){
     if(emptyNode&&!replies.querySelector('.community-reply-group'))replies.append(emptyNode);
     deltaCount(-1);
     if(writerCurrent()){
-     w.draft=sent;form.elements.body.value=prevBody;syncEmpty();writeState();setExpanded(true);
+     w.draft=sent;form.inert=false;pictures.replace(sent.imageIds||[]);form.elements.body.value=prevBody;captureReplyDraft(c,root);syncEmpty();writeState();setExpanded(true);
      error(e.message+' 当前输入保持。');
      if(e.status===409){w.conflict=true;form.querySelector('[data-reply-conflict]').hidden=false;}
      if(e.status===403)error('当前账号或记录不允许发布，请核对状态。输入保持。');
     }
     if(e.status===401)c.communityAuthenticate(route,owner);
+   }finally{
+    if(writerCurrent()){form.inert=false;w.busy=false;writeState();if(deferred&&!interacting())resume();}
    }
    return;
   }
@@ -206,7 +217,11 @@ export function mountCommunityDiscussion(c){
  }
  const footer=root.querySelector('[data-composer-footer]');
  const setExpanded=expanded=>{if(footer){footer.dataset.composerExpanded=String(expanded);if(expanded)form?.elements.body?.focus({preventScroll:true});}};
- const syncEmpty=()=>{if(footer&&form)footer.dataset.composerEmpty=String(!form.elements.body.value.trim());};
+ const pictures=mountCommentImages(form,controller.signal,owner,w?.draft.imageIds,ids=>{
+  if(!writerCurrent())return;
+  w.draft.imageIds=ids;captureReplyDraft(c,root);syncEmpty();writeState();
+ });
+ const syncEmpty=()=>{if(footer&&form)footer.dataset.composerEmpty=String(pictures.uploading||!form.elements.body.value.trim()&&!pictures.ids.length);};
  syncEmpty();
  async function click(event){const target=event.target;
   if(target.closest('[data-community-retry]')){event.preventDefault();read();}
@@ -240,15 +255,19 @@ export function mountCommunityDiscussion(c){
    event.preventDefault();
    if(!view.confirm('确认删除这条评论吗？'))return;
    replyDelete.disabled=true;
-   try{await request('/api/me/community/replies/'+encodeURIComponent(replyDelete.dataset.replyDelete),{method:'DELETE',signal:controller.signal});if(current()){c.toast?.('评论已删除');await read();}}
+   try{await request('/api/me/community/replies/'+encodeURIComponent(replyDelete.dataset.replyDelete),{method:'DELETE',signal:controller.signal});if(current()){
+     signature=null;replyMarkup=null;
+     c.toast?.('评论已删除');
+     await read();
+    }}
    catch(e){if(current()&&e.name!=='AbortError')c.toast?.(e.message||'删除失败');}
    finally{replyDelete.disabled=false;}
    return;
   }
   if(target.closest('[data-reply-clear-target]')&&writerCurrent()&&!w.busy){event.preventDefault();w.draft.replyTo=null;w.draft.replyToName='';captureReplyDraft(c,root);writeState();form.elements.body.focus({preventScroll:true});return;}
-  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){if(mobile)authenticate('post-reply',{id:replyTo.dataset.replyTo});else c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||w.draft.body&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();setExpanded(true);form.elements.body.focus({preventScroll:mobile});}
+  const replyTo=target.closest('[data-reply-to]');if(replyTo){event.preventDefault();if(!owner||c.user?.isDemo){if(mobile)authenticate('post-reply',{id:replyTo.dataset.replyTo});else c.communityAuthenticate({...route,replyTo:replyTo.dataset.replyTo},null);return;}if(!writerCurrent()||w.busy)return;captureReplyDraft(c,root);if(w.draft.baseVersion||(w.draft.body||pictures.ids.length)&&w.draft.replyTo!==replyTo.dataset.replyTo){error('当前稿件已有内容或属于已发布回复。请先发布、保留或明确放弃当前稿，再改变回复对象。');return;}w.draft.replyTo=replyTo.dataset.replyTo;w.draft.replyToName=replyTo.dataset.replyAuthorName||'';captureReplyDraft(c,root);writeState();setExpanded(true);form.elements.body.focus({preventScroll:mobile});}
   if(target.closest('[data-reply-save]'))captureReplyDraft(c,root);
-  if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
+  if(target.closest('[data-reply-new]')&&writerCurrent()&&!w.busy&&!pictures.uploading){if(!view.confirm('放弃当前本设备稿并写一条新回复？这不会撤回已经公开的版本。'))return;if(!c.replyDrafts.remove(owner,route.id)){error('本设备草稿未能删除，请先复制备份；当前输入保持。');return;}w.draft=newReplyDraft(owner,route.id);w.item=null;w.latest=null;w.conflict=false;w.error=null;w.storageFailed=false;form.elements.body.value='';pictures.replace([]);syncEmpty();form.querySelector('[data-reply-conflict]').hidden=true;form.querySelector('[data-reply-latest-content]').textContent='';error('');writeState();await c.navigate({...route,editReply:undefined,replyTo:undefined,reply:undefined},{replace:true,force:true});}
   if(target.closest('[data-reply-latest]')&&!w?.busy)try{await latest();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}
   if(target.closest('[data-reply-rebase]')&&writerCurrent()&&!w.busy){try{const item=await latest();if(!item||!writerCurrent())return;if(!view.confirm('保留当前输入，基于刚读取的版本继续？下一次发布会明确替换该版本正文。'))return;w.draft.baseVersion=item.version;w.conflict=false;form.querySelector('[data-reply-conflict]').hidden=true;captureReplyDraft(c,root);writeState();}catch(e){if(current()&&e.name!=='AbortError')error(e.message);}}
   if(target.closest('[data-community-discussion-link]')){event.preventDefault();const heading=root.querySelector('#community-discussion-heading');heading.focus({preventScroll:true});showComment(heading);if(writerCurrent())setExpanded(true);}
@@ -269,6 +288,7 @@ export function mountCommunityDiscussion(c){
 export function mountDiscussionPrivate(c){
  const doc=globalThis.document,view=doc.defaultView,root=doc.querySelector('#redesign-content'),route=c.route,owner=c.user.id,notifications=route.view==='community-notifications',isFriendsTab=notifications&&notificationCategory(route)==='friends',controller=new AbortController(),region=root.querySelector('[data-discussion-private-results]'),status=root.querySelector('[data-discussion-private-status]');let active=true,busy=false,deferred=false,writing=false,data=notifications?c.discussionNotificationsSnapshot:c.ownedRepliesSnapshot,friendsData=isFriendsTab?c.discussionFriendsSnapshot||null:null,signature=communitySignature(isFriendsTab?{data,friendsData}:data),writeKeys=new Map();
  const current=()=>active&&c.route===route&&c.user?.id===owner&&root.isConnected;
+ mountCommentLightbox(root,controller.signal);
  const path=notifications?'/api/me/community/notifications':'/api/me/community/replies';
  const retry=root.querySelector('[data-discussion-private-retry]');
  const heldOpen=()=>held(doc)||actions?.editing();

@@ -176,14 +176,14 @@ function trialTarget(work,{preview=false}={}){
 
 function accessActions(work,{denied=false}={}){
  const builtin=work.id===easyWriteTool.id;
- const rank=workCount(work.starRank);
+ const rank=workCount(work.pointsRank??work.starRank);
  if(builtin||trialTarget(work)){
   const destination=builtin?easyWriteTool.url+'?from=intro':routeUrl(workRoute(work,'try'));
   return `<a class="primary-button" data-work-try ${builtin?'':'data-route '}href="${h(destination)}">进入在线体验 →</a>
-   <span class="work-rank-badge" data-work-rank>${builtin?'内置应用':work.deploymentMode==='pinned'?'站长精选 · 支持平台直接体验':'Star Top 10 · 支持平台直接体验'}</span>`;
+   <span class="work-rank-badge" data-work-rank>${builtin?'内置应用':work.deploymentMode==='pinned'?'站长精选 · 支持平台直接体验':'Top 10 服务器直接运行'}</span>`;
  }
  if(rank&&(work.hostedEligible===false||rank>10)){
-  const message='当前 Star 排名第 '+rank+' 名 · 暂未获得在线体验名额';
+  const message=(work.pointsRank?'当前积分排名第 ':'当前 Star 排名第 ')+rank+' 名 · 暂未获得在线体验名额';
   return `<span data-work-rank role="status">${h(message)}</span>
    <button type="button" data-work-support data-action="work-toggle-star" class="secondary-button" aria-pressed="${work.viewerStarred===true}">${work.viewerStarred?'已打星支持':'打星支持'}</button>`;
  }
@@ -249,6 +249,7 @@ export function renderWorkDetailBody(payload,{viewerId,admin=false,mode,privateP
      ${back}
      ${privatePreview||builtin?'':`<div class="work-detail-metrics">
       <button type="button" class="work-star-button${starred?' is-active':''}" data-action="work-toggle-star" aria-pressed="${starred}">★ <span data-work-star-label>${starred?'已打星':'Star'}</span> <strong data-work-stars>${h(workCount(work.starsCount))}</strong></button>
+      ${Number.isFinite(work.points)?`<span class="work-uses-metric"><strong data-work-points>${h(workCount(work.points))}</strong> 积分</span>`:''}
       <span class="work-uses-metric">使用人数 <strong data-work-uses aria-live="polite">${h(workCount(work.usesCount))}</strong></span>
      </div>`}
    </div>
@@ -326,9 +327,11 @@ export async function renderWorkDetail(route,c){
 async function trackWork(root,event,{updateCounter=true}={}){
  if(root.dataset.workId===easyWriteTool.id||root.closest('[data-studio-private]'))return;
  try{
-  const {stats}=await request('/api/public/works/'+encodeURIComponent(root.dataset.workId)+'/track',{method:'POST',body:JSON.stringify({event})});
+  const {stats,points,usesCount}=await request('/api/public/works/'+encodeURIComponent(root.dataset.workId)+'/track',{method:'POST',body:JSON.stringify({event})});
+  const score=root.querySelector('[data-work-points]');
+  if(score&&Number.isFinite(points))score.textContent=String(points);
   const counter=root.querySelector('[data-work-uses]');
-  if(updateCounter&&counter&&stats)counter.textContent=String(Math.max(workCount(counter.textContent),statsFields.reduce((sum,field)=>sum+workCount(stats[field]),0)));
+  if(updateCounter&&counter&&stats)counter.textContent=String(Math.max(workCount(counter.textContent),usesCount??statsFields.reduce((sum,field)=>sum+workCount(stats[field]),0)));
  }catch{}
 }
 
@@ -500,6 +503,8 @@ async function toggleWorkReaction(control,root,c,kind){
    }
    const {work}=await c.get('/api/public/works/'+encodeURIComponent(root.dataset.workId));
    if(!root.isConnected)return;
+   const score=root.querySelector('[data-work-points]');
+   if(score)score.textContent=String(workCount(work.points));
    const access=root.querySelector('[data-work-access]');
    if(access){
     access.innerHTML=accessActions(work);

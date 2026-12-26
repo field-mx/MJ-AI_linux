@@ -158,6 +158,8 @@
   .mobile-reader .community-xhs-media:empty,
   .mobile-reader .community-xhs-media:has(.community-text-cover) { display: none; }
 
+  .mobile-reader .community-xhs-media:has(.community-post-video) { margin:0; padding:0; border:0; background:#121613; }
+  .mobile-reader .community-post-video { width:100%; height:auto; max-height:75dvh; object-fit:contain; border-radius:0!important; }
   .mobile-reader .community-gallery { touch-action: pan-y pinch-zoom; }
   .mobile-reader .community-gallery-slide:not([hidden]) { display: block; }
   .mobile-reader .community-gallery-zoom,
@@ -397,6 +399,12 @@
 
   .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer):has([data-community-reactions]:empty) { display: none; }
 
+  :is(.mobile-reader, [data-mobile-reader]) .comment-thumbnails{gap:6px}
+  :is(.mobile-reader, [data-mobile-reader]) .comment-thumbnails button{width:min(29%,90px)}
+  :is(.mobile-reader, [data-mobile-reader]) .comment-upload-strip{padding:8px 4px;gap:14px}
+  :is(.mobile-reader, [data-mobile-reader]) .comment-upload-strip span{width:54px;height:54px}
+  :is(.mobile-reader, [data-mobile-reader]) .comment-pick-group .xhs-at-btn{width:40px;height:44px}
+  :is(.mobile-reader, [data-mobile-reader]) :is(.xhs-composer-actions,.xhs-composer-submit-group){gap:3px}
   .mobile-reader-compose { flex: 1; min-width: 0; margin: 0; }
   .mobile-reader-input-row { display: flex; align-items: center; gap: 3px; }
   .mobile-reader-input-row label { flex: 1; min-width: 0; }
@@ -436,7 +444,7 @@
     font-size: 12px;
   }
 
-  .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) :is(form:not(:focus-within):has(textarea:placeholder-shown) button[type="submit"], .community-reply-options) {
+  .mobile-reader :is(.mobile-reader-footer, .community-xhs-footer) :is(form:not(:focus-within):has(textarea:placeholder-shown):not(:has([data-comment-previews] img)) button[type="submit"], .community-reply-options) {
     display: none;
   }
 

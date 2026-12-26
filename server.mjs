@@ -31,12 +31,13 @@ import { handleRedesign,warmLatestNews } from "./server/routes/redesign.mjs";
 import {handleCreators} from './server/routes/creators.mjs';
 import {handleFollows} from './server/routes/follows.mjs';
 import {handleFriends} from './server/routes/friends.mjs';
+import {handlePoints} from './server/routes/points.mjs';
 import {handleAdminConsole} from './server/routes/admin-console.mjs';
 import {isOwnerAdmin} from './server/domain/admin-runtime-config.mjs';
 import {publicCaseSearch} from './server/domain/case-search.mjs';
 import {publicApplications} from './server/domain/applications.mjs';
 import {handleWorkComments} from './server/routes/work-comments.mjs';
-import {handleWorks,withPendingWorkStats} from './server/routes/works.mjs';
+import {handleWorks} from './server/routes/works.mjs';
 import {handleWorkEmbed} from './server/routes/work-embed.mjs';
 import {handleEasyWrite, handleEasyWriteApi, isEasyWriteAuthorAvatar} from './server/routes/easywrite.mjs';
 import {createEasyWriteStore} from './server/storage/easywrite-store.mjs';
@@ -1503,9 +1504,12 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && path === "/api/health") {
     return sendJson(res, 200, { ok: true, mode: production ? "production" : "development", buildId });
   }
+  if(/^\/api\/(?:me|admin)\/points(?:\/|$)/.test(path)){
+    return handlePoints(req,res,url,{readStore,mutateBusinessStore,requireAuth,readBody,sendJson,siteOrigin:siteOriginFor(url)});
+  }
   if(path.startsWith('/api/admin/console/')){
     return handleAdminConsole(req,res,url,{readStore,requireAuth,readBody,sendJson,siteOrigin:siteOriginFor(url),
-      withStats:store=>withPendingWorkStats(store,mutateBusinessStore),countContracts:()=>tradeService.countContracts()});
+      withStats:store=>store,countContracts:()=>tradeService.countContracts()});
   }
   if(path==='/api/me/session'){
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取会话状态'},{allow:'GET'});
@@ -1532,7 +1536,7 @@ async function handleApi(req, res, url) {
     if(req.method!=='GET')return sendJson(res,405,{error:'仅支持读取'},{allow:'GET'});
     const user=sessionUser(req,readStore());
     const result=await publicCaseSearch(req,url,user,()=>({
-      store:withPendingWorkStats(readStore(),mutateBusinessStore),
+      store:readStore(),
       applications:publicApplications(readContent(),applicationConfig).items
     }));
     return sendJson(res,200,result,{'cache-control':'no-store'});
@@ -1556,7 +1560,7 @@ async function handleApi(req, res, url) {
   if(await handleCommunityInteractions(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityDiscussion(req,res,url,{readStore,mutateBusinessStore,requireAuth,sendJson,siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
   if(await handleCommunityAuthoring(req,res,url,{readStore,readContent,applicationConfig,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media'),siteOrigin:process.env.PUBLIC_SITE_URL?new URL(process.env.PUBLIC_SITE_URL).origin:url.origin}))return;
-  if(await handleCommunity(req,res,url,{readStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
+  if(await handleCommunity(req,res,url,{readStore,readContent,mutateBusinessStore,requireAuth,sendJson,communityMediaDir:join(dataDir,'community-media')}))return;
   if(await tradeRoutes(req,res,url,{readStore,requireAuth,readBody,sendJson}))return;
   if(req.method==='POST'&&(path==='/api/orders'||/^\/api\/orders\/[^/]+\/advance$/.test(path))){requireAuth(req,readStore());throw new HttpError(409,'旧版模拟付款已停用，请从会话创建并确认交易合同');}
   if(path==='/api/public/news/status'&&req.method==='GET')return sendJson(res,200,newsRefresh.status(readContent()),{'cache-control':'no-store'});
@@ -1573,7 +1577,7 @@ async function handleApi(req, res, url) {
   if(path.split('/').some(p=>p.startsWith('example_')))throw new HttpError(400,'示例不能执行真实业务操作');
   const siteOrigin = siteOriginFor(url);
   if(await handleEasyWriteApi(req,res,url,{...worksContext(url),easyWriteStore,
-   publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
+   publicWorksStore:store=>store}))return;
   if(await handlePrivateSource(req,res,url,{readStore,requireAuth,siteOrigin,
    directory:join(dataDir,'work-private-source'),easyWriteAuthorId:()=>easyWriteStore.read().authorId}))return;
   if(await handleArticleInteractions(req,res,url,{readStore,readContent,sessionUser,requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
@@ -1583,8 +1587,8 @@ async function handleApi(req, res, url) {
   if(await handleFollows(req,res,url,{requireAuth,mutateBusinessStore,sendJson,siteOrigin}))return;
   if(await handleFriends(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,easyWriteStore}))return;
   if(await handleCreators(req,res,url,{readStore,sessionUser,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom,easyWriteStore,
-   publicWorksStore:store=>withPendingWorkStats(store,mutateBusinessStore)}))return;
-  if(handleWorkEmbed(req,res,url,()=>withPendingWorkStats(readStore(),mutateBusinessStore)))return;
+   publicWorksStore:store=>store}))return;
+  if(handleWorkEmbed(req,res,url,readStore))return;
   if(await handleWorkComments(req,res,url,worksContext(url)))return;
   if(await handleWorks(req,res,url,worksContext(url)))return;
   if(await handleDirectRequests(req,res,url,{readStore,requireAuth,mutateBusinessStore,readBody,sendJson,siteOrigin,notifyRoom}))return;

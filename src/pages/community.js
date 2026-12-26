@@ -19,7 +19,7 @@ const formats=[{id:'all',name:'全部'},{id:'illustrated',name:'图文'},{id:'te
 export function renderCommunityResults(data,route){
  if(!data.items.length)return `<div class="rd-empty"><strong>${data.total?'这一页没有帖子':'没有找到符合条件的帖子'}</strong><p>${route.q?'试试更换关键词，或查看全部帖子。':communityQuery(route).format==='all'?'在社区分享一个你试过的 AI 用法，或抛出一个想讨论的问题。':'可以切换内容类型或主题查看其他帖子。'}</p>${link('查看全部帖子',{view:'community'},'secondary-button')}${link('发布帖子',{view:'post-edit'},'text-button')}</div>${pagination(data,route)}`;
  return `<div class="community-feed">${data.items.map(item=>{
-  return `<article class="community-card${item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${h(item.images.length)} 张配图">${h(item.images.length)} 图</span>`:''}</div>`:`<div class="community-card-cover"><div class="community-note-poster" aria-hidden="true"><strong>${h(item.title)}</strong><span>${h(item.subtitle||item.excerpt)}</span></div></div>`}<div class="community-card-copy">${testLabel(item)}<h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2></div><div class="community-card-footer">${author(item)}<div class="community-card-stats">${communityLikeButton(item,'card')}</div></div></article>`;
+  return `<article class="community-card${item.video||item.images.length?'':' community-card-text'}" data-post-id="${h(item.id)}" data-topic="${h(item.topic)}">${item.video?videoCover(item):item.images.length?`<div class="community-card-cover">${image(item.images[0],{cover:true})}${item.images.length>1?`<span class="community-card-image-count" aria-label="${h(item.images.length)} 张配图">${h(item.images.length)} 图</span>`:''}</div>`:`<div class="community-card-cover"><div class="community-note-poster" aria-hidden="true"><strong>${h(item.title)}</strong><span>${h(item.subtitle||item.excerpt)}</span></div></div>`}<div class="community-card-copy">${testLabel(item)}<h2>${link(item.title,communityPostRoute(item.id,route),'community-card-title')}</h2></div><div class="community-card-footer">${author(item)}<div class="community-card-stats">${communityLikeButton(item,'card')}</div></div></article>`;
  }).join('')}</div>${pagination(data,route)}`;
 }
 function pagination(data,route){return data.total>data.pageSize||data.page>1?`<nav class="rd-pagination" aria-label="社区分页">${data.page>1?link('上一页',{...route,view:'community',page:data.page-1},'secondary-button'):''}<span>第 ${h(data.page)} 页 · 共 ${h(data.total)} 篇公开帖子</span>${data.page*data.pageSize<data.total?link('下一页',{...route,view:'community',page:data.page+1},'secondary-button'):''}</nav>`:'';}
@@ -31,8 +31,16 @@ function sourceLinks(item){
  });
  return sources.length?`<section class="community-editorial-sources" aria-label="资料出处"><h2>资料出处</h2><ul>${sources.map(source=>`<li>${source}</li>`).join('')}</ul></section>`:'';
 }
+function videoCover(item){
+ const poster=item.images[0]?image(item.images[0],{cover:true}):'<div class="community-video-placeholder" aria-hidden="true"></div>';
+ return `<div class="community-card-cover community-video-cover">${poster}<span class="community-play-mark" aria-label="视频">▶ 视频</span></div>`;
+}
 function renderPostMedia(item){
  if(!item)return '';
+ if(item.video){
+  const poster=item.images[0];
+  return `<video class="community-post-video" controls playsinline preload="metadata" src="/api/public/community/media/${h(item.video.id)}"${poster?` poster="/api/public/community/media/${h(poster.id)}"`:''} aria-label="${h(item.title)}"></video>`;
+ }
  if(!item.images.length){
   const lead=item.body.trim().split(/\r?\n\s*\r?\n/,1)[0].replace(/\s+/g,' ');
   const excerpt=Array.from(lead);
@@ -125,7 +133,7 @@ export function renderCommunityPost(item,references=[],{route={view:'post',id:it
     </section>
    </div>
   </div>
-  <footer class="community-xhs-footer xhs-composer-footer" data-composer-footer data-composer-expanded="${c.replyWriter?.draft?.body||c.replyWriter?.draft?.replyTo?'true':'false'}" data-composer-empty="${c.replyWriter?.draft?.body?.trim()?'false':'true'}">
+  <footer class="community-xhs-footer xhs-composer-footer" data-composer-footer data-composer-expanded="${c.replyWriter?.draft?.body||c.replyWriter?.draft?.imageIds?.length||c.replyWriter?.draft?.replyTo?'true':'false'}" data-composer-empty="${c.replyWriter?.draft?.body?.trim()||c.replyWriter?.draft?.imageIds?.length?'false':'true'}">
    <div class="xhs-composer-collapsed">
     <button type="button" class="xhs-composer-pill" ${!c.user||c.user.isDemo?'data-reply-login':'data-composer-trigger'} aria-label="写评论">${communityAvatar({...c.user,name:c.user?.name||'我'})}<svg class="xhs-pencil-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="xhs-composer-pill-label">说点什么…</span></button>
     <div class="community-post-reactions xhs-composer-reactions" data-community-reactions data-community-part>${renderPostReactions(item)}</div>

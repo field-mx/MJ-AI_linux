@@ -1,3 +1,4 @@
+import {imagePicker,imagePreview,commentThumbnails,mountCommentImages,mountCommentLightbox,pendingImages} from './comment-images.js';
 import {likeIcon,paintLike,playLike} from './like-button.js';
 import {request} from './api-client.js';
 import {articlePath,loadArticleInteractions,setArticleBookmark} from './article-bookmarks.js';
@@ -11,7 +12,7 @@ function commentRow(item,authorId){
   const label=item.author.id===authorId?'<span class="community-author-tag">作者</span>':'';
   return `<article class="mobile-comment-row" data-article-comment="${h(item.id)}" tabindex="-1">
     <p class="community-reply-author">${communityAvatar(item.author)}<strong>${h(item.author.name)}</strong>${label}</p>
-    <div class="community-body">${h(item.body)}</div>
+    <div class="community-body">${h(item.body)}</div>${commentThumbnails(item.images)}
     <div class="comment-meta-row">
       <p class="community-date"><time datetime="${h(item.createdAt)}">${h(date(item.createdAt))}</time></p>
       <div class="portal-actions">
@@ -90,9 +91,10 @@ export function renderArticleReader(article,{identity,content,media,interactions
         </div>
         <form class="mobile-reader-compose xhs-composer-expanded" data-article-comment-form>
           <p class="mobile-reader-reply-target" data-article-reply-target hidden><span></span><button type="button" data-article-action="clear-reply" aria-label="取消回复对象">×</button></p>
-          <label class="xhs-composer-field"><span class="sr-only">公开评论</span><textarea name="body" required maxlength="2000" rows="2" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
+          ${imagePreview}
+          <label class="xhs-composer-field"><span class="sr-only">公开评论</span><textarea name="body" maxlength="2000" rows="2" enterkeyhint="send" placeholder="说点什么…"></textarea></label>
           <div class="xhs-composer-actions">
-            <button type="button" class="xhs-at-btn" data-composer-at aria-label="提及用户">@</button>
+            <div class="comment-pick-group"><button type="button" class="xhs-at-btn" data-composer-at aria-label="提及用户">@</button>${imagePicker}</div>
             <div class="xhs-composer-submit-group">
               <button type="button" class="xhs-cancel-btn" data-composer-cancel>取消</button>
               <button class="primary-button xhs-send-btn" type="submit" aria-label="发送公开评论">发送</button>
@@ -194,7 +196,13 @@ export function mountArticleReader(root,c,route,signal){
     footer.dataset.composerExpanded=String(expanded);
     if(expanded)body.focus({preventScroll:true});
   };
-  const syncEmpty=()=>{if(footer)footer.dataset.composerEmpty=String(!body.value.trim());};
+  mountCommentLightbox(reader,signal);
+  const pictures=mountCommentImages(form,signal,c.user?.id,[],()=>syncEmpty());
+  const syncEmpty=()=>{
+    if(footer)footer.dataset.composerEmpty=String(pictures.uploading||!body.value.trim()&&!pictures.ids.length);
+    const submit=form.querySelector?.('[type="submit"]');
+    if(submit)submit.disabled=pictures.uploading||busy;
+  };
   syncEmpty();
   body.addEventListener('input',syncEmpty,{signal});
   function selectReply(id){
@@ -263,13 +271,14 @@ export function mountArticleReader(root,c,route,signal){
     const method=selected?'POST':'DELETE';
     if(isReaction(action))return react(button,intent,selected,method);
     if(action==='send'){
+      setNotice('');
       const doc=reader.ownerDocument;
       const prevBody=body.value,prevReplyToId=intent.replyToId||null;
       const tempId='temp-'+intent.requestId;
       const optItem={
         id:tempId,
         author:{id:c.user.id,name:c.user.name||'我',avatarUrl:c.user.avatarUrl||''},
-        body:intent.body,
+        body:intent.body,images:pendingImages(intent.imageIds),
         createdAt:new Date().toISOString(),
         liked:false,
         likeCount:0,
@@ -316,6 +325,7 @@ export function mountArticleReader(root,c,route,signal){
         }
       };
       deltaCount(1);
+      busy=true;form.inert=true;pictures.replace([]);
       body.value='';lastSubmission=null;syncEmpty();
       selectReply(null);
       setExpanded(false);
@@ -323,7 +333,7 @@ export function mountArticleReader(root,c,route,signal){
       optNode.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       try{
         const {item}=await request(path+'/comments',{method:'POST',headers:{'Idempotency-Key':intent.requestId},
-          body:JSON.stringify({body:intent.body,...(prevReplyToId?{replyToId:prevReplyToId}:{})}),signal});
+          body:JSON.stringify({body:intent.body,...(intent.imageIds?.length?{imageIds:intent.imageIds}:{}),...(prevReplyToId?{replyToId:prevReplyToId}:{})}),signal});
         if(!active())return;
         if(optNode.isConnected)optNode.dataset.articleComment=item.id;
         c.toast('评论已发布');
@@ -334,11 +344,14 @@ export function mountArticleReader(root,c,route,signal){
         if(createdThread&&!createdThread.querySelector('[data-article-comment]'))createdThread.remove();
         if(emptyNode&&!replies.querySelector('.mobile-comment-group'))replies.append(emptyNode);
         deltaCount(-1);
+        pictures.replace(intent.imageIds||[]);lastSubmission=intent;
         body.value=prevBody;syncEmpty();
         if(prevReplyToId)selectReply(prevReplyToId);
         setExpanded(true);
         if(error.status===401)c.mobileReaderAuthenticate(intent,c.user.id);
         else say(error.message||'评论发布失败，内容已恢复');
+      }finally{
+        if(active()){busy=false;form.inert=false;syncEmpty();}
       }
       return;
     }
@@ -401,9 +414,11 @@ export function mountArticleReader(root,c,route,signal){
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const value=body.value.trim();
-    if(!value){say('请输入评论');return;}
-    const requestId=lastSubmission?.body===value&&lastSubmission.replyToId===replyToId?lastSubmission.requestId:clientId();
-    lastSubmission=currentIntention('send',{body:value,replyToId,requestId});
+    if(busy||pictures.uploading)return;
+    const imageIds=[...pictures.ids];
+    if(!value&&!imageIds.length){say('请输入评论或添加图片');return;}
+    const requestId=lastSubmission?.body===value&&lastSubmission.replyToId===replyToId&&JSON.stringify(lastSubmission.imageIds||[])===JSON.stringify(imageIds)?lastSubmission.requestId:clientId();
+    lastSubmission=currentIntention('send',{body:value,replyToId,requestId,imageIds});
     void mutate(lastSubmission);
   },{signal});
   body.addEventListener('keydown',event=>{
@@ -418,7 +433,7 @@ export function mountArticleReader(root,c,route,signal){
     const intent=event.detail;
     if(typeof intent.body==='string')body.value=intent.body;
     if(intent.action==='send'&&intent.replyToId)selectReply(intent.replyToId);
-    if(intent.action==='send')lastSubmission=intent;
+    if(intent.action==='send'){lastSubmission=intent;pictures.replace(intent.imageIds||[]);}
     void mutate(intent);
   },{signal});
 }

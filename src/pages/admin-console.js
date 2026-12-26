@@ -1,10 +1,11 @@
+import {adminPoints,mountAdminPoints} from './points.js';
 import {h,link} from '../modules/shared-ui.js';
 import {request} from '../modules/api-client.js';
 import {workRoute} from '../modules/router.js';
 import {renderWorkModelLogos} from '../modules/work-models-ui.js';
 
 const endpoint='/api/admin/console/';
-const tabs={overview:'网站使用情况','api-config':'API 与模型配置',deployments:'案例部署管理'};
+const tabs={overview:'网站使用情况','api-config':'API 与模型配置',deployments:'案例部署管理',points:'积分与奖励'};
 export const presets={
  deepseek:['DeepSeek','https://api.deepseek.com','deepseek-chat'],
  gemini:['Google Gemini','https://generativelanguage.googleapis.com/v1beta/openai/','gemini-2.5-flash-lite'],
@@ -14,7 +15,7 @@ export const presets={
 const number=n=>Number(n||0).toLocaleString('zh-CN');
 const percent=n=>(100*n).toFixed(1)+'%';
 const size=bytes=>bytes>=2**30?(bytes/2**30).toFixed(1)+' GB':number(Math.round(bytes/2**20))+' MB';
-const status=(mode,runnable)=>!runnable?'无运行包':mode==='pinned'?'手动部署中':mode==='auto_top10'?'Star 自动入选':'未部署';
+const status=(mode,runnable)=>!runnable?'无运行包':mode==='pinned'?'手动部署中':mode==='auto_top10'?'积分自动入选':'未部署';
 const metric=(label,value,note)=>`<div class="ac-metric"><span>${h(label)}</span><strong>${number(value)}</strong><span>${h(note)}</span></div>`;
 const meter=(label,value,max)=>`<progress aria-label="${h(label)}" value="${Math.min(value,max)}" max="${max||1}"></progress>`;
 
@@ -85,7 +86,7 @@ function deploymentPanel({items,pinnedWorkIds}){
   ${items.map(w=>`<article class="ac-work" data-runnable="${Boolean(w.canRunOnPlatform)}" data-order="${pinnedWorkIds.indexOf(w.id)}">
    ${/^\/api\/public\/(works|community)\/media\/[\w-]+$/.test(w.coverUrl)?`<img class="ac-cover" alt="" src="${h(w.coverUrl)}" loading="lazy">`:`<span class="ac-cover" aria-hidden="true">${h([...w.title][0])}</span>`}
    <div class="ac-name">${link(w.title,workRoute(w))}<span>${h(w.workCode)} · ${h(w.authorName)}</span></div>
-   <div class="ac-sub">${renderWorkModelLogos(w.usedModels)} <span>★ ${number(w.starsCount)} · 试用 ${number(w.trialCount)}</span></div>
+   <div class="ac-sub">${renderWorkModelLogos(w.usedModels)} <span>${number(w.points)} 积分 · ★ ${number(w.starsCount)} · 试用 ${number(w.trialCount)}</span></div>
    <span data-mode>${status(w.deploymentMode,w.canRunOnPlatform)}</span>
    <button type="button" class="secondary-button" data-pin="${h(w.id)}" aria-pressed="${w.isPinned}">${w.isPinned?'取消手动':'开启部署'}</button>
   </article>`).join('')}
@@ -99,12 +100,12 @@ export async function renderAdminConsole(route,c){
  if(c.user?.canAccessAdminConsole!==true)return denied;
  const tab=Object.hasOwn(tabs,route.tab)?route.tab:'overview';
  let data;
- try{data=await c.get(endpoint+tab);}
+ try{data=await c.get(tab==='points'?'/api/admin/points/overview':endpoint+tab);}
  catch(error){if(error.status===403)return denied;throw error;}
- return `<section class="admin-console" data-admin-console>
+ return `<section class="admin-console" data-admin-console data-current-tab="${tab}">
   <header class="ac-row"><h1>站长控制台</h1><div class="ac-row">${back}<button type="button" class="secondary-button" data-action="retry">刷新数据</button></div></header>
   <nav aria-label="站长控制台">${Object.entries(tabs).map(([id,title])=>`<a data-route data-console-tab="${id}" href="?view=admin-console&amp;tab=${id}" ${id===tab?'aria-current="page"':''}>${title}</a>`).join('')}</nav>
-  <div data-console-body>${tab==='overview'?overview(data):tab==='api-config'?apiForm(data):deploymentPanel(data)}</div>
+  <div data-console-body>${tab==='points'?adminPoints(data):tab==='overview'?overview(data):tab==='api-config'?apiForm(data):deploymentPanel(data)}</div>
   <div role="status" data-console-status></div>
  </section>`;
 }
@@ -193,7 +194,7 @@ function bindDeploy(box,send,report){
   }
   box.querySelector('[data-deploy-empty]').hidden=visible!==0;
   box.querySelector('[data-deploy-limit]').hidden=selected.size<10;
-  box.querySelector('[data-deploy-summary]').textContent='已选手动部署 '+selected.size+' / 10 · 自动 Star 补位 '+auto+' 个 · 合计可体验 '+active+' / 10';
+  box.querySelector('[data-deploy-summary]').textContent='已选手动部署 '+selected.size+' / 10 · 按积分自动补位 '+auto+' 个 · 合计可体验 '+active+' / 10';
  }
  const dirty=()=>{refresh();report('方案已调整，保存后生效。');};
  for(const {button} of rows)button.addEventListener('click',()=>{
@@ -223,6 +224,7 @@ export function mountAdminConsole(content,signal){
   });
  }
  const body=root.querySelector('[data-console-body]');
+ if(root.dataset?.currentTab==='points')return mountAdminPoints(body,signal,report);
  function bind(){
   const box=body.querySelector('fieldset');
   if(!box)return;

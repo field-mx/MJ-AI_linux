@@ -1,3 +1,4 @@
+import {awardWorkApproval,awardLike,computeWorkPoints,workUseCount} from './points.mjs';
 import {resolveEffectiveSearchConfig} from './admin-runtime-config.mjs';
 import {savedPageTheme} from './work-page-theme.mjs';
 import {createHash,randomUUID} from 'node:crypto';
@@ -21,28 +22,6 @@ const runtimeTypes=new Set(['static_web','python_backend','node_backend','other_
 const backendTypes=new Set(['python_backend','node_backend']);
 const manifestFields={entryFile:300,installCommand:600,startCommand:600,envHints:1500};
 const HOSTING_LIMIT=10;
-const TRACK_TTL_MS=30*60*1000;
-const TRACK_MAX_ENTRIES=20000;
-const trackDedupeMap=new Map();
-
-export function shouldCountWorkTrack(ipHash,workId,event,nowMs=Date.now()){
- const key=`${ipHash}:${workId}:${event}`;
- const existing=trackDedupeMap.get(key);
- if(existing!==undefined&&nowMs-existing<TRACK_TTL_MS){
-  trackDedupeMap.delete(key);
-  trackDedupeMap.set(key,existing);
-  return false;
- }
- if(existing!==undefined)trackDedupeMap.delete(key);
- if(trackDedupeMap.size>=TRACK_MAX_ENTRIES){
-  for(const [k,ts] of trackDedupeMap){
-   if(nowMs-ts>=TRACK_TTL_MS||trackDedupeMap.size>=TRACK_MAX_ENTRIES)trackDedupeMap.delete(k);
-   if(trackDedupeMap.size<TRACK_MAX_ENTRIES)break;
-  }
- }
- trackDedupeMap.set(key,nowMs);
- return true;
-}
 
 export function isPublicWork(work){
  return work.status==='published'&&!work.deletedAt&&!work.moderationHidden&&
@@ -292,14 +271,20 @@ export function setWorkStar(store,userId,idOrCode,starred,createdAt=new Date().t
  const work=resolvePublishedWork(store,idOrCode);
  const author=work&&(store.users||[]).find(user=>user.id===work.authorId);
  if(!isActiveCreator(author))throw invalid('作品不存在或未公开',404);
+ if(!isActiveCreator(store.users.find(user=>user.id===userId)))throw invalid('当前账号不能打星',403);
  const workId=work.id,id=userId+':'+workId;
  const rows=store.workStars??=[];
  if(starred){
-  if(!rows.some(row=>row.id===id))rows.push({id,userId,workId,createdAt});
+  if(!rows.some(row=>row.workId===workId&&row.userId===userId)){
+   rows.push({id,userId,workId,createdAt});
+   awardLike(store,'work',workId,work.authorId,userId,createdAt);
+  }
  }else{
-  store.workStars=rows.filter(row=>row.id!==id);
+  store.workStars=rows.filter(row=>row.workId!==workId||row.userId!==userId);
  }
- return {starred,starsCount:workStarUsers(store,workId).size};
+ const voters=workStarUsers(store,workId);
+ voters.delete(work.authorId);
+ return {starred,starsCount:voters.size};
 }
 
 export function publishedWorkMetrics(store,viewerId=null){
@@ -315,17 +300,20 @@ export function publishedWorkMetrics(store,viewerId=null){
   .map(work=>{
    const stars=usersByWork.get(work.id);
    const stats=workStatistics(work);
-   return {work,stats,starsCount:stars?.size||0,usesCount:workStatFields.reduce((total,field)=>total+stats[field],0),
+   const starsCount=(stars?.size||0)-Number(Boolean(stars?.has(work.authorId)));
+   const points=computeWorkPoints(store,work,stats,starsCount);
+   // Keep the historic view-inclusive usage tie-breaker, without double-counting views in points.
+   return {work,stats,points,starsCount,usesCount:stats.views+workUseCount(work,stats),
     viewerStarred:Boolean(viewerId&&stars?.has(viewerId)),publishedAt:Date.parse(work.approvedAt||work.updatedAt)||0};
   })
-  .sort((a,b)=>b.starsCount-a.starsCount||b.usesCount-a.usesCount||b.publishedAt-a.publishedAt||
+  .sort((a,b)=>b.points-a.points||b.starsCount-a.starsCount||b.usesCount-a.usesCount||b.publishedAt-a.publishedAt||
    (a.work.id<b.work.id?-1:a.work.id>b.work.id?1:0));
  const publishedIds=new Set(ranked.map(entry=>entry.work.id));
  const pins=resolveEffectiveSearchConfig().caseDeployment.pinnedWorkIds;
  const pinned=new Set([...new Set(pins)].filter(id=>publishedIds.has(id)).slice(0,HOSTING_LIMIT));
  let remaining=HOSTING_LIMIT-pinned.size;
  const byId=new Map(ranked.map((entry,index)=>{
-  entry.rank=index+1;
+  entry.pointsRank=entry.rank=index+1;
   entry.deploymentMode=pinned.has(entry.work.id)?'pinned':remaining>0?'auto_top10':'none';
   if(entry.deploymentMode==='auto_top10')remaining--;
   entry.hostedEligible=entry.deploymentMode!=='none';
@@ -361,7 +349,8 @@ export function publicWorkSummary(work,store,entry){
   fingerprint:work.fingerprint,
   approvedAt:work.approvedAt,
   updatedAt:work.updatedAt,
-  stats,starsCount,usesCount,viewerStarred,starRank,hostedEligible,canTryOnPlatform,deploymentMode:entry.deploymentMode
+  stats,starsCount,usesCount,viewerStarred,starRank,points:entry.points,pointsRank:entry.pointsRank,
+  hostedEligible,canTryOnPlatform,deploymentMode:entry.deploymentMode
  };
 }
 
@@ -609,6 +598,7 @@ export function approveWork(store,workId,adminUser,note='',now=Date.now(),{prepa
  work.pendingChangeNote='';
  work.reviewedAt=iso;
  work.updatedAt=iso;
+ if(isPublicWork(work)&&isActiveCreator(store.users?.find(user=>user.id===work.authorId)))awardWorkApproval(store,work,now);
  return structuredClone(work);
 }
 

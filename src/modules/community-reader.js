@@ -246,6 +246,10 @@ export function mountCommunityReader(root, c, route, signal) {
     const dialog = layout.closest('.community-reader-dialog');
     if (dialog && layout.dataset.readerAspect) dialog.dataset.readerAspect = layout.dataset.readerAspect;
   }
+  root.addEventListener('loadedmetadata', event => {
+    if (event.target.matches?.('.community-post-video'))
+      syncAspect({naturalWidth:event.target.videoWidth,naturalHeight:event.target.videoHeight});
+  }, {signal,capture:true});
   root.addEventListener('load', event => {
     if (event.target.matches?.('.community-xhs-media img')) syncAspect(event.target);
   }, { signal, capture: true });
@@ -256,7 +260,9 @@ export function mountCommunityReader(root, c, route, signal) {
     for (const image of root.querySelectorAll('[data-community-avatar]'))
       if (image.complete && !image.naturalWidth) image.hidden = true;
     const firstImg = root.querySelector('.community-xhs-media img');
-    syncAspect(firstImg?.complete && firstImg.naturalWidth ? firstImg : null);
+    const player = root.querySelector('.community-post-video');
+    syncAspect(player?.videoWidth ? {naturalWidth:player.videoWidth,naturalHeight:player.videoHeight} :
+      firstImg?.complete && firstImg.naturalWidth ? firstImg : null);
     for(const current of followButtons())current.disabled=followBusy;
   }
   sync();

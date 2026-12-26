@@ -16,7 +16,7 @@ function deployments(store) {
     const {author,usedModels,modelCompanies} = publicWorkSummary(work,store,entry);
     return {id:work.id,workCode:work.workCode||'',title:work.title,authorName:author?.name||'',
       coverUrl:workCoverImages(work)[0]?.url||'',usedModels,modelCompanies,starsCount,usesCount,
-      trialCount:entry.stats.demoClicks,starRank:rank,canRunOnPlatform:canRunOnPlatform(work),
+      trialCount:entry.stats.demoClicks,points:entry.points,pointsRank:rank,starRank:rank,canRunOnPlatform:canRunOnPlatform(work),
       isPinned:deploymentMode==='pinned',hostedEligible,canTryOnPlatform,deploymentMode};
   });
   const current = new Set(items.filter(row=>row.isPinned).map(row=>row.id));

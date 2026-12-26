@@ -2,6 +2,7 @@ import {h} from './shared-ui.js';
 
 const drawerIcons = {
   profile: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  points: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 5-4 5-4-5Z"/>',
   works: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   posts: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5.5l1.6-3.2A8.5 8.5 0 1 1 21 11.5Z"/>',
   tasks: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -35,6 +36,7 @@ export function mountMobileDrawer(host, identityButton, {prefix = ''} = {}) {
       </a>
       <nav class="mobile-drawer-nav" aria-label="个人功能">
         <a class="mobile-drawer-item" data-route href="${prefix}?view=profile">${drawerSvg('profile')}<span>个人主页</span></a>
+        <a class="mobile-drawer-item" data-drawer-points data-route href="${h(prefix)}?view=profile&amp;section=points">${drawerSvg('points')}<span>积分与兑换</span><small data-drawer-balance></small></a>
         <a class="mobile-drawer-item" data-route href="${prefix}?view=profile&tab=works">${drawerSvg('works')}<span>我的作品</span></a>
         <a class="mobile-drawer-item" data-route href="${prefix}?view=profile&tab=posts">${drawerSvg('posts')}<span>我的帖子</span></a>
         <a class="mobile-drawer-item" data-route href="${prefix}?view=profile&tab=published">${drawerSvg('tasks')}<span>任务与接单</span></a>
@@ -55,6 +57,8 @@ export function mountMobileDrawer(host, identityButton, {prefix = ''} = {}) {
   const nameEl = root.querySelector('[data-drawer-name]');
   const handleEl = root.querySelector('[data-drawer-handle]');
   const statsEl = root.querySelector('[data-drawer-stats]');
+  const pointsEl = root.querySelector('[data-drawer-points]');
+  const balanceEl = root.querySelector('[data-drawer-balance]');
   const adminEl = root.querySelector('[data-drawer-admin]');
   let currentUser = null;
   let openState = false;
@@ -68,6 +72,12 @@ export function mountMobileDrawer(host, identityButton, {prefix = ''} = {}) {
     doc.body.toggleAttribute('data-drawer-open', openState);
     if (openState) {
       panel.focus({preventScroll: true});
+      const viewerId = currentUser.id;
+      if (!currentUser.isDemo) void view.fetch?.('/api/me/points?summary=1', {credentials:'same-origin'})
+        .then(r => r.ok ? r.json() : null).then(data => {
+          if (Number.isSafeInteger(data?.balance) && currentUser?.id === viewerId)
+            balanceEl.textContent = '积分余额 ' + data.balance;
+        }).catch(() => {});
       if (currentUser && loadedStatsFor !== currentUser.id) {
         loadedStatsFor = currentUser.id;
         void view.fetch?.('/api/public/creators/' + encodeURIComponent(currentUser.id), {credentials: 'same-origin'})
@@ -82,6 +92,8 @@ export function mountMobileDrawer(host, identityButton, {prefix = ''} = {}) {
   }
 
   function update(user) {
+    if (user?.id !== currentUser?.id) balanceEl.textContent = '';
+    pointsEl.hidden = !user || Boolean(user.isDemo);
     currentUser = user || null;
     if (!user) {
       setOpen(false);

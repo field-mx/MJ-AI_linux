@@ -1,3 +1,4 @@
+import {validCommunityVideo} from './community-data.js';
 import {isOwnedCommunityImage,validateOwnedCommunityPost,validateOwnedCommunityList,validateCommunityReportItem,validateCommunityReportList} from './community-authoring-data.js';
 import {request,queryPath} from './api-client.js';
 import {clientId} from './client-id.js';
@@ -5,7 +6,7 @@ import {h} from './shared-ui.js';
 import {communityDraftContent,prepareCommunityEditorPublication,prepareCommunityPublication,draftFromOwnedPost,canFinalizeCommunityPublication} from './community-drafts.js';
 import {prepareCommunityImage} from './community-images.js';
 import {readPublicReferences,referenceKey,renderReferenceItems} from './public-references.js';
-import {renderWriterImages,renderOwnedResults,renderReportResults,renderSelectedCommunityReferences} from '../pages/community-authoring.js';
+import {renderWriterVideo,renderWriterImages,renderOwnedResults,renderReportResults,renderSelectedCommunityReferences} from '../pages/community-authoring.js';
 
 const formFor=root=>root?.querySelector('#community-editor');
 function writerMessage(root,text,error=false){const node=root?.querySelector(error?'[data-community-writer-error]':'[data-community-writer-status]');if(node)node.textContent=text;}
@@ -20,10 +21,10 @@ export function captureCommunityEditor(c,root=globalThis.document?.querySelector
 }
 export function communityMayLeave(c,root){
  const draft=captureCommunityEditor(c,root),writer=c.communityWriter;if(!draft||writer?.completed)return true;
- if(writer.uploading){c.toast('图片仍在处理或上传，请等待完成，或先取消图片上传再离开。');return false;}
+ if(writer.uploading){c.toast('媒体仍在上传，请等待完成或先取消上传。');return false;}
  if(writer.storageFailed)return globalThis.confirm('浏览器未能持久保存草稿。离开页面前建议复制正文备份。仍要离开？');return true;
 }
-export function stopCommunityWriter(c){const w=c.communityWriter;if(w){w.sequence++;w.uploadAbort?.abort();}c.communityWriter=null;}
+export function stopCommunityWriter(c){const w=c.communityWriter;if(w){w.sequence++;w.uploadAbort?.abort();w.clearPreview?.();}c.communityWriter=null;}
 const statusText=item=>item.moderationHidden?'管理隐藏中，不能重新发布；本人仍可撤回。':item.status==='published'?'当前服务端为已发布。':item.status==='withdrawn'?'当前服务端为已撤回。':'当前服务端尚未公开。';
 function validOwned(item,owner,id){try{validateOwnedCommunityPost(item,{ownerId:owner,postId:id});return true;}catch{return false;}}
 export function mountCommunityAuthoring(c){
@@ -36,7 +37,81 @@ export function mountCommunityAuthoring(c){
  function notice(text){const node=root.querySelector('[data-community-author-notice]');if(!node||text===noticeText)return;noticeText=text;node.textContent=text+' ';const retry=doc.createElement('button');retry.type='button';retry.className='text-button';retry.dataset.communityAuthorRetry='';retry.textContent='重新读取';node.append(retry);}
  function showConflict(item,missing=false){if(!writerCurrent())return;writer.latest=item;writer.conflict=true;writer.missing=missing;if(item){root.querySelector('[data-community-server-state]').textContent=statusText(item);root.querySelector('h1').textContent='编辑帖子';}root.querySelector('[data-community-conflict]')?.removeAttribute('hidden');writerMessage(root,missing?'这条本人记录已不可用，输入仍保存在本设备，请核对账号和记录。':'远端记录已变化，当前文字与配图草稿保持；请查看最新版本后明确继续。');if(missing)root.querySelector('[data-community-publish]').disabled=true;}
  function imageError(event){const image=event.target;if(!image.matches?.('[data-writer-image] img,.community-image img'))return;image.hidden=true;image.closest('figure')?.querySelector('[data-writer-image-error],[data-community-image-error]')?.removeAttribute('hidden');}
- function paintImages(){if(!writerCurrent())return;root.querySelector('[data-community-writer-images]').innerHTML=renderWriterImages(writer.draft);for(const image of root.querySelectorAll('[data-writer-image] img'))if(image.complete&&!image.naturalWidth)imageError({target:image});}
+ const inputVideo=form?.querySelector('#community-video-input');
+ const preview=form?.querySelector('[data-video-preview]');
+ const removeVideo=form?.querySelector('[data-video-remove]');
+ const zone=form?.querySelector('[data-video-drop]');
+ const videoStatus=form?.querySelector('[data-video-status]');
+ let localUrl=null;
+ function clearPreview(){
+  if(localUrl)URL.revokeObjectURL(localUrl);
+  localUrl=null;
+ }
+ function syncVideo(){
+  if(!writerCurrent()||!inputVideo)return;
+  const has=Boolean(writer.draft.video), pending=Boolean(localUrl);
+  const images=form.querySelector('#community-image-input');
+  images.multiple=!has;
+  images.disabled=writer.uploading||(has&&writer.draft.images.length>0);
+  zone.hidden=has||pending;
+  removeVideo.hidden=!has&&!pending;
+  removeVideo.textContent=pending?'取消上传':'移除视频';
+  form.querySelector('[data-image-prompt]').textContent=has?'添加封面图':'添加图片';
+  form.querySelector('[data-image-limit]').textContent=has?'可选 1 张 JPG、PNG 或 WebP 图片':'最多 9 张，支持 JPG、PNG 和 WebP';
+  form.elements.body.required=form.elements.title.required=!has;
+  if(!pending)preview.innerHTML=renderWriterVideo(writer.draft);
+ }
+ async function uploadVideo(files){
+  if(!writerCurrent()||writer.uploading||writer.busy||writer.draft.video||!files.length)return;
+  inputVideo.value='';
+  if(files.length!==1||writer.draft.images.length>1){videoStatus.textContent='每篇最多 1 个视频和 1 张封面图。';return;}
+  const [file]=files;
+  const mime=/\.mp4$/i.test(file.name)?'video/mp4':/\.webm$/i.test(file.name)?'video/webm':'';
+  if(!mime||file.type&&file.type!==mime){videoStatus.textContent='请选择 MP4 或 WebM 视频。';return;}
+  if(!file.size||file.size>25*1024*1024){videoStatus.textContent='请选择不超过 25 MB 的非空视频。';return;}
+  const sequence=++writer.sequence;
+  writer.uploading=true;
+  writer.uploadAbort=new AbortController();
+  writer.uploadRetry=null;
+  try{
+   localUrl=URL.createObjectURL(file);
+   const player=doc.createElement('video');
+   player.controls=true;player.playsInline=true;player.src=localUrl;player.preload='metadata';
+   player.setAttribute('aria-label','本地视频预览');
+   preview.replaceChildren(player);
+   syncVideo();
+   videoStatus.textContent='正在上传短视频…';
+   const video=await request('/api/me/community/videos',{method:'POST',signal:writer.uploadAbort.signal,
+    headers:{'content-type':mime,'X-File-Name':encodeURIComponent(file.name)},body:file});
+   if(!writerCurrent()||sequence!==writer.sequence)return;
+   if(!validCommunityVideo(video,'me'))throw Error('上传结果无法确认，请重试。');
+   writer.draft.video=video;
+   captureCommunityEditor(c,root,{force:true});
+   videoStatus.textContent='视频已上传，发布前仅本人可见。';
+  }catch(error){
+   if(writerCurrent()&&sequence===writer.sequence)videoStatus.textContent=error.message;
+  }finally{
+   if(sequence===writer.sequence){writer.uploading=false;clearPreview();syncVideo();}
+  }
+ }
+ if(writer&&inputVideo){
+  writer.clearPreview=clearPreview;
+  const options={signal:controller.signal};
+  inputVideo.addEventListener('change',()=>uploadVideo([...inputVideo.files]),options);
+  zone.addEventListener('dragover',event=>{event.preventDefault();zone.classList.add('is-dragging');},options);
+  zone.addEventListener('dragleave',()=>zone.classList.remove('is-dragging'),options);
+  zone.addEventListener('drop',event=>{
+   event.preventDefault();zone.classList.remove('is-dragging');uploadVideo([...event.dataTransfer.files]);
+  },options);
+  removeVideo.addEventListener('click',()=>{
+   if(!writerCurrent()||writer.busy||writer.uploading&&!localUrl)return;
+   writer.sequence++;writer.uploadAbort?.abort();writer.uploading=false;
+   clearPreview();writer.draft.video=null;
+   captureCommunityEditor(c,root,{force:true});syncVideo();videoStatus.textContent='视频已移除。';
+  },options);
+  syncVideo();
+ }
+ function paintImages(){syncVideo();if(!writerCurrent())return;root.querySelector('[data-community-writer-images]').innerHTML=renderWriterImages(writer.draft);for(const image of root.querySelectorAll('[data-writer-image] img'))if(image.complete&&!image.naturalWidth)imageError({target:image});}
  function paintTags(){
   if(!writerCurrent())return;
   const tags=writer.draft.tags||[];
@@ -87,7 +162,11 @@ export function mountCommunityAuthoring(c){
  function resume(){if(current()&&pendingRead&&!held()){pendingRead=false;readState();}}
  async function putPublication(){
   if(!writerCurrent()||writer.busy)return;const draft=captureCommunityEditor(c,root);
-  if(!form.elements.confirmPublic.checked){writerMessage(root,'请先确认本次正文与配图可以公开。',true);return;}if(!draft.title.trim()||!draft.body.trim()){writerMessage(root,'请填写标题和正文。',true);return;}if(writer.uploading){writerMessage(root,'请等待配图上传完成。',true);return;}if(writer.conflict||writer.missing){writerMessage(root,'请先核对远端变化并明确继续，再发布当前稿。',true);return;}if(writer.latest?.moderationHidden){writerMessage(root,'该帖处于管理隐藏，不能通过重新发布绕过。',true);return;}
+  if(draft.video&&!draft.title.trim()){
+   form.elements.title.value='视频分享';
+   draft.title=form.elements.title.value;
+  }
+  if(!form.elements.confirmPublic.checked){writerMessage(root,'请先确认本次内容可以公开。',true);return;}if(!draft.title.trim()||!draft.video&&!draft.body.trim()){writerMessage(root,'请填写标题和正文。',true);return;}if(writer.uploading){writerMessage(root,'请等待媒体上传完成。',true);return;}if(writer.conflict||writer.missing){writerMessage(root,'请先核对远端变化并明确继续，再发布当前稿。',true);return;}if(writer.latest?.moderationHidden){writerMessage(root,'该帖处于管理隐藏，不能通过重新发布绕过。',true);return;}
   let prepared;
   try{prepared=prepareCommunityEditorPublication(draft,writer.item);}
   catch(error){writerMessage(root,error.message,true);return;}
@@ -106,11 +185,11 @@ export function mountCommunityAuthoring(c){
   captureCommunityEditor(c,root);if(!writer.draft.images.some(i=>i.id===image.id)){if(writer.draft.images.length>=9)throw Error('当前稿已有9张图片，请先移除一张');writer.draft.images.push(image);c.communityDrafts.save(ownerId,writer.draft);}writer.uploadRetry=null;paintImages();
  }
  async function uploadFiles(files,retry=false){
-  if(!writerCurrent()||writer.uploading)return;captureCommunityEditor(c,root);if(!retry&&files.length+writer.draft.images.length>9){writerMessage(root,'每篇最多9张图片，请减少选择数量。',true);return;}
+  if(!writerCurrent()||writer.uploading)return;captureCommunityEditor(c,root);if(writer.draft.video&&(retry?1:files.length)+writer.draft.images.length>1){writerMessage(root,'视频帖子只能搭配一张封面图。',true);return;}if(!retry&&files.length+writer.draft.images.length>9){writerMessage(root,'每篇最多9张图片，请减少选择数量。',true);return;}
   writer.uploading=true;writer.uploadAbort=new AbortController();const job=++writer.sequence,input=root.querySelector('#community-image-input'),status=root.querySelector('[data-community-upload-status]');input.disabled=true;status.innerHTML='正在处理并上传本人私有配图… <button type="button" class="text-button" data-action="community-cancel-upload">取消图片上传</button>';
   try{if(retry){await uploadPayload(writer.uploadRetry,job);}else for(const file of files){const image=await prepareCommunityImage(file);if(!writerCurrent()||job!==writer.sequence)break;const payload={actorId:ownerId,requestId:clientId(),...image};writer.uploadRetry=payload;await uploadPayload(payload,job);if(!writerCurrent()||job!==writer.sequence)break;}if(writerCurrent()&&job===writer.sequence)status.textContent='已完成的配图已保存到本人草稿，发布前仅本人可预览。';}
   catch(error){if(!writerCurrent()||job!==writer.sequence||error.name==='AbortError')return;status.textContent=error.message;if(writer.uploadRetry){const retryButton=doc.createElement('button');retryButton.type='button';retryButton.className='text-button';retryButton.dataset.action='community-retry-upload';retryButton.textContent='重试这张图片';status.append(retryButton);}}
-  finally{if(writerCurrent()&&job===writer.sequence){writer.uploading=false;input.disabled=false;input.value='';}}
+  finally{if(writerCurrent()&&job===writer.sequence){writer.uploading=false;input.disabled=false;input.value='';syncVideo();}}
  }
  async function withdraw(id){
   if(!globalThis.confirm('撤回后，访客将无法读取这篇帖子的正文和配图。本人记录和草稿仍保留。确定撤回？'))return;
@@ -144,7 +223,7 @@ export function mountCommunityAuthoring(c){
    if(action==='community-remove-image'&&writerCurrent()){captureCommunityEditor(c,root);writer.draft.images=writer.draft.images.filter(i=>i.id!==node.dataset.id);c.communityDrafts.save(ownerId,writer.draft);paintImages();}
    if(action==='community-cover-image'&&writerCurrent()){captureCommunityEditor(c,root);const idx=writer.draft.images.findIndex(i=>i.id===node.dataset.id);if(idx>0){const [picked]=writer.draft.images.splice(idx,1);writer.draft.images.unshift(picked);c.communityDrafts.save(ownerId,writer.draft);paintImages();}}
    if(action==='community-move-image'&&writerCurrent()){captureCommunityEditor(c,root);const idx=writer.draft.images.findIndex(i=>i.id===node.dataset.id),next=idx+Number(node.dataset.dir);if(idx>=0&&next>=0&&next<writer.draft.images.length){[writer.draft.images[idx],writer.draft.images[next]]=[writer.draft.images[next],writer.draft.images[idx]];c.communityDrafts.save(ownerId,writer.draft);paintImages();}}
-   if(action==='community-preview'&&writerCurrent()){const draft=captureCommunityEditor(c,root)||writer.draft;c.showDialog('笔记预览',`<article class="community-post-preview">${draft.images?.length?`<img class="community-preview-cover" src="/api/me/community/media/${h(draft.images[0].id)}" alt="">`:''}<h3>${h(draft.title||'未填写标题')}</h3>${draft.subtitle?`<p class="muted">${h(draft.subtitle)}</p>`:''}${(draft.tags||[]).length?`<p class="community-post-tags">${draft.tags.map(t=>`<span class="community-tag">#${h(t)}</span>`).join(' ')}</p>`:''}<div class="community-body">${h(draft.body||'尚未填写正文')}</div></article>`);}
+   if(action==='community-preview'&&writerCurrent()){const draft=captureCommunityEditor(c,root)||writer.draft;c.showDialog('笔记预览',`<article class="community-post-preview">${draft.video?renderWriterVideo(draft):draft.images?.length?`<img class="community-preview-cover" src="/api/me/community/media/${h(draft.images[0].id)}" alt="">`:''}<h3>${h(draft.title||'未填写标题')}</h3>${draft.subtitle?`<p class="muted">${h(draft.subtitle)}</p>`:''}${(draft.tags||[]).length?`<p class="community-post-tags">${draft.tags.map(t=>`<span class="community-tag">#${h(t)}</span>`).join(' ')}</p>`:''}<div class="community-body">${h(draft.body||'尚未填写正文')}</div></article>`);}
    if(action==='community-cancel-upload'&&writerCurrent()){writer.sequence++;writer.uploadAbort?.abort();writer.uploading=false;writer.uploadRetry=null;root.querySelector('#community-image-input').disabled=false;root.querySelector('[data-community-upload-status]').textContent='已取消未完成配图，已成功上传的配图与文字草稿保持。';}
    if(action==='community-retry-upload'&&writerCurrent()&&writer.uploadRetry)await uploadFiles([],true);
    if(action==='community-discard-draft'&&globalThis.confirm('仅删除当前账号在本设备保存的这份草稿，不会撤回服务端帖子。确定删除？')){const ok=c.communityDrafts.remove(ownerId,node.dataset.id);c.toast(ok?'本设备草稿已删除':'设备删除未成功，本页已忽略，请稍后重试');await c.navigate(route,{replace:true,force:true});}
@@ -179,5 +258,5 @@ export function mountCommunityAuthoring(c){
  const change=event=>{if(event.target.id==='community-image-input'&&writerCurrent())uploadFiles([...event.target.files]);};
  const beforeUnload=event=>{if(!writerCurrent())return;captureCommunityEditor(c,root);if(writer.storageFailed||writer.uploading){event.preventDefault();event.returnValue='';}};
  root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('keydown',keydown);root.addEventListener('change',change);root.addEventListener('error',imageError,true);doc.addEventListener('focusout',resume);doc.addEventListener('close',resume,true);doc.addEventListener('visibilitychange',readState);view.addEventListener('focus',readState);view.addEventListener('beforeunload',beforeUnload);const timer=setInterval(readState,60000);
- return()=>{captureCommunityEditor(c,root);active=false;controller.abort();if(writer){writer.sequence++;writer.uploadAbort?.abort();}clearInterval(timer);root.removeEventListener('click',click);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('keydown',keydown);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',readState);view.removeEventListener('focus',readState);view.removeEventListener('beforeunload',beforeUnload);};
+ return()=>{captureCommunityEditor(c,root);active=false;controller.abort();clearPreview();if(writer){writer.sequence++;writer.uploadAbort?.abort();}clearInterval(timer);root.removeEventListener('click',click);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('keydown',keydown);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',readState);view.removeEventListener('focus',readState);view.removeEventListener('beforeunload',beforeUnload);};
 }

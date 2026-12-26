@@ -268,7 +268,7 @@ test('backend packages are downloads only and hosted URLs follow live top-10 eli
  const competing=Array.from({length:10},(_,index)=>({
   ...baseWork,id:'ranking-fixture-'+index,authorId:'viewer',status:'published',stats:{views:40}
  }));
- const workStars=competing.map(work=>({id:'fixture:'+work.id,userId:'viewer',workId:work.id}));
+ const workStars=competing.map(work=>({id:'fixture:'+work.id,userId:'admin',workId:work.id}));
  const server=await startTestServer({businessFixture:fixture({creatorWorks:competing,workStars})});
  t.after(()=>server.stop());
  const author=await login(server,'author');

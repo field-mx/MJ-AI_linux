@@ -1,6 +1,7 @@
 import {prepareWorkPageTheme, savedPageTheme, serveThemeImage, serveThemePreview, themePreviewUrl, uploadThemeImage} from '../domain/work-page-theme.mjs';
 import {workThemeImage, workThemePreviewPath} from '../../src/modules/work-page-theme.js';
-import {createHash,randomUUID} from 'node:crypto';
+import {randomUUID} from 'node:crypto';
+import {newPointVisit,pointVisitor,recordPointVisit} from '../domain/points.mjs';
 import {createReadStream,lstatSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {extname,join} from 'node:path';
 import {decodePathParam,requireSameOrigin} from '../security/http-guard.mjs';
@@ -32,80 +33,24 @@ import {
  setWorkStar,
  workStatistics,
  TRACK_EVENT_FIELDS,
- shouldCountWorkTrack,
  resolvePublishedWork
 } from '../domain/works.mjs';
-
-const pendingTrackBuffers=new WeakMap();
-
-function getTrackBuffer(mutateBusinessStore){
- let buf=pendingTrackBuffers.get(mutateBusinessStore);
- if(!buf){
-  buf={deltas:new Map(),timer:null};
-  pendingTrackBuffers.set(mutateBusinessStore,buf);
- }
- return buf;
-}
-
-function overlayPendingStats(work,buf){
- if(!work||!buf?.deltas.size)return work;
- const delta=buf.deltas.get(work.id);
- if(!delta)return work;
- return {...work,stats:workStatistics(work,delta)};
-}
-
-export function withPendingWorkStats(store,mutateBusinessStore){
- const buf=pendingTrackBuffers.get(mutateBusinessStore);
- if(!buf?.deltas.size)return store;
- return {...store,creatorWorks:(store.creatorWorks||[]).map(work=>overlayPendingStats(work,buf))};
-}
-
-function scheduleTrackFlush(mutateBusinessStore,buf){
- if(buf.timer)return;
- buf.timer=setTimeout(()=>{
-  buf.timer=null;
-  if(!buf.deltas.size)return;
-  const snapshot=new Map(buf.deltas);
-  buf.deltas.clear();
-  try{
-   mutateBusinessStore(fresh=>{
-    for(const [workId,delta] of snapshot){
-     const work=(fresh.creatorWorks||[]).find(w=>w.id===workId&&!w.deletedAt);
-     if(!work)continue;
-     work.stats??={views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
-     for(const field of Object.values(TRACK_EVENT_FIELDS)){
-      if(delta[field])work.stats[field]=(Number(work.stats[field])||0)+delta[field];
-     }
-    }
-   });
-  }catch{
-   for(const [workId,delta] of snapshot){
-    const cur=buf.deltas.get(workId)||{views:0,promptCopies:0,demoClicks:0,downloadClicks:0};
-    for(const field of Object.values(TRACK_EVENT_FIELDS))cur[field]+=delta[field]||0;
-    buf.deltas.set(workId,cur);
-   }
-  }
- },1000);
- buf.timer.unref?.();
-}
-
-function clientIpHash(req){
- const fwd=typeof req.headers['x-forwarded-for']==='string'?req.headers['x-forwarded-for'].split(',')[0].trim():'';
- const ip=req.headers['x-real-ip']||fwd||req.socket?.remoteAddress||'unknown';
- return createHash('sha256').update(String(ip)).digest('hex').slice(0,16);
-}
 
 const BASE_DOWNLOAD_HEADERS={'cache-control':'private, no-store','x-content-type-options':'nosniff',
  'cross-origin-resource-policy':'same-origin','referrer-policy':'no-referrer'};
 
-function countTrack(req,c,buf,work,event){
- if(!shouldCountWorkTrack(clientIpHash(req),work.id,event))return false;
+function countTrack(req,c,store,work,event){
  const field=TRACK_EVENT_FIELDS[event];
- const current=buf.deltas.get(work.id)||{};
- current[field]=(current[field]||0)+1;
- buf.deltas.set(work.id,current);
- scheduleTrackFlush(c.mutateBusinessStore,buf);
- return true;
+ const visitor=pointVisitor(req,c.sessionUser(req,store),work.authorId);
+ if(!newPointVisit(store,'work',work.id,visitor,field))return {counted:false,stats:workStatistics(work)};
+ return c.mutateBusinessStore(fresh=>{
+  const current=resolvePublishedWork(fresh,work.id);
+  if(!current||!publishedAuthor(fresh,current))throw invalid('作品不存在或未公开',404);
+  const user=pointVisitor(req,c.sessionUser(req,fresh),current.authorId);
+  const counted=recordPointVisit(fresh,'work',current,user,field);
+  const {points,usesCount}=publishedWorkMetrics(fresh).byId.get(current.id);
+  return {counted,stats:workStatistics(current),points,usesCount};
+ });
 }
 
 function validateUploader(user){
@@ -252,7 +197,7 @@ function serveSandbox(req,res,match,store,c){
  const id=decodePathParam(match[1],'作品编号无效');
  const work=(store.creatorWorks||[]).find(item=>item.id===id);
  if(!work||!publishedAuthor(store,work)||work.runtimeStatus!=='static_sandbox'||!work.packageFile)throw invalid('作品沙箱不存在',404);
- const entry=publishedWorkMetrics(withPendingWorkStats(store,c.mutateBusinessStore)).byId.get(id);
+ const entry=publishedWorkMetrics(store).byId.get(id);
  const preview=!entry?.canTryOnPlatform;
  if(preview&&!canViewWorkFile(c.sessionUser(req,store),work.authorId))throw invalid('此作品未获 10 个平台体验名额之一',403);
  let parts;
@@ -328,7 +273,6 @@ export async function handleWorks(req,res,url,c){
   if(!work||!publishedAuthor(store,work))throw invalid('主题背景图片不存在或未公开',404);
   return serveThemeImage(req,res,url,work.pageTheme,c,work.id,work.authorId);
  }
- const buf=getTrackBuffer(c.mutateBusinessStore);
  if(sandbox||pubMedia||pubPackage){
   if(req.method!=='GET'&&req.method!=='HEAD')throw invalid('仅支持读取作品文件',405);
   if(sandbox)return serveSandbox(req,res,sandbox,store,c);
@@ -349,7 +293,7 @@ export async function handleWorks(req,res,url,c){
   if(!pkg)throw invalid('作品压缩包不存在',404);
   const file=workPackagePath(c.workMediaDir,pkg.id);
   const stat=workFileStat(file,pkg.byteSize);
-  if(publiclyAvailable&&req.method==='GET')countTrack(req,c,buf,work,'download_click');
+  if(publiclyAvailable&&req.method==='GET')countTrack(req,c,store,work,'download_click');
   return sendWorkFile(req,res,file,stat.size,{...BASE_DOWNLOAD_HEADERS,'content-type':'application/zip',
    'content-disposition':attachmentHeader(pkg.fileName),'content-security-policy':"sandbox; default-src 'none'"});
  }
@@ -358,30 +302,29 @@ export async function handleWorks(req,res,url,c){
   const limits=url.searchParams.getAll('limit');
   if(limits.length>1)throw invalid('排行榜数量只能指定一次');
   const viewerId=c.sessionUser(req,store)?.id;
-  return send(publicWorkLeaderboard(withPendingWorkStats(store,c.mutateBusinessStore),limits[0],viewerId));
+  return send(publicWorkLeaderboard(store,limits[0],viewerId));
  }
  if(isPubList){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品',405);
   const viewerId=c.sessionUser(req,store)?.id;
-  return send(publicWorksList(withPendingWorkStats(store,c.mutateBusinessStore),Object.fromEntries(url.searchParams),{viewerId}));
+  return send(publicWorksList(store,Object.fromEntries(url.searchParams),{viewerId}));
  }
  if(pubTrack){
   if(req.method!=='POST')throw invalid('仅支持 POST 上报作品统计',405);
   requireSameOrigin(req,url,c.siteOrigin,{requireJson:true});
   const body=await c.readBody(req);
   const event=body&&typeof body==='object'&&!Array.isArray(body)?body.event:null;
-  if(!Object.hasOwn(TRACK_EVENT_FIELDS,event))throw invalid('统计事件类型无效');
+  if(typeof event!=='string'||!Object.hasOwn(TRACK_EVENT_FIELDS,event))throw invalid('统计事件类型无效');
   const idOrCode=decodePathParam(pubTrack[1],'作品编号无效');
-  const work=resolvePublishedWork(store,idOrCode);
-  if(!work)throw invalid('作品不存在或未公开',404);
-  const counted=countTrack(req,c,buf,work,event);
-  const latest=overlayPendingStats(work,buf);
-  return send({ok:true,counted,stats:latest.stats});
+  const snapshot=c.readStore();
+  const work=resolvePublishedWork(snapshot,idOrCode);
+  if(!work||!publishedAuthor(snapshot,work))throw invalid('作品不存在或未公开',404);
+  return send({ok:true,...countTrack(req,c,snapshot,work,event)});
  }
  if(pubDetail){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询公开作品详情',405);
   const viewerId=c.sessionUser(req,store)?.id;
-  return send(publicWorkDetail(withPendingWorkStats(store,c.mutateBusinessStore),decodePathParam(pubDetail[1],'作品编号无效'),viewerId,c.easyWriteAuthorId?.()));
+  return send(publicWorkDetail(store,decodePathParam(pubDetail[1],'作品编号无效'),viewerId,c.easyWriteAuthorId?.()));
  }
 
  const user=c.requireAuth(req,store);
@@ -425,7 +368,7 @@ export async function handleWorks(req,res,url,c){
  }
 
  if(isMeList){
-  if(req.method==='GET')return send({items:listOwnWorks(withPendingWorkStats(store,c.mutateBusinessStore),user.id)});
+  if(req.method==='GET')return send({items:listOwnWorks(store,user.id)});
   if(req.method==='POST'){
    requireSameOrigin(req,url,c.siteOrigin,{requireJson:true});
    const body=await c.readBody(req);
@@ -484,7 +427,7 @@ export async function handleWorks(req,res,url,c){
 
  if(isAdminList){
   if(req.method!=='GET')throw invalid('仅支持 GET 查询审核队列',405);
-  return send(adminListWorks(withPendingWorkStats(store,c.mutateBusinessStore),user,{status:url.searchParams.get('status')||'pending_review'}));
+  return send(adminListWorks(store,user,{status:url.searchParams.get('status')||'pending_review'}));
  }
 
  if(adminMedia){
@@ -521,8 +464,7 @@ export async function handleWorks(req,res,url,c){
   const id=decodePathParam(adminRuntime[1],'作品编号无效');
   const body=await c.readBody(req);
   if(typeof body?.sandboxUrl!=='string')throw invalid('请填写托管链接，或留空暂停托管');
-  const work=c.mutateBusinessStore(fresh=>configureWorkRuntime(fresh,id,c.requireAuth(req,fresh),body.sandboxUrl,c.siteOrigin,
-   withPendingWorkStats(fresh,c.mutateBusinessStore)));
+  const work=c.mutateBusinessStore(fresh=>configureWorkRuntime(fresh,id,c.requireAuth(req,fresh),body.sandboxUrl,c.siteOrigin));
   return send({work});
  }
 

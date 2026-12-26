@@ -10,11 +10,11 @@ export const communityTopics=Object.freeze([
  {id:'general',name:'通用交流'},{id:'practice',name:'经验分享'},{id:'tools',name:'工具使用'},
  {id:'question',name:'AI提问'},{id:'help',name:'求助帖'},{id:'works',name:'作品展示'},{id:'industry',name:'行业应用'}
 ]);
-export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000,tags:5,tagLength:20});
+export const communityLimits=Object.freeze({query:100,title:200,subtitle:60,body:20000,images:9,imageBytes:8*1024*1024,commentImageBytes:5*1024*1024,videoBytes:25*1024*1024,pageSize:12,maxPageSize:40,maxPage:10000,tags:5,tagLength:20});
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
 const tagChars=/^[\u4e00-\u9fff\p{L}\p{N}_-]{1,20}$/u;
 const topics=new Map(communityTopics.map(topic=>[topic.id,topic.name]));
-const mimeExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const mimeExtensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
 export const communityMediaExtension=mimeType=>Object.hasOwn(mimeExtensions,mimeType)?mimeExtensions[mimeType]:null;
 const invalid=(message='社区资料暂时无法读取，请稍后重试。',status=503)=>Object.assign(new Error(message),{status});
 const missing=()=>invalid('帖子不存在或未公开。',404);
@@ -85,7 +85,42 @@ export function communityMediaRecord(row){
  if(!object(row)||typeof row.id!=='string'||typeof row.ownerId!=='string'||!ids.test(row.id)||!ids.test(row.ownerId)||!Object.hasOwn(mimeExtensions,row.mimeType)||!Number.isSafeInteger(row.byteSize)||row.byteSize<1||row.byteSize>communityLimits.imageBytes||!Number.isSafeInteger(row.width)||!Number.isSafeInteger(row.height)||row.width<1||row.height<1||row.width>20000||row.height>20000||row.width*row.height>80000000||row.status!=='ready'||row.alt!==undefined&&(typeof row.alt!=='string'||row.alt.length>200))return null;
  return {id:row.id,ownerId:row.ownerId,mimeType:row.mimeType,byteSize:row.byteSize,width:row.width,height:row.height,status:'ready',alt:row.alt?.trim()||'帖子配图'};
 }
+export const videoTypes=Object.freeze({'video/mp4':'mp4','video/webm':'webm'});
+export function communityVideoRecord(row){
+ if(!row||row.kind!=='video'||typeof row.id!=='string'||!ids.test(row.id)||typeof row.ownerId!=='string'||!ids.test(row.ownerId)||
+    row.deletedAt||row.status!=='ready'||!Object.hasOwn(videoTypes,row.mimeType)||row.extension!==videoTypes[row.mimeType]||
+    !Number.isSafeInteger(row.byteSize)||row.byteSize<1||row.byteSize>communityLimits.videoBytes)return null;
+ const {id,ownerId,mimeType,byteSize,extension}=row;
+ return {id,ownerId,mimeType,byteSize,extension,kind:'video',status:'ready'};
+}
+export function postVideo(media,post,scope='public'){
+ if(!post.video)return null;
+ const row=communityVideoRecord(media.find(item=>item.id===post.video.id));
+ if(!row||row.ownerId!==post.authorId)return null;
+ const {id,mimeType,byteSize,extension,kind}=row;
+ return {id,mimeType,byteSize,extension,kind,url:'/api/'+scope+'/community/media/'+id};
+}
 const mediaRecord=communityMediaRecord;
+function commentImage(store,ownerId,id){
+ const matches=(store.communityMedia||[]).filter(row=>row.id===id);
+ const candidate=matches.length===1&&!matches[0].deletedAt&&mediaRecord(matches[0]);
+ return candidate&&candidate.ownerId===ownerId&&candidate.byteSize<=communityLimits.commentImageBytes?candidate:null;
+}
+export function checkedCommentImageIds(store,ownerId,imageIds){
+ if(!Array.isArray(imageIds)||imageIds.length>3||new Set(imageIds).size!==imageIds.length||
+    imageIds.some(id=>typeof id!=='string'||!ids.test(id)))throw invalid('评论最多附带 3 张不同的图片。',400);
+ if(imageIds.some(id=>!commentImage(store,ownerId,id)))throw invalid('请使用本人上传、不超过 5 MB 的图片。',403);
+ return [...imageIds];
+}
+export function commentImageFields(store,row,scope='public'){
+ if(!Array.isArray(row.imageIds)||!row.imageIds.length||row.imageIds.length>3)return {};
+ const images=row.imageIds.flatMap(id=>{
+  const media=commentImage(store,row.authorId,id);
+  if(!media)return [];
+  return [{id,url:'/api/'+scope+'/community/media/'+id,width:media.width,height:media.height,alt:'评论图片'}];
+ });
+ return images.length?{images,...(scope==='me'?{imageIds:images.map(image=>image.id)}:{})}:{};
+}
 export function communityPostReferences(post){try{return normalizePostReferences(post.references??[]);}catch{throw invalid();}}
 function authorPublicProfile(store,authorId){const profiles=(Array.isArray(store.providerPublicProfiles)?store.providerPublicProfiles:[]).filter(p=>p&&p.ownerId===authorId).map(p=>toPublicProvider(p,store)).filter(p=>p&&typeof p.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(p.id)&&validText(p.displayName,40));return profiles.length===1?{publicProfile:{id:profiles[0].id,displayName:profiles[0].displayName}}:{};}
 function publicEditorialFields(post,author){
@@ -107,14 +142,15 @@ function published(store,viewerId=null){
  return posts.filter(post=>post.status==='published'&&post.visibility==='public'&&!post.moderationHidden&&!post.deletedAt).flatMap(post=>{
   const authors=users.filter(user=>user.id===post.authorId),author=authors.length===1?authors[0]:null;
   if(!author||author.disabledAt||typeof author.id!=='string'||!ids.test(author.id)||!validText(author.name,80)||author.isDemo&&post.isTest!==true)return[];
-  if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||!validText(post.body,communityLimits.body)||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
+  const video=postVideo(media,post);
+  if(typeof post.id!=='string'||typeof post.authorId!=='string'||!ids.test(post.id)||!ids.test(post.authorId)||!validText(post.title,communityLimits.title)||(!validText(post.body,communityLimits.body)&&!(video&&post.body===''))||!topics.has(post.topic)||!date(post.publishedAt)||!date(post.updatedAt)||!Number.isSafeInteger(post.version)||post.version<1||post.isTest!==undefined&&typeof post.isTest!=='boolean'||post.imageIds!==undefined&&(!Array.isArray(post.imageIds)||post.imageIds.length>communityLimits.images||post.imageIds.some(id=>typeof id!=='string'||!ids.test(id))||new Set(post.imageIds).size!==post.imageIds.length))throw invalid();
   const images=(post.imageIds||[]).flatMap(id=>{const item=mediaRecord(media.find(item=>item.id===id));return item&&item.ownerId===post.authorId?[{id:item.id,url:'/api/public/community/media/'+item.id,alt:item.alt,width:item.width,height:item.height}]:[];});
   const tags=Array.isArray(post.tags)?post.tags.filter(t=>typeof t==='string'&&t.trim()).slice(0,communityLimits.tags):[];
   if(!authorProfiles.has(author.id)){
    const {schoolId,schoolName}=creatorProfile(store,author);
    authorProfiles.set(author.id,{id:author.id,name:author.name,avatarUrl:communityAvatarUrl(author),schoolId,schoolName,following:following.has(author.id),...authorPublicProfile(store,author.id)});
   }
-  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),tags,images,references:communityPostReferences(post),...publicEditorialFields(post,author),author:authorProfiles.get(author.id),likeCount:likes.postCounts.get(post.id)||0,commentCount:comments.get(post.id)||0,bookmarkCount:bookmarks.counts.get(post.id)||0,publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
+  return [{id:post.id,title:post.title,subtitle:validText(post.subtitle,communityLimits.subtitle)?post.subtitle:"",body:post.body,topic:post.topic,topicName:topics.get(post.topic),tags,images,...(video?{video:{...video,...(images[0]?{posterUrl:images[0].url}:{})}}:{}),references:communityPostReferences(post),...publicEditorialFields(post,author),author:authorProfiles.get(author.id),likeCount:likes.postCounts.get(post.id)||0,commentCount:comments.get(post.id)||0,bookmarkCount:bookmarks.counts.get(post.id)||0,publishedAt:post.publishedAt,updatedAt:post.updatedAt,version:post.version,isTest:post.isTest===true}];
  });
 }
 const revision=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -134,8 +170,8 @@ export function publicCommunityPosts(store,query={},viewerId=null,{includeEngage
  const likes=communityLikeStats(store,viewerId),bookmarks=communityBookmarkStats(store,viewerId);
  const selected=published(store,viewerId).filter(post=>{
   if(sort==='bookmarked'&&(!viewerId||!bookmarks.viewerBookmarks.has(post.id)))return false;
-  if(query.format==='illustrated'&&post.images.length===0)return false;
-  if(query.format==='text'&&post.images.length>0)return false;
+  if(query.format==='illustrated'&&!post.video&&post.images.length===0)return false;
+  if(query.format==='text'&&(post.video||post.images.length>0))return false;
   if(topic!=='all'&&post.topic!==topic)return false;
   if(tag&&!post.tags.some(t=>t.toLowerCase()===tag))return false;
   const searchable=(post.title+' '+post.subtitle+' '+post.body+' '+post.tags.join(' ')).normalize('NFKC').toLowerCase();
@@ -169,16 +205,22 @@ export function publicCommunityPost(store,id,viewerId=null){
  const item={...found,liked:Boolean(viewerId&&likes.viewerPosts.has(found.id)),bookmarked:Boolean(viewerId&&bookmarks.viewerBookmarks.has(found.id)),canDelete:Boolean(viewerId&&(found.author.id===viewerId||isRealOperator(store,viewerId)))};
  return {item,revision:revision(item)};
 }
-export function resolveCommunityMedia(store,id){
+export function resolveCommunityMedia(store,id,publicComment=()=>false){
  if(typeof id!=='string'||!ids.test(id))throw missing();
- const media=mediaRecord(collection(store,'communityMedia').find(media=>media.id===id&&!media.deletedAt));
+ const row=collection(store,'communityMedia').find(media=>media.id===id&&!media.deletedAt);
+ const video=communityVideoRecord(row);
+ if(video){
+  if(!published(store).some(post=>post.video?.id===id))throw missing();
+  return video;
+ }
+ const media=mediaRecord(row);
  if(!media)throw missing();
  const posts=published(store);
  const inPost=posts.some(post=>post.images.some(image=>image.id===id));
  const inWork=collection(store,'creatorWorks').some(work=>work?.status==='published'&&!work.deletedAt&&(store.users||[]).some(user=>user.id===work.authorId&&isActiveCreator(user))&&Array.isArray(work.coverImages)&&work.coverImages.some(img=>img?.id===id));
  const inBanner=(store.creatorProfiles||[]).some(profile=>profile.userId===media.ownerId&&profile.bannerImageUrl==='/api/public/community/media/'+id)
   &&(store.users||[]).some(user=>user.id===media.ownerId&&isActiveCreator(user));
- if(!inPost&&!inWork&&!inBanner)throw missing();
+ if(!inPost&&!inWork&&!inBanner&&!publicComment(media))throw missing();
  return {...media,extension:mimeExtensions[media.mimeType]};
 }
 
@@ -197,6 +239,26 @@ export function inspectCommunityImage(bytes){
    if(kind==='IEND'){if(size!==0||offset!==bytes.length||!data)bad();ended=true;break;}
   }
   if(!ended)bad();
+ }else if(bytes.length>=26&&['GIF87a','GIF89a'].includes(bytes.toString('latin1',0,6))){
+  width=bytes.readUInt16LE(6);height=bytes.readUInt16LE(8);type='image/gif';
+  const tableBytes=flag=>flag&128?3*(2<<(flag&7)):0;
+  let cursor=13+tableBytes(bytes[10]),frames=0;
+  while(cursor<bytes.length-1){
+   const code=bytes[cursor++];
+   if(code===0x21)cursor++; // Extension label, then data sub-blocks.
+   else if(code===0x2c){
+    if(cursor+9>bytes.length)bad();
+    const w=bytes.readUInt16LE(cursor+4),h=bytes.readUInt16LE(cursor+6);
+    if(!w||!h||bytes.readUInt16LE(cursor)+w>width||bytes.readUInt16LE(cursor+2)+h>height)bad();
+    cursor+=9+tableBytes(bytes[cursor+8]);
+    if(cursor+2>bytes.length||bytes[cursor]<2||bytes[cursor]>8||!bytes[cursor+1])bad();
+    cursor++;frames++;
+   }else bad();
+   while(cursor<bytes.length&&bytes[cursor])cursor+=1+bytes[cursor];
+   if(cursor>=bytes.length)bad();
+   cursor++;
+  }
+  if(!frames||cursor!==bytes.length-1||bytes[cursor]!==0x3b)bad();
  }else if(bytes.length>=16&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217){
   let offset=2,scan=false;
   while(offset+4<=bytes.length){if(bytes[offset++]!==255)bad();while(bytes[offset]===255)offset++;const marker=bytes[offset++];if(marker===217)break;

@@ -3,6 +3,7 @@ import {
   communityLikeStats,
   communityBookmarkStats
 } from '../domain/community.mjs';
+import { awardLike } from '../domain/points.mjs';
 import { notifyCommunityInteraction } from '../domain/community-discussion.mjs';
 import { publicCommunityReply } from '../domain/community-discussion-public.mjs';
 import { communityError, enabledCommunityActor } from '../domain/community-authoring.mjs';
@@ -52,7 +53,9 @@ export async function handleCommunityInteractions(req, res, url, c) {
         const { item: post } = publicCommunityPost(store, postId, actor.id);
         const rows = Array.isArray(store.communityLikes) ? store.communityLikes : [];
         const likeId = `${actor.id}:post:${postId}`;
-        const filtered = rows.filter((x) => x && x.id !== likeId);
+        const filtered = rows.filter(row => row && !(row.actorId === actor.id &&
+          row.targetType === 'post' && row.targetId === postId));
+        const alreadyLiked = filtered.length !== rows.length;
         if (body.liked) {
           filtered.push({
             id: likeId,
@@ -64,7 +67,8 @@ export async function handleCommunityInteractions(req, res, url, c) {
           });
         }
         store.communityLikes = filtered;
-        if (body.liked && !rows.some(row => row?.id === likeId)) {
+        if (body.liked && !alreadyLiked) {
+          awardLike(store, 'post', postId, post.author.id, actor.id, now);
           notifyCommunityInteraction(store, {type: 'community_post_like', actorId: actor.id,
             recipientId: post.author.id, postId, createdAt: now});
         }

@@ -1,3 +1,4 @@
+import {pointPanel,mountPoints} from './points.js';
 import {h,link,button,external,date} from '../modules/shared-ui.js';
 import {routeUrl} from '../modules/router.js';
 import {request} from '../modules/api-client.js';
@@ -173,6 +174,8 @@ export function renderCreatorProfileBody(payload,{viewerId,fromWork,tab='works',
      ${school?`<p class="creator-school">${h(school)}</p>`:''}
      ${labels?`<div class="creator-tags">${labels}</div>`:''}
      ${bio||''}${links?`<div class="creator-links">${links}</div>`:''}
+     ${own&&!user?.isDemo?`<a class="pt-profile-link" data-route href="?view=profile&amp;section=points">
+      <span>积分与兑换</span><strong>积分余额 ${h(ownData.balance ?? '—')}</strong></a>`:''}
      <div class="creator-social" aria-label="社交数据">
       <span><strong>${h(count(p.stats?.followingCount))}</strong> 关注</span>
       <span><strong data-creator-followers aria-live="polite">${h(count(p.stats?.followersCount))}</strong> 粉丝</span>
@@ -210,10 +213,12 @@ export async function renderUnifiedProfile(route,c){
  const user=c.user;
  if(!user)return '<section class="rd-empty"><h1>请先登录</h1>'+link('返回首页',{view:'learn'},'secondary-button')+'</section>';
  if(route.section==='settings')return renderProfileSettings(user);
+ if(route.section==='points')return pointPanel(await c.get('/api/me/points',{page:route.page||1}));
  const tab=route.tab||route.section||'works';
  try{
   const payload=await c.get('/api/public/creators/'+encodeURIComponent(user.id));
   const ownData={};
+  if(!user.isDemo)ownData.balance=await c.get('/api/me/points',{summary:'1'}).then(data=>data.balance).catch(()=>null);
   if(['published','accepted','favorites'].includes(tab)){
    await c.loadData?.().catch(()=>{});
    const st=c.getState?.();
@@ -242,7 +247,12 @@ export async function renderUnifiedProfile(route,c){
 export async function renderCreatorProfile(route,c){
  const id=route.id||c.user?.id;
  if(!id)return '<section class="rd-empty"><h1>个人主页地址缺少用户编号</h1>'+link('返回社区',{view:'community'},'secondary-button')+'</section>';
- try{return renderCreatorProfileBody(await c.get('/api/public/creators/'+encodeURIComponent(id)),{viewerId:c.user?.id,fromWork:route.fromWork,tab:route.tab||'works',user:c.user});}
+ try{
+  const payload=await c.get('/api/public/creators/'+encodeURIComponent(id));
+  const ownData={};
+  if(payload.creator.id===c.user?.id&&!c.user.isDemo)ownData.balance=await c.get('/api/me/points',{summary:'1'}).then(data=>data.balance).catch(()=>null);
+  return renderCreatorProfileBody(payload,{viewerId:c.user?.id,fromWork:route.fromWork,tab:route.tab||'works',user:c.user,ownData});
+ }
  catch(error){if(error.name==='AbortError')throw error;return '<section class="rd-empty" role="status"><h1>'+(error.status===404?'个人主页暂不可用':'个人主页读取失败')+'</h1>'+link('返回社区',{view:'community'},'secondary-button')+(error.status===404?'':button('重新读取','retry','','text-button'))+'</section>';}
 }
 function renderBannerEditor(value){
@@ -308,6 +318,7 @@ function renderSchoolEditor(p){
 }
 
 export function mountCreatorControls(root,c){
+ if(root.querySelector('[data-point-center]'))return mountPoints(root,c.abort.signal);
  const list=root.querySelector('.creator-tablist');
  list?.addEventListener('keydown',event=>{
   const tabs=[...list.querySelectorAll('[role="tab"]')];

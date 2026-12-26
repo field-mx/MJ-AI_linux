@@ -9,6 +9,11 @@ const reportLabels={pending:'待处理',dismissed:'已结束处理',hidden:'已�
 export const reportReasons={spam:'垃圾或重复内容',unsafe:'不适当或有风险的内容',rights:'侵权或隐私问题',other:'其他问题'};
 export function renderOwnedPostCard(item){return `<article class="community-owned-card" data-owned-post="${h(item.id)}"><h2>${h(item.title||'未命名帖子')}</h2><p>${h(labels[item.status]||'未公开')}${item.moderationHidden?' · 管理隐藏中':''}</p><p>${item.publishedAt?'原发布 '+h(date(item.publishedAt)):'尚未公开'}</p>${item.moderationHidden?`<p>处理说明：${h(item.moderationNote||'暂不可公开，请核对内容。')}</p>`:''}<div class="portal-actions">${link('编辑与查看状态',{view:'post-edit',id:item.id},'secondary-button')}${item.isPublic?link('打开公开帖子',{view:'post',id:item.id},'text-button'):''}${item.status==='published'?button('撤回帖子','community-withdraw',`data-id="${h(item.id)}"`):''}</div></article>`;}
 export function renderOwnedResults(data,route={}){return `<p>服务端共有 ${h(data.total)} 篇本人帖子</p>${data.items.length?data.items.map(renderOwnedPostCard).join(''):'<div class="rd-empty"><strong>当前没有这个状态的本人帖子</strong><p>本设备的未发布草稿在上方单独列出。</p></div>'}<nav class="rd-pagination" aria-label="我的帖子分页">${data.page>1?link('上一页',{...route,view:'my-posts',page:data.page-1},'secondary-button'):''}${data.total>data.pageSize?`<span>第 ${h(data.page)} 页</span>`:''}${data.page*data.pageSize<data.total?link('下一页',{...route,view:'my-posts',page:data.page+1},'secondary-button'):''}</nav>`;}
+export function renderWriterVideo(draft){
+ if(!draft.video)return '';
+ const poster=draft.images[0]?.id;
+ return `<video controls playsinline preload="metadata" aria-label="短视频预览" src="/api/me/community/media/${h(draft.video.id)}"${poster?` poster="/api/me/community/media/${h(poster)}"`:''}></video>`;
+}
 export function renderWriterImages(draft){return draft.images.map((image,i)=>`<figure data-writer-image="${h(image.id)}">${i===0?'<span class="community-cover-badge">封面</span>':''}<img src="/api/me/community/media/${h(image.id)}" alt="${h(image.alt||'本人配图')}" width="${h(image.width||200)}" height="${h(image.height||150)}"><figcaption><span class="community-writer-image-actions">${i>0?button('设为封面','community-cover-image',`data-id="${h(image.id)}"`,'text-button'):''}${i>0?button('←','community-move-image',`data-id="${h(image.id)}" data-dir="-1"`,'text-button'):''}${i<draft.images.length-1?button('→','community-move-image',`data-id="${h(image.id)}" data-dir="1"`,'text-button'):''}${button('移除','community-remove-image',`data-id="${h(image.id)}"`,'text-button')}</span><span data-writer-image-error hidden>图片暂时无法读取，文字仍在。</span></figcaption></figure>`).join('');}
 export function renderSelectedCommunityReferences(references=[]){
  if(!references.length)return '';
@@ -17,9 +22,13 @@ export function renderSelectedCommunityReferences(references=[]){
   <button type="button" data-community-remove-selected-reference="${h(referenceKey(ref))}" aria-label="移除 ${h(ref.id)}">×</button>
  </li>`).join('')}</ul>`;
 }
-export async function renderPostEditor(route,c){
+export async function renderPostEditor(route,c,freshPostId){
  const owner=c.user.id,local=c.communityDrafts.get(owner,route.id);let item=null,missing=false,error=null;
- try{const data=await c.get('/api/me/community/posts/'+encodeURIComponent(route.id));item=validateOwnedCommunityPost(data.item,{ownerId:owner,postId:route.id});}catch(e){if(e.name==='AbortError')throw e;if(e.status===401)c.communityAuthenticate?.(route,owner);if(e.status===404)missing=true;else error=e.status===403?(route.new==='1'?'当前账号不能使用社区写作，请使用已启用的正式账号。':'当前记录不属于此账号，或当前账号没有编辑它的权限。请从“我的帖子”选择本人记录。'):'本人帖子暂时读取失败，请稍后重新打开；已有本设备草稿保持。';}
+ const fresh=Boolean(freshPostId&&freshPostId===route.id&&route.new==='1'&&!local);
+ if(fresh){
+  if(c.user.isDemo||c.user.disabledAt||c.user.communityPlatformRole)
+   error='当前账号不能使用社区写作，请使用已启用的正式账号。';
+ }else try{const data=await c.get('/api/me/community/posts/'+encodeURIComponent(route.id));item=validateOwnedCommunityPost(data.item,{ownerId:owner,postId:route.id});}catch(e){if(e.name==='AbortError')throw e;if(e.status===401)c.communityAuthenticate?.(route,owner);if(e.status===404)missing=true;else error=e.status===403?(route.new==='1'?'当前账号不能使用社区写作，请使用已启用的正式账号。':'当前记录不属于此账号，或当前账号没有编辑它的权限。请从“我的帖子”选择本人记录。'):'本人帖子暂时读取失败，请稍后重新打开；已有本设备草稿保持。';}
  if(error)return `<header class="learn-intro"><h1>${route.new==='1'?'社区写作暂不可用':'这条记录目前无法编辑'}</h1><p>${h(error)}</p>${link('返回社区',{view:'community'},'secondary-button')}${link('我的帖子',{view:'my-posts'},'text-button')}</header>`;
  if(missing&&!local&&route.new!=='1')return `<div class="rd-empty"><strong>这条本人记录不存在或不属于当前账号</strong><p>没有载入其他账号的内容。你可以回到自己的帖子，或另写新帖。</p>${link('我的帖子',{view:'my-posts'},'secondary-button')}${link('另写新帖',{view:'post-edit'},'text-button')}</div>`;
  let draft=local||(item?draftFromOwnedPost(item,owner):newCommunityDraft(owner,route.id));
@@ -36,9 +45,16 @@ export async function renderPostEditor(route,c){
    <div data-community-conflict ${conflict?'':'hidden'}><p>先查看最新记录，再明确决定使用哪份内容。不会自动覆盖服务器的新版本。</p>${button('查看最新版本','community-view-latest')}${button('保留本地内容，基于最新版本继续','community-rebase')}${button('载入最新内容替换本地稿','community-load-latest')}</div>
    <div class="community-compose-fields">
     <section class="community-editor-media" aria-labelledby="community-compose-images">
-     <h2 id="community-compose-images">配图 <small>可选</small></h2>
-     <label class="community-upload-zone" for="community-image-input"><span class="community-upload-icon" aria-hidden="true">+</span><strong>添加图片</strong><span>最多 9 张，支持 JPG、PNG 和 WebP</span><input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp" multiple></label>
-     <p class="community-upload-hint">图片在发布前仅自己可见。请上传你有权公开的图片。</p>
+     <h2 id="community-compose-images">图片或短视频 <small>可选</small></h2>
+     <label class="community-video-drop" data-video-drop>
+      <strong>添加短视频</strong><span>拖入或选择 1 个 MP4、WebM 文件，最大 25 MB</span>
+      <input type="file" id="community-video-input" accept="video/mp4,video/webm,.mp4,.webm">
+     </label>
+     <div class="community-video-preview" data-video-preview>${renderWriterVideo(draft)}</div>
+     <p role="status" data-video-status></p>
+     <button type="button" class="secondary-button" data-video-remove hidden>移除视频</button>
+     <label class="community-upload-zone" for="community-image-input"><span class="community-upload-icon" aria-hidden="true">+</span><strong data-image-prompt>添加图片</strong><span data-image-limit>最多 9 张，支持 JPG、PNG 和 WebP</span><input type="file" id="community-image-input" accept="image/jpeg,image/png,image/webp" multiple></label>
+     <p class="community-upload-hint">视频可搭配一张封面图。发布前仅自己可见，请上传你有权公开的内容。</p>
      <div data-community-writer-images>${renderWriterImages(draft)}</div><p data-community-upload-status role="status"></p>
     </section>
     <div class="community-compose-copy">

@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {communityAvatarUrl,communityLikeStats,publicCommunityPost} from './community.mjs';
+import {commentImageFields,communityAvatarUrl,communityLikeStats,publicCommunityPost} from './community.mjs';
 
 const ids=/^[a-zA-Z0-9_-]{1,80}$/;
 const invalid=(message='讨论资料暂时无法读取，请稍后重试。',status=503)=>Object.assign(new Error(message),{status});
@@ -29,8 +29,9 @@ function isRealOperator(store,userId){
 function visibleRows(store,postId){
  return communityReplyRows(store).filter(row=>row.postId===postId&&row.status==='published'&&!row.moderationHidden&&!row.deletedAt).flatMap(row=>{
   const author=publicAuthor(store,row.authorId);if(!author)return[];
-  if(typeof row.id!=='string'||!ids.test(row.id)||typeof row.postId!=='string'||!ids.test(row.postId)||typeof row.body!=='string'||!row.body.trim()||row.body.length>5000||!Number.isSafeInteger(row.version)||row.version<1||!communityReplyDateValid(row.publishedAt)||!communityReplyDateValid(row.updatedAt)||row.replyToId!==null&&row.replyToId!==undefined&&(typeof row.replyToId!=='string'||!ids.test(row.replyToId)||row.replyToId===row.id))throw invalid();
-  return [{row,author}];
+  const media=commentImageFields(store,row);
+  if(typeof row.id!=='string'||!ids.test(row.id)||typeof row.postId!=='string'||!ids.test(row.postId)||typeof row.body!=='string'||(!row.body.trim()&&!media.images?.length)||row.body.length>5000||!Number.isSafeInteger(row.version)||row.version<1||!communityReplyDateValid(row.publishedAt)||!communityReplyDateValid(row.updatedAt)||row.replyToId!==null&&row.replyToId!==undefined&&(typeof row.replyToId!=='string'||!ids.test(row.replyToId)||row.replyToId===row.id))throw invalid();
+  return [{row,author,media}];
  });
 }
 function deletedParentRows(store,postId){
@@ -47,7 +48,7 @@ function projection(entry,visible,{likes,viewerId,postAuthorId,isOperator}={}){
  }
  const {row,author}=entry;
  const canDelete=Boolean(viewerId&&(author.id===viewerId||postAuthorId===viewerId||isOperator));
- return {id:row.id,postId:row.postId,body:row.body,deleted:false,author:{...author},replyTo:reference(row.replyToId,visible),publishedAt:row.publishedAt,updatedAt:row.updatedAt,version:row.version,likeCount:likes?.replyCounts.get(row.id)||0,liked:Boolean(viewerId&&likes?.viewerReplies.has(row.id)),canDelete};
+ return {id:row.id,postId:row.postId,body:row.body,...entry.media,deleted:false,author:{...author},replyTo:reference(row.replyToId,visible),publishedAt:row.publishedAt,updatedAt:row.updatedAt,version:row.version,likeCount:likes?.replyCounts.get(row.id)||0,liked:Boolean(viewerId&&likes?.viewerReplies.has(row.id)),canDelete};
 }
 export function publicCommunityReply(store,postId,replyId,viewerId=null){
  if(typeof postId!=='string'||!ids.test(postId)||typeof replyId!=='string'||!ids.test(replyId))throw missing();

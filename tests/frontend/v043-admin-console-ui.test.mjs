@@ -5,10 +5,11 @@ import {parseRoute,isPublic} from '../../src/modules/router.js';
 import {renderAdminConsole,mountAdminConsole,presets} from '../../src/pages/admin-console.js';
 
 const owner={canAccessAdminConsole:true};
-test('updated portal assets use v0.45/v0.49 cache parameters',()=>{
+test('v0.62 refreshes application, community, reader and points assets while preserving unrelated cache versions',()=>{
  const html=readFileSync(new URL('../../src/index.html',import.meta.url),'utf8');
- for(const asset of ['app.js','styles/global-dock.css','styles/portal-surfaces.css'])assert.ok(html.includes(asset+'?v=0.61.0"'));
- for(const asset of ['styles/community.css','styles/mobile-reader.css'])assert.ok(html.includes(asset+'?v=0.60.0"'));
+ for(const asset of ['app.js','styles/points.css'])assert.ok(html.includes(asset+'?v=0.62.0"'));
+ for(const asset of ['styles/global-dock.css','styles/portal-surfaces.css'])assert.ok(html.includes(asset+'?v=0.61.0"'));
+ for(const asset of ['styles/community.css','styles/mobile-reader.css'])assert.ok(html.includes(asset+'?v=0.62.0"'));
  for(const asset of ['styles/discover.css','styles/works-hub.css'])assert.ok(html.includes(asset+'?v=0.57.0"'));
  for(const asset of ['styles/learn-market.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.50.0"'));
  assert.ok(html.includes('styles/admin-console.css?v=0.45.0"'));
@@ -37,7 +38,7 @@ test('overview, private configuration and deployments expose only escaped fields
    assert.equal(path,'/api/admin/console/'+tab);
    return data;
   }});
-  assert.equal(html.match(/data-console-tab=/g).length,3);
+  assert.equal(html.match(/data-console-tab=/g).length,4);
   assert.doesNotMatch(html,/<script>|<author>|test-private-key|onclick=/i);
   if(tab==='overview'){
    assert.equal(html.match(/class="ac-metric"/g).length,6);

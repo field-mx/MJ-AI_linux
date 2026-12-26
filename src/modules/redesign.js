@@ -103,7 +103,7 @@ export function createRedesign(bridge){
   post:renderPost,
   'my-replies':(r,ctx)=>lazyCommunityDiscussionPage().then(m=>m.renderMyReplies(r,ctx)),
   'community-notifications':(r,ctx)=>lazyCommunityDiscussionPage().then(m=>m.renderCommunityNotifications(r,ctx)),
-  'post-edit':(r,ctx)=>lazyCommunityAuthoringPage().then(m=>m.renderPostEditor(r,ctx)),
+  'post-edit':(r,ctx,freshPostId)=>lazyCommunityAuthoringPage().then(m=>m.renderPostEditor(r,ctx,freshPostId)),
   'my-posts':(r,ctx)=>lazyCommunityAuthoringPage().then(m=>m.renderMyPosts(r,ctx)),
   'community-report':(r,ctx)=>lazyCommunityAuthoringPage().then(m=>m.renderCommunityReport(r,ctx)),
   'community-admin':(r,ctx)=>lazyCommunityAuthoringPage().then(m=>m.renderCommunityAdmin(r,ctx)),
@@ -381,7 +381,6 @@ export function createRedesign(bridge){
    if(replace||fromHistory)location.replace(url);else location.assign(url);
    return;
   }
-  if(route.view==='post-edit'&&!route.id){route.id=clientId();route.new='1';}
   const preservingNews=preserveScroll&&c.route.view==='info'&&route.view==='info';
   const preservingRankingDraft=preserveScroll&&route.view==='rankings'&&routeUrl(c.route)===routeUrl(route);
   const preservingGlobal=preserveScroll&&c.route.view===route.view&&preserveGlobalInputs,globalInputs=preservingGlobal?['site-search','search-scope'].map(id=>{const node=document.getElementById(id);return node?{id,value:node.value}:null;}).filter(Boolean):[];
@@ -390,6 +389,9 @@ export function createRedesign(bridge){
   if(route.view==='orders')ordersRoute={...route};
   if(c.route.view==='publish'&&c.dirty&&route.view!=='publish'&&!force){leaveTarget={route,replace,fromHistory};showDialog('离开编辑？',`<p>草稿已保存在当前设备。你可以继续编辑，或保存草稿并离开。</p>${button('继续编辑','close-dialog')}${button('保存并离开','leave-publish','','primary-button')}`);return;}
   if((!isPublic(route)||route.view==='creator'&&!route.id)&&!bridge.getUser()){if(route.view==='publish'){c.draft=currentTaskDraft(null);}setPending({kind:'navigate',route});if(!$('#redesign-content').dataset.ready)await navigate({view:'learn'},{replace:true,force:true});bridge.showAuth();return;}
+  // Only this navigation knows which ID it allocated. URL parameters cannot supply this signal.
+  const freshPostId=route.view==='post-edit'&&!route.id?clientId():undefined;
+  if(freshPostId){route.id=freshPostId;route.new='1';}
   const outlet=$('#redesign-content');
   const outgoingCard=cardReader,targetUrl=routeUrl(route),currentUrl=routeUrl(c.route);
   const isMobileViewport=readerViewport.matches;
@@ -538,7 +540,7 @@ export function createRedesign(bridge){
    let html;
    if(restoreCommunity)c.communitySnapshot={...leaving.feedSnapshot,route};
    else if(restoreCardList)Object.assign(c,outgoingCard.listState);
-   else{html=await activeRenderer(route,c);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;}
+   else{html=await activeRenderer(route,c,freshPostId);if(seq!==c.sequence)return;html=renderCommunitySelectionBanner(c)+html;}
    let deferred=false,infoFeedPendingInteraction=false;
    await runContentTransition(()=>{
     if(seq!==c.sequence)return;

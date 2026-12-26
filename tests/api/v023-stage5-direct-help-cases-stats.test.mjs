@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {scryptSync} from 'node:crypto';
 import {startTestServer} from '../helpers/test-server.mjs';
 import {renderWorkDetailBody} from '../../src/pages/work-detail.js';
-import {renderCreatorProfileBody} from '../../src/pages/creator-profile.js';
+import {renderCreatorEdit,renderCreatorProfileBody} from '../../src/pages/creator-profile.js';
 import {renderDirectHelpForm} from '../../src/pages/direct-request.js';
 
 const user=(id,extras={})=>({
@@ -306,13 +306,28 @@ test('Stage 5 frontend views escape XSS payloads and avoid inline handlers',asyn
  assert.ok(!workHtml.includes('onclick='));
  assert.ok(workHtml.includes('view=direct-help'));
 
+ const platformCase={id:'c1',title:'<script>xss</script>',problem:'p',approach:'a',outcome:'o',source:'platform_task',detailAvailable:false};
  const profileHtml=renderCreatorProfileBody({
-  creator:{id:'u1',name:'Author',stats:{worksCount:0,postsCount:0,tasksCount:0,casesCount:1}},
-  cases:[{id:'c1',title:'<script>xss</script>',problem:'p',approach:'a',outcome:'o',source:'platform_task',detailAvailable:false}]
- },{viewerId:'u2',fromWork:'MJ:2612.00001'});
+  creator:{id:'u1',name:'Author',stats:{worksCount:0,postsCount:1,tasksCount:0,casesCount:1}},
+  cases:[platformCase],posts:[{id:'post1',title:'<script>post</script>'}]
+ },{viewerId:'u2',fromWork:'MJ:2612.00001',tab:'posts'});
  assert.ok(!profileHtml.includes('<script>xss</script>'));
- assert.ok(profileHtml.includes('站内实单交付'));
+ assert.ok(profileHtml.includes('&lt;script&gt;post&lt;/script&gt;'));
+ assert.ok(!profileHtml.includes('<script>post</script>'));
  assert.ok(profileHtml.includes('view=direct-help'));
+
+ // The unified profile shows public posts. The creator editor now renders the case source and title.
+ const editorHtml=await renderCreatorEdit({view:'provider-edit'},{
+  get:async path=>{
+   if(path==='/api/me/creator-cases')return {items:[platformCase]};
+   assert.equal(path,'/api/me/creator-profile');
+   return {profile:{}};
+  }
+ });
+ assert.ok(editorHtml.includes('站内实单交付'));
+ assert.ok(editorHtml.includes('&lt;script&gt;xss&lt;/script&gt;'));
+ assert.ok(!editorHtml.includes('<script>xss</script>'));
+ for(const html of [workHtml,profileHtml,editorHtml])assert.doesNotMatch(html,/<[a-z][^<>]*\son[a-z]+\s*=/i);
 
  const formHtml=await renderDirectHelpForm({view:'direct-help',target:'u1',work:'MJ:2612.00001'},{
   user:{id:'u2'},

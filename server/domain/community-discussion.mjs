@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {publicCommunityPost,publicCommunityAuthors,communityCommentCounts} from './community.mjs';
+import {checkedCommentImageIds,commentImageFields,publicCommunityPost,publicCommunityAuthors,communityCommentCounts} from './community.mjs';
 import {friendRelationship} from './friends.mjs';
 import {isFollowing} from './follows.mjs';
 import {isActiveCreator} from './creator-profile.mjs';
@@ -21,7 +21,7 @@ function parentOrNull(store,postId){try{return publicCommunityPost(store,postId)
 export function ownCommunityReplyDTO(store,row){
  const parent=parentOrNull(store,row.postId),users=Array.isArray(store.users)?store.users:[],authors=users.filter(x=>x.id===row.authorId),author=authors.length===1?authors[0]:null,nameValid=author&&!author.disabledAt&&!author.isDemo&&communityReplyNameValid(author.name);
  const parentAvailable=!!parent,canPublish=parentAvailable&&!row.moderationHidden&&!!nameValid;
- return {id:row.id,postId:row.postId,authorId:row.authorId,body:row.body,replyToId:row.replyToId||null,replyTo:publicCommunityReplyReference(store,row.postId,row.replyToId),status:row.status,version:row.version,createdAt:row.createdAt,publishedAt:row.publishedAt,updatedAt:row.updatedAt,moderationHidden:row.moderationHidden===true,moderationNote:typeof row.moderationNote==='string'?row.moderationNote:null,parentAvailable,canPublish,isPublic:canPublish&&row.status==='published'};
+ return {id:row.id,postId:row.postId,authorId:row.authorId,body:row.body,...commentImageFields(store,row,'me'),replyToId:row.replyToId||null,replyTo:publicCommunityReplyReference(store,row.postId,row.replyToId),status:row.status,version:row.version,createdAt:row.createdAt,publishedAt:row.publishedAt,updatedAt:row.updatedAt,moderationHidden:row.moderationHidden===true,moderationNote:typeof row.moderationNote==='string'?row.moderationNote:null,parentAvailable,canPublish,isPublic:canPublish&&row.status==='published'};
 }
 export function ownCommunityReplies(store,actorId,query={},replyId){
  enabledCommunityActor(store,actorId);if(replyId)return {item:ownCommunityReplyDTO(store,ownReply(store,actorId,replyId))};
@@ -56,13 +56,19 @@ function notifyFirstPublication(store,reply,parent,replyTo,at){
  store.communityNotifications=[...existing,...created];
 }
 export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
- shape(input,['actorId','requestId','expectedVersion','postId','body','replyToId','status']);const actor=requireCommunityRequestActor(store,actorId,input),at=time(now);identity(replyId);version(input.expectedVersion);
+ shape(input,['actorId','requestId','expectedVersion','postId','body','imageIds','replyToId','status']);const actor=requireCommunityRequestActor(store,actorId,input),at=time(now);identity(replyId);version(input.expectedVersion);
  if(!['published','withdrawn'].includes(input.status))fail('仅支持明确发布或撤回回复。');
  const existing=communityReplyRows(store).find(x=>x.id===replyId);if(existing&&existing.authorId!==actor.id)fail('只能管理本人的回复。',403);
  const postId=identity(input.postId??existing?.postId),replyToId=input.replyToId===undefined?existing?.replyToId||null:input.replyToId===null?null:identity(input.replyToId);
  if(replyToId===replyId)fail('不能回复自身。');if(existing&&(existing.postId!==postId||(existing.replyToId||null)!==replyToId))fail('已建立的回复关系不可修改。');
- const patch={};if('body'in input){if(typeof input.body!=='string'||!input.body.trim()||input.body.length>5000)fail('回复正文须为1至5000字。');patch.body=input.body.trim();}
- if(input.status==='published'&&(!communityReplyNameValid(actor.name)||!patch.body))fail('请填写有效回复，并先完善非空且不超过80字的公开称呼。');
+ const patch={};
+ if('imageIds'in input)patch.imageIds=checkedCommentImageIds(store,actor.id,input.imageIds);
+ if('body'in input||input.status==='published'){
+  if(input.body!==undefined&&(typeof input.body!=='string'||input.body.length>5000))fail('回复正文最多 5000 字。');
+  patch.body=(input.body||'').trim();
+ }
+ const hasImages=Boolean((patch.imageIds??existing?.imageIds)?.length);
+ if(input.status==='published'&&(!communityReplyNameValid(actor.name)||(!patch.body&&!hasImages)))fail('请填写回复或上传图片，并先完善公开称呼。');
  const fingerprint=hash({actorId,action:'reply',replyId,postId,replyToId,expectedVersion:input.expectedVersion,status:input.status,...patch}),previous=previousCommunityOperation(store,actorId,input.requestId,fingerprint,at);
  if(previous)return {item:ownCommunityReplyDTO(store,ownReply(store,actorId,previous.targetId)),changed:false,replayed:true};
  if((existing?.version||0)!==input.expectedVersion)fail('回复版本已变化，请保留输入并重新读取。',409);
@@ -73,7 +79,7 @@ export function saveCommunityReply(store,actorId,replyId,input,now=Date.now()){
   if(existing?.moderationHidden)fail('回复已被管理隐藏，不能重新公开。',409);
   if(!existing&&replyToId){try{replyTo=publicCommunityReply(store,postId,replyToId).item;}catch(error){if(error.status===404)fail('只能回复当前同帖可见的回复。',409);throw error;}}
  }
- const changed=!existing||existing.status!==input.status||'body'in patch&&patch.body!==existing.body;
+ const changed=!existing||existing.status!==input.status||'body'in patch&&patch.body!==existing.body||'imageIds'in patch&&JSON.stringify(patch.imageIds)!==JSON.stringify(existing.imageIds||[]);
  const costs=['replyWrite',...(changed&&input.status==='published'&&existing?.status!=='published'?['replyPublish']:[])];checkCommunityQuota(store,actorId,costs,at);
  if(!changed){recordCommunityOperation(store,actorId,input.requestId,'reply',replyId,fingerprint,costs,at);return {item:ownCommunityReplyDTO(store,existing),changed:false,replayed:false};}
  const next={...(existing||{}),...patch,id:replyId,postId,replyToId,authorId:actor.id,status:input.status,version:(existing?.version||0)+1,createdAt:existing?.createdAt||at,publishedAt:existing?.publishedAt||at,updatedAt:at,isTest:false};
