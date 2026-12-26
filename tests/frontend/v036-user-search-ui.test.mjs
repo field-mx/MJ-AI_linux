@@ -113,9 +113,9 @@ test('friends hub, creator profile, profile entry, and notifications integrate c
  assert.match(noticeHtml,/已通过你的好友申请/);
  assert.match(noticeHtml,/href="\?view=friends"/);
 
- // Index HTML references users.css?v=0.37.0 and profile friends entry ?view=friends
+ // The router owns users.css. The profile menu links to friends.
  const html=read('src/index.html');
- assert.match(html,/styles\/users\.css\?v=0\.37\.0/);
+ assert.match(read('src/modules/redesign.js'),/styles\/users\.css\?v=0\.64\.0/);
  assert.match(html,/id="profile-friends-entry" href="\?view=friends"/);
  assert.doesNotMatch(html,/\sonclick=/i);
 });

@@ -11,9 +11,9 @@ test('production legacy-host requests redirect before serving UI while the HTTPS
  const redirect=await get(server.baseUrl+'/?view=info',{host:'166.111.53.150:4173'});
  assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),'https://mijie.work/?view=info');
  const gateway=await get(server.baseUrl+'/?view=info',{host:'mijie.work','x-forwarded-proto':'https','x-real-ip':'203.0.113.1'});
- assert.equal(gateway.status,200);assert.match(gateway.headers.get('cache-control'),/no-store/);assert.match(gateway.headers.get('cache-control'),/no-transform/);
+ assert.equal(gateway.status,200);assert.equal(gateway.headers.get('cache-control'),'no-cache, must-revalidate');assert.ok(gateway.headers.get('etag'));
  const html=await gateway.text();const version=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url))).version;assert.ok(html.includes('v='+version));
- const code=await fetch(server.baseUrl+'/modules/info-feed-controls.js');assert.match(code.headers.get('cache-control'),/no-store/);assert.equal(code.headers.get('cloudflare-cdn-cache-control'),'no-store');
+ const code=await fetch(server.baseUrl+'/modules/info-feed-controls.js');assert.equal(code.headers.get('cache-control'),'no-cache, must-revalidate');assert.equal(code.headers.get('cloudflare-cdn-cache-control'),null);
  assert.equal((await fetch(server.baseUrl+'/api/health')).status,200);
  assert.equal((await fetch(server.baseUrl+'/api/server/status',{headers:{'x-real-ip':'203.0.113.1','x-forwarded-proto':'https'}})).status,403);
 });

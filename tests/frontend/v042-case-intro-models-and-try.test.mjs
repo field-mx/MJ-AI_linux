@@ -98,7 +98,7 @@ test('industry introductions keep the gallery back arrow and full touch area wit
  const html=await renderWorkDetail({id:item.id},{get:async()=>({item})});
  const back=renderWorkDetailBody({work,author}).match(/<a class="back-link work-back-link"[^>]*href="\/\?view=works"[^>]*><svg[\s\S]*?<\/svg><\/a>/)?.[0];
  assert.ok(back&&html.includes(back));
- const css=readFileSync(new URL('../../src/styles/works-hub.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../../src/styles/work-base.css',import.meta.url),'utf8');
  assert.match(css,/\[data-application-intro\] \.work-title-row \.work-back-link\s*\{[^}]*flex:0 0 44px;[^}]*height:44px;[^}]*border-radius:50%/);
  assert.match(css,/@media \(max-width:767px\)\{\s*\[data-application-intro\] \.work-detail-head\{padding-inline:var\(--portal-gutter,12px\)/);
 });

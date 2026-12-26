@@ -26,6 +26,7 @@ export function mountFeedMasonry(region,type){
   const anchor=cards.filter(card=>card.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top)-Math.abs(b.getBoundingClientRect().top))[0];
   const oldTop=anchor?.getBoundingClientRect().top,preserve=columns.length>0,focus=doc.activeElement,scroll=view.scrollY;
   columns=Array.from({length:count},()=>{const column=doc.createElement('div');column.className=collection.column;return column;});
+  grid.dataset.masonry='1';
   grid.replaceChildren(...columns);
   for(const card of cards)appendNode(card);
   if(preserve&&anchor)view.scrollBy({top:anchor.getBoundingClientRect().top-oldTop,behavior:'instant'});

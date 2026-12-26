@@ -78,7 +78,7 @@ test('v063 tiles have one cover and preview escapes all text with dots or a vide
  assert.doesNotMatch(preview,/<script>|<img src=x|<标签>|<示例>/);
  assert.match(preview,/旧小标题/);
  assert.equal(preview.match(/data-slide-index=/g)?.length,2);
- const css=await readFile(new URL('../../src/styles/community.css',import.meta.url),'utf8');
+ const css=await readFile(new URL('../../src/styles/post-authoring.css',import.meta.url),'utf8');
  assert.match(css,/\.post-preview-slider\s*\{[^}]*scroll-snap-type:\s*x mandatory/);
  const clip={...draft,title:'',body:'',images:[image('cover')],video:{id:'video'}};
  assert.match(renderWriterPreview(clip),/<video[^>]*poster="\/api\/me\/community\/media\/cover"[\s\S]+视频分享/);
@@ -88,7 +88,7 @@ test('v063 tiles have one cover and preview escapes all text with dots or a vide
 });
 
 test('v063 channel pills fit their labels and delete hit areas stay clear of center drags',async()=>{
- const css=await readFile(new URL('../../src/styles/community.css',import.meta.url),'utf8');
+ const css=await readFile(new URL('../../src/styles/post-authoring.css',import.meta.url),'utf8');
  assert.match(css,/\.post-channel-strip label\s*\{[^}]*width:\s*max-content/);
  const shared=await readFile(new URL('../../src/styles/compose.css',import.meta.url),'utf8');
  assert.doesNotMatch(shared,/\.compose-remove::?after\s*\{[^}]*inset:\s*-/);

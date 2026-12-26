@@ -33,6 +33,7 @@ export function paintCardReader(reader, html) {
  const focused = reader.contains(document.activeElement) ? document.activeElement : null;
  const scrollTop = reader.scrollTop;
  reader.innerHTML = html;
+ reader.parentElement.classList.toggle('is-article-reader', Boolean(reader.querySelector('.article-reader-shell')));
  reader.setAttribute('aria-busy', 'false');
  reader.scrollTop = scrollTop;
  if (focused) {

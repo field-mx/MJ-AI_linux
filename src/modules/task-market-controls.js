@@ -8,12 +8,70 @@ export {taskMarketSignature} from './task-market-data.js';
 const cards='.task-card[data-task-id],.demo-task-card[data-demo-task-id]';
 const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
 const encode=value=>JSON.stringify(stable(value));
+// Only applied options belong in history. The search term and industry have their own controls.
+export function taskOptionsRoute(route,values={}){
+ const {category='all',sort='newest',minBudget,maxBudget}=values;
+ return {view:'market',industry:route.industry,q:route.q,category,sort:sort==='newest'?undefined:sort,
+  minBudget:minBudget||undefined,maxBudget:maxBudget||undefined,page:1};
+}
+function mountTaskOptions(root,route,c){
+ const trigger=root.querySelector('.plaza-filter-toggle'),panel=root.querySelector('#plaza-options');
+ if(!trigger||!panel)return()=>{};
+ const form=panel.querySelector('form'),view=root.ownerDocument.defaultView;
+ const {minBudget,maxBudget}=form.elements;
+ const controller=new AbortController(),{signal}=controller;
+ const selected=root.querySelector('[data-industry][aria-current="true"]');
+ if(selected){
+  const strip=selected.parentElement;
+  if(selected.offsetLeft+selected.offsetWidth>strip.clientWidth)strip.scrollLeft=selected.offsetLeft-(strip.clientWidth-selected.offsetWidth)/2;
+ }
+ function position(){
+  const rect=trigger.getBoundingClientRect();
+  panel.style.setProperty('--options-right',Math.max(12,root.ownerDocument.documentElement.clientWidth-rect.right)+'px');
+  panel.style.setProperty('--options-top',Math.max(12,rect.bottom+8)+'px');
+ }
+ trigger.addEventListener('click',()=>{
+  form.reset();
+  maxBudget.setCustomValidity('');
+  position();
+  panel.showModal();
+  root.ownerDocument.documentElement.dataset.taskOptions='1';
+  trigger.setAttribute('aria-expanded','true');
+ },{signal});
+ view.addEventListener('resize',()=>{if(panel.open)position();},{signal});
+ function resetPanel(){
+  if(panel.open)return;
+  delete root.ownerDocument.documentElement.dataset.taskOptions;
+  trigger.setAttribute('aria-expanded','false');
+ }
+ panel.addEventListener('close',resetPanel,{signal});
+ panel.addEventListener('click',event=>{
+  if(event.target===panel||event.target.closest('[data-close-options]'))panel.close();
+ },{signal});
+ function apply(values){
+  panel.close();
+  c.navigate(taskOptionsRoute(route,values));
+ }
+ form.querySelector('[data-reset-options]').addEventListener('click',()=>apply(),{signal});
+ form.addEventListener('input',()=>maxBudget.setCustomValidity(''),{signal});
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(minBudget.valueAsNumber>maxBudget.valueAsNumber){
+   maxBudget.setCustomValidity('最高预算不能低于最低预算。');
+   maxBudget.reportValidity();
+   return;
+  }
+  apply(Object.fromEntries(new FormData(form)));
+ },{signal});
+ return()=>{controller.abort();if(panel.open)panel.close();resetPanel();};
+}
 export function mountTaskMarket(c,{dialog,revalidate=false}={}){
  const doc=globalThis.document,root=dialog||doc?.querySelector('#redesign-content'),route=c.route;
  if(!root||!['market','task'].includes(route?.view))return()=>{};
- if(route.view==='market'&&c.marketSnapshot?.validationError)return()=>{};
+ const unmountOptions=route.view==='market'?mountTaskOptions(root,route,c):()=>{};
+ if(route.view==='market'&&c.marketSnapshot?.validationError)return unmountOptions;
  const detail=route.view==='task',region=root.querySelector(detail?'[data-task-detail]':'[data-task-results]'),notice=root.querySelector('[data-task-refresh-notice]');
- if(!region||!notice)return()=>{}; // Platform demonstration tasks have no live region.
+ if(!region||!notice)return unmountOptions; // Platform demonstration tasks have no live region.
  const view=doc.defaultView||globalThis.window,controller=new AbortController(),query=marketQuery(route);
  let active=true,busy=false,deferred=false,resumeTimer=null,signature=null,noticeKey=null,referenceSignature=encode(detail&&c.taskReferences?.taskId===route.id?c.taskReferences?.items||[]:[]);
  try{signature=taskMarketSignature(detail?{item:c.task}:c.marketSnapshot?.payload,{detail});}catch{/* First valid read can repair an incomplete initial snapshot. */}
@@ -122,7 +180,7 @@ export function mountTaskMarket(c,{dialog,revalidate=false}={}){
  const timer=setInterval(()=>refresh(),60000);
  if(revalidate)refresh();
  return()=>{
-  if(!active)return;active=false;controller.abort();clearInterval(timer);if(resumeTimer!==null)clearTimeout(resumeTimer);
+  if(!active)return;active=false;unmountOptions();controller.abort();clearInterval(timer);if(resumeTimer!==null)clearTimeout(resumeTimer);
   root.removeEventListener('click',retry);doc.removeEventListener('focusout',resume);doc.removeEventListener('close',resume,true);doc.removeEventListener('visibilitychange',visible);view.removeEventListener('focus',visible);
  };
 }

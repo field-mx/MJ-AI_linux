@@ -33,13 +33,13 @@ test('community and news render pure images, a removable preview above the texta
  assert.equal(canFinalizeReply(draft,{...draft,imageIds:[]},returned),false);
  const code=source('modules/community-discussion.js');
  assert.match(code,/images:pendingImages\(sent.imageIds\)[\s\S]*replies.prepend\(insertedGroup\)[\s\S]*?await request\([\s\S]*?pictures.replace\(sent.imageIds/);
- assert.match(source('styles/community.css'),/\.comment-thumbnails>button\{border:0!important;box-shadow:none!important/);
+ assert.match(source('styles/discussion.css'),/\.comment-thumbnails>button\{border:0!important;box-shadow:none!important/);
  assert.match(source('styles/mobile-reader.css'),/\.comment-pick-group/);
  assert.ok(source('styles/mobile-reader.css').includes(':not(:has([data-comment-previews] img))'));
 });
 
 test('desktop article and community comment containers preserve the 44px avatar and like gutters',()=>{
- const css=source('styles/community.css');
+ const css=source('styles/discussion.css');
  assert.match(css,/\.mobile-comment-row\s*\{[^}]*padding:\s*12px 44px 10px 44px/);
  assert.doesNotMatch(css,/(?:\.article-comments-scroll \.mobile-comment-row|\.community-reply-group \.community-reply)\s*\{[^}]*padding(?:-inline|-left)?:/);
 });
@@ -49,8 +49,8 @@ test('immediate deletion invalidates the optimistic reply snapshot and readers u
  assert.match(sourceCode,/replyMarkup=replies.innerHTML;[^{}]+signature=null;\s*c.refreshDiscussionBadge/);
  assert.match(sourceCode,/replyDelete.dataset.replyDelete[\s\S]*?signature=null;replyMarkup=null;[\s\S]*?await read\(\)/);
  const css=source('styles/community.css');
- assert.match(css,/body:has\(\[data-mobile-reader\]\) \.toast:not\(\.error\)[^{]+\{\s*color: var\(--site-surface\);\s*background: var\(--site-text\)/);
- assert.ok(css.includes('body:has([data-mobile-reader]) .toast:not(:last-child)'));
+ assert.match(css,/body\[data-mobile-reading\] \.toast:not\(\.error\)[^{]+\{\s*color: var\(--site-surface\);\s*background: var\(--site-text\)/);
+ assert.ok(css.includes('body[data-mobile-reading] .toast:not(:last-child)'));
  assert.ok(source('styles/mobile-reader.css').includes('[data-mobile-reader]) .comment-pick-group'));
 });
 

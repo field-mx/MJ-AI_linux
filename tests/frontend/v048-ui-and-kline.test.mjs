@@ -17,9 +17,10 @@ test('v0.48 reaction icons use minimalist Xiaohongshu hollow/solid SVGs with #ff
  const likeCss=readFileSync(new URL('../../src/styles/like-button.css',import.meta.url),'utf8');
  assert.match(likeCss,/--like-pink:\s*#ff2442/);
  assert.match(likeCss,/\.like-burst \.like-icon::after/);
- const commCss=readFileSync(new URL('../../src/styles/community.css',import.meta.url),'utf8');
+ const commCss=readFileSync(new URL('../../src/styles/discussion.css',import.meta.url),'utf8');
  assert.match(commCss,/\.community-action-btn\[data-community-bookmark\]\[aria-pressed=true\]\s*\{\s*color:\s*#ffb800/);
- assert.match(commCss,/\.mobile-reader-reaction\[data-reaction-kind="like"\]\[aria-pressed=true\]\s*\{\s*color:\s*#ff2442/);
+ const readerCss=readFileSync(new URL('../../src/styles/community.css',import.meta.url),'utf8');
+ assert.match(readerCss,/\.mobile-reader-reaction\[data-reaction-kind="like"\]\[aria-pressed=true\]\s*\{\s*color:\s*#ff2442/);
  const postHtml=renderCommunityPost({
   id:'p1',title:'极简图标',body:'内容',topic:'ai-usage',topicName:'AI用法',
   publishedAt:'2026-12-01T00:00:00Z',author:{id:'u1',name:'作者'},images:[],

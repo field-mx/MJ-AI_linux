@@ -58,7 +58,7 @@ button.studio-launch:hover, .work-studio button.studio-button:hover:not(:disable
   border-block: 1px solid var(--studio-edge);
   background: var(--site-surface);
 }
-body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-end: max(56px, env(safe-area-inset-right, 0px)); }
+body[data-dock-collapsed] .studio-toolbar { padding-inline-end: max(56px, env(safe-area-inset-right, 0px)); }
 .studio-toolbar > .studio-group:last-of-type { justify-self: end; }
 .studio-title {
   display: flex;
@@ -86,7 +86,7 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
 .studio-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
 .studio-layout {
   display: grid;
-  grid-template-columns: minmax(0, 224px) minmax(0, 1fr) minmax(0, 272px);
+  grid-template-columns: var(--layers-width, minmax(0, 224px)) minmax(0, 1fr) var(--inspector-width, minmax(0, 272px));
   align-items: start;
   gap: clamp(9px, 1.2vw, 20px);
   padding: 12px clamp(10px, 1.4vw, 20px) var(--studio-layout-bottom);
@@ -240,11 +240,11 @@ body:has(.global-dock-frame[data-collapsed]) .studio-toolbar { padding-inline-en
   outline-offset: 2px;
 }
 body[data-view="work"] { background: var(--site-surface); }
-body[data-view="work"].redesign-active .main:has(.work-studio-host) {
+body[data-view="work"].redesign-active[data-work-host] .main {
   max-width: 1568px;
   padding-inline: clamp(8px, 1.5vw, 24px);
 }
-body[data-view="work"].redesign-active .main:has(.work-studio) {
+body[data-view="work"].redesign-active[data-work-studio] .main {
   max-width: none;
   padding: 0;
 }
@@ -269,9 +269,8 @@ body[data-view="work"].redesign-active .main:has(.work-studio) {
   .studio-side > summary { position: sticky; top: 0; z-index: 3; background: var(--site-surface); }
   .studio-layers:not([open]) { width: min(100%, 130px); }
   .studio-inspector:not([open]) { width: min(100%, 120px); justify-self: end; }
-  .studio-layout:has(.studio-layers:not([open])) { grid-template-columns: 130px minmax(0, 1fr) minmax(0, 272px); }
-  .studio-layout:has(.studio-inspector:not([open])) { grid-template-columns: minmax(0, 224px) minmax(0, 1fr) 120px; }
-  .studio-layout:has(.studio-layers:not([open])):has(.studio-inspector:not([open])) { grid-template-columns: 130px minmax(0, 1fr) 120px; }
+  .studio-layout:has(.studio-layers:not([open])) { --layers-width: 130px; }
+  .studio-layout:has(.studio-inspector:not([open])) { --inspector-width: 120px; }
 }
 @media (width < 900px) {
   .studio-toolbar { position: relative; top: auto; grid-template-columns: minmax(0, 1fr); }

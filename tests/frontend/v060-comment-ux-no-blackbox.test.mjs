@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('v0.60: CSS suppresses programmatic focus black box and defines 3-column comment layout', () => {
-  const communityCss = read('src/styles/community.css');
+  const communityCss = read('src/styles/discussion.css');
   const mobileCss = read('src/styles/mobile-reader.css');
 
   assert.match(communityCss, /\.article-reader-comments \[tabindex="-1"\]:focus/);

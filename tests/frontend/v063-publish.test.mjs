@@ -29,7 +29,7 @@ test('v063 publisher has no native selects, keeps private notes and escapes pref
  assert.match(html,/name="category" value="project" checked/);
  assert.match(html,/data-task-date aria-pressed="true"[\s\S]*2400-02-29/);
  assert.equal(html.match(/data-task-budget=/g)?.length,4);
- const css=readFileSync(new URL('../../src/styles/task-plaza.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../../src/styles/task-authoring.css',import.meta.url),'utf8');
  assert.doesNotMatch(css,/:is\([^)]*\.task-writing input[^)]*#/);
  assert.match(css,/\.task-writing \[name=title\]\s*\{[^}]*font-size:21px; font-weight:700;[^}]*border-bottom:1px/);
  assert.match(html,/#&lt;img&gt;/);

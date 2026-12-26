@@ -75,7 +75,7 @@ body.redesign-active button.info-back-to-top:is([data-info-top], .mobile-back-to
   ) { display: none; }
   #redesign-content .learn-experience .learn-now-heading { margin-bottom: 0; }
 
-  body:not(:has([data-info-top])) > .mobile-back-to-top:not([hidden]) { display: grid; }
+  body:not([data-info-stream]) > .mobile-back-to-top:not([hidden]) { display: grid; }
 }
 
 @media (max-width: 767px) and (orientation: portrait) {

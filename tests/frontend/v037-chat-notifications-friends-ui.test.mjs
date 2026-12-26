@@ -12,7 +12,7 @@ const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 
 test('v0.37 chat page removes rooms-friends-bar and locks flex column geometry so Chrome never clips composer',()=>{
  const redesign=read('src/modules/redesign.js');
- const collaborationCss=read('src/styles/collaboration.css');
+ const collaborationCss=read('src/styles/messenger.css');
  const usersCss=read('src/styles/users.css');
 
  assert.doesNotMatch(redesign,/rooms-friends-bar|renderRoomsModeBar|syncRoomsFriendsBar/);

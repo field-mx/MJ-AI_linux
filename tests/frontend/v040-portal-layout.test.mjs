@@ -39,7 +39,7 @@ test('section navigation uses the same portal shell on lists and every nested ro
   assert.equal(sectionFor({view:'rooms'}), null);
   assert.match(read('modules/redesign.js'), /document\.body\.dataset\.portalSection=section/);
   const portal = read('styles/portal.css');
-  assert.match(portal, /html:not\(\.reader-scroll-lock\):has\([^{]*data-portal-section[^{]*\{\s*overflow-y: scroll;/);
+  assert.match(portal, /html:not\(\.reader-scroll-lock\):where\(\[data-portal-section\]\)\s*\{\s*overflow-y: scroll;/);
   assert.doesNotMatch(portal, /scrollbar-gutter:\s*stable/);
   assert.doesNotMatch(portal, /:has\(\.application-search\) #section-navigation/);
   assert.doesNotMatch(read('styles/portal-surfaces.css'), /#main-content|padding-top:\s*76px|\.main\s*\{/);

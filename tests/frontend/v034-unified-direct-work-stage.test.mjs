@@ -245,10 +245,10 @@ test('mountWorkDetail auto-tracks demo_click for direct-use sandbox works and sk
 
 test('styles and index.html wire v0.35 cache busting, direct-stage canvas sizing, and frameless header rules', () => {
   const indexHtml = readSource('index.html');
-  assert.match(indexHtml, /works-hub\.css\?v=0\.57\.0/);
-  assert.match(indexHtml, /work-theme-frames\.css\?v=0\.42\.0/);
+  assert.match(indexHtml, /works-hub\.css\?v=0\.64\.0/);
+  assert.match(readSource('modules/redesign.js'), /work-theme-frames\.css\?v=0\.64\.0/);
 
-  const worksCss = readSource('styles/works-hub.css');
+  const worksCss = readSource('styles/work-base.css');
   assert.match(worksCss, /\.work-sandbox-iframe\{[^}]*height:clamp\(520px,68vh,760px\)/);
   assert.match(worksCss, /\.work-sandbox-iframe\{min-height:460px;height:64dvh\}/);
   assert.match(worksCss, /\.work-stage-corner-tools\{/);

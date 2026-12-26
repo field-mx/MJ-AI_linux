@@ -11,7 +11,9 @@ import {clientAddress,isDirectLocalRequest} from './server/security/request-cont
 import { createServer } from "node:http";
 import {createCanonicalSitePolicy} from './server/security/canonical-site.mjs';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {open, stat} from 'node:fs/promises';
+import {chooseEncoding, createStaticCache, fileStamp, matchesETag} from './server/static-cache.mjs';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createHmac, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { connect as tlsConnect } from "node:tls";
@@ -157,6 +159,13 @@ function pruneRuntimeState() {
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".otf": "font/otf",
+  ".ttf": "font/ttf",
+  ".eot": "application/vnd.ms-fontobject",
   ".js": "text/javascript; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".png": "image/png",
@@ -2157,25 +2166,77 @@ async function handleApi(req, res, url) {
   throw new HttpError(404, "接口不存在");
 }
 
-function serveStatic(res, url) {
-  const clean = decodePathParam(url.pathname, "页面路径编码无效").replace(/^\/+/, "");
-  const candidate = resolve(publicRoot, clean || "index.html");
-  const relativePath = relative(publicRoot,candidate);
-  const safe = relativePath !== '' && !isAbsolute(relativePath) && relativePath.split(sep)[0] !== '..' && existsSync(candidate) && statSync(candidate).isFile();
-  const schoolAsset = clean.startsWith('assets/schools/');
-  if (schoolAsset && !safe) throw new HttpError(404, '校徽不存在');
-  const file = safe ? candidate : join(publicRoot, "index.html");
-  const headers = { "content-type": mime[extname(file)] || "application/octet-stream", "x-content-type-options": "nosniff" };
-  if (schoolAsset) headers['cache-control'] = 'public, max-age=2592000';
-  if ([".html",".js",".css"].includes(extname(file))) {
-    headers['cache-control']='private, no-store, max-age=0, must-revalidate, no-transform';
-    headers['cloudflare-cdn-cache-control']='no-store';
-    headers['cdn-cache-control']='no-store';
-    headers['pragma']='no-cache';
-    headers['expires']='0';
+const staticCache = createStaticCache();
+const immutableTypes = new Set(['.js', '.mjs', '.css', '.svg', '.ico', '.png', '.webp', '.woff', '.woff2', '.otf', '.ttf', '.eot']);
+
+async function staticInfo(file) {
+  try {
+    const info = await stat(file, {bigint:true});
+    return info.isFile() ? info : null;
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+    throw error;
   }
-  res.writeHead(200, headers);
-  res.end(readFileSync(file));
+}
+
+async function serveStatic(req, res, url) {
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    req.resume();
+    res.setHeader('allow', 'GET, HEAD');
+    return sendHtml(res, 405, '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>405 方法不允许</title><p>此页面仅支持 GET 和 HEAD 请求。</p></html>');
+  }
+  const clean = decodePathParam(url.pathname, "页面路径编码无效").replace(/^\/+/, "");
+  if (clean.includes('\0')) throw new HttpError(400, '页面路径编码无效');
+  const candidate = resolve(publicRoot, clean || "index.html");
+  const path = relative(publicRoot, candidate);
+  const safe = path !== '' && !isAbsolute(path) && path.split(sep)[0] !== '..';
+  // Encoded aliases must not reach EasyWrite files without its dedicated headers.
+  if (path.toLowerCase().startsWith(join('tools', 'easywrite') + sep)) throw new HttpError(404, '文件不存在');
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = safe && await staticInfo(candidate);
+    if (!found && clean.startsWith('assets/schools/')) throw new HttpError(404, '校徽不存在');
+    const file = found ? candidate : join(publicRoot, 'index.html');
+    const info = found || await staticInfo(file);
+    if (!info) throw new HttpError(404, '页面不存在');
+    const variants = await staticCache.get(file, info);
+    if (!variants) continue;
+    const encoding = chooseEncoding(req.headers['accept-encoding'], Boolean(variants.br));
+    const headers = {'x-content-type-options':'nosniff', vary:'Accept-Encoding'};
+    if (!encoding) {
+      res.writeHead(406, {...headers, 'cache-control':'no-store'});
+      return res.end();
+    }
+
+    const extension = extname(file).toLowerCase();
+    const versioned = url.searchParams.has('v') || /(?:^|[.-])[a-f\d]{8,64}\.[a-z0-9]+$/i.test(basename(file));
+    const immutable = versioned && immutableTypes.has(extension) && !res.hasHeader('set-cookie');
+    headers['cache-control'] = immutable ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate';
+    const {etag, size, body} = variants[encoding];
+    headers.etag = etag;
+    if (matchesETag(req.headers['if-none-match'], etag)) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    headers['content-type'] = mime[extension] || 'application/octet-stream';
+    headers['content-length'] = size;
+    if (encoding !== 'identity') headers['content-encoding'] = encoding;
+    if (req.method === 'HEAD' || body) {
+      res.writeHead(200, headers);
+      return res.end(req.method === 'HEAD' ? undefined : body);
+    }
+
+    const handle = await open(file, 'r');
+    try {
+      if (fileStamp(await handle.stat({bigint:true})) !== fileStamp(info)) continue;
+      res.writeHead(200, headers);
+      await pipeline(handle.createReadStream(), res).catch(() => res.destroy());
+      return;
+    } finally {
+      await handle.close();
+    }
+  }
+  throw new HttpError(503, '静态资源正在更新，请重试');
 }
 
 mkdirSync(dataDir, { recursive: true });
@@ -2210,7 +2271,7 @@ const server = createServer(async (req, res) => {
       const etag='"'+name+'"';if(req.headers['if-none-match']===etag){res.writeHead(304,{'cache-control':'public, max-age=31536000, immutable',etag});res.end();}
       else{res.writeHead(200,{'content-type':mime[extname(file)],'content-length':statSync(file).size,'x-content-type-options':'nosniff','cache-control':'public, max-age=31536000, immutable',etag});if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);}
     } else if (url.pathname.startsWith("/api/") || url.pathname === "/feed/major-events.xml") await handleApi(req, res, url);
-    else serveStatic(res, url);
+    else await serveStatic(req, res, url);
   } catch (error) {
     if (!(error instanceof HttpError) && !error?.status) console.error(error);
     sendJson(res, error.status || 500, { error: error.message || "请求失败" }, error.headers || {});

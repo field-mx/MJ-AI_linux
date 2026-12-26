@@ -1,5 +1,5 @@
 import { showToast } from './modules/compose-primitives.js';
-import { createRedesign } from './modules/redesign.js';
+import { createRedesign, ensureAuthStyles } from './modules/redesign.js';
 import { selectOrderPage } from './modules/order-list.js';
 import {prepareMessageIntent,finishMessageIntent} from './modules/message-send-intents.js';
 import { conversationTime, dedupeDirectRooms, parseChatShare, renderChatAvatar, renderChatTimeline } from './modules/chat-message-view.js';
@@ -1783,7 +1783,19 @@ function stopChatPolling() {
   }
 }
 
-function showAuth(tab = "login") {
+let authRequest;
+async function showAuth(tab = "login") {
+  authRequest?.abort();
+  const request = authRequest = new AbortController();
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      request.abort();
+      void redesign?.closeAuth();
+    }
+  }, {signal: request.signal});
+  await ensureAuthStyles();
+  if (request.signal.aborted) return;
+  request.abort();
   stopChatPolling();
   document.body.classList.add("auth-pending");
   setAuthTab(tab);
@@ -2920,7 +2932,8 @@ async function init() {
   redesign = createRedesign({
     getUser: currentUser, getState: () => state, getAcceptedDemands: acceptedDemands, loadData, openAccountModal,
     logout: () => $("#logout-button").click(), showAuth, toast,
-    dismissAuth: () => { elements.authModal.close(); document.body.classList.remove('auth-pending'); },
+    cancelPendingAuth: () => authRequest?.abort(),
+    dismissAuth: () => { authRequest?.abort(); elements.authModal.close(); document.body.classList.remove('auth-pending'); },
     stopPolling: stopChatPolling,
     syncUnreadIndicator: renderUnreadIndicator,
     refreshFavorites: () => { state.favorites = new Set(JSON.parse(localStorage.getItem(localStateKey('favorites')) || '[]')); },

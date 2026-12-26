@@ -158,7 +158,7 @@ test('focused undo or close cannot re-enter toast removal or cancel the exit tim
   assert.equal(removed,1);
   assert.equal(stack.children.length,0);
  }
- const css=readFileSync(new URL('../../src/styles/compose.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../../src/styles/toast.css',import.meta.url),'utf8');
  assert.match(css,/#toast-stack \.compose-toast:last-child \{ z-index:3; \}/);
  assert.match(css,/#toast-stack \.compose-toast:nth-last-child\(2\) \{ z-index:2; \}/);
 });
@@ -228,6 +228,6 @@ test('only authoring routes switch canvas and top bar on width changes',()=>{
  assert.match(src('modules/redesign.js'),/addEventListener\('change',syncComposeViewport\)/);
  assert.match(src('modules/redesign.js'),/else delete document.body.dataset.mobileCompose/);
  assert.match(src('styles/compose.css'),/max-width:820px; margin:0 auto/);
- assert.match(src('styles/compose.css'),/prefers-reduced-motion:reduce/);
- assert.match(src('index.html'),/compose\.css\?v=0\.63\.0/);
+ assert.match(src('styles/toast.css'),/prefers-reduced-motion:reduce[\s\S]*\.compose-dropzone/);
+ assert.match(src('modules/redesign.js'),/compose\.css\?v=0\.64\.0/);
 });

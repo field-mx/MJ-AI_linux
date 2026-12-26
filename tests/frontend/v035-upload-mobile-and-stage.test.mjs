@@ -18,7 +18,7 @@ test('v035 ZIP is visible before any checkbox and mobile covers reserve safe spa
  assert.match(html,/data-work-package-panel><fieldset[^>]+data-work-upload="package"/);
  assert.ok(html.indexOf('拖拽上传程序 ZIP')<html.indexOf('name="deployMode"'));
  assert.match(html,/已上传 0 \/ 6 张/);
- const css=readFileSync(new URL('../../src/styles/works-hub.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../../src/styles/work-base.css',import.meta.url),'utf8');
  assert.match(css,/\.work-editor-page\{[^}]*padding-bottom:calc\(108px \+ env\(safe-area-inset-bottom, 0px\)\)/);
  assert.match(css,/\.work-editor-thumbs\)\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.equal(detectedRuntime({hasIndexHtml:true,hasServerScripts:false}),'static_web');

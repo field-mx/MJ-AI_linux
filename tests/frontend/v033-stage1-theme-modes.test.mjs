@@ -13,12 +13,12 @@ test('site theme boots synchronously from an external script in both heads, befo
   for (const tool of [false, true]) {
     const html = source(tool ? 'tools/easywrite/index.html' : 'index.html');
     const path = tool ? './dock/' : './';
-    const script = '<script src="' + path + 'theme-boot.js?v=0.33.0"></script>';
+    const script = '<script src="' + path + 'theme-boot.js?v=0.64.0"></script>';
     const head = html.split('</head>')[0];
     assert.ok(head.includes(script));
     assert.ok(head.indexOf(script) < head.indexOf('rel="stylesheet"'));
     assert.ok(html.indexOf(script) < html.indexOf('type="module"'));
-    assert.match(head.slice(head.lastIndexOf('rel="stylesheet"')), /theme-modes\.css\?v=0\.(?:33|57)\.0/);
+    assert.match(head.slice(head.lastIndexOf('rel="stylesheet"')), /theme-modes\.css\?v=0\.64\.0/);
     assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)|\sonclick\s*=/i);
   }
 });

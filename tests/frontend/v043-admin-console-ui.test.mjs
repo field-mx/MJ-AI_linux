@@ -7,12 +7,14 @@ import {renderAdminConsole,mountAdminConsole,presets} from '../../src/pages/admi
 const owner={canAccessAdminConsole:true};
 test('v0.63 refreshes the app and compose styles while preserving unrelated cache versions',()=>{
  const html=readFileSync(new URL('../../src/index.html',import.meta.url),'utf8');
- for(const asset of ['app.js','styles/compose.css','styles/community.css'])assert.ok(html.includes(asset+'?v=0.63.0"'));
- for(const asset of ['styles/global-dock.css','styles/portal-surfaces.css'])assert.ok(html.includes(asset+'?v=0.61.0"'));
- for(const asset of ['styles/mobile-reader.css','styles/points.css'])assert.ok(html.includes(asset+'?v=0.62.0"'));
- for(const asset of ['styles/discover.css','styles/works-hub.css'])assert.ok(html.includes(asset+'?v=0.57.0"'));
- for(const asset of ['styles/learn-market.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.50.0"'));
- assert.ok(html.includes('styles/admin-console.css?v=0.45.0"'));
+ const routes=readFileSync(new URL('../../src/modules/redesign.js',import.meta.url),'utf8');
+ assert.ok(routes.includes("styles/compose.css?v=0.64.0'"));
+ for(const asset of ['app.js','styles/community.css'])assert.ok(html.includes(asset+'?v=0.64.0"'));
+ for(const asset of ['styles/global-dock.css','styles/portal-surfaces.css'])assert.ok(html.includes(asset+'?v=0.64.0"'));
+ for(const asset of ['styles/mobile-reader.css','styles/points.css'])assert.ok(html.includes(asset+'?v=0.64.0"'));
+ for(const asset of ['styles/discover.css','styles/works-hub.css'])assert.ok(html.includes(asset+'?v=0.64.0"'));
+ for(const asset of ['styles/learn-market.css','styles/like-button.css'])assert.ok(html.includes(asset+'?v=0.64.0"'));
+ assert.ok(routes.includes("styles/admin-console.css?v=0.64.0'"));
 });
 test('console is private and non-owners never request protected data',async()=>{
  const route=parseRoute('?view=admin-console&tab=overview');

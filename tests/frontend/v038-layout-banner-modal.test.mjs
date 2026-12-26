@@ -21,7 +21,7 @@ test('v0.38 Bug 1: reader overlays preserve browse-shell width and compensate sc
 
   const portal = read('styles/portal.css');
   assert.match(portal, /\[data-view="community"\],\[data-reader-source="community"\]/);
-  assert.match(portal, /html:not\(\.reader-scroll-lock\):has\([^{]*\{\s*overflow-y: scroll;/);
+  assert.match(portal, /html:not\(\.reader-scroll-lock\):where\(\[data-portal-section\]\)\s*\{\s*overflow-y: scroll;/);
   assert.doesNotMatch(read('styles/portal-surfaces.css'), /data-reader-source/);
 });
 
@@ -51,12 +51,12 @@ test('v0.38 Bug 3: learn, works, market, info, and community share one unified w
 
   const html = read('index.html');
   for (const asset of [
-    './styles/portal.css?v=0.40.0',
-    './styles/discover.css?v=0.57.0',
-    './styles/sections.css?v=0.59.0',
-    './styles/community.css?v=0.63.0',
-    './styles/portal-surfaces.css?v=0.61.0',
-    './app.js?v=0.63.0'
+    './styles/portal.css?v=0.64.0',
+    './styles/discover.css?v=0.64.0',
+    './styles/sections.css?v=0.64.0',
+    './styles/community.css?v=0.64.0',
+    './styles/portal-surfaces.css?v=0.64.0',
+    './app.js?v=0.64.0'
   ]) {
     assert.ok(html.includes(asset), `Expected ${asset} in src/index.html`);
   }

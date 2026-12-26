@@ -29,7 +29,7 @@ test('the conversation shows centered time groups and distinct avatar-led messag
   assert.match(rows[1][1], /class="message chat-message is-peer"[\s\S]*community-avatar[\s\S]*class="bubble">第一条/);
   assert.match(rows[2][1], /class="message chat-message is-me"[\s\S]*community-avatar[\s\S]*class="bubble">五分钟整/);
   assert.doesNotMatch(rows[1][1], /datetime=|message-meta/);
-  const style = source('styles/collaboration.css');
+  const style = source('styles/messenger.css');
   assert.match(style, /--chat-green:\s*#28543d/);
   assert.match(style, /\.chat-message\.is-me\s*\{\s*flex-direction:\s*row-reverse/);
   assert.match(style, /\.chat-message\.is-me \.bubble\s*\{[^}]*background:\s*var\(--chat-green\)/);
@@ -84,7 +84,7 @@ test('untrusted message, avatar fallback, file and help text stay escaped', () =
 test('the mobile list and reply controls keep native navigation and composition safeguards', () => {
   const index = source('index.html');
   const app = source('app.js');
-  const style = source('styles/collaboration.css');
+  const style = source('styles/messenger.css');
   assert.match(index, /collaboration\.css\?v=\d+\.\d+\.\d+/);
   assert.match(index, /id="chat-mobile-back" href="\?view=rooms" aria-label="返回会话列表"><span aria-hidden="true">←/);
   assert.match(style, /@media \(width < 900px\)/);

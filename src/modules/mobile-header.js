@@ -1,5 +1,3 @@
-const topButtonOffset = 400;
-
 // The three top-level portal sections; anything else leaves the header unbranded.
 const portalSections = new Set(['learn', 'works', 'community']);
 
@@ -31,6 +29,15 @@ export function mountMobileHeader(header, mobile) {
   let lastScrollY = Math.max(0, view.scrollY || 0);
   let accumScroll = 0;
   let lastToggleAt = 0;
+  let scrollFrame = null;
+
+  function resetScroll(cooldown = false) {
+    if (scrollFrame !== null) view.cancelAnimationFrame(scrollFrame);
+    scrollFrame = null;
+    accumScroll = 0;
+    lastScrollY = Math.max(0, view.scrollY || 0);
+    lastToggleAt = cooldown ? Date.now() : 0;
+  }
 
   function measure() {
     doc.body.style.setProperty('--portal-header-size', header.offsetHeight + 'px');
@@ -63,7 +70,11 @@ export function mountMobileHeader(header, mobile) {
   }
 
   function onScroll() {
-    updateTopButton();
+    if (scrollFrame === null) scrollFrame = view.requestAnimationFrame(readScroll);
+  }
+
+  function readScroll() {
+    scrollFrame = null;
     if (!mobile.matches) return;
     const rawY = Math.max(0, view.scrollY || 0);
     const maxScroll = Math.max(0, (doc.documentElement?.scrollHeight || 0) - (view.innerHeight || 0));
@@ -104,6 +115,7 @@ export function mountMobileHeader(header, mobile) {
     updateTopButton();
     if (!mobile.matches) delete doc.body.dataset.dockImmersive;
     if (mobile.matches === listening) return;
+    resetScroll();
     listening = mobile.matches;
     if (listening) view.addEventListener('scroll', onScroll, {passive: true});
     else view.removeEventListener('scroll', onScroll);
@@ -122,9 +134,8 @@ export function mountMobileHeader(header, mobile) {
       for (const m of mutations) {
         if (m.attributeName === 'data-view') updateTopButton();
         if (m.attributeName === 'data-dock-immersive' && doc.body.dataset.dockImmersive !== '1') {
-          accumScroll = 0;
-          lastScrollY = Math.max(0, view.scrollY || 0);
-          lastToggleAt = Date.now();
+          // Home can expand the Dock with a previous downward frame still queued.
+          resetScroll(true);
         }
       }
     }).observe(doc.body, { attributes: true, attributeFilter: ['data-view', 'data-dock-immersive'] });
@@ -143,9 +154,7 @@ export function mountMobileHeader(header, mobile) {
     },
     resetPosition() {
       delete doc.body.dataset.dockImmersive;
-      accumScroll = 0;
-      lastScrollY = Math.max(0, view.scrollY || 0);
-      lastToggleAt = 0;
+      resetScroll();
       updateTopButton();
     }
   };

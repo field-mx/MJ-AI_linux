@@ -88,6 +88,16 @@ function renderFavoriteRow(item){
  return `<article class="creator-content-card"><p class="works-hub-card-tags"><span class="works-hub-tag works-hub-tag-category">${h(label)}</span></p><h3>${link(item.title||item.id,target)}</h3></article>`;
 }
 
+const profileDataTabs=['published','accepted','favorites'];
+function profilePanel(tab,items){
+ const render=item=>{
+  if(tab==='favorites')return renderFavoriteRow(item);
+  return tab==='published'&&!item.buyerId?contentCard(item,'task'):renderDemandRow(item);
+ };
+ const empty={published:'还没有发布的任务。',accepted:'还没有接单的任务。',favorites:'还没有收藏内容。'};
+ return items.length?'<div class="creator-content-grid">'+items.map(render).join('')+'</div>':'<p class="creator-empty">'+empty[tab]+'</p>';
+}
+
 function renderTabs(payload,own,{activeTab='works',ownData={}}={}){
  const {works,posts,tasks}=payload;
  const showMore=rows(works).length>0&&count(payload.creator.stats?.worksCount)>works.length;
@@ -100,12 +110,10 @@ function renderTabs(payload,own,{activeTab='works',ownData={}}={}){
  const postsHtml=rows(posts).length?`<div class="creator-content-grid">${posts.map(item=>contentCard(item,'post')).join('')}</div>`:'<p class="creator-empty">还没有公开帖子。</p>';
  const groups=[['works','作品',worksHtml],['posts','帖子',postsHtml]];
  if(own){
-  const published=rows(ownData.published?.length?ownData.published:tasks);
-  const accepted=rows(ownData.accepted);
-  const favorites=rows(ownData.favorites);
-  groups.push(['published','发布的任务',published.length?`<div class="creator-content-grid">${published.map(item=>item.buyerId?renderDemandRow(item):contentCard(item,'task')).join('')}</div>`:'<p class="creator-empty">还没有发布的任务。</p>']);
-  groups.push(['accepted','接单的任务',accepted.length?`<div class="creator-content-grid">${accepted.map(renderDemandRow).join('')}</div>`:'<p class="creator-empty">还没有接单的任务。</p>']);
-  groups.push(['favorites','收藏',favorites.length?`<div class="creator-content-grid">${favorites.map(renderFavoriteRow).join('')}</div>`:'<p class="creator-empty">还没有收藏内容。</p>']);
+  const published=ownData.published?.length?ownData.published:rows(tasks);
+  groups.push(['published','发布的任务',profilePanel('published',published)]);
+  groups.push(['accepted','接单的任务',profilePanel('accepted',rows(ownData.accepted))]);
+  groups.push(['favorites','收藏',profilePanel('favorites',rows(ownData.favorites))]);
  }else{
   groups.push(['tasks','发布的任务',rows(tasks).length?`<div class="creator-content-grid">${tasks.map(item=>contentCard(item,'task')).join('')}</div>`:'<p class="creator-empty">还没有公开任务。</p>']);
  }
@@ -114,7 +122,7 @@ function renderTabs(payload,own,{activeTab='works',ownData={}}={}){
   <div class="creator-tablist" role="tablist" aria-label="个人主页内容">
    ${groups.map(([id,title])=>button(title,'creator-tab',`role="tab" id="creator-tab-${h(id)}" aria-controls="creator-${h(id)}" aria-selected="${id===selectedId}" tabindex="${id===selectedId?0:-1}"`,'creator-tab')).join('')}
   </div>
-  ${groups.map(([id,,html])=>`<section class="creator-section" id="creator-${h(id)}" role="tabpanel" tabindex="0" aria-labelledby="creator-tab-${h(id)}"${id===selectedId?'':' hidden'}>${html}</section>`).join('')}
+  ${groups.map(([id,,html])=>`<section class="creator-section" id="creator-${h(id)}" role="tabpanel" tabindex="0" aria-labelledby="creator-tab-${h(id)}"${ownData.profile&&profileDataTabs.includes(id)&&id!==selectedId?' data-profile-lazy="'+id+'"':''}${id===selectedId?'':' hidden'}>${html}</section>`).join('')}
  </div>`;
 }
 
@@ -209,34 +217,44 @@ function renderProfileSettings(user){
  </section>`;
 }
 
+// Each navigation owns one bootstrap read. The public creator view never registers a private loader.
+const profileLoaders=new WeakMap();
+function profileLoader(c,user,publicTasks,signal){
+ const current=()=>!signal?.aborted&&c.user?.id===user.id;
+ let bootstrap;
+ return async tab=>{
+  if(!current())return;
+  bootstrap??=Promise.resolve(c.loadData?.(current)).catch(error=>{bootstrap=null;throw error;});
+  await bootstrap;
+  if(!current())return;
+  const state=c.getState?.(),demands=state?.data?.demands||[];
+  if(tab==='published'){
+   const published=demands.filter(item=>item.buyerId===user.id);
+   return published.length?published:rows(publicTasks);
+  }
+  if(tab==='accepted')return c.getAcceptedDemands?.()||[];
+  const tasks=[...(state?.favorites||[])].map(id=>({kind:'task',id,title:demands.find(item=>item.id===id)?.title||id}));
+  const models=(c.favoritesList?.('model')||[]).map(id=>({kind:'model',id,title:id}));
+  const articles=await listArticleBookmarks(user,{all:false,signal});
+  if(!current())return;
+  if(articles.readFailed&&!tasks.length&&!models.length)throw Error('收藏读取失败');
+  return [...tasks,...articles.ids.map(id=>({kind:'article',id,title:id})),...models];
+ };
+}
+
 export async function renderUnifiedProfile(route,c){
- const user=c.user;
+ const user=c.user,signal=c.abort?.signal;
  if(!user)return '<section class="rd-empty"><h1>请先登录</h1>'+link('返回首页',{view:'learn'},'secondary-button')+'</section>';
  if(route.section==='settings')return renderProfileSettings(user);
  if(route.section==='points')return pointPanel(await c.get('/api/me/points',{page:route.page||1}));
  const tab=route.tab||route.section||'works';
  try{
   const payload=await c.get('/api/public/creators/'+encodeURIComponent(user.id));
-  const ownData={};
+  const ownData={profile:true};
+  const load=profileLoader(c,user,payload.tasks,signal);
+  if(signal)profileLoaders.set(signal,load);
   if(!user.isDemo)ownData.balance=await c.get('/api/me/points',{summary:'1'}).then(data=>data.balance).catch(()=>null);
-  if(['published','accepted','favorites'].includes(tab)){
-   await c.loadData?.().catch(()=>{});
-   const st=c.getState?.();
-   if(st?.data?.demands){
-    ownData.published=st.data.demands.filter(d=>d.buyerId===user.id);
-   }
-   ownData.accepted=c.getAcceptedDemands?.()||[];
-   if(tab==='favorites'){
-    const favTasks=[...(st?.favorites||[])].map(id=>{
-     const d=st?.data?.demands?.find(x=>x.id===id);
-     return {kind:'task',id,title:d?.title||id};
-    });
-    const favModels=(c.favoritesList?.('model')||[]).map(id=>({kind:'model',id,title:id}));
-    const articles=await listArticleBookmarks(user,{all:false,signal:c.abort?.signal}).catch(()=>({ids:[]}));
-    const favArticles=(articles.ids||[]).map(id=>({kind:'article',id,title:id}));
-    ownData.favorites=[...favTasks,...favArticles,...favModels];
-   }
-  }
+  if(profileDataTabs.includes(tab))ownData[tab]=await load(tab);
   return renderCreatorProfileBody(payload,{viewerId:user.id,fromWork:route.fromWork,tab,ownData,user});
  }catch(error){
   if(error.name==='AbortError')throw error;
@@ -327,14 +345,14 @@ export function mountCreatorControls(root,c){
   if(index<0||!Object.hasOwn(targets,event.key))return;
   event.preventDefault();
   const tab=tabs[targets[event.key]];
-  activateTab(tab);
+  void activateTab(tab,c);
   tab.focus();
  });
  const form=root.querySelector('#creator-profile-form');
  if(form){mountBannerEditor(form,c);mountSchoolEditor(form);}
 }
 
-function activateTab(active){
+async function activateTab(active,c){
  const list=active.closest('.creator-tablist'),panels=list.parentElement;
  list.querySelectorAll('[role="tab"]').forEach(tab=>{
   const selected=tab===active;
@@ -342,6 +360,20 @@ function activateTab(active){
   tab.setAttribute('aria-selected',String(selected));
   panels.querySelector('#'+tab.getAttribute('aria-controls')).hidden=!selected;
  });
+ const panel=panels.querySelector('#'+active.getAttribute('aria-controls'));
+ const tab=panel.dataset?.profileLazy;
+ const signal=c?.abort?.signal,load=profileLoaders.get(signal);
+ if(!tab||!load||signal.aborted||panel.getAttribute('aria-busy')==='true')return;
+ panel.setAttribute('aria-busy','true');
+ panel.innerHTML='<p role="status">正在读取…</p>';
+ try{
+  const items=await load(tab);
+  if(!items||signal.aborted||!panel.isConnected)return;
+  panel.innerHTML=profilePanel(tab,items);
+  delete panel.dataset.profileLazy;
+ }catch{
+  if(!signal.aborted&&panel.isConnected)panel.innerHTML='<p role="status">读取失败，请重新选择此标签重试。</p>';
+ }finally{panel.removeAttribute('aria-busy');}
 }
 
 function mountBannerEditor(form,c){
@@ -524,7 +556,7 @@ export async function openCreatorMessage(id,c,{help=false}={}){
  await c.navigate({view:'rooms',room:room.id});
 }
 export async function handleCreatorAction(a,c){
- if(a.dataset.action==='creator-tab'){activateTab(a);return true;}
+ if(a.dataset.action==='creator-tab'){await activateTab(a,c);return true;}
  if(a.dataset.action==='creator-account-modal'){c.openAccountModal?.();return true;}
  if(a.dataset.action==='creator-logout'){c.logout?.();return true;}
  if(a.dataset.action==='creator-follow'){await toggleFollow(a,c);return true;}

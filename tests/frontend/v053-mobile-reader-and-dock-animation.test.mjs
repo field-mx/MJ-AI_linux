@@ -53,14 +53,15 @@ test('v0.53 unifies curved share icon, quick comment bar, and pencil-only mobile
 
 test('v0.53 CSS hides global dock on mobile reading, fixes sticky header, and animates bottom dock without display:none', () => {
   const readerCss = readFileSync(new URL('../../src/styles/mobile-reader.css', import.meta.url), 'utf8');
-  assert.match(readerCss, /body\[data-mobile-reading="1"\] \.global-dock-frame[\s\S]*display:\s*none/);
+  assert.match(readerCss, /body\[data-mobile-reading\] \.global-dock-frame[\s\S]*display:\s*none/);
   assert.match(readerCss, /top:\s*0;\s*z-index:\s*40;\s*height:\s*52px/);
   assert.match(readerCss, /\.xhs-composer-pill \.xhs-composer-pill-label\)\s*\{\s*display:\s*none/);
 
   const dockCss = readFileSync(new URL('../../src/styles/global-dock.css', import.meta.url), 'utf8');
   assert.match(dockCss, /overflow:\s*clip;/);
   assert.match(dockCss, /width:\s*min\(calc\(100vw - 16px\),\s*600px\)/);
-  assert.match(dockCss, /transition:\s*width 500ms cubic-bezier\(0\.34, 1\.22, 0\.64, 1\)/);
+  assert.match(dockCss, /transition:\s*clip-path 460ms cubic-bezier\(0\.34, 1\.18, 0\.64, 1\), transform 460ms cubic-bezier\(0\.34, 1\.18, 0\.64, 1\);/);
+  assert.doesNotMatch(dockCss, /(?:transition|will-change):[^;]*\b(?:width|height|left|border-radius|padding)\b/);
   assert.doesNotMatch(dockCss, /body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav a\.nav-item[^}]*display:\s*none/);
 
   const redesignJs = readFileSync(new URL('../../src/modules/redesign.js', import.meta.url), 'utf8');

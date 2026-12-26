@@ -47,7 +47,8 @@ test('v0.49 community post uses unified XHS collapsed/expanded footer without mo
 test('v0.49 mobile/tablet <=1024px dock supports Liquid Glass, immersive shrink, circular login and FAB +',()=>{
  const dockCss=readFileSync(new URL('../../src/styles/global-dock.css',import.meta.url),'utf8');
  assert.match(dockCss,/@media \(width <= 1024px\)/);
- assert.match(dockCss,/backdrop-filter:\s*blur\(12px\) saturate\(180%\)/);
+ assert.match(dockCss,/backdrop-filter:\s*blur\(6px\);/);
+ assert.doesNotMatch(dockCss,/saturate\(180%\)/);
  assert.match(dockCss,/body\[data-dock-immersive="1"\] \.global-dock-frame > #global-nav/);
  assert.match(dockCss,/\.mobile-fab-post/);
  const surfacesCss=readFileSync(new URL('../../src/styles/portal-surfaces.css',import.meta.url),'utf8');

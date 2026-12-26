@@ -21,17 +21,20 @@ test('v0.40 source entries and production bundle preserve the layout, motion and
   for(const file of ['styles.css','app.js',...['portal','collaboration','discover','trades','sections',
     'community','portal-surfaces','global-dock','work-studio','theme-surfaces','work-comments',
     'motion-primitives','like-button'].map(name=>'styles/'+name+'.css')]){
-    const version=file==='app.js'?'0.63.0':['styles/global-dock.css','styles/portal-surfaces.css'].includes(file)?'0.61.0':file==='styles/community.css'?'0.63.0':file==='styles/sections.css'?'0.59.0':file==='styles/discover.css'?'0.57.0':file==='styles/like-button.css'?'0.50.0':'0.40.0';
-    assert.ok(entry.includes(file+'?v='+version+'"'),file);
+    const version='0.64.0';
+    const lazy=['styles/trades.css','styles/work-studio.css','styles/work-comments.css'].includes(file);
+    if(lazy)assert.ok(src('modules/redesign.js').includes(file+'?v='+version+"'"),file);
+    else assert.ok(entry.includes(file+'?v='+version+'"'),file);
   }
-  for(const file of ['easywrite.js','easywrite.css','dock/work-theme-frames.css'])assert.ok(tool.includes(file+'?v=0.42.1"'),file);
+  for(const file of ['easywrite.js','easywrite.css','dock/work-theme-frames.css'])assert.ok(tool.includes(file+'?v=0.64.0"'),file);
   for(const file of ['dock/global-dock.css','dock/work-comments.css','dock/work-studio.css',
-    'dock/motion-primitives.css','dock/like-button.css'])assert.ok(tool.includes(file+'?v=0.40.0"'),file);
+    'dock/motion-primitives.css','dock/like-button.css'])assert.ok(tool.includes(file+'?v=0.64.0"'),file);
   for(const html of [entry,tool])assert.doesNotMatch(html,/<script\b(?![^>]*\bsrc=)|\sonclick\s*=/i);
   // Exercise the real entry generator in isolation, independent of an existing dist directory.
   const dir=mkdtempSync(join(tmpdir(),'mijie-v040-entry-'));
   t.after(()=>rmSync(dir,{force:true,recursive:true}));
   cpSync(new URL('../../src/styles/',import.meta.url),join(dir,'styles'),{recursive:true});
+  cpSync(new URL('../../src/styles.css',import.meta.url),join(dir,'styles.css'));
   const buildId='0.40.0-test';
   const html=stampFrontendHtml(prepareFrontendEntry(entry,dir),{buildId});
   const bundle=html.match(/href="\.\/styles\/(entry-[a-f0-9]+\.css)\?v=0\.40\.0-test"/)?.[1];
@@ -46,8 +49,10 @@ test('v0.40 source entries and production bundle preserve the layout, motion and
   assert.match(css,/::view-transition-new\(root\)/);
   assert.match(css,/\.like-burst \.like-heart/);
   assert.match(css,/\.like-ripple \.like-heart/);
-  assert.match(css,/\.notification-row\s*\{[^}]*border-bottom: 1px solid var\(--site-border\)/);
-  assert.doesNotMatch(css,/\.notification-inbox\s*\{[^}]*(?:max-width|border|box-shadow):/);
+  const inbox=src('styles/inbox.css');
+  assert.doesNotMatch(css,/\.notification-inbox/);
+  assert.match(inbox,/\.notification-row\s*\{[^}]*border-bottom: 1px solid var\(--site-border\)/);
+  assert.doesNotMatch(inbox,/\.notification-inbox\s*\{[^}]*(?:max-width|border|box-shadow):/);
   assert.equal((html.match(/app\.js\?v=0\.40\.0-test/g)||[]).length,2);
   for(const [file,dependency] of [
     ['tools/easywrite/easywrite.js','dock/global-dock.js'],['tools/easywrite/easywrite.js','dock/work-comments.js'],

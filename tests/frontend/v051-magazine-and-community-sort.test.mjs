@@ -86,7 +86,7 @@ test('v0.51 reader renders reading time, escaped keypoints card, magazine styles
   assert.equal(figure.hidden, true);
   ac.abort();
 
-  const css = readFileSync(new URL('../../src/styles/community.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../src/styles/discussion.css', import.meta.url), 'utf8');
   assert.match(css, /max-width:\s*680px/);
   assert.match(css, /\.article-keypoints/);
 });

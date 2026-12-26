@@ -54,6 +54,7 @@ function avatar(node, user, fallback, doc) {
 function mountSectionTabs(frame,nav,view) {
   const doc = frame.ownerDocument;
   const desktopSlot = nav.parentElement;
+  const header = nav.closest('header');
   const mobile = view.matchMedia('(width <= 1024px)');
   const links = [...nav.querySelectorAll('a[data-view]')];
   const original = links.map(link => link.textContent);
@@ -70,9 +71,10 @@ function mountSectionTabs(frame,nav,view) {
     link.innerHTML = navIcons[i];
     link.append(text);
   });
-  const homeIcon = doc.createElement('span');
+  const homeIcon = doc.createElement('button');
+  homeIcon.type = 'button';
   homeIcon.className = 'dock-home-icon';
-  homeIcon.setAttribute('aria-hidden', 'true');
+  homeIcon.setAttribute('aria-label', '展开导航并回到顶部');
   homeIcon.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>';
   nav.append(homeIcon);
   let gesture;
@@ -82,7 +84,16 @@ function mountSectionTabs(frame,nav,view) {
     nav.removeAttribute('data-dragging');
     nav.style.removeProperty('--dock-drag');
   }
+  function syncTargets() {
+    const collapsed = mobile.matches && doc.body.dataset.dockImmersive === '1';
+    if (collapsed) release();
+    header.inert = collapsed || frame.hasAttribute('data-collapsed');
+    homeIcon.inert = !collapsed;
+    for (const link of links) link.inert = collapsed;
+  }
+  new view.MutationObserver(syncTargets).observe(doc.body, {attributeFilter: ['data-dock-immersive']});
   function arrange() {
+    syncTargets();
     release();
     (mobile.matches ? frame : desktopSlot).append(nav);
     links.forEach((link, i) => {
@@ -94,7 +105,7 @@ function mountSectionTabs(frame,nav,view) {
   mobile.addEventListener('change', arrange);
   nav.addEventListener('dragstart', event => { if (mobile.matches) event.preventDefault(); });
   nav.addEventListener('pointerdown', event => {
-    if (!mobile.matches || !event.isPrimary || event.button !== 0) return;
+    if (!mobile.matches || doc.body.dataset.dockImmersive === '1' || !event.isPrimary || event.button !== 0) return;
     ignoreClick = false;
     const rect = nav.getBoundingClientRect();
     const index = links.findIndex(link => link.classList.contains('is-active'));
@@ -133,7 +144,12 @@ function mountSectionTabs(frame,nav,view) {
   nav.addEventListener('click',event=>{
     if (doc.body.dataset.dockImmersive === '1') {
       event.preventDefault(); event.stopPropagation();
+      ignoreClick = false;
       delete doc.body.dataset.dockImmersive;
+      if (event.detail === 0) {
+        syncTargets();
+        (links.find(link => link.classList.contains('is-active')) || links[0])?.focus({preventScroll:true});
+      }
       const reduced = view.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       view.scrollTo?.({top: 0, behavior: reduced ? 'instant' : 'smooth'});
       return;
@@ -241,7 +257,8 @@ export function mountGlobalDock(host, {onLogin, onSearch} = {}) {
   function setCollapsed(collapsed, moveFocus = false) {
     const restoreFocus = !collapsed && show === doc.activeElement;
     frame.toggleAttribute('data-collapsed', collapsed);
-    header.inert = collapsed;
+    doc.body.toggleAttribute('data-dock-collapsed', collapsed);
+    header.inert = collapsed || doc.body.dataset.dockImmersive === '1';
     hide.hidden = !isCollapsible || collapsed;
     show.hidden = !collapsed;
     if (moveFocus || restoreFocus) (collapsed ? show : isCollapsible ? hide : header.querySelector('.brand')).focus({preventScroll: true});

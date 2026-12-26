@@ -115,7 +115,8 @@ test('follow toggles only on confirmed POST and DELETE without leaving the notif
 
 test('inbox pills override portal controls, and mobile feedback uses one high-contrast toast',()=>{
   const css=readFileSync(new URL('../../src/styles/community.css',import.meta.url),'utf8');
-  assert.match(css,/#redesign-content \.notification-inbox :is\(\.notification-pill, \.friend-row-actions button,[^{]+\{\s*border-radius: 999px;/);
+  const inbox=readFileSync(new URL('../../src/styles/inbox.css',import.meta.url),'utf8');
+  assert.match(inbox,/#redesign-content \.notification-inbox :is\(\.notification-pill, \.friend-row-actions button,[^{]+\{\s*border-radius: 999px;/);
   assert.match(css,/body\[data-view="community-notifications"\] \.toast:not\(\.error\) \{\s*color: var\(--site-surface\);\s*background: var\(--site-text\)/);
   assert.match(css,/body\[data-view="community-notifications"\] \.toast:not\(:last-child\) \{ display: none; \}/);
 });

@@ -13,10 +13,11 @@ const inline=/<[a-z][^<>]*\s+on[a-z]+\s*=/i;
 
 test('v063 changed shells share one release version and attach events through native listeners',()=>{
  const version=JSON.parse(read('package.json')).version;
- assert.equal(version,'0.63.0');
+ assert.equal(version,'0.64.0');
  const shell=read('src/index.html');
  for(const file of ['app.js','styles/compose.css','styles/community.css','styles/task-plaza.css','styles/work-creator.css']){
-  assert.ok(shell.includes('./'+file+'?v='+version+'"'),file);
+  if(/\/(?:compose|work-creator)\.css/.test(file))assert.ok(read('src/modules/redesign.js').includes('./'+file+'?v='+version+"'"),file);
+  else assert.ok(shell.includes('./'+file+'?v='+version+'"'),file);
  }
  assert.ok(read('src/tools/easywrite/index.html').includes('./dock/work-creator.css?v='+version+'"'));
  for(const file of ['index.html','app.js','modules/redesign.js','modules/compose-primitives.js','modules/community-authoring.js',

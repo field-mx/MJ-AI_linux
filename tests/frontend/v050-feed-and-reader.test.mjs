@@ -19,7 +19,7 @@ test('info tools retain the filter form and two circular icon actions only',()=>
 });
 
 test('composer has no thick focus outline or resize grip and @ is circular',()=>{
- const styles=css('community');
+ const styles=css('discussion');
  assert.match(styles,/\.xhs-composer-field textarea \{[^}]*border: 1px solid transparent[^}]*resize: none/);
  assert.match(styles,/\.xhs-composer-field textarea:is\(:focus,:focus-visible\) \{[^}]*outline: none[^}]*box-shadow: none/);
  assert.match(styles,/\.xhs-at-btn \{[^}]*width: 34px;[^}]*height: 34px;[^}]*min-height: 0[^}]*border-radius: 50%/);

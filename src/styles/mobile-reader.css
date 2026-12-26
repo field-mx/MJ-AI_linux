@@ -28,19 +28,17 @@
     white-space: nowrap;
   }
 
-  html:has(body[data-view=post] #redesign-content > .mobile-reader),
-  body[data-view=post]:has(#redesign-content > .mobile-reader) { overflow: visible; }
+  html[data-mobile-post],
+  body[data-view=post][data-mobile-reading] { overflow: visible; }
 
-  body:has(#redesign-content > :is(.mobile-reader, [data-mobile-reader])) :is(#section-navigation, .mobile-back-to-top) {
+  body[data-mobile-reading] :is(#section-navigation, .mobile-back-to-top) {
     display: none;
   }
-  body[data-mobile-reading="1"] .global-dock-frame,
-  body:has(#redesign-content > :is(.mobile-reader, [data-mobile-reader])) .global-dock-frame {
+  body[data-mobile-reading] .global-dock-frame {
     display: none;
   }
 
-  body:has(#redesign-content > .mobile-reader) :is(.app-shell, #main-content, #redesign-content),
-  body[data-view=post] #redesign-content:has(> .mobile-reader) {
+  body[data-mobile-reading].redesign-active[data-view=post] :is(.app-shell, #main-content.main, #redesign-content) {
     position: static;
     width: 100%;
     max-width: none;

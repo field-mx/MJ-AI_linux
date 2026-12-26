@@ -133,6 +133,7 @@ export function mountWorkStudio({host, runtime, endpoint, title, published, publ
     active.abort.abort();
     active.cleanSelection();
     active.shell.remove();
+    delete doc.body.dataset.workStudio;
     delete surface.dataset.wtPreview;
     delete surface.dataset.wtEditing;
     if (launchBar) launchBar.hidden = false;
@@ -170,6 +171,7 @@ export function mountWorkStudio({host, runtime, endpoint, title, published, publ
     layout.append(layers, canvasFrame, inspector);
     shell.append(toolbar, layout);
     host.insertBefore(shell, surface);
+    doc.body.dataset.workStudio = '1';
     placeThemeNode(canvasFrame, surface);
     const syncToolbarHeight = () => shell.style.setProperty('--studio-toolbar-height', toolbar.offsetHeight + 'px');
     syncToolbarHeight();

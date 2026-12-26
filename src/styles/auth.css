@@ -1,0 +1,764 @@
+.auth-brand {
+  padding: 25px 24px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-brand p {
+  margin: 0 0 3px;
+  color: var(--blue-dark);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.auth-brand h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.auth-tabs {
+  margin: 0 24px;
+}
+
+.auth-tabs button {
+  flex: 1;
+  min-height: 38px;
+}
+
+.auth-form {
+  padding: 19px 24px 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-form label > span {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.auth-form input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(102, 8, 116, 0.12);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 46px;
+}
+
+/* ========== 0.8.0 简洁化重做 ========== */
+
+/* 全屏登录页（几何样式统一由文件末尾 0.9.7 权威块定义） */
+.auth-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 40px;
+  color: #fff;
+  background: linear-gradient(155deg, #2e0b3e 0%, #43125c 55%, #660874 100%);
+}
+.auth-story-mark {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.9;
+}
+.auth-story-mark i { display: inline-block; width: 18px; height: 1px; background: rgba(255,255,255,.5); vertical-align: middle; margin: 0 8px; }
+.auth-story-copy { margin: 30px 0; }
+.auth-story-copy p { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #d9c2e6; }
+.auth-story-copy h2 { margin: 0; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.35; font-weight: 800; }
+.auth-story-copy em { font-style: normal; color: #e8b8f5; }
+.auth-story-copy > span { display: block; margin-top: 18px; font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.72); }
+.auth-story-steps { display: flex; gap: 18px; }
+.auth-story-steps span { display: flex; align-items: center; gap: 7px; font-size: 11px; color: rgba(255,255,255,.7); }
+.auth-story-steps b { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.14); font-size: 10px; }
+
+/* 手机端登录页：隐藏左侧品牌区，只留表单 */
+@media (max-width: 860px) {
+  .auth-modal { grid-template-columns: 1fr; }
+  .auth-story { display: none; }
+}
+
+@media (max-width: 700px) {
+
+  .auth-modal {
+    width: calc(100vw - 20px);
+  }
+
+  .auth-brand {
+    padding: 20px 18px 14px;
+  }
+
+  .auth-tabs {
+    margin: 0 18px;
+  }
+
+  .auth-form {
+    padding: 17px 18px 20px;
+  }
+}
+
+/* 旧版弹窗几何已废弃：曾以 .auth-modal[open] 高特异度压过全屏样式（Bug 根因），统一由 0.9.7 权威块定义 */
+
+.auth-story {
+  position: relative;
+  min-height: 540px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 93% 76%, rgba(102, 8, 116, 0.1) 0 110px, transparent 111px),
+    linear-gradient(145deg, #eaf4f1, #f8faf7);
+}
+
+.auth-story::after {
+  content: "";
+  position: absolute;
+  right: -76px;
+  bottom: 68px;
+  width: 260px;
+  height: 160px;
+  border: 1px solid rgba(102, 8, 116, 0.18);
+  border-radius: 50%;
+  transform: rotate(-25deg);
+  pointer-events: none;
+}
+
+.auth-story-mark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--blue-dark);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.auth-story-mark i {
+  width: 4px;
+  height: 4px;
+  background: var(--blue);
+  border-radius: 50%;
+}
+
+.auth-story-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-story-copy p {
+  margin: 0 0 18px;
+  color: var(--blue-dark);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.auth-story-copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.4;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+
+.auth-story-copy em {
+  color: var(--blue);
+  font-style: normal;
+}
+
+.auth-story-copy > span {
+  max-width: 325px;
+  margin-top: 20px;
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.auth-story-steps {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.auth-story-steps span + span::before {
+  content: "";
+  width: 19px;
+  height: 1px;
+  margin: 0 12px 4px 0;
+  display: inline-block;
+  background: #8fb8b5;
+}
+
+.auth-panel {
+  min-width: 0;
+  background: #fff;
+}
+
+.auth-brand {
+  padding: 39px 32px 24px;
+}
+
+.auth-brand .brand-seal {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+
+.auth-brand p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.auth-brand h2 {
+  font-size: 23px;
+}
+
+.auth-tabs {
+  margin-inline: 32px;
+  border-radius: 9px;
+}
+
+.auth-tabs button {
+  font-size: 12px;
+}
+
+.auth-form {
+  padding: 22px 32px 32px;
+  gap: 16px;
+}
+
+.auth-form label > span {
+  font-size: 12px;
+}
+
+.auth-form input {
+  border-radius: 9px;
+}
+
+.auth-form input:focus {
+  box-shadow: 0 0 0 3px rgba(102, 8, 116, 0.12);
+}
+
+@media (max-width: 700px) {
+
+  .auth-modal[open] {
+    width: min(480px, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+    display: block;
+    border-radius: 16px;
+  }
+
+  .auth-story {
+    min-height: 0;
+    padding: 24px;
+    gap: 18px;
+  }
+
+  .auth-story::after,
+  .auth-story-steps {
+    display: none;
+  }
+
+  .auth-story-copy p {
+    margin-bottom: 7px;
+    font-size: 11px;
+  }
+
+  .auth-story-copy h2 {
+    font-size: clamp(21px, 5.8vw, 26px);
+    line-height: 1.3;
+  }
+
+  .auth-story-copy > span {
+    margin-top: 9px;
+    font-size: 11px;
+  }
+
+  .auth-brand {
+    padding: 22px 24px 16px;
+  }
+
+  .auth-tabs {
+    margin-inline: 24px;
+  }
+
+  .auth-form {
+    padding: 18px 24px 24px;
+    gap: 12px;
+  }
+}
+.auth-modal {
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+}
+
+/* ========== 0.8.2 邮箱验证码 ========== */
+.code-row {
+  display: flex;
+  gap: 8px;
+}
+.code-row input {
+  flex: 1;
+  min-width: 0;
+}
+.code-row button {
+  flex: none;
+  min-width: 108px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-spring-snappy);
+}
+.code-row button:disabled {
+  border-color: var(--line);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* 注册分步验证 */
+.verify-status {
+  margin: -4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.verify-status.is-ok { color: var(--teal); font-weight: 700; }
+.verify-status.is-error { color: var(--danger); }
+#register-rest {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  transition: opacity 200ms ease;
+}
+#register-rest:disabled {
+  opacity: 0.45;
+}
+#register-rest:disabled input,
+#register-rest:disabled button {
+  cursor: not-allowed;
+}
+#verify-code-button {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+#verify-code-button:disabled {
+  border-color: var(--line);
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+.remember-row {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.remember-row input { width: auto !important; accent-color: var(--blue); }
+
+/* ========== 0.9.1 登录页名校地标轮播 ========== */
+.auth-story {
+  position: relative;
+  overflow: hidden;
+}
+.auth-story-mark,
+.auth-story-copy,
+.auth-story-steps {
+  position: relative;
+  z-index: 2;
+}
+.school-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* ========== 0.9.4 名校全屏轮播登录页 ========== */
+.auth-modal {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #180622;
+}
+.auth-modal[open] {
+  display: grid;
+  grid-template-columns: 1.1fr minmax(400px, 500px);
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  padding: clamp(20px, 6vh, 80px) clamp(24px, 7vw, 110px);
+}
+
+/* 全屏轮播背景层 */
+.school-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* 左侧理念文案：浅色浮层 */
+.auth-story {
+  position: relative;
+  z-index: 2;
+  background: none;
+  padding: 0;
+  color: #fff;
+}
+.auth-story-mark { color: rgba(255, 255, 255, 0.85); }
+.auth-story-mark i { background: rgba(255, 255, 255, 0.5); }
+.auth-story-copy p { color: #e3ccef; }
+.auth-story-copy h2 {
+  color: #fff;
+  text-shadow: 0 4px 34px rgba(0, 0, 0, 0.45);
+}
+.auth-story-copy em { color: #e8b8f5; }
+.auth-story-copy > span {
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+.auth-story-steps span { color: rgba(255, 255, 255, 0.88); }
+.auth-story-steps b { background: rgba(255, 255, 255, 0.18); }
+
+/* 右侧注册卡：玻璃浮层 */
+.auth-panel {
+  position: relative;
+  z-index: 2;
+  background: rgba(20, 8, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+  overflow: hidden auto;
+  max-height: calc(100dvh - 60px);
+  color: #fff;
+}
+.auth-brand p { color: #e3ccef; }
+.auth-brand h2 { color: #fff; }
+.auth-tabs button {
+  color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: transparent;
+}
+.auth-tabs button.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.auth-form label > span { color: rgba(255, 255, 255, 0.75); }
+.auth-form input {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.auth-form input::placeholder { color: rgba(255, 255, 255, 0.45); }
+.auth-form input:focus {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+.auth-submit {
+  background: #fff;
+  color: #4c0557;
+}
+@media (hover: hover) {
+  .auth-submit:hover { background: #f2e7f7; }
+}
+.auth-panel .segmented button { color: rgba(255, 255, 255, 0.72); }
+.auth-panel .segmented button.is-active { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.verify-status { color: rgba(255, 255, 255, 0.7); }
+.verify-status.is-ok { color: #8be3ae; }
+.verify-status.is-error { color: #ff9db0; }
+.remember-row { color: rgba(255, 255, 255, 0.8); }
+.remember-row input { accent-color: #e8b8f5; }
+.code-row button {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.code-row button:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.4);
+}
+#verify-code-button {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+#verify-code-button:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* 手机端：文案压缩 + 表单占满 */
+@media (max-width: 900px) {
+  .auth-modal[open] {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px 14px;
+    align-items: stretch;
+    overflow-y: auto;
+  }
+  .auth-story { padding: 4px 4px 0; }
+  .auth-story-copy h2 { font-size: clamp(24px, 7vw, 30px); }
+  .auth-story-steps { flex-wrap: wrap; gap: 10px; }
+  .auth-panel { max-height: none; }
+}
+
+/* ========== 0.9.5 细节修正 ========== */
+/* 1) 登录层真正铺满整个视口（压过 UA 默认 inset/margin） */
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* 2) 步骤 2、3 前的分隔线（旧版遗留）移除 */
+.auth-story-steps span + span::before {
+  content: none;
+}
+
+/* ========== 0.9.6 三项修正 ========== */
+/* 1) 消除"嵌套网页"感：背幕与页面同色 + 锁定背后滚动 */
+.auth-modal::backdrop {
+  background: #180622;
+}
+.auth-modal {
+  box-shadow: none;
+}
+
+/* 2) 毛玻璃卡内：浅色底→深色字，深色底→浅色字 */
+.auth-tabs button.active {
+  background: #fff;
+  border-color: #fff;
+  color: #4c0557;
+}
+.auth-panel .segmented button.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: transparent;
+  color: #4c0557;
+}
+.auth-panel .segmented button.is-active b,
+.auth-panel .segmented button.is-active small {
+  color: #4c0557;
+}
+
+/* ========== 0.9.7 布局与对比度权威修复（最终生效版本） ========== */
+
+/* —— Bug1: 登录层严格铺满视口，无外沿缝隙、无横向滚动 —— */
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #180622;
+  box-shadow: none;
+}
+.auth-modal::backdrop {
+  background: #180622;
+}
+
+/* —— Bug1: 内容居中构图（去掉无限拉伸的 fr，宽屏不再出现右侧空洞） —— */
+.auth-modal[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(400px, 500px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(32px, 5vw, 96px);
+  padding: clamp(20px, 5vh, 64px) clamp(20px, 6vw, 96px);
+}
+
+/* 登录/注册按钮独立配色，覆盖通用 segmented 与旧版浮层规则。 */
+.auth-panel .auth-tabs {
+  background: #f3e8f6;
+  border-color: #d5c6dd;
+}
+.auth-panel .auth-tabs button {
+  color: #4c0557;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: transform 120ms var(--ease-out);
+}
+.auth-panel .auth-tabs button:not(.is-active):hover {
+  color: #4c0557;
+  background: #e4d3eb;
+  border-color: #d5c6dd;
+}
+.auth-panel .auth-tabs button.is-active {
+  color: #fff;
+  background: #660874;
+  border-color: #660874;
+}
+.auth-panel .auth-tabs button.is-active:hover {
+  color: #fff;
+  background: #4c0557;
+  border-color: #4c0557;
+}
+.auth-panel .auth-tabs button:focus-visible {
+  outline: 2px solid #4c0557;
+  outline-offset: 1px;
+}
+
+/* 手机端：单列、背景全屏不变 */
+@media (max-width: 900px) {
+  .auth-modal[open] {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px 14px;
+    overflow-y: auto;
+  }
+}
+.auth-dismiss { position:absolute; top:18px; right:22px; z-index:5; padding:10px 14px; border:1px solid rgba(255,255,255,.7); border-radius:8px; color:white; background:#3a1152; font-size:13px; }
+@media (max-width:700px) {
+ .auth-dismiss { top:8px; right:12px; font-size:12px; padding:7px 11px; }
+}
+.auth-panel{background:#fff;color:#252925}.auth-brand{background:#ffffff;color:#252925}.auth-tabs button{color:#414a43;background:#f2f3f1}.auth-tabs button.is-active{background:#40534b;color:#fff}.auth-dismiss{background:#fff;color:#414a43;border-color:#7d877e}.auth-form label{color:#414a43}.auth-form input{color:#252925;background:#fff;border-color:#7d877e}.auth-form .primary-button{color:#fff;background:#40534b}
+@media(max-width:767px){.auth-dismiss{background:#fff;color:#414a43}
+}.auth-tabs button.is-active{background:#536851;color:#fff}.auth-brand{background:#f0f2ed}
+.auth-panel,.portal-dialog,#rd-dialog{border-color:#d1dacb;border-radius:10px}
+/* Authentication and the signed-in messenger. */
+.auth-modal,
+.auth-modal[open] {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--site-bg);
+  color: var(--portal-text);
+  overflow: auto;
+  box-shadow: none;
+}
+.auth-modal[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 490px) minmax(0, 470px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(32px, 6vw, 90px);
+  padding: 72px 32px 40px;
+}
+.auth-modal::backdrop { background: var(--site-bg); }
+.auth-modal .school-stage { display: none; }
+.auth-modal .auth-story { display: block; padding: 0; background: transparent; color: var(--portal-text); }
+.auth-modal .auth-story::after { display: none; }
+.auth-modal .auth-story-mark { color: var(--portal-muted); font-size: 12px; letter-spacing: 1px; }
+.auth-modal .auth-story-mark i { background: #a6b1a5; }
+.auth-modal .auth-story-copy { margin: 36px 0; }
+.auth-modal .auth-story-copy p { color: var(--portal-accent); }
+.auth-modal .auth-story-copy h2 { font-family: var(--portal-heading-font); color: var(--portal-text); font-weight: 500; line-height: 1.55; font-size: clamp(28px, 3.2vw, 42px); text-shadow: none; }
+.auth-modal .auth-story-copy em { color: var(--portal-accent); }
+.auth-modal .auth-story-copy > span { color: var(--portal-muted); font-size: 15px; line-height: 1.9; text-shadow: none; max-width: 410px; }
+.auth-modal .auth-story-steps { display: flex; gap: 18px; padding: 0; border: 0; flex-wrap: wrap; }
+.auth-modal .auth-story-steps span { color: var(--portal-muted); font-size: 13px; }
+.auth-modal .auth-story-steps span::before { display: none; }
+.auth-modal .auth-story-steps b { background: var(--site-soft); color: var(--site-text); }
+.auth-modal .auth-panel { width: 100%; max-height: none; padding: 28px; background: var(--site-surface); color: var(--portal-text); border: 1px solid var(--portal-border); border-radius: 12px; box-shadow: 0 12px 40px #25292508; backdrop-filter: none; overflow: visible; }
+.auth-modal .auth-brand { padding: 0 0 24px; background: transparent; border: 0; }
+.auth-modal .auth-brand p { color: var(--portal-muted); }
+.auth-modal .auth-brand h2 { color: var(--portal-text); font-size: 24px; font-weight: 600; }
+.auth-modal .auth-panel .auth-tabs { margin: 0 0 24px; background: var(--site-soft); border: 1px solid var(--portal-border); padding: 4px; border-radius: 8px; }
+.auth-modal .auth-panel .auth-tabs button { background: transparent; color: var(--site-text); border: 1px solid transparent; min-height: 44px; border-radius: 5px; font-size: 15px; }
+.auth-modal .auth-panel .auth-tabs button:not(.is-active):hover { background: var(--site-hover); color: var(--site-highlight); border-color: transparent; }
+.auth-modal .auth-panel .auth-tabs button.is-active,
+.auth-modal .auth-panel .auth-tabs button.is-active:hover { background: var(--portal-primary); color: #fff; border-color: var(--portal-primary); }
+.auth-modal .auth-panel .auth-tabs button:focus-visible { outline: 3px solid var(--portal-focus); outline-offset: 2px; }
+.auth-modal .auth-form { padding: 0; gap: 18px; }
+.auth-modal .auth-form label,
+.auth-modal .auth-form label > span { color: var(--site-text); font-size: 14px; }
+.auth-modal .auth-form input { color: var(--portal-text); background: var(--site-surface); border: 1px solid var(--portal-control-border); border-radius: 7px; font-size: 16px; padding: 11px 12px; min-width: 0; width: 100%; }
+.auth-modal .auth-form input::placeholder { color: var(--site-muted); }
+.auth-modal .auth-form input:focus { background: var(--site-surface); border-color: var(--portal-accent); box-shadow: 0 0 0 3px #40534b15; }
+.auth-modal .auth-form input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; accent-color: var(--portal-accent); padding: 0; flex: 0 0 18px; }
+.auth-modal .auth-form .remember-row { display: flex; gap: 9px; align-items: center; }
+.auth-modal .auth-form .remember-row span { font-size: 12px; line-height: 1.6; }
+.auth-modal .auth-form fieldset { min-width: 0; padding: 0; border: 0; display: grid; gap: 18px; }
+.auth-modal .auth-form fieldset:disabled { opacity: .65; }
+.auth-modal .auth-form fieldset:disabled input { background: var(--site-soft); cursor: not-allowed; }
+.auth-modal .auth-form .form-grid { gap: 12px; grid-template-columns: 1fr 1fr; }
+.auth-modal .auth-form .primary-button { background: var(--portal-primary); border-color: var(--portal-primary); color: #fff; min-height: 46px; border-radius: 7px; }
+.auth-modal .auth-form .primary-button:hover { background: var(--portal-hover); }
+.auth-modal .code-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+.auth-modal .code-row button,
+.auth-modal #verify-code-button { min-width: 80px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--site-strong); border-radius: 7px; background: var(--site-soft); color: var(--site-text); font-size: 14px; white-space: nowrap; }
+.auth-modal #verify-code-button { grid-column: 1/-1; }
+.auth-modal .code-row button:disabled { background: var(--site-soft); color: var(--site-muted); border-color: var(--site-border); opacity: 1; cursor: not-allowed; }
+.auth-modal .verify-status { color: var(--portal-muted); font-size: 13px; margin: 0; }
+.auth-modal .verify-status.is-ok { color: var(--site-text); }
+.auth-modal .verify-status.is-error { color: var(--site-alert); }
+.auth-modal .auth-dismiss { position: fixed; top: 18px; right: 22px; z-index: 5; color: var(--site-text); background: var(--site-surface); border: 1px solid var(--site-strong); box-shadow: none; }
+@media (max-width:980px) {
+  .auth-modal[open] { grid-template-columns: minmax(0,470px); gap: 20px; padding: 70px 16px 28px; align-content: start; }
+  .auth-modal .auth-story { padding: 0 6px; }
+  .auth-modal .auth-story-copy { margin: 10px 0 0; }
+  .auth-modal .auth-story-copy h2,.auth-modal .auth-story-copy > span,.auth-modal .auth-story-steps { display: none; }
+  .auth-modal .auth-story-copy p { margin: 6px 0; font-size: 14px; }
+  .auth-modal .auth-panel { padding: 24px; }
+}
+@media (max-width:380px) {
+  .auth-modal .auth-panel { padding: 18px 16px; }
+  .auth-modal .auth-form .form-grid { grid-template-columns: 1fr; }
+  .auth-modal .code-row { grid-template-columns: minmax(0,1fr); }
+}

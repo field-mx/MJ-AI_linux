@@ -214,8 +214,8 @@ test('the legacy info, rankings, market and guide routes still parse and render'
 
  const market=await renderMarket(parseRoute('?view=market'),{user:null,isFavorite:()=>false,get:async path=>path==='/api/public/industries'?{items:[{id:'commerce',name:'电商'}]}:{items:[],total:0,page:1,pageSize:12}});
  assert.match(market,/任务广场/);
- assert.match(market,/data-guide-entry/);
- assert.match(market,/view=guide/);
+ assert.doesNotMatch(market,/data-guide-entry|view=guide|portal-usecases/);
+ assert.match(market,/aria-label="任务行业"/);
  assert.match(market,/plaza-shell/);
 
  const guide=await renderGuide(parseRoute('?view=guide'),{user:null});

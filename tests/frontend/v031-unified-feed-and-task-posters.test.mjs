@@ -53,9 +53,8 @@ test('shared gallery shell caps at four equal columns and only the visual has a 
  assert.doesNotMatch(css,/--feed-columns:\s*[5-9]/);
  assert.match(css,/\.community-card,\.works-hub-card,\.info-stream-card,\.task-card,\.demo-task-card\) \{\s*border: 0; background: transparent; box-shadow: none;/);
  assert.match(css,/\.community-card-cover,\.works-hub-card-media,\.info-stream-cover,\.task-poster-frame\)[^{]*\{[^}]*border: 1px solid[^}]*border-radius: var\(--feed-media-radius/);
- const versions={portal:'0.40.0','portal-surfaces':'0.61.0','task-plaza':'0.63.0',community:'0.63.0',discover:'0.57.0','works-hub':'0.57.0'};
- for(const [name,version] of Object.entries(versions))assert.ok(read('index.html').includes('styles/'+name+'.css?v='+version+'"'),name);
- const badgeCss=read('styles/creator-profile.css');
+ for(const name of ['portal','portal-surfaces','task-plaza','community','discover','works-hub'])assert.ok(read('index.html').includes('styles/'+name+'.css?v=0.64.0"'),name);
+ const badgeCss=read('styles/creator-badges.css');
  assert.match(badgeCss,/\.school-badge\{[^}]*align-items:center;justify-content:center/);
  assert.match(badgeCss,/\.school-badge-overlay\{[^}]*overflow:hidden/);
  const worksCss=read('styles/works-hub.css');
@@ -118,6 +117,6 @@ test('mobile Dock shares three links on both surfaces, slides locally and clears
  assert.match(css,/rooms[^]*data-mobile-reading[^]*> #global-nav \{ display: none/);
  assert.match(css,/info-back-to-top[^\n]*var\(--section-tabs-bottom\)/);
  assert.doesNotMatch(read('styles/portal-surfaces.css'),/#learn-era-nav|--era-dock-height/);
- assert.ok(read('index.html').includes('global-dock.css?v=0.61.0'));
- assert.ok(read('tools/easywrite/index.html').includes('global-dock.css?v=0.40.0'));
+ assert.ok(read('index.html').includes('global-dock.css?v=0.64.0'));
+ assert.ok(read('tools/easywrite/index.html').includes('global-dock.css?v=0.64.0'));
 });

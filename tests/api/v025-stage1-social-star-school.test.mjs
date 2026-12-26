@@ -303,7 +303,8 @@ test('local badge inventory matches server config and renders verified accessibl
   const response=await request(server,school.emblemUrl);
   assert.equal(response.status,200);
   assert.match(response.headers.get('content-type'),/^image\//);
-  assert.match(response.headers.get('cache-control'),/public, max-age=2592000/);
+  assert.equal(response.headers.get('cache-control'),'no-cache, must-revalidate');
+  assert.ok(response.headers.get('etag'));
   assert.equal(response.headers.get('x-content-type-options'),'nosniff');
   assert.ok((await response.arrayBuffer()).byteLength>200);
  }

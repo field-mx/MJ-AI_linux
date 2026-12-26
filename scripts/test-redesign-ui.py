@@ -46,9 +46,12 @@ class RedesignUI(unittest.TestCase):
         self.assertEqual(self.js("return [...document.querySelectorAll('#floating-actions [data-action]')].map(x=>x.dataset.action)"),['publish','messages','app'])
 
     def test_task_market_filters_and_opens_independent_detail(self):
-        self.ready();self.click('[data-view="market"]');self.ready()
-        self.assertIn('AI知识答疑',self.js("return document.querySelector('#redesign-content').textContent"))
-        self.click('[data-action="category"][data-category="project"]');self.ready()
+        self.ready();self.click('#global-nav [data-view="works"]');self.ready()
+        self.click('#section-navigation [href="?view=market"]');self.ready()
+        self.assertEqual(self.js("return document.querySelector('#search-scope').value"),'tasks')
+        self.click('.plaza-filter-toggle')
+        self.js("const f=document.querySelector('#plaza-options form');f.elements.category.value='project';f.requestSubmit()")
+        self.ready()
         self.click('[data-task-id]');self.ready()
         self.assertEqual(self.js("return new URLSearchParams(location.search).get('view')"),'task')
         self.click('[data-action="contact"]')

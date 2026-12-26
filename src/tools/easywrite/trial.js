@@ -1,4 +1,4 @@
-import {creatorCardData, mountCreatorBio} from './dock/work-creator.js?v=0.33.0';
+import {creatorCardData, mountCreatorBio} from './dock/work-creator.js?v=0.64.0';
 
 const api = '/api/easywrite';
 const el = id => document.getElementById(id);
